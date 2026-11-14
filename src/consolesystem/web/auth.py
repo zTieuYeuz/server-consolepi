@@ -197,6 +197,18 @@ def la_quan_tri(user=None):
         return False
     if user == "root":
         return True
+    # 2.0.9 (NV8 Q1): tinh MOT lan / request (cong RBAC + ve menu + trang dung chung). Chi nho ket qua THANH CONG; loi van bay ra (cong RBAC fail-closed).
+    from flask import g, has_request_context
+    nho = g.__dict__.setdefault("_cs_la_quan_tri", {}) if has_request_context() else None
+    if nho is not None and user in nho:
+        return nho[user]
+    kq = _tinh_quan_tri(user)
+    if nho is not None:
+        nho[user] = kq
+    return kq
+
+
+def _tinh_quan_tri(user):
     import grp
     import pwd
     try:
@@ -207,6 +219,14 @@ def la_quan_tri(user=None):
     if nhom & {"sudo", "wheel", "admin", "root"}:
         return True
     return _vai_tro_gan(user) == "quan_tri"
+
+
+def la_quan_tri_menu():
+    """Dung de VE MENU: loi bat ky khi tra nhom (NSS/LDAP) -> False (an muc, trang van hien thi). Cong RBAC KHONG dung ham nay (van fail-closed)."""
+    try:
+        return bool(la_quan_tri())
+    except Exception:
+        return False
 
 
 def _is_local_screen():

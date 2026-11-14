@@ -82,3 +82,56 @@ def test_icon_va_nav_goc_khong_bi_doi(app):
     loc = L._nav_cho(False)
     assert all(c[0] != "/nguoi-dung" for m in loc if m[0] == "nhom" for c in m[3])
     assert len(L._nav_cho(True)) == len(L.NAV_ITEMS)
+
+
+# ---------------------------------------------------------------- NV8 Q1: loi tra nhom khong lam hong trang; tinh 1 lan / request
+def test_loi_tra_nhom_trang_van_200_va_an_muc(app, monkeypatch, tmp_path):
+    import grp
+
+    from consolesystem.core import rbac
+    from consolesystem.web import auth
+    monkeypatch.setattr(rbac, "FILE", str(tmp_path / "rbac.json"))
+
+    def _hong():
+        raise OSError("NSS/LDAP loi gia lap")
+    monkeypatch.setattr(grp, "getgrall", _hong)
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["user"] = "nguoi_la"
+    r = c.get("/", environ_overrides={"REMOTE_ADDR": "192.168.1.50"})
+    assert r.status_code in (200, 403)             # 403 neu cong RBAC fail-closed (hanh vi 2.0.8 giu nguyen), KHONG phai 500
+    with app.test_request_context("/"):
+        from flask import session
+
+        from ui import layout as L
+        session["user"] = "nguoi_la"
+        with pytest.raises(OSError):
+            auth.la_quan_tri()                     # ham goc van bay loi -> cong RBAC fail-closed
+        assert auth.la_quan_tri_menu() is False
+        h = L.render_page("<p>x</p>", active="/")  # ve menu khong loi, an muc
+        assert "/nguoi-dung" not in h
+
+
+def test_la_quan_tri_goi_mot_lan_moi_request(app, monkeypatch, tmp_path):
+    import grp
+
+    from consolesystem.core import rbac
+    from consolesystem.web import auth
+    monkeypatch.setattr(rbac, "FILE", str(tmp_path / "rbac.json"))
+    dem = []
+    goc = grp.getgrall
+    monkeypatch.setattr(grp, "getgrall", lambda: (dem.append(1), goc())[1])
+    with app.test_request_context("/"):
+        from flask import session
+
+        from ui import layout as L
+        session["user"] = "nguoi_la"
+        for _ in range(3):
+            auth.la_quan_tri()
+        L.render_page("<p>x</p>", active="/")
+        assert len(dem) == 1
+    with app.test_request_context("/"):            # request moi -> tinh lai
+        from flask import session
+        session["user"] = "nguoi_la"
+        auth.la_quan_tri()
+    assert len(dem) == 2
