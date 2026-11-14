@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.9 - (đang làm)
+
+- Menu chính có thêm mục **Người dùng** (nhóm Cài đặt, ngay dưới Cập nhật) để vào trang gán vai trò; chỉ hiện cho tài khoản Quản trị (Vận hành, Chỉ xem và màn hình cục bộ trên Pi không thấy).
+
 ## 2.0.8 - (đang làm)
 
 **Thay đổi hành vi có chủ ý (đọc trước khi nâng cấp):**

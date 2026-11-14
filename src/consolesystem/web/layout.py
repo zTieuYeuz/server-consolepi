@@ -99,6 +99,7 @@ NAV_ITEMS = [
     ("nhom", "Cài đặt", "⚙️", [
         ("/settings", "Cài đặt chung", "⚙️"),
         ("/cap-nhat", "Cập nhật", "🔄"),
+        ("/nguoi-dung", "Người dùng", "👥"),
         ("/logs", "Nhật ký", "📋"),
         ("/power", "Nguồn điện", "⚡"),
         ("/gopy", "Góp ý", "💬"),
@@ -106,6 +107,23 @@ NAV_ITEMS = [
         ("/docs", "Tài liệu", "📖"),
     ]),
 ]
+
+# Muc menu CHI hien cho tai khoan Quan tri (trang tuong ung tra 403 voi Van hanh/Chi xem va man hinh cuc bo Pi). 2.0.9
+MUC_CHI_QUAN_TRI = frozenset({"/nguoi-dung"})
+
+
+def _nav_cho(la_qt):
+    """NAV_ITEMS da loc theo vai tro: bo cac muc MUC_CHI_QUAN_TRI khi khong phai quan tri."""
+    if la_qt:
+        return NAV_ITEMS
+    kq = []
+    for m in NAV_ITEMS:
+        if m[0] == "nhom":
+            kq.append(m[:3] + ([c for c in m[3] if c[0] not in MUC_CHI_QUAN_TRI],))
+        elif m[0] not in MUC_CHI_QUAN_TRI:
+            kq.append(m)
+    return kq
+
 
 BASE_CSS = _taisan.doc("web/layout.BASE_CSS.css")
 
@@ -427,6 +445,7 @@ _SVG = {
  "moon": '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
  "pc": '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
  "hand": '<path d="M8 13V5a2 2 0 014 0v6M12 11V4a2 2 0 014 0v7M16 11V6a2 2 0 014 0v8a8 8 0 01-8 8h-1a7 7 0 01-6-3.4L3 15a2 2 0 013.4-2L8 15"/>',
+ "user": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.4c2.2.7 3.5 2.6 3.5 5.6"/>',
  "refresh": '<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>',
  "win": '<path d="M3 5l8-1v8H3zM13 3.8L21 3v9h-8zM3 13h8v8l-8-1zM13 13h8v8l-8-1z"/>',
  "warn": '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
@@ -449,7 +468,7 @@ ICON_MUC = {
     "/uem/bao-mat": "key", "/uem/trien-khai": "send", "/uem/profiles": "list", "/uem/bao-cao": "doc", "/uem/quan-tri": "set", "/kho-trung-tam": "box",
     "/nettools": "net", "/deployos": "disk", "nhom:Kho lưu trữ": "box",
     "/storage": "save", "/tai-nguyen": "box", "/commands": "book", "/logs": "log", "/power": "pow",
-    "/giaitri": "tv", "/gopy": "chat", "nhom:Cài đặt": "set", "/settings": "set", "/cap-nhat": "refresh",
+    "/giaitri": "tv", "/gopy": "chat", "nhom:Cài đặt": "set", "/settings": "set", "/cap-nhat": "refresh", "/nguoi-dung": "user",
     "/docs": "doc",
 }
 
@@ -546,11 +565,11 @@ def _link_doi(**kv):
     return "/giaodien?" + urlencode(kv)
 
 
-def _ds_tim_nhanh():
+def _ds_tim_nhanh(nav=None):
     """Danh sach cho o tim nhanh: moi muc menu + cac trang con o TIM_THEM."""
     import json as _json
     ds = []
-    for muc in NAV_ITEMS:
+    for muc in (NAV_ITEMS if nav is None else nav):
         if muc[0] != "nhom":
             ds.append([muc[1], muc[0], "Menu", ""])
         else:
@@ -632,9 +651,10 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
                 f'title="{label}">'
                 f'<span class="ic">{svg_icon(ICON_MUC.get(href, "doc"))}</span><span class="nl">{label}</span></a>')
 
+    nav_hien = _nav_cho(_la_quan_tri())
     nav_html = '<span class="ind" id="nav-ind" aria-hidden="true"></span>'
     o_to_html = ""          # menu o to cua Che do cam ung
-    for muc in NAV_ITEMS:
+    for muc in nav_hien:
         if muc[0] != "nhom":
             nav_html += _ve_muc(*muc)
             o_to_html += (f'<a class="o-to{" on" if _dang_mo(muc[0]) else ""}" href="{muc[0]}">'
@@ -831,7 +851,7 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
    Go khong dau van tim duoc ("cai dat" ra "Cài đặt"). JS loi thi nut Tim
    van mo menu o to (#cs-menu) - khong bao gio thanh nut chet. */
 (function() {{
-  var DS = {_ds_tim_nhanh()};
+  var DS = {_ds_tim_nhanh(nav_hien)};
   var hop = document.getElementById('tim-nhanh'), o = document.getElementById('tim-o'),
       ul = document.getElementById('tim-ds'), chon = 0, kq = [];
   if (!hop || !o || !ul) return;
