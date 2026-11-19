@@ -1,0 +1,167 @@
+# Console System - (c) 2026 zTieuYeuz. All rights reserved.
+"""BANG QUYEN 2.0.10 (giai doan 2: CHUA noi vao cong): route -> chuc nang -> muc, va MOT ham quyet_dinh duy nhat cho ca Flask (before_request) lan nginx /_auth.
+Mac dinh TU CHOI: route chua khai = chi Super Admin (va test CI do khi url_map co route chua khai). Muc can:
+  chuc nang 2 muc (Khong/Toan quyen): moi route cua chuc nang can 'toan' (ke ca GET);
+  chuc nang 3 muc (Khong/Xem/Toan quyen): GET trang = 'xem'; moi thao tac ghi/xoa va GET nhay cam (tai ve, doc log, ban chup...) = 'toan'.
+Toan quyen GOM XOA (anh duyet cau 1). Muc co dinh chi Super Admin: cap nhat, sao luu/khoi phuc, nguon dien, terminal may nay, quan ly nguoi dung, phien 'local'."""
+import re
+
+from consolesystem.core import nguoidung as ND
+from consolesystem.core import rbac as RB
+
+SUPER = "super"           # co dinh, khong giao duoc
+DANG_NHAP = "dang-nhap"   # moi user da dang nhap, khong can quyen chuc nang
+SERIAL = "thiet-bi-mang.serial"    # tuy_chon trong nhom vai tro (mac dinh TAT)
+
+# tien to -> chuc nang | SUPER | DANG_NHAP. Tien to DAI NHAT thang (cung quy tac RB._khop: khop nguyen doan hoac dau '-').
+TIEN_TO = {
+    # co dinh Super Admin (muc 2.4 thiet ke)
+    "/cap-nhat": SUPER, "/khoa-may": SUPER, "/commands/update": SUPER, "/settings/sao-luu": SUPER, "/settings/nap-sao-luu": SUPER, "/settings/khoi-phuc": SUPER,
+    "/settings/rotate": SUPER, "/settings/regen-term-pass": SUPER, "/nguoi-dung": SUPER, "/quan-ly-nguoi-dung": SUPER, "/terminal": SUPER, "/api/send-keys": SUPER,
+    "/power": SUPER, "/term-local": SUPER, "/term-ssh": SUPER,
+    # moi user da dang nhap (muc 2.2)
+    "/": DANG_NHAP, "/api/status": DANG_NHAP, "/api/suckhoe": DANG_NHAP, "/giaodien": DANG_NHAP, "/ngon-ngu": DANG_NHAP, "/docs": DANG_NHAP, "/giaitri": DANG_NHAP,
+    "/gopy": DANG_NHAP, "/tai-khoan": DANG_NHAP,
+    # Thiet bi mang
+    "/phien": "thiet-bi-mang", "/ssh": "thiet-bi-mang", "/remote-desktop": "thiet-bi-mang", "/commands": "thiet-bi-mang", "/console": "thiet-bi-mang",
+    "/term-phien": "thiet-bi-mang", "/term-console": "thiet-bi-mang",
+    # Quan ly may tram
+    "/uem": "may-tram", "/uem/trien-khai": "ag-winget", "/uem/trien-khai/kho": "ag-kho", "/uem/trien-khai/kich-ban": "ag-kichban", "/uem/trien-khai/dot": "ag-dot",
+    "/uem/trien-khai/tt": "ag-dot", "/uem/trien-khai/lich-su": "ag-lichsu", "/rustdesk": "ho-tro-tu-xa", "/uem-vnc-ws": "ho-tro-tu-xa", "/uem/profiles": "cau-hinh-profile",
+    "/uem/quan-tri": "uem-quan-tri",
+    # Cong cu he thong
+    "/nettools": "cong-cu-mang", "/deployos": "cai-windows", "/api/tiendo/data": "cai-windows",
+    "/deployos/trienkhai": "cai-phan-mem-lan", "/deployos/kho": "cai-phan-mem-lan", "/deployos/ungdung": "cai-phan-mem-lan", "/deployos/font": "cai-phan-mem-lan",
+    "/deployos/drivers": "cai-phan-mem-lan", "/kho-trung-tam": "cai-phan-mem-lan", "/tk": "cai-phan-mem-lan",
+    "/storage": "kho-luu-tru", "/tai-nguyen": "kho-luu-tru",
+    # Ket noi vao Console
+    "/wifi": "ket-noi-console", "/wifi-": "ket-noi-console", "/connect-wifi": "ket-noi-console", "/release-ap": "ket-noi-console", "/force-ap": "ket-noi-console",
+    "/bluetooth": "ket-noi-console", "/bt-": "ket-noi-console", "/direct": "ket-noi-console", "/rename": "ket-noi-console", "/remote": "ket-noi-console",
+    "/logs": "nhat-ky", "/settings": "cai-dat-chung",
+}
+# Route trong trang may tram thuoc chuc nang khac (muc 2.3: neu khong, user khong co 'Ho tro tu xa' van dieu khien tu xa qua trang may - "duong thu hai")
+QUY_TAC_REGEX = (
+    (re.compile(r"^/uem/may/[^/]+/(tu-xa|rustdesk)(/|$)"), "ho-tro-tu-xa"),
+)
+# 2.0.9 coi 'GET' la xem; cac GET sau CO tac dung/nhay cam nen can 'toan' o chuc nang 3 muc. Gom danh sach 2.0.9 (RB.GET_QUAN_TRI, RB.GET_GHI) + cac GET da kiem 2.0.10 (GET_NHAY_CAM_MOI).
+GET_NHAY_CAM_MOI = (
+    "/uem/may/<mid>/cli/lon",            # trang dong lenh toan man hinh tren may tram
+    "/uem/may/<mid>/duyet-file",         # GET liet ke thu muc TREN MAY TRAM (chay lenh tu xa, lo ten tep): duyet file = Toan quyen
+)
+_GET_NC_RE = [RB._mau_ra_regex(m) for m in tuple(RB.GET_QUAN_TRI) + tuple(RB.GET_GHI) + GET_NHAY_CAM_MOI]
+_DAI = sorted(TIEN_TO, key=len, reverse=True)
+_RE_PHIEN_API = re.compile(r"^/phien/api/([^/]+)/")
+
+
+class NguCanh:
+    """Quyen da tinh cua mot nguoi: super_admin, quyen {chuc_nang: muc}, tuy_chon {ten: bool}. Tinh 1 lan/request (flask.g) o noi goi."""
+    __slots__ = ("super_admin", "quyen", "tuy_chon")
+
+    def __init__(self, super_admin=False, quyen=None, tuy_chon=None):
+        self.super_admin, self.quyen, self.tuy_chon = bool(super_admin), dict(quyen or {}), dict(tuy_chon or {})
+
+
+def ngu_canh_tu_uid(uid):
+    """NguCanh cua user dang hoat dong; None neu khong co/bi chan (goi quyet_dinh voi None = chi route cong khai)."""
+    d = ND.doc()
+    u = d["nguoi_dung"].get(uid)
+    if not u or u["trang_thai"] != "hoat_dong":
+        return None                                                  # khong ton tai / bi chan = nhu chua dang nhap
+    q, _ = ND.quyen_hieu_luc(uid, d)
+    return NguCanh(u["super_admin"], q, ND.tuy_chon_hieu_luc(uid, d))
+
+
+def chuc_nang_cua(path):
+    """Id chuc nang | SUPER | DANG_NHAP | None (chua khai). Khong xet tham so."""
+    for r, cn in QUY_TAC_REGEX:
+        if r.match(path):
+            return cn
+    for t in _DAI:
+        if RB._khop(path, t):
+            return TIEN_TO[t]
+    return None
+
+
+def _loai_phien(ma):
+    return "local" if ma == "local" else "serial" if ma.startswith("serial-") else "thuong"
+
+
+def phan_loai(method, path, tham_so=None):
+    """-> (kieu, chuc_nang, can, tuy_chon_can): kieu in 'cong-khai'|'super'|'dang-nhap'|'chuc-nang'|'chua-khai'.
+    can = 'xem'|'toan'. `tham_so(ten)` doc tham so (form/args) CHI khi can (route phu thuoc tham so)."""
+    method = method.upper()
+    if RB.la_cong_khai(path):
+        return "cong-khai", None, None, None
+    cn = chuc_nang_cua(path)
+    if cn is None:
+        return "chua-khai", None, None, None
+    if cn == SUPER:
+        return "super", None, None, None
+    if cn == DANG_NHAP:
+        return "dang-nhap", None, None, None
+    tc = None
+    m = _RE_PHIEN_API.match(path)
+    if m and cn == "thiet-bi-mang":                                  # /phien/api/<ma>/*: 'local' = shell root cua Pi; 'serial-*' = cong serial
+        loai = _loai_phien(m.group(1))
+        if loai == "local":
+            return "super", None, None, None
+        if loai == "serial":
+            tc = SERIAL
+    elif path == "/term-console" or path.startswith("/term-console/"):
+        tc = SERIAL
+    elif cn == "ag-winget" and path == "/uem/trien-khai/chay" and method != "GET":        # tab theo hanh_dong
+        hd = (tham_so("hanh_dong") if tham_so else "") or ""
+        cn = {"cai": "ag-winget", "go": "ag-winget", "nang": "ag-winget", "kho": "ag-kho", "ungdung": "ag-kho"}.get(hd)
+        if cn is None:
+            return "super", None, None, None                         # hanh_dong la -> tu choi (chi Super Admin), khong doan
+    elif cn == "ag-winget" and path == "/uem/trien-khai/goi":
+        cn = "ag-kho" if (tham_so and (tham_so("kho") or tham_so("ud"))) else "ag-winget"
+    so_muc = ND.CHUC_NANG[cn]
+    nhay = method in ("GET", "HEAD", "OPTIONS") and any(r.match(path) for r in _GET_NC_RE)
+    can = "xem" if (method in ("GET", "HEAD", "OPTIONS") and so_muc == 3 and not nhay) else "toan"
+    return "chuc-nang", cn, can, tc
+
+
+def quyet_dinh(nc, method, path, tham_so=None):
+    """(ok, ly_do). Loi khi tinh -> goi o ngoai phai TU CHOI (fail-closed). `nc` None = chua dang nhap: chi route cong khai."""
+    kieu, cn, can, tc = phan_loai(method, path, tham_so)
+    if kieu == "cong-khai":
+        return True, "cong-khai"
+    if nc is None:
+        return False, "chua-dang-nhap"
+    if kieu == "dang-nhap":
+        return True, ""
+    if nc.super_admin:
+        return True, ""
+    if kieu in ("super", "chua-khai"):
+        return False, "can-super-admin" if kieu == "super" else "route-chua-khai"
+    muc = nc.quyen.get(cn, "khong")
+    if ND.THU_TU.get(muc, 0) < ND.THU_TU[can]:
+        return False, "thieu-quyen:%s" % cn
+    if tc and not nc.tuy_chon.get(tc):
+        return False, "thieu-tuy-chon:%s" % tc
+    return True, ""
+
+
+def quyet_dinh_uri(nc, uri):
+    """Cong nginx /_auth (ttyd/VNC): chi co URI. Chuan hoa nhu nginx (RB.chuan_uri); co dau hieu lach duong dan -> Super Admin. term-phien co ?arg=<ma>."""
+    from urllib.parse import parse_qs
+    duong, query, lat = RB.chuan_uri(uri)
+    if nc is None:
+        return False, "chua-dang-nhap"
+    if lat:
+        return (True, "") if nc.super_admin else (False, "duong-dan-la")
+    if RB._khop(duong, "/term-phien"):
+        args = parse_qs(query).get("arg", [])
+        loai = "thuong"
+        for a in args:
+            lp = _loai_phien(a)
+            if lp != "thuong":
+                loai = lp
+        if loai == "local":
+            return (True, "") if nc.super_admin else (False, "can-super-admin")
+        ok, ly = quyet_dinh(nc, "GET", duong)
+        if ok and loai == "serial" and not nc.super_admin and not nc.tuy_chon.get(SERIAL):
+            return False, "thieu-tuy-chon:" + SERIAL
+        return ok, ly
+    return quyet_dinh(nc, "GET", duong)

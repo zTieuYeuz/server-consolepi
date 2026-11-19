@@ -1,0 +1,1742 @@
+{
+ "dem": {
+  "chi_xem/chuc-nang-2-muc-khong-co-chi-xem": 103,
+  "chi_xem/get-nhay-cam-can-toan-quyen": 1,
+  "chi_xem/trang-ca-nhan-moi-user-dang-nhap": 1,
+  "van_hanh/toan-quyen-gom-xoa-va-get-nhay-cam": 87
+ },
+ "lech": [
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /api/tiendo/data",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /bluetooth",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /commands",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /console",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /console/<devname>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/caidat",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/caidat/hatang",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/caidat/hatang/chay",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/caidat/wol",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/console",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/console/apps",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/console/apps/tai/<ten>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/console/file/tai/<ten>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/console/scripts",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/console/scripts/tai/<ten>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/drivers",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/drivers/<driver_id>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/font",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/font/<bo_id>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/kho",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/kho/tien-do",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/kichban",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/kichban/mau-csv",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/kichban/sua/<ten>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/lichsu",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/lichsu/csv",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/o-dia",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/os",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/os/<os_id>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/os/<os_id>/tach",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/os/tach/tien-do",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/thamso",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/tien-do",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/tiendo",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/bat-winrm.ps1",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/khac",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/kichban",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/lich",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/may",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/may/<mid>/kiemke",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/may/<mid>/kiemke.csv",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/may/nhom",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/may/quet",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/may/quet/tt",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/nhom-tn",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/trienkhai/tt/<kb_id>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/ungdung",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/ungdung/<ung_id>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/wizard/<ma>/<int:buoc>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /deployos/wizard/bat-dau",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /direct",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /kho-trung-tam",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/arp-scan",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/dhcp-test",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/dns-check",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/dot1x",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/ifthen",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/l2-scan",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/lldp",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/mtu",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/netmiko",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/netmiko/test-form",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/ping",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/tftp",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/tls-check",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /nettools/topology",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /phien",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /phien/api/ds",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /phien/api/thu-vien",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /remote",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /remote-desktop",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /remote-desktop/trang-thai",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /remote-desktop/xem",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/Cai-RustDesk-ConsoleSystem.msi",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/api/bang",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/api/cai-dat",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/api/ket-noi/<ma>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/api/thiet-bi",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/api/trang-thai",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/cho-phep-trinh-duyet.reg",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/doi-may-chu.ps1",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/vnc",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/vnc/api/may",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/vnc/api/tt/<ma>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /rustdesk/vnc/tai/<bits>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /ssh",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /ssh/trang-thai-html",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "kho-luu-tru",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /storage",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "kho-luu-tru",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /storage/tai/<path:name>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "kho-luu-tru",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /tai-nguyen",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /uem/may/<mid>/tu-xa/rdp",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cau-hinh-profile",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /uem/profiles",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cau-hinh-profile",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /uem/profiles/<pid>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "uem-quan-tri",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /uem/quan-tri",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "uem-quan-tri",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /uem/quan-tri/<muc>",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "uem-quan-tri",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /uem/quan-tri/agent/tao/<vid>.json",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "uem-quan-tri",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /uem/quan-tri/agent/thongtin.json",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /wifi",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": true,
+   "loai": "chuc-nang-2-muc-khong-co-chi-xem",
+   "moi_2_0_10": false,
+   "route": "GET /wifi-status",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "may-tram",
+   "cu_2_0_9": true,
+   "loai": "get-nhay-cam-can-toan-quyen",
+   "moi_2_0_10": false,
+   "route": "GET /uem/may/<mid>/cli/lon",
+   "vai": "chi_xem"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /deployos/trienkhai/may/taikhoan",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "nhat-ky",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /logs/tai",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /nettools/console-backup",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /nettools/console-backup/tai/<path:ten>",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /nettools/pcap",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /nettools/pcap/download/<path:filename>",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /nettools/tftp/tai/<path:ten>",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /phien/api/<ma>/log",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "uem-quan-tri",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "GET /uem/quan-tri/agent/goi/<gid>/tai",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /commands/add",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /commands/delete",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /commands/send",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/caidat/wol/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/console/apps/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/console/file/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/console/scripts/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/drivers/<driver_id>/xoa-file",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/drivers/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/font/<bo_id>/xoa-font",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/font/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/kho/huy",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/kho/xoa-cauhinh",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/kho/xoa-xong",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/kichban/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/lichsu/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/o-dia/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/o-dia/xoa-het",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/os/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/pxe/bat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/pxe/cong",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/pxe/tat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-windows",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/tiendo/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/trienkhai/kichban/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/trienkhai/lich/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/trienkhai/may/nhom/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/trienkhai/may/taikhoan/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/trienkhai/may/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/trienkhai/nhom-tn/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/trienkhai/tt/<kb_id>/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/ungdung/<ung_id>/xoa-muc",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-phan-mem-lan",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /deployos/ungdung/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /direct/bat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /direct/tat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /force-ap",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /nettools/console-backup/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /nettools/ifthen/delete",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /nettools/pcap/convert",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /nettools/pcap/start",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /nettools/pcap/stop",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /nettools/tftp/bat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /nettools/tftp/tat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cong-cu-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /nettools/tftp/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /phien/api/nhom/doi-ten",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /phien/api/nhom/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /phien/api/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /release-ap",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "thiet-bi-mang",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote-desktop/cai",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/bat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/cai",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/tat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/token",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/ts/authkey",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/ts/bat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/ts/cai",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/ts/quen",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/ts/tat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /remote/xoa-token",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /rename",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /rustdesk/api/cai",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /rustdesk/api/cai-dat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /rustdesk/api/ghi-hinh/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /rustdesk/api/hanh-dong",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ho-tro-tu-xa",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /rustdesk/api/xoa-id",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-dat-chung",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /settings/api/xem-mat-khau-terminal",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-dat-chung",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /settings/kiosk/bat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cai-dat-chung",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /settings/kiosk/tat",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "kho-luu-tru",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /storage/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "may-tram",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /uem/may/<mid>/duyet-file/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "may-tram",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /uem/may/<mid>/may-in/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "may-tram",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /uem/may/<mid>/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "cau-hinh-profile",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /uem/profiles/<pid>/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "uem-quan-tri",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /uem/quan-tri/<muc>/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "uem-quan-tri",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /uem/quan-tri/agent/goi/<gid>/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ag-dot",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /uem/trien-khai/dot/<dot>/huy",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ag-kichban",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /uem/trien-khai/kich-ban/<kb_id>/xoa",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /wifi-delete",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "ket-noi-console",
+   "cu_2_0_9": false,
+   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
+   "moi_2_0_10": true,
+   "route": "POST /wifi/api/xem-mat-khau-ap",
+   "vai": "van_hanh"
+  },
+  {
+   "bien_the": {},
+   "chuc_nang": "dang-nhap",
+   "cu_2_0_9": false,
+   "loai": "trang-ca-nhan-moi-user-dang-nhap",
+   "moi_2_0_10": true,
+   "route": "POST /gopy",
+   "vai": "chi_xem"
+  }
+ ],
+ "route_chua_khai": [],
+ "so_phep_so_sanh": 1308,
+ "tong_lech": 192,
+ "v": 1
+}

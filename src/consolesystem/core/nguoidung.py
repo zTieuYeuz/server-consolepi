@@ -33,6 +33,7 @@ CHUC_NANG = {
     "thiet-bi-mang": 2, "may-tram": 3, "ag-winget": 3, "ag-kho": 3, "ag-kichban": 3, "ag-dot": 3, "ag-lichsu": 3, "ho-tro-tu-xa": 2, "cau-hinh-profile": 2,
     "uem-quan-tri": 2, "cong-cu-mang": 2, "cai-windows": 2, "cai-phan-mem-lan": 2, "kho-luu-tru": 2, "ket-noi-console": 2, "nhat-ky": 3, "cai-dat-chung": 3,
 }
+TUY_CHON = ("thiet-bi-mang.serial",)       # o tick trong nhom vai tro (mac dinh TAT): "Gom cong console (serial)"
 LOAI = ("local", "linux", "azure")
 MAU_TEN = re.compile(r"[a-z0-9._@-]{3,64}")                      # tai khoan local (do Console tao)
 MAU_TEN_LINUX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.@-]{0,63}")   # ten tai khoan he dieu hanh (PAM): giu nguyen hoa/thuong, 1-64 ky tu (vd "pi")
@@ -145,6 +146,16 @@ def _chuan_quyen(quyen):
     return kq
 
 
+def _chuan_tuy_chon(tc):
+    kq = {}
+    for k, v in (tc or {}).items():
+        if k not in TUY_CHON:
+            raise LoiNguoiDung("Tùy chọn không tồn tại: %s" % str(k)[:40])
+        if v:
+            kq[k] = True
+    return kq
+
+
 def quyen_mau(loai):
     """Noi dung hai nhom tao san (thiet ke muc 3.2). 'vanhanh' = moi chuc nang toan; 'chixem' = chuc nang 3 muc 'xem', 2 muc 'khong'."""
     if loai == "vanhanh":
@@ -160,25 +171,26 @@ def khoi_tao_mac_dinh():
             cu = next((r for r, g in d["nhom_vai_tro"].items() if g.get("tao_san") == khoa), None)
             if cu is None:
                 cu = _id()
-                d["nhom_vai_tro"][cu] = {"ten": ten, "mo_ta": "Tạo sẵn: tái hiện quyền 2.0.9", "tao_san": khoa, "quyen": quyen_mau(loai)}
+                d["nhom_vai_tro"][cu] = {"ten": ten, "mo_ta": "Tạo sẵn: tái hiện quyền 2.0.9", "tao_san": khoa, "quyen": quyen_mau(loai), "tuy_chon": {}}
             kq[khoa] = cu
         return kq
     return _sua(f)
 
 
-def tao_nhom_vai_tro(ten, mo_ta="", quyen=None):
+def tao_nhom_vai_tro(ten, mo_ta="", quyen=None, tuy_chon=None):
     ten = _ten_nhom(ten)
     q = _chuan_quyen(quyen)
+    tc = _chuan_tuy_chon(tuy_chon)
 
     def f(d):
         _khong_trung_ten(d["nhom_vai_tro"], ten, "nhóm vai trò")
         rid = _id()
-        d["nhom_vai_tro"][rid] = {"ten": ten, "mo_ta": str(mo_ta or "")[:200], "tao_san": False, "quyen": q}
+        d["nhom_vai_tro"][rid] = {"ten": ten, "mo_ta": str(mo_ta or "")[:200], "tao_san": False, "quyen": q, "tuy_chon": tc}
         return rid
     return _sua(f)
 
 
-def sua_nhom_vai_tro(rid, ten=None, mo_ta=None, quyen=None):
+def sua_nhom_vai_tro(rid, ten=None, mo_ta=None, quyen=None, tuy_chon=None):
     def f(d):
         g = d["nhom_vai_tro"].get(rid)
         if not g:
@@ -191,6 +203,8 @@ def sua_nhom_vai_tro(rid, ten=None, mo_ta=None, quyen=None):
             g["mo_ta"] = str(mo_ta)[:200]
         if quyen is not None:
             g["quyen"] = _chuan_quyen(quyen)
+        if tuy_chon is not None:
+            g["tuy_chon"] = _chuan_tuy_chon(tuy_chon)
     _sua(f)
 
 
@@ -473,6 +487,26 @@ def quyen_hieu_luc(uid, d=None):
             if cn in CHUC_NANG and THU_TU.get(m, 0) > THU_TU.get(q.get(cn, "khong"), 0):
                 q[cn], nguon[cn] = (m if not (CHUC_NANG[cn] == 2 and m == "xem") else "khong"), vt["ten"]
     return {cn: m for cn, m in q.items() if m != "khong"}, nguon
+
+
+def tuy_chon_hieu_luc(uid, d=None):
+    """{ten: True} cac tuy chon BAT o it nhat mot nhom vai tro cua user (HOP, khong phai cao nhat). Super Admin: moi tuy chon bat. User chan/khong co: rong."""
+    d = d or doc()
+    u = d["nguoi_dung"].get(uid)
+    if not u or u["trang_thai"] != "hoat_dong":
+        return {}
+    if u["super_admin"]:
+        return {k: True for k in TUY_CHON}
+    rids = list(u["nhom_vai_tro"])
+    for g in d["nhom_nguoi_dung"].values():
+        if uid in g["thanh_vien"]:
+            rids += g["nhom_vai_tro"]
+    kq = {}
+    for rid in dict.fromkeys(rids):
+        for k, v in (d["nhom_vai_tro"].get(rid, {}).get("tuy_chon") or {}).items():
+            if v and k in TUY_CHON:
+                kq[k] = True
+    return kq
 
 
 def muc_quyen(uid, chuc_nang):
