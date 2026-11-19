@@ -335,7 +335,6 @@ def test_m1_ssh_phien_chay_ha_quyen_va_co_an_toan(monkeypatch):
     assert m.lenh_cua({"loai": "ssh", "host": "10.0.0.5", "user": ""}, "x") is None                # khong tu thanh root@thiet-bi
     assert m.lenh_cua({"loai": "ssh", "host": "-oProxyCommand=x", "user": "a"}, "x") is None         # chong chen tuy chon
     assert m.lenh_cua({"loai": "ssh", "host": "h", "user": "-oProxyCommand=x"}, "x") is None
-    monkeypatch.delenv("CS_SSH_KHONG_HA_QUYEN", raising=False)
     import pwd
     monkeypatch.setattr(pwd, "getpwnam", lambda n: (_ for _ in ()).throw(KeyError(n)))
     assert m.tien_to_ha_quyen() is None                                                              # thieu console-ssh: fail closed
@@ -361,3 +360,48 @@ def test_t2_banner_ip_khi_chot_mfa(app):
     bm = ND._giai_ma(uid, ND.doc()["nguoi_dung"][uid]["mfa"]["cho"])
     assert ND.xac_nhan_cai_mfa(uid, T.ma_tai_buoc(bm, T.buoc_hien_tai()), "9.9.9.9")
     assert ND.doc()["nguoi_dung"][uid]["mfa"]["cai_ip"] == "9.9.9.9"
+
+
+# ---------------------------------------------------------------------------------- NV8 N-1: chan dich loopback/chinh Pi, telnet ha quyen
+def test_n1_chon_dich_chan_loopback_chinh_pi_va_dia_chi_dac_biet(monkeypatch):
+    import socket
+    m = _nap_phien_chay(monkeypatch)
+    import ipaddress
+    pi = {ipaddress.ip_address("192.168.1.10")}
+
+    def gia(ds):
+        monkeypatch.setattr(socket, "getaddrinfo", lambda h, *a, **k: [(2, 1, 6, "", (d, 0)) for d in ds])
+    for xau in (["127.0.0.1"], ["::1"], ["0.0.0.0"], ["192.168.1.10"], ["169.254.169.254"], ["224.0.0.1"], ["::ffff:127.0.0.1"], ["10.0.0.5", "127.0.0.1"]):    # ke ca khi DNS tra nhieu dia chi
+        gia(xau)
+        ip, ly = m.chon_dich("ten.cua.ke.tan.cong", pi)
+        assert ip is None and ly, xau
+    gia(["10.0.0.5"])
+    assert m.chon_dich("sw1.lan", pi) == ("10.0.0.5", None)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: (_ for _ in ()).throw(socket.gaierror("x")))
+    assert m.chon_dich("khong.co", pi)[0] is None
+
+
+def test_n1_ssh_ket_noi_toi_dung_ip_da_kiem(monkeypatch):
+    m = _nap_phien_chay(monkeypatch)
+    a = m.lenh_cua({"loai": "ssh", "host": "sw1.lan", "user": "admin"}, "c1", ip="10.0.0.5")
+    assert a[-1] == "admin@10.0.0.5" and "HostKeyAlias=sw1.lan" in a
+
+
+def test_n1_telnet_chay_tien_trinh_con_ha_quyen_khong_goi_truc_tiep(monkeypatch):
+    m = _nap_phien_chay(monkeypatch)
+    goi = []
+    monkeypatch.setattr(m.subprocess, "call", lambda argv, **k: goi.append(argv) or 0)
+    monkeypatch.setattr(m, "chon_dich", lambda h, c=None: ("10.0.0.5", None))
+    monkeypatch.setattr(m, "tien_to_ha_quyen", lambda: ["setpriv", "--reuid=console-ssh"])
+    monkeypatch.setattr(m, "telnet", lambda *a: (_ for _ in ()).throw(AssertionError("khong duoc telnet bang root")))
+    m.mot_lan({"loai": "telnet", "host": "sw1.lan", "port": 23, "ten": "x"})
+    assert goi and goi[0][0] == "setpriv" and "--telnet-con" in goi[0] and "10.0.0.5" in goi[0]
+    goi.clear()
+    monkeypatch.setattr(m, "tien_to_ha_quyen", lambda: None)
+    m.mot_lan({"loai": "telnet", "host": "sw1.lan", "port": 23, "ten": "x"})
+    assert goi == []                                                                                  # thieu console-ssh: khong mo
+    monkeypatch.setattr(m, "chon_dich", lambda h, c=None: (None, "chan"))
+    monkeypatch.setattr(m, "tien_to_ha_quyen", lambda: ["setpriv"])
+    m.mot_lan({"loai": "telnet", "host": "127.0.0.1", "port": 5000, "ten": "x"})
+    m.mot_lan({"loai": "ssh", "host": "127.0.0.1", "user": "a", "port": 5000, "ten": "x"})
+    assert goi == []

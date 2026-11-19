@@ -138,7 +138,7 @@ def can_che_do_cu(argv):
     return bool(re.search(r"no matching (key exchange|host key type|cipher|MAC)", r.stderr or "", re.I))
 
 
-HOME_SSH = os.environ.get("CS_SSH_HOME") or "/var/lib/console-ssh"
+HOME_SSH = "/var/lib/console-ssh"
 RE_HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\-]{0,254}")
 RE_USER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-\\]{0,63}")
 # NV8 M-1: ssh chay duoi user khong dac quyen `console-ssh` (khong co khoa/known_hosts/agent cua root), khong doc ~/.ssh/config, tat escape `~C` (khong mo duoc -L/-R/-D),
@@ -147,10 +147,46 @@ CO_AN_TOAN = ["-F", "/dev/null", "-e", "none", "-o", "PermitLocalCommand=no", "-
               "-o", "PubkeyAuthentication=no", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30"]
 
 
+def dia_chi_cua_may():
+    """Moi dia chi IP cua chinh Pi (de chan phien SSH/Telnet quay lai chinh no)."""
+    import ipaddress
+    ds = set()
+    try:
+        ra = subprocess.run(["ip", "-j", "addr"], capture_output=True, text=True, timeout=3).stdout
+        for nic in json.loads(ra or "[]"):
+            for a in nic.get("addr_info", []):
+                if a.get("local"):
+                    ds.add(ipaddress.ip_address(a["local"].split("%")[0]))
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return ds
+
+
+def chon_dich(host, cua_may=None):
+    """NV8 N-1: phan giai DNS MOT lan, tu choi neu BAT KY dia chi nao la loopback/chua dinh tuyen/link-local/multicast/dia chi cua chinh Pi (khong cho phien thiet bi
+    mang thanh cong go vao Flask :5000 va cac dich vu noi bo). Tra (ip, None) hoac (None, ly_do). Ket noi dung IP da kiem (chong DNS doi giua chung)."""
+    import ipaddress
+    try:
+        kq = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except (OSError, UnicodeError):
+        return None, "Không phân giải được địa chỉ thiết bị."
+    cua_may = dia_chi_cua_may() if cua_may is None else cua_may
+    chon = None
+    for ai in kq:
+        try:
+            ip = ipaddress.ip_address(ai[4][0].split("%")[0])
+        except ValueError:
+            return None, "Địa chỉ thiết bị không hợp lệ."
+        if getattr(ip, "ipv4_mapped", None):
+            ip = ip.ipv4_mapped
+        if ip.is_loopback or ip.is_unspecified or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip in cua_may:
+            return None, "Không cho kết nối tới chính máy Console (loopback/địa chỉ của Pi) hoặc địa chỉ đặc biệt."
+        chon = chon or ip
+    return (str(chon), None) if chon else (None, "Không phân giải được địa chỉ thiết bị.")
+
+
 def tien_to_ha_quyen():
     """Lenh ha quyen xuong console-ssh; None neu he thong khong co user nay (FAIL CLOSED: khong chay ssh bang root)."""
-    if os.environ.get("CS_SSH_KHONG_HA_QUYEN") == "1":          # chi cho test
-        return []
     try:
         import pwd
         pwd.getpwnam("console-ssh")
@@ -159,7 +195,7 @@ def tien_to_ha_quyen():
     return ["setpriv", "--reuid=console-ssh", "--regid=console-ssh", "--init-groups", "env", "HOME=" + HOME_SSH, "USER=console-ssh", "LOGNAME=console-ssh"]
 
 
-def lenh_cua(p, chu=None):
+def lenh_cua(p, chu=None, ip=None):
     loai = p.get("loai")
     if loai == "ssh":
         host, user = p.get("host", ""), p.get("user", "")
@@ -167,7 +203,8 @@ def lenh_cua(p, chu=None):
             return None
         cong = str(int(p.get("port") or 22))
         kh = os.path.join(HOME_SSH, "known_hosts-" + re.sub(r"[^a-z0-9-]", "", (chu or "chung").lower())[:40])
-        return ["ssh"] + CO_AN_TOAN + ["-o", "UserKnownHostsFile=" + kh, "-p", cong, "--", f"{user}@{host}"]
+        dich = ip or host                                  # IP da kiem tra (chon_dich); HostKeyAlias giu known_hosts theo ten thiet bi
+        return ["ssh"] + CO_AN_TOAN + ["-o", "UserKnownHostsFile=" + kh, "-o", "HostKeyAlias=" + host, "-p", cong, "--", f"{user}@{dich}"]
     if loai == "serial":
         return ["/usr/bin/microcom", "-s", str(int(p.get("baud") or 9600)), "-p", f"/dev/{p['cong']}"]
     return None
@@ -180,12 +217,21 @@ def mot_lan(p, chu=None):
         cong = int(p.get("port") or 23)
         in_ra(f"== Telnet {p['host']}:{cong}  ({ten}) ==", "xanh")
         in_ra("Thoát telnet: Ctrl+]", "xam")
-        try:
-            telnet(p["host"], cong)
-        except OSError as e:
-            in_ra(f"Không kết nối được: {e}", "do")
+        ip, ly = chon_dich(p["host"])
+        hq = tien_to_ha_quyen()
+        if ip is None or hq is None:
+            in_ra(ly or "Máy chưa có tài khoản console-ssh: không mở Telnet (không chạy bằng root).", "do")
+            return
+        # telnet chay trong tien trinh CON duoi console-ssh (khong root), dung IP da kiem tra
+        subprocess.call(hq + [sys.executable, os.path.abspath(__file__), "--telnet-con", ip, str(cong)])
         return
-    argv = lenh_cua(p, chu)
+    ip_ssh = None
+    if loai == "ssh":
+        ip_ssh, ly = chon_dich(p.get("host", ""))
+        if ip_ssh is None:
+            in_ra(ly, "do")
+            return
+    argv = lenh_cua(p, chu, ip_ssh)
     if loai == "ssh":
         hq = tien_to_ha_quyen()
         if argv is None or hq is None:
@@ -204,6 +250,12 @@ def mot_lan(p, chu=None):
 
 def main():
     args = sys.argv[1:]
+    if len(args) == 3 and args[0] == "--telnet-con":              # tien trinh con (da ha quyen) cho Telnet
+        try:
+            telnet(args[1], int(args[2]))
+        except (OSError, ValueError) as e:
+            in_ra(f"Không kết nối được: {e}", "do")
+        return
     chu = None
     if len(args) >= 2 and args[0] == "--chu":
         chu, args = args[1], args[2:]
