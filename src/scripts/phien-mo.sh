@@ -86,6 +86,11 @@ case "$MA" in
             tmux has-session -t "=$TEN:" 2>/dev/null || { echo "Phien nay da dong."; sleep 5; exit 1; }
             exec tmux attach-session -r -t "=$TEN:"
         fi
+        # ssh trong phien chay duoi user khong dac quyen console-ssh (NV8 M-1): tao user + thu muc neu chua co (phien-chay.py tu choi chay ssh bang root neu thieu)
+        id console-ssh >/dev/null 2>&1 || useradd --system --home-dir /var/lib/console-ssh --create-home --shell /usr/sbin/nologin console-ssh 2>/dev/null
+        if id console-ssh >/dev/null 2>&1; then
+            mkdir -p /var/lib/console-ssh; chown console-ssh:console-ssh /var/lib/console-ssh; chmod 0700 /var/lib/console-ssh
+        fi
         tmux has-session -t "=$TEN:" 2>/dev/null || tmux new-session -d -s "$TEN" /usr/bin/python3 /opt/console-pi/scripts/phien-chay.py --chu "$CHU" "$MAPHIEN"
         khoa_tmux "$TEN"
         exec tmux attach-session -t "=$TEN:" ;;

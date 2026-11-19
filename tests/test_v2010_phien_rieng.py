@@ -314,3 +314,50 @@ def test_c2_lech_quyen_khong_chua_route_ha_tang():
     ds = {x["route"] for x in d["lech"]} if "lech" in d else set()
     assert ds, "cau truc tep lech-quyen doi"
     assert not [r for r in ds if r.startswith("POST ") and r.split(" ", 1)[1] in SIEU_HA_TANG]
+
+
+# ---------------------------------------------------------------------------------- NV8 M-1, L-10, banner T-2
+def _nap_phien_chay(monkeypatch):
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("phien_chay_t", os.path.join(GOC, "src", "scripts", "phien-chay.py"))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def test_m1_ssh_phien_chay_ha_quyen_va_co_an_toan(monkeypatch):
+    m = _nap_phien_chay(monkeypatch)
+    argv = m.lenh_cua({"loai": "ssh", "host": "10.0.0.5", "user": "admin", "port": 2222}, "abc123def456")
+    for co in ("-F", "/dev/null", "-e", "none", "PermitLocalCommand=no", "ClearAllForwardings=yes", "ForwardAgent=no", "PubkeyAuthentication=no"):
+        assert co in argv, co
+    assert argv[argv.index("-p") + 1] == "2222" and argv[-2:] == ["--", "admin@10.0.0.5"]
+    assert any(a.startswith("UserKnownHostsFile=") and "abc123def456" in a for a in argv)         # known_hosts rieng tung chu, khong dung cua root
+    assert m.lenh_cua({"loai": "ssh", "host": "10.0.0.5", "user": ""}, "x") is None                # khong tu thanh root@thiet-bi
+    assert m.lenh_cua({"loai": "ssh", "host": "-oProxyCommand=x", "user": "a"}, "x") is None         # chong chen tuy chon
+    assert m.lenh_cua({"loai": "ssh", "host": "h", "user": "-oProxyCommand=x"}, "x") is None
+    monkeypatch.delenv("CS_SSH_KHONG_HA_QUYEN", raising=False)
+    import pwd
+    monkeypatch.setattr(pwd, "getpwnam", lambda n: (_ for _ in ()).throw(KeyError(n)))
+    assert m.tien_to_ha_quyen() is None                                                              # thieu console-ssh: fail closed
+    monkeypatch.setattr(pwd, "getpwnam", lambda n: object())
+    assert m.tien_to_ha_quyen()[:3] == ["setpriv", "--reuid=console-ssh", "--regid=console-ssh"]
+
+
+def test_l10_dat_lai_mfa_va_dat_mat_khau_dong_phien_terminal(app):
+    s, _ = dn(app, "sa.root", [], super_admin=True)
+    a, ua = dn(app, "anh.a", [vh()])
+    ve = pj(a, "/phien/api/%s/mo" % luu_tb(a)).get_json()["arg"]
+    assert PV.tra_ve(ve)
+    h = {"X-CSRF-Token": csrf(s)}
+    r = s.post("/quan-ly-nguoi-dung/api/users/%s/mat-khau" % ua, json={"mat_khau_cua_toi": MK, "mat_khau": "mat-khau-moi-4567"}, headers=h, environ_overrides=ENV)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert PV.tra_ve(ve) is None and dong                                                            # ve bi huy, tmux bi giet
+
+
+def test_t2_banner_ip_khi_chot_mfa(app):
+    from consolesystem.core import totp as T
+    uid = ND.tao_user("bn.a", "local", MK, mfa_bat_buoc=True)
+    ND.bat_dau_cai_mfa(uid, ND.cap_ma_ghi_danh(uid)[0], "9.9.9.9")
+    bm = ND._giai_ma(uid, ND.doc()["nguoi_dung"][uid]["mfa"]["cho"])
+    assert ND.xac_nhan_cai_mfa(uid, T.ma_tai_buoc(bm, T.buoc_hien_tai()), "9.9.9.9")
+    assert ND.doc()["nguoi_dung"][uid]["mfa"]["cai_ip"] == "9.9.9.9"

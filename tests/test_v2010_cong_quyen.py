@@ -464,7 +464,7 @@ def test_tai_khoan_doi_mat_khau_va_mfa_cua_chinh_minh(app):
     uid = tao("tk.a", [vh()])
     c = phien_cua(app, "tk.a")
     j = c.get("/tai-khoan/api", environ_overrides=ENV).get_json()
-    assert j["ok"] and j["ten"] == "tk.a" and j["doi_mat_khau_duoc"] is True and j["mfa"] == {"da_cai": False, "bat_buoc": False} and j["cho_cai_mfa"] is False and j["csrf"]
+    assert j["ok"] and j["ten"] == "tk.a" and j["doi_mat_khau_duoc"] is True and j["mfa"] == {"da_cai": False, "bat_buoc": False, "cai_luc": 0, "cai_ip": ""} and j["cho_cai_mfa"] is False and j["csrf"]
     tok = j["csrf"]
     kqs = c.post("/tai-khoan/api/mat-khau", json={"cu": MK, "moi": "mat-khau-moi-456"}, environ_overrides=ENV)
     assert kqs.status_code == 403                                                                      # thieu CSRF
@@ -527,7 +527,7 @@ def test_t2_user_bi_ep_mfa_phai_co_ma_ghi_danh_admin_cap(app):
     post = lambda body: c.post("/tai-khoan/api/mfa/cai", json=body, headers={"X-CSRF-Token": tok}, environ_overrides=ENV)   # noqa: E731
     r = post({})
     assert r.status_code == 400 and r.get_json()["can_ma"] is True                                  # chua co ma: khong cai duoc, khong tinh la lan thu sai
-    assert post({"ma_ghi_danh": "AAAAA-BBBBB"}).status_code == 400                                  # ma sai / chua cap
+    assert post({"ma_ghi_danh": "AAAA-BBBB"}).status_code == 400                                  # ma sai / chua cap
     ma, het = ND.cap_ma_ghi_danh(uid)
     raw = open(ND.FILE, encoding="utf-8").read()
     assert ma.replace("-", "") not in raw and "scrypt" in raw                                       # chi luu bam
@@ -575,7 +575,7 @@ def test_t2_api_cap_ma_can_nhap_lai_mat_khau_va_khong_ghi_ma_vao_nhat_ky(app):
     url = R + "/api/users/%s/cap-ma-ghi-danh" % uid
     assert post_json(c, url, {}).status_code == 403                                                  # thieu mat khau xac nhan
     r = post_json(c, url, {"mat_khau_cua_toi": MK})
-    assert r.status_code == 200 and len(r.get_json()["ma"].replace("-", "")) == 10
+    assert r.status_code == 200 and len(r.get_json()["ma"].replace("-", "")) == 8
     u = [x for x in c.get(R + "/api/users", environ_overrides=ENV).get_json()["users"] if x["uid"] == uid][0]
     assert u["ma_ghi_danh_con_han"] is True and "ma" not in json.dumps(u).lower().replace("ma_ghi_danh", "")
     tao("gd.e", [vh()], mfa=False)

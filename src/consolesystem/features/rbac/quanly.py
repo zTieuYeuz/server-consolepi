@@ -212,6 +212,7 @@ def register_quanly(app):
                 _xoa_du_lieu_phien(uid)
             elif hanh_dong == "dat-lai-mfa":
                 ND.dat_lai_mfa(uid)
+                PV.dong_tat_ca_cua(uid)                         # NV8 L-10: phien terminal dang chay cua ho cung bi dong
             elif hanh_dong == "cap-ma-ghi-danh":
                 ma, het = ND.cap_ma_ghi_danh(uid)
                 _ghi("Quản lý người dùng: cấp mã ghi danh MFA", ten)               # KHONG ghi ma vao nhat ky
@@ -223,6 +224,7 @@ def register_quanly(app):
                 ND.dat_super_admin(uid, bat)
             elif hanh_dong == "mat-khau":
                 ND.dat_mat_khau(uid, b.get("mat_khau"))
+                PV.dong_tat_ca_cua(uid)
             else:
                 return _loi("Hành động không hợp lệ.", 404)
         except ND.LoiNguoiDung as ex:

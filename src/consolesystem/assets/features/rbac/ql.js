@@ -458,7 +458,7 @@
         root.appendChild(h('div', { class: 'card ql-the-tk' }, h('h3', { text: 'Đổi mật khẩu' }), f));
       } else root.appendChild(h('div', { class: 'card ql-the-tk' }, h('h3', { text: 'Mật khẩu' }), h('p', { class: 'ql-ghi', text: 'Tài khoản này dùng mật khẩu của hệ điều hành trên máy Console. Hãy đổi mật khẩu trực tiếp trên máy (lệnh passwd); trang web chưa hỗ trợ.' })));
       var bd = T.mfa.da_cai ? nutBtn('Đổi thiết bị xác thực', 'gray', popDoi) : nutBtn('Cài MFA', '', popCai);
-      root.appendChild(h('div', { class: 'card ql-the-tk' }, h('h3', { text: 'Xác thực hai bước (MFA)' }), h('p', {}, 'Trạng thái: ', mfaTT), h('p', { class: 'ql-ghi', text: 'Mỗi lần đăng nhập, ngoài mật khẩu cần thêm mã 6 số từ ứng dụng xác thực trên điện thoại. Quên điện thoại: nhờ Super Admin đặt lại MFA.' }), bd));
+      root.appendChild(h('div', { class: 'card ql-the-tk' }, h('h3', { text: 'Xác thực hai bước (MFA)' }), h('p', {}, 'Trạng thái: ', mfaTT), (T.mfa.da_cai && T.mfa.cai_luc) ? h('p', { class: 'ql-ghi', text: 'MFA được thiết lập lúc ' + new Date(T.mfa.cai_luc * 1000).toLocaleString() + ' từ địa chỉ ' + (T.mfa.cai_ip || 'không rõ') + '. Nếu không phải bạn, hãy báo quản trị viên ngay.' }) : null, h('p', { class: 'ql-ghi', text: 'Mỗi lần đăng nhập, ngoài mật khẩu cần thêm mã 6 số từ ứng dụng xác thực trên điện thoại. Quên điện thoại: nhờ Super Admin đặt lại MFA.' }), bd));
     }
     function hienCai(r) {
       var k = khungMFA(r); popup({ tieude: 'Cài xác thực hai bước', than: k.node, nut: 'Xác nhận và bật', rong: true, gui: function () { return xacNhanMFA(k.ma); }, xong: function () { toast('Đã bật MFA.'); lai(); } });
@@ -477,7 +477,7 @@
     xoaCon(root).appendChild(h('p', { class: 'ql-ghi', text: 'Đang chuẩn bị mã…' }));
     api('POST', TK + '/mfa/cai', { ma_ghi_danh: maGD || '' }).then(function (r) {
       if (!r.ok && r.can_ma) {
-        var o1 = o('text', 'ma_ghi_danh', { maxlength: 12, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'XXXXX-XXXXX' }), l1 = h('div', { class: 'msg err', role: 'alert', hidden: !maGD, style: 'margin:12px 0', text: maGD ? r.loi : '' });
+        var o1 = o('text', 'ma_ghi_danh', { maxlength: 10, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'XXXX-XXXX' }), l1 = h('div', { class: 'msg err', role: 'alert', hidden: !maGD, style: 'margin:12px 0', text: maGD ? r.loi : '' });
         var f1 = h('form', { novalidate: true, on: { submit: function (e) { e.preventDefault(); if (!o1.value.trim()) { l1.textContent = 'Nhập mã ghi danh do quản trị viên cấp.'; l1.hidden = false; o1.focus(); return; } trangCaiMFA(root, o1.value.trim()); } } },
           truong('Mã ghi danh', o1, 'Quản trị viên phải cấp mã này cho bạn trước khi bạn cài ứng dụng xác thực.'), l1, h('button', { type: 'submit', text: 'Tiếp tục' }));
         xoaCon(root).appendChild(h('div', { class: 'card ql-the-tk' }, h('div', { class: 'msg info' }, 'Tài khoản này bắt buộc bật xác thực hai bước (MFA). Hãy nhờ quản trị viên cấp “mã ghi danh”.'), f1, h('p', {}, h('a', { href: '/logout', text: 'Đăng xuất' }))));

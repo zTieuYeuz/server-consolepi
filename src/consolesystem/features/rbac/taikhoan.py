@@ -53,7 +53,7 @@ def register_taikhoan(app):
         if not u:
             return _loi("Tài khoản này chưa có hồ sơ.", 404)
         return jsonify({"ok": True, "ten": u["ten"], "loai": u["loai"], "doi_mat_khau_duoc": u["loai"] == "local", "csrf": CSRF.token(),
-                        "mfa": {"da_cai": u["mfa"]["da_cai"], "bat_buoc": u["mfa"]["bat_buoc"]}, "cho_cai_mfa": ND.can_cai_mfa(u)})
+                        "mfa": {"da_cai": u["mfa"]["da_cai"], "bat_buoc": u["mfa"]["bat_buoc"], "cai_luc": u["mfa"].get("cai_luc", 0), "cai_ip": u["mfa"].get("cai_ip", "")}, "cho_cai_mfa": ND.can_cai_mfa(u)})
 
     def _can_post():
         if not CSRF.hop_le():

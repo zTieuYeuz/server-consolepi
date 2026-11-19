@@ -587,13 +587,13 @@ def can_ma_ghi_danh(u):
 
 
 def _chuan_ma(ma):
-    return "".join(c for c in str(ma or "").upper() if c in _CHU_MA)[:10]
+    return "".join(c for c in str(ma or "").upper() if c in _CHU_MA)[:8]
 
 
 def cap_ma_ghi_danh(uid, han=HAN_MA_GHI_DANH, bay_gio=None):
-    """Admin cap ma ghi danh MFA: 10 ky tu, dung MOT lan, het han sau `han` giay, chi luu BAM (scrypt). Tra ma dang 'XXXXX-XXXXX' (chi hien MOT lan). Cap lai = ma cu mat hieu luc."""
+    """Admin cap ma ghi danh MFA: 8 ky tu, dung MOT lan, het han sau `han` giay, chi luu BAM (scrypt). Tra ma dang 'XXXX-XXXX' (chi hien MOT lan). Cap lai = ma cu mat hieu luc."""
     bay_gio = time.time() if bay_gio is None else bay_gio
-    ma = "".join(secrets.choice(_CHU_MA) for _ in range(10))
+    ma = "".join(secrets.choice(_CHU_MA) for _ in range(8))
     ban_ghi = tao_ban_ghi_mat_khau(ma)
 
     def f(d):
@@ -604,7 +604,7 @@ def cap_ma_ghi_danh(uid, han=HAN_MA_GHI_DANH, bay_gio=None):
             raise LoiNguoiDung("Tài khoản này không cần mã ghi danh (không bị ép MFA hoặc là tài khoản gốc).")
         u["mfa"]["ghi_danh"] = {"ban_ghi": ban_ghi, "het": int(bay_gio + han)}
     _sua(f)
-    return ma[:5] + "-" + ma[5:], int(bay_gio + han)
+    return ma[:4] + "-" + ma[4:], int(bay_gio + han)
 
 
 def _ma_ghi_danh_dung(u, ma, bay_gio):
@@ -660,6 +660,7 @@ def xac_nhan_cai_mfa(uid, ma, ip="", bay_gio=None):
             return
         u["mfa"].update(bi_mat=u["mfa"]["cho"], cho="", da_cai=True, buoc_cuoi=buoc)
         u["mfa"].pop("ghi_danh", None)
+        u["mfa"]["cai_luc"], u["mfa"]["cai_ip"] = int(bay_gio_t), str(ip or "")[:64]          # NV8 T-2: nguoi that thay "MFA vua thiet lap tu IP x"
         u["ver"] += 1
         ket["ok"] = True
     try:

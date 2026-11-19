@@ -130,7 +130,7 @@ SSH_CU = ["-o", "KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group
 
 def can_che_do_cu(argv):
     """Thu ket noi KHONG tuong tac (BatchMode) de xem thiet bi co bao 'no matching key exchange/host key/cipher/mac' khong."""
-    thu = argv[:1] + ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8"] + argv[1:] + ["true"]
+    thu = (tien_to_ha_quyen() or []) + argv[:1] + ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8"] + argv[1:] + ["true"]
     try:
         r = subprocess.run(thu, capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired):
@@ -138,20 +138,42 @@ def can_che_do_cu(argv):
     return bool(re.search(r"no matching (key exchange|host key type|cipher|MAC)", r.stderr or "", re.I))
 
 
-def lenh_cua(p):
+HOME_SSH = os.environ.get("CS_SSH_HOME") or "/var/lib/console-ssh"
+RE_HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\-]{0,254}")
+RE_USER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-\\]{0,63}")
+# NV8 M-1: ssh chay duoi user khong dac quyen `console-ssh` (khong co khoa/known_hosts/agent cua root), khong doc ~/.ssh/config, tat escape `~C` (khong mo duoc -L/-R/-D),
+# khong chuyen tiep agent/X11/cong, khong chay lenh cuc bo. Bat buoc co ten dang nhap (khong tu thanh root@thiet-bi).
+CO_AN_TOAN = ["-F", "/dev/null", "-e", "none", "-o", "PermitLocalCommand=no", "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no", "-o", "ForwardX11=no",
+              "-o", "PubkeyAuthentication=no", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30"]
+
+
+def tien_to_ha_quyen():
+    """Lenh ha quyen xuong console-ssh; None neu he thong khong co user nay (FAIL CLOSED: khong chay ssh bang root)."""
+    if os.environ.get("CS_SSH_KHONG_HA_QUYEN") == "1":          # chi cho test
+        return []
+    try:
+        import pwd
+        pwd.getpwnam("console-ssh")
+    except (ImportError, KeyError):
+        return None
+    return ["setpriv", "--reuid=console-ssh", "--regid=console-ssh", "--init-groups", "env", "HOME=" + HOME_SSH, "USER=console-ssh", "LOGNAME=console-ssh"]
+
+
+def lenh_cua(p, chu=None):
     loai = p.get("loai")
     if loai == "ssh":
         host, user = p.get("host", ""), p.get("user", "")
+        if not (RE_HOST.fullmatch(host or "") and RE_USER.fullmatch(user or "")):
+            return None
         cong = str(int(p.get("port") or 22))
-        dich = f"{user}@{host}" if user else host
-        return ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30",
-                "-p", cong, "--", dich]
+        kh = os.path.join(HOME_SSH, "known_hosts-" + re.sub(r"[^a-z0-9-]", "", (chu or "chung").lower())[:40])
+        return ["ssh"] + CO_AN_TOAN + ["-o", "UserKnownHostsFile=" + kh, "-p", cong, "--", f"{user}@{host}"]
     if loai == "serial":
         return ["/usr/bin/microcom", "-s", str(int(p.get("baud") or 9600)), "-p", f"/dev/{p['cong']}"]
     return None
 
 
-def mot_lan(p):
+def mot_lan(p, chu=None):
     loai = p.get("loai")
     ten = p.get("ten") or p.get("host") or p.get("cong")
     if loai == "telnet":
@@ -163,7 +185,12 @@ def mot_lan(p):
         except OSError as e:
             in_ra(f"Không kết nối được: {e}", "do")
         return
-    argv = lenh_cua(p)
+    argv = lenh_cua(p, chu)
+    if loai == "ssh":
+        hq = tien_to_ha_quyen()
+        if argv is None or hq is None:
+            in_ra("Thiết bị thiếu tên đăng nhập/địa chỉ hợp lệ, hoặc máy chưa có tài khoản console-ssh: không mở SSH (không chạy bằng root).", "do")
+            return
     if loai == "ssh" and can_che_do_cu(argv):
         argv = argv[:1] + SSH_CU + argv[1:]
         in_ra("Thiết bị dùng thuật toán SSH đời cũ: tự bật chế độ tương thích (kém an toàn hơn, chỉ dùng trong mạng quản trị).", "vang")
@@ -172,7 +199,7 @@ def mot_lan(p):
     else:
         in_ra(f"== Cổng console /dev/{p['cong']} · {p.get('baud', 9600)} baud  ({ten}) ==", "xanh")
         in_ra("Thoát microcom: Ctrl+X", "xam")
-    subprocess.call(argv)
+    subprocess.call(hq + argv if loai == "ssh" else argv)
 
 
 def main():
@@ -187,7 +214,7 @@ def main():
         p = doc_phien(ma, chu)
         if not p:
             in_ra("Phiên này không còn (đã bị xoá?).", "do"); time.sleep(8); return
-        mot_lan(p)
+        mot_lan(p, chu)
         in_ra("")
         in_ra("Phiên đã kết thúc.  Enter = kết nối lại   ·   q = đóng phiên", "vang")
         try:
