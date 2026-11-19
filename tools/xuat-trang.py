@@ -38,6 +38,7 @@ BO_QUA = re.compile(r"power|reboot|shutdown|restart|stream|/ws|events|download|t
 
 def chuan(b):
     b = re.sub(rb'data-csrf="[^"]*"', b'data-csrf="<C>"', b)       # token CSRF ngau nhien moi phien (2.0.10)
+    b = re.sub(rb'(name="csrf" content=")[^"]*"', rb'\1<C>"', b)
     b = re.sub(rb"\d{1,2}:\d\d(:\d\d)?", b"<T>", b)
     b = re.sub(rb"\d{4}-\d\d-\d\d", b"<D>", b)
     b = re.sub(rb"[0-9a-f]{32,}", b"<H>", b)
