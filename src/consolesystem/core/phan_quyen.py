@@ -61,6 +61,17 @@ class NguCanh:
         self.super_admin, self.quyen, self.tuy_chon = bool(super_admin), dict(quyen or {}), dict(tuy_chon or {})
 
 
+def ngu_canh_tu_doc(d, uid, them_super=False):
+    """NguCanh tu ban sao kho `d` (da doc 1 lan / request). them_super: nang len Super Admin (root/sudo that cua he dieu hanh). None neu khong co/bi chan."""
+    u = d["nguoi_dung"].get(uid)
+    if not u or u["trang_thai"] != "hoat_dong":
+        return None
+    if u["super_admin"] or them_super:
+        return NguCanh(True)
+    q, _ = ND.quyen_hieu_luc(uid, d)
+    return NguCanh(False, q, ND.tuy_chon_hieu_luc(uid, d))
+
+
 def ngu_canh_tu_uid(uid):
     """NguCanh cua user dang hoat dong; None neu khong co/bi chan (goi quyet_dinh voi None = chi route cong khai)."""
     d = ND.doc()
@@ -165,3 +176,50 @@ def quyet_dinh_uri(nc, uri):
             return False, "thieu-tuy-chon:" + SERIAL
         return ok, ly
     return quyet_dinh(nc, "GET", duong)
+
+
+# ------------------------------------------------------------------------------------------------ man hinh cuc bo, chan/ghi nhan, nhat ky tu choi
+def ngu_canh_cuc_bo(d=None):
+    """Quyen cua nguoi dung ao 'man hinh cuc bo' (kiosk tren Pi, khong dang nhap): hop cac nhom vai tro trong kho `cuc_bo` (mac dinh 'Van hanh (2.0.9)'). Khong bao gio Super Admin.
+    Kho mat/hong/trong -> quyen mau 'Van hanh (2.0.9)' (de man hinh Pi khong bao gio bi khoa ngoai)."""
+    try:
+        d = d or ND.doc()
+        rids = (d.get("cuc_bo") or {}).get("nhom_vai_tro") or []
+        if rids and any(r in d["nhom_vai_tro"] for r in rids):
+            q, _ = ND.quyen_tu_nhom(rids, d)
+            return NguCanh(False, q, ND.tuy_chon_tu_nhom(rids, d))
+    except Exception as e:                                    # noqa: BLE001 - kho loi: dung quyen mau, khong lam hong man hinh Pi
+        print("[phan-quyen] man hinh cuc bo dung quyen mau: %s" % type(e).__name__, flush=True)
+    return NguCanh(False, ND.quyen_mau("vanhanh"))
+
+
+def dang_chan():
+    """Co dang CHAN that khong. CONSOLE_RBAC_GHI_NHAN=1 (systemd override) = chi ghi nhat ky 'se tu choi', KHONG chan PHAN QUYEN (khong bo qua dang nhap/MFA)."""
+    import os
+    return os.environ.get("CONSOLE_RBAC_GHI_NHAN", "") not in ("1", "true", "yes")
+
+
+_GHI_NHAN = {"gan_nhat": {}, "sap_tu_choi": []}
+
+
+def ghi_tu_choi(nguoi, method, path, ly, gio=None):
+    """Ghi nhat ky MOT lan / 10 phut cho moi (nguoi, duong dan goc, ly do); nho 50 su kien gan nhat (trang quan ly xem). Khong bao gio nem loi."""
+    import time
+    try:
+        gio = time.time() if gio is None else gio
+        khoa = (nguoi or "-", path.split("?")[0][:80], ly)
+        if gio - _GHI_NHAN["gan_nhat"].get(khoa, 0) < 600:
+            return
+        _GHI_NHAN["gan_nhat"][khoa] = gio
+        if len(_GHI_NHAN["gan_nhat"]) > 2000:
+            _GHI_NHAN["gan_nhat"].clear()
+        _GHI_NHAN["sap_tu_choi"].append({"luc": gio, "nguoi": nguoi or "(màn hình cục bộ)", "method": method, "path": path[:120], "ly_do": ly})
+        del _GHI_NHAN["sap_tu_choi"][:-50]
+        from consolesystem.core.errlog import ghi_thao_tac
+        ghi_thao_tac(("Phân quyền: từ chối %s %s" if dang_chan() else "Phân quyền (ghi nhận, chưa chặn): sẽ từ chối %s %s") % (method, path[:80]), "lý do: %s" % ly[:60])
+    except Exception as e:                                    # noqa: BLE001
+        print("[phan-quyen] khong ghi duoc nhat ky: %s" % type(e).__name__, flush=True)
+
+
+def su_kien_gan_day():
+    return list(_GHI_NHAN["sap_tu_choi"])

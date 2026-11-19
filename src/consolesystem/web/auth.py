@@ -24,7 +24,7 @@ from ui.gioithieu import DUONG_CONG_KHAI as _LOGO
 from ui import duongdan as _DD
 from consolesystem.core import token_tai as _TT
 # Logo/favicon cong khai: trang dang nhap phai hien duoc logo truoc khi dang nhap
-PUBLIC_PATHS = {"/login", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth"} | _LOGO
+PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth"} | _LOGO
 
 SECRET_FILE = _DD.FILE_FLASK_SECRET
 
@@ -75,7 +75,7 @@ def check_login(username, password):
     if cho:
         return False, "Thử sai quá nhiều lần. Vui lòng đợi %d giây rồi thử lại." % cho
     try:
-        ok, msg = _xac_thuc_pam(username, password)
+        ok, msg = _xac_thuc(username, password)
     except Exception:
         _cd.xong(the, "loi")
         raise
@@ -86,6 +86,22 @@ def check_login(username, password):
     else:                                     # loi he thong (thieu PAM...): khong tinh la doan
         _cd.xong(the, "loi")
     return ok, msg
+
+
+def _xac_thuc(username, password):
+    """2.0.10: user `local` (mat khau bam scrypt trong kho) xac thuc bang kho; moi truong hop khac (tai khoan he thong `linux`, root/sudo chua co ban ghi) bang PAM.
+    Ten da co ban ghi `local` KHONG BAO GIO roi xuong PAM (tranh nham voi tai khoan he thong cung ten). User bi chan: that bai nhu sai mat khau."""
+    from consolesystem.core import nguoidung as _nd
+    try:
+        _uid, rec = _nd.tim_theo_ten(username)
+    except Exception:
+        rec = None
+    if rec and rec["loai"] == "local":
+        ok = _nd.xac_thuc(username, password) is not None
+        return (True, "") if ok else (False, "Sai tài khoản hoặc mật khẩu.")
+    if rec and rec["trang_thai"] != "hoat_dong":
+        return False, "Sai tài khoản hoặc mật khẩu."
+    return _xac_thuc_pam(username, password)
 
 
 def _xac_thuc_pam(username, password):
@@ -147,8 +163,8 @@ def _xac_thuc_pam(username, password):
 def _rbac_dang_chan_an_toan():
     """Co dang o che do CHAN khong - khi chinh viec kiem quyen loi thi mac dinh la CHAN (True) neu khong doc duoc trang thai."""
     try:
-        from consolesystem.core import rbac as _rb
-        return bool(_rb.dang_chan())
+        from consolesystem.core import phan_quyen as _pq
+        return bool(_pq.dang_chan())
     except Exception:
         return True
 
@@ -178,55 +194,90 @@ def local_bypass_enabled():
         return True
 
 
-def _vai_tro_gan(user):
-    """Vai tro do Quan tri gan cho `user` trong rbac.json (None neu chua gan hoac doc loi)."""
-    try:
-        from consolesystem.core import rbac as _rb
-        return _rb.danh_sach().get(user, {}).get("vai_tro")
-    except Exception:
-        return None
-
-
-def la_quan_tri(user=None):
-    """Tai khoan QUAN TRI: root hoac thanh vien nhom sudo/wheel/admin cua Linux. Man hinh kiosk chua dang nhap KHONG tinh
-    (chuc nang Cap nhat chi danh cho quan tri - ke hoach 2.0 C1)."""
-    if user is None:
-        from flask import has_request_context
-        user = session.get("user") if has_request_context() else None
-    if not user:
-        return False
-    if user == "root":
+def _linux_quan_tri(ten):
+    """root hoac thanh vien nhom sudo/wheel/admin that cua he dieu hanh. Loi tra nhom (NSS/LDAP) BAY RA: cong quyen fail-closed, ve menu bat loi roi an muc."""
+    if ten == "root":
         return True
-    # 2.0.9 (NV8 Q1): tinh MOT lan / request (cong RBAC + ve menu + trang dung chung). Chi nho ket qua THANH CONG; loi van bay ra (cong RBAC fail-closed).
-    from flask import g, has_request_context
-    nho = g.__dict__.setdefault("_cs_la_quan_tri", {}) if has_request_context() else None
-    if nho is not None and user in nho:
-        return nho[user]
-    kq = _tinh_quan_tri(user)
-    if nho is not None:
-        nho[user] = kq
-    return kq
-
-
-def _tinh_quan_tri(user):
     import grp
     import pwd
     try:
-        nhom = {g.gr_name for g in grp.getgrall() if user in g.gr_mem}
-        nhom.add(grp.getgrgid(pwd.getpwnam(user).pw_gid).gr_name)
+        nhom = {g.gr_name for g in grp.getgrall() if ten in g.gr_mem}
+        nhom.add(grp.getgrgid(pwd.getpwnam(ten).pw_gid).gr_name)
     except KeyError:
-        return _vai_tro_gan(user) == "quan_tri"
-    if nhom & {"sudo", "wheel", "admin", "root"}:
-        return True
-    return _vai_tro_gan(user) == "quan_tri"
+        return False
+    return bool(nhom & {"sudo", "wheel", "admin", "root"})
+
+
+def _tinh_nguoi_hien_tai():
+    """2.0.10: danh tinh + quyen cua yeu cau dang xu ly. None = chua dang nhap. {"hong": True} = phien khong con hop le (bi chan/xoa/doi mat khau/dat lai MFA/kho mat).
+    Dict hop le: ten, uid (None = tai khoan he thong chua co ban ghi), nc (core.phan_quyen.NguCanh), cuc_bo, cai_mfa (phai cai MFA truoc khi dung tiep)."""
+    from consolesystem.core import nguoidung as _nd
+    from consolesystem.core import phan_quyen as _pq
+    ten = session.get("user")
+    if not ten:
+        if _is_local_screen():
+            return {"ten": "", "uid": None, "nc": _pq.ngu_canh_cuc_bo(), "cuc_bo": True, "cai_mfa": False}
+        return None
+    d = _nd.doc()
+    uid, ver = session.get("uid"), session.get("ver")
+    rec = None
+    if uid:
+        rec = d["nguoi_dung"].get(uid)
+        if not rec or rec["trang_thai"] != "hoat_dong" or rec["ver"] != ver or (rec["mfa"]["da_cai"] and not session.get("mfa_ok")):
+            return {"hong": True}
+    else:
+        uid, rec = _nd.tim_theo_ten(ten, d)
+        if rec and (rec["trang_thai"] != "hoat_dong" or rec["mfa"]["da_cai"] or rec["mfa"]["bat_buoc"]):
+            return {"hong": True}                     # phien cu 2.0.9 (khong co uid/ver) khong the thay buoc MFA: dang nhap lai qua luong moi
+    nang = (rec is None or rec["loai"] == "linux") and _linux_quan_tri(ten)
+    if rec:
+        nc = _pq.ngu_canh_tu_doc(d, uid, them_super=nang)
+    else:
+        nc = _pq.NguCanh(True) if nang else _pq.NguCanh()      # tai khoan he thong chua co ban ghi: root/sudo = Super Admin ao, nguoi khac khong co quyen
+    return {"ten": ten, "uid": uid if rec else None, "nc": nc, "cuc_bo": False, "cai_mfa": bool(rec and _nd.can_cai_mfa(rec) and not session.get("mfa_ok"))}
+
+
+def nguoi_hien_tai():
+    """Nhu _tinh_nguoi_hien_tai nhung tinh MOT lan / request (flask.g). Loi bay ra (khong nho)."""
+    from flask import g
+    if "_cs_nguoi" in g.__dict__:
+        return g._cs_nguoi
+    kq = _tinh_nguoi_hien_tai()
+    g._cs_nguoi = kq
+    return kq
+
+
+def la_quan_tri(user=None):
+    """SUPER ADMIN: ban ghi super_admin dang hoat dong, hoac root/sudo that cua he dieu hanh (tai khoan he thong). Khong tham so = nguoi dang goi; man hinh cuc bo KHONG tinh.
+    Co tham so `user` = theo TEN (khong xet MFA/phien)."""
+    from flask import has_request_context
+    if user is None:
+        if not has_request_context():
+            return False
+        n = nguoi_hien_tai()
+        return bool(n and not n.get("hong") and n["nc"] is not None and n["nc"].super_admin)
+    from consolesystem.core import nguoidung as _nd
+    uid, rec = _nd.tim_theo_ten(user)
+    if rec:
+        return rec["trang_thai"] == "hoat_dong" and (rec["super_admin"] or (rec["loai"] == "linux" and _linux_quan_tri(rec["ten"])))
+    return _linux_quan_tri(user)
 
 
 def la_quan_tri_menu():
-    """Dung de VE MENU: loi bat ky khi tra nhom (NSS/LDAP) -> False (an muc, trang van hien thi). Cong RBAC KHONG dung ham nay (van fail-closed)."""
+    """Dung de VE MENU: loi bat ky khi tra nhom (NSS/LDAP) -> False (an muc, trang van hien thi). Cong quyen KHONG dung ham nay (van fail-closed)."""
     try:
         return bool(la_quan_tri())
     except Exception:
         return False
+
+
+def nguoi_cho_menu():
+    """NguCanh de loc menu (None neu khong xac dinh duoc: menu chi con muc ai cung thay). Bat moi loi."""
+    try:
+        n = nguoi_hien_tai()
+        return n["nc"] if n and not n.get("hong") else None
+    except Exception:
+        return None
 
 
 def _is_local_screen():
@@ -389,6 +440,56 @@ def _bao_tien_trinh_cong_khai():
 
 
 LOGIN_TEMPLATE = _taisan.doc("web/auth.LOGIN_TEMPLATE.html")
+MFA_TEMPLATE = _taisan.doc("web/auth.MFA_TEMPLATE.html")
+_DUOC_PHEP_KHI_CHUA_CAI_MFA = ("/tai-khoan", "/logout", "/login", "/thuong-hieu", "/favicon.ico", "/static")
+
+
+def _hoan_tat_phien(uid, ten=None, rec=None):
+    """Tao phien Flask moi {user, uid, ver, mfa_ok} (uid=None: tai khoan he thong chua co ban ghi). Tra redirect: /tai-khoan/cai-mfa neu phai cai MFA, nguoc lai '/'."""
+    from consolesystem.core import nguoidung as _nd
+    from ui.errlog import ghi_thao_tac
+    session.clear()
+    session.permanent = True
+    if uid:
+        rec = _nd.doc()["nguoi_dung"][uid]
+        session.update(user=rec["ten"], uid=uid, ver=rec["ver"], mfa_ok=not _nd.can_cai_mfa(rec))
+        _nd.ghi_dang_nhap(uid)
+        ghi_thao_tac("Đăng nhập thành công", nguoi=rec["ten"])
+        return redirect("/tai-khoan/cai-mfa" if _nd.can_cai_mfa(rec) else "/")
+    session["user"] = ten
+    ghi_thao_tac("Đăng nhập thành công", nguoi=ten)
+    return redirect("/")
+
+
+def _bat_dau_phien(username):
+    """Sau khi MAT KHAU DUNG: quyet buoc tiep. Tra redirect (vao thang / sang buoc MFA) hoac chuoi thong bao tu choi.
+    Tai khoan he thong chua co ban ghi: chi root/sudo duoc vao (tu tao ban ghi goc de co uid); nguoi khac chua duoc cap quyen -> tu choi (2.0.9 cho vao roi 403 het)."""
+    import time as _t
+
+    from consolesystem.core import nguoidung as _nd
+    uid, rec = _nd.tim_theo_ten(username)
+    if rec is None:
+        try:
+            la_qt = _linux_quan_tri(username)
+        except Exception as _loi:
+            _bo_qua(_loi)
+            return "Không kiểm tra được quyền của tài khoản lúc này, thử lại sau."
+        if not la_qt:
+            return "Tài khoản này chưa được cấp quyền. Nhờ quản trị thêm vào Quản lý người dùng."
+        try:
+            _nd.khoi_tao_mac_dinh()
+            uid = _nd.tao_user(username, "linux", mfa_bat_buoc=False, goc=True, super_admin=True)
+        except Exception as _loi:           # kho hong/ghi loi: root/sudo van vao duoc (khong co ban ghi)
+            _bo_qua(_loi)
+            return _hoan_tat_phien(None, ten=username)
+        rec = _nd.doc()["nguoi_dung"][uid]
+    if rec["trang_thai"] != "hoat_dong":
+        return "Sai tài khoản hoặc mật khẩu."
+    if rec["mfa"]["da_cai"]:
+        session.clear()
+        session["cho_mfa"] = {"uid": uid, "ten": rec["ten"], "het": _t.time() + 300}
+        return redirect("/login/mfa")
+    return _hoan_tat_phien(uid)
 
 
 def register_auth(app):
@@ -403,6 +504,16 @@ def register_auth(app):
         if request.path in PUBLIC_PATHS:
             return None
         if session.get("user"):
+            try:
+                n = nguoi_hien_tai()      # 2.0.10: phien phai CON HIEU LUC (user khong bi chan/xoa, ver khop, MFA da qua) - Chan/xoa/doi mat khau/dat lai MFA co hieu luc ngay
+            except Exception as e:        # loi xac dinh nguoi dung (NSS/LDAP...): FAIL-CLOSED 403, khong 500
+                print("[phan-quyen] loi xac dinh nguoi dung: %s" % type(e).__name__, flush=True)
+                return _tu_choi_rbac("Hệ thống kiểm quyền gặp lỗi tạm thời, thao tác bị chặn để an toàn.") if _rbac_dang_chan_an_toan() else None
+            if n and n.get("hong"):
+                session.clear()
+                return redirect("/login")
+            if n and n.get("cai_mfa") and not request.path.startswith(_DUOC_PHEP_KHI_CHUA_CAI_MFA):
+                return redirect("/tai-khoan/cai-mfa")       # MFA bat buoc chua cai: khong dung duoc gi khac
             return None
         if _is_local_screen():
             return None          # man hinh gan trren Pi - xem muc dich o duoi
@@ -418,27 +529,30 @@ def register_auth(app):
         return redirect("/login")
 
     @app.before_request
-    def _rbac_kiem_quyen():
-        """RBAC (2.0.7 buoc 2): chan yeu cau ma vai tro cua nguoi dung khong du quyen (403). root/sudo luon la Quan tri (cuu ho); man hinh cuc bo tren Pi
-        = Van hanh; nguoi khong sudo chua duoc gan vai tro bi chan. Loi vao cong khai co dieu kien (PXE, agent...) khong co phien Console nen nam ngoai
-        RBAC (core/rbac.CONG_KHAI). CONSOLE_RBAC_GHI_NHAN=1: quay lai chi ghi nhat ky."""
+    def _phan_quyen_kiem_quyen():
+        """PHAN QUYEN 2.0.10: MOT diem quyet dinh (core/phan_quyen.quyet_dinh) cho moi yeu cau da dang nhap hoac tu man hinh cuc bo. FAIL-CLOSED: loi luc kiem quyen = 403,
+        chi che do ghi nhan (CONSOLE_RBAC_GHI_NHAN=1, cuu ho) moi cho qua - va che do do KHONG bo qua dang nhap/MFA. Loi vao cong khai co dieu kien (PXE, agent...) nam trong CONG_KHAI."""
         if request.path in PUBLIC_PATHS or request.endpoint == "static":
             return None
-        user = session.get("user")
-        if not user and not _is_local_screen():
-            return None
         try:
-            from consolesystem.core import rbac as _rb
-            ok, ly = _rb.ghi_nhan(request.method, request.path, user, la_quan_tri)
+            from consolesystem.core import phan_quyen as _pq
+            n = nguoi_hien_tai()
+            if n is None or n.get("hong"):
+                return None                    # chua dang nhap: _require_login lo
+            ghi = request.method in ("POST", "PUT", "PATCH", "DELETE")
+            ok, ly = _pq.quyet_dinh(n["nc"], request.method, request.path, lambda k: (request.form.get(k) if ghi else request.args.get(k)) or "")
         except Exception as e:
-            # R1 (2.0.8): FAIL-CLOSED. Loi trong luc kiem quyen KHONG duoc dan den cho qua; chi che do ghi nhan (CONSOLE_RBAC_GHI_NHAN=1, cuu ho) moi cho qua.
-            print("[rbac] loi kiem quyen: %s" % type(e).__name__, flush=True)
+            # FAIL-CLOSED (R1 2.0.8, giu nguyen): loi trong luc kiem quyen KHONG duoc dan den cho qua
+            print("[phan-quyen] loi kiem quyen: %s" % type(e).__name__, flush=True)
             if _rbac_dang_chan_an_toan():
                 return _tu_choi_rbac("Hệ thống kiểm quyền gặp lỗi tạm thời, thao tác bị chặn để an toàn.")
             return None
-        if ok or not _rb.dang_chan():
+        if ok:
             return None
-        return _tu_choi_rbac("Bạn không có quyền thực hiện thao tác này (%s). Nhờ quản trị gán vai trò ở trang Người dùng." % ly)
+        _pq.ghi_tu_choi(n["ten"], request.method, request.path, ly)
+        if not _pq.dang_chan():
+            return None
+        return _tu_choi_rbac("Bạn không có quyền thực hiện thao tác này (%s). Nhờ quản trị cấp quyền ở Quản lý người dùng." % ly)
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -450,15 +564,40 @@ def register_auth(app):
             ok, msg = check_login(username, password)
             from ui.errlog import ghi_thao_tac
             if ok:
-                session.permanent = True
-                session["user"] = username
-                ghi_thao_tac("Đăng nhập thành công", nguoi=username)
-                return redirect("/")
-            # Chi ghi TEN dang nhap da thu, KHONG BAO GIO ghi mat khau
-            ghi_thao_tac("Đăng nhập THẤT BẠI", f"tên thử: {username[:40]}", nguoi="-")
-            error = msg
+                kq = _bat_dau_phien(username)
+                if isinstance(kq, str):                 # thong bao tu choi (chua duoc cap quyen...)
+                    ghi_thao_tac("Đăng nhập bị từ chối", f"tên: {username[:40]}: {kq}", nguoi="-")
+                    error = kq
+                else:
+                    return kq
+            else:
+                # Chi ghi TEN dang nhap da thu, KHONG BAO GIO ghi mat khau
+                ghi_thao_tac("Đăng nhập THẤT BẠI", f"tên thử: {username[:40]}", nguoi="-")
+                error = msg
         from ui.gioithieu import dau_an_an
         return render_template_string(LOGIN_TEMPLATE, error=error, username=username, dau_an=dau_an_an())
+
+    @app.route("/login/mfa", methods=["GET", "POST"])
+    def login_mfa():
+        """Buoc 2 cua dang nhap: nhap ma TOTP (sau khi mat khau da dung). Sai nhieu lan -> khoa tam (core/nguoidung.kiem_ma_mfa qua chongdoan)."""
+        import time as _t
+        cho = session.get("cho_mfa") or {}
+        if not cho or cho.get("het", 0) < _t.time():
+            session.pop("cho_mfa", None)
+            return redirect("/login")
+        error = ""
+        if request.method == "POST":
+            from consolesystem.core import chongdoan as _cd
+            from consolesystem.core import nguoidung as _nd
+            try:
+                ip = _cd.ip_khach(request.remote_addr, request.headers)
+                if _nd.kiem_ma_mfa(cho["uid"], request.form.get("ma") or "", ip):
+                    session.pop("cho_mfa", None)
+                    return _hoan_tat_phien(cho["uid"])
+                error = "Mã không đúng. Kiểm tra giờ trên điện thoại và máy (lệch giờ làm mã sai)."
+            except _nd.LoiNguoiDung as e:
+                error = str(e)
+        return render_template_string(MFA_TEMPLATE, error=error, ten=cho.get("ten", ""))
 
     @app.route("/logout")
     def logout():
@@ -510,20 +649,28 @@ def register_auth(app):
         Nho vay terminal dung CHUNG phien dang nhap cua dashboard, khong can
         mat khau rieng nua.
         """
-        user = session.get("user")
-        if not (user or _is_local_screen()):
+        try:
+            n = nguoi_hien_tai()
+        except Exception as e:
+            print("[phan-quyen] loi xac dinh nguoi dung cong vao: %s" % type(e).__name__, flush=True)
+            return ("", 403) if _rbac_dang_chan_an_toan() else ("", 200)
+        if n is None or n.get("hong"):
             return "", 401
+        if n.get("cai_mfa"):
+            return "", 403                      # MFA bat buoc chua cai: khong vao terminal
         goc = request.headers.get("X-Original-URI", "")
         if goc:
-            # RBAC buoc 3: cong vao terminal / VNC di thang toi ttyd, khong qua route Flask -> kiem vai tro o day (nhap phim = muc "ghi" tren dich vu Remote)
+            # Cong vao terminal / VNC di thang toi ttyd, khong qua route Flask -> kiem quyen o day BANG CUNG MOT HAM (core/phan_quyen)
             try:
-                from consolesystem.core import rbac as _rb
-                ok, _ly = _rb.ghi_nhan("GET", _rb.chuan_uri(goc)[0], user, la_quan_tri, nang_muc=_rb.muc_cong_vao(goc))
+                from consolesystem.core import phan_quyen as _pq
+                ok, ly = _pq.quyet_dinh_uri(n["nc"], goc)
             except Exception as e:
-                print("[rbac] loi kiem quyen cong vao: %s" % type(e).__name__, flush=True)
-                return ("", 403) if _rbac_dang_chan_an_toan() else ("", 200)     # R1: fail-closed
-            if not ok and _rb.dang_chan():
-                return "", 403
+                print("[phan-quyen] loi kiem quyen cong vao: %s" % type(e).__name__, flush=True)
+                return ("", 403) if _rbac_dang_chan_an_toan() else ("", 200)     # fail-closed
+            if not ok:
+                _pq.ghi_tu_choi(n["ten"], "GET", goc, ly)
+                if _pq.dang_chan():
+                    return "", 403
         return "", 200
 
     return app

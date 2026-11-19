@@ -13,13 +13,26 @@ def _sinh(ra):
     assert r.returncode == 0, r.stderr[-500:]
 
 
-def test_sinh_lai_giong_tep_hop_dong_va_tat_dinh(tmp_path):
+# Route 2.0.10 them moi / bo di so voi 2.0.9: tep hop dong LA DAP AN GOC 2.0.9 nen khong sinh lai de len (tu 2.0.10 core.rbac chi con la tham chieu dong bang).
+MOI_2_0_10 = ("/tai-khoan", "/login/mfa", "/quan-ly-nguoi-dung")
+BO_2_0_10 = ("/nguoi-dung/luu", "/nguoi-dung/xoa")
+
+
+def test_sinh_lai_tat_dinh_va_khop_dap_an_goc_tru_route_doi_co_chu_y(tmp_path):
     a, b = tmp_path / "a.json", tmp_path / "b.json"
     _sinh(a)
     _sinh(b)
     assert a.read_bytes() == b.read_bytes()                                       # hai lan giong het
-    assert a.read_bytes() == open(os.path.join(GOC, "tests", "hop-dong", "quyet-dinh-209.json"), "rb").read(), \
-        "quyet dinh phan quyen doi: chay `python3 tools/xuat-quyet-dinh-209.py tests/hop-dong/quyet-dinh-209.json` roi de nguoi doc duyet"
+    moi = json.loads(a.read_text(encoding="utf-8"))
+    goc = json.load(open(os.path.join(GOC, "tests", "hop-dong", "quyet-dinh-209.json"), encoding="utf-8"))
+    assert moi["cong_vao"] == goc["cong_vao"]
+    them = {k for k in moi["route"] if k not in goc["route"]}
+    bot = {k for k in goc["route"] if k not in moi["route"]}
+    assert all(k.split(" ", 1)[1].startswith(MOI_2_0_10) for k in them), sorted(them)
+    assert all(k.split(" ", 1)[1].startswith(BO_2_0_10) for k in bot), sorted(bot)
+    for k, v in goc["route"].items():
+        if k in moi["route"]:
+            assert moi["route"][k] == v, k                                         # moi route con lai: quyet dinh 2.0.9 y het
 
 
 def test_tep_co_du_3_vai_va_cong_vao():

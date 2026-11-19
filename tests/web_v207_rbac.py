@@ -1,4 +1,4 @@
-"""RBAC buoc 2 trong tien trinh rieng: moi route da khai; CHAN that theo vai tro (Van hanh/Chi xem/chua gan); cong khai + agent khong phien khong bi chan; cong tac CONSOLE_RBAC_GHI_NHAN."""
+"""Phan quyen (2.0.7 buoc 2, viet lai 2.0.10 GD4) trong tien trinh rieng: moi route da khai; CHAN that theo nhom quyen tao san (Van hanh 2.0.9 / Chi xem 2.0.9 / chua co quyen); cong khai + agent khong phien khong bi chan; cong tac CONSOLE_RBAC_GHI_NHAN."""
 import json
 import os
 import re
@@ -13,34 +13,36 @@ os.chdir(SRC)
 _goc = threading.Thread.start
 threading.Thread.start = lambda self: None if getattr(getattr(self, "_target", None), "__name__", "") in ("tu_dang_ky_nen", "_driver_nen", "vong", "vong_kiem_tra_nen") else _goc(self)
 app = runpy.run_path(os.path.join(SRC, "app.py"), run_name="dev")["app"]
+from consolesystem.core import nguoidung as ND  # noqa: E402
+from consolesystem.core import phan_quyen as PQ  # noqa: E402
 from consolesystem.core import rbac as RB  # noqa: E402
 
 kq = {}
 chua = []
 for rule in app.url_map.iter_rules():
     p = re.sub(r"<[^>]+>", "x", rule.rule)
-    if not RB.la_cong_khai(p) and RB.dich_vu_cua(p) is None:
+    if not RB.la_cong_khai(p) and PQ.chuc_nang_cua(p) is None:
         chua.append(p)
 kq["moi_route_da_khai"] = not chua or chua
 
 
-def khach(user):
+def khach(ten):
+    """Phien Flask HOP LE (uid + ver) cua user trong kho; ten khong co trong kho = phien cu chi co ten (tai khoan he thong chua co ban ghi)."""
     c = app.test_client()
+    uid, u = ND.tim_theo_ten(ten)
     with c.session_transaction() as ss:
-        ss["user"] = user
+        ss["user"] = ten
+        if u:
+            ss["uid"], ss["ver"], ss["mfa_ok"] = uid, u["ver"], True
     return c
 
 
-RB.dat_vai_tro("vh1", "van_hanh")
-RB.dat_vai_tro("xem1", "chi_xem")
-RB.dat_vai_tro("qt1", "quan_tri")
-# 1) chua gan vai tro: bi chan ca xem lan ghi
-# luoi an toan: route khong-GET co ten giong thao tac huy diet phai nam trong PHA_HUY (hoac MIEN_PHA_HUY); PHA_HUY khong duoc co muc mo coi
-quy = {r.rule for r in app.url_map.iter_rules() if r.methods & {"POST", "DELETE", "PUT", "PATCH"}}
-sot = sorted(r for r in quy if RB.MAU_NGHI_HUY.search(r) and r not in RB.PHA_HUY and r not in RB.MIEN_PHA_HUY)
-kq["luoi_an_toan_khong_sot"] = not sot or sot
-mo_coi = sorted(m for m in RB.PHA_HUY if m not in quy)
-kq["pha_huy_khong_mo_coi"] = not mo_coi or mo_coi
+_p = ND.khoi_tao_mac_dinh()
+ND.tao_user("vh1", "linux", mfa_bat_buoc=False, nhom_vai_tro=[_p["vanhanh"]])
+ND.tao_user("xem1", "linux", mfa_bat_buoc=False, nhom_vai_tro=[_p["chixem"]])
+ND.tao_user("qt1", "linux", mfa_bat_buoc=False, super_admin=True)
+ND.tao_user("khongvaitro", "linux", mfa_bat_buoc=False)
+# 1) chua co quyen: bi chan ca xem lan ghi
 kq["logout_nguoi_chua_vai_tro"] = khach("khongvaitro").get("/logout").status_code != 403
 c = khach("khongvaitro")
 kq["tiendo_data_can_vai_tro"] = c.get("/api/tiendo/data").status_code == 403
@@ -48,15 +50,15 @@ kq["chua_vai_tro_chan_xem"] = c.get("/logs").status_code == 403
 kq["chua_vai_tro_chan_ghi"] = c.post("/ssh/xin", data={"may": "10.0.0.1:22"}).status_code == 403
 kq["chua_vai_tro_json_403"] = c.get("/api/x", headers={"Accept": "application/json"}).status_code in (403, 404) and \
     c.post("/ssh/xin", headers={"Accept": "application/json"}).get_json().get("ok") is False
-kq["da_ghi_nhan_su_kien"] = any(x["nguoi"] == "khongvaitro" and x["path"] == "/ssh/xin" for x in RB.su_kien_gan_day())
+kq["da_ghi_nhan_su_kien"] = any(x["nguoi"] == "khongvaitro" and x["path"] == "/ssh/xin" for x in PQ.su_kien_gan_day())
 # 2) Van hanh: khong vao Cap nhat / Sao luu / Nguoi dung; nhung vao duoc muc khac
 c = khach("vh1")
 kq["van_hanh_khong_cap_nhat"] = c.get("/cap-nhat").status_code == 403
 kq["van_hanh_khong_nguoi_dung"] = c.get("/nguoi-dung").status_code == 403
 kq["van_hanh_khong_xem_power"] = c.get("/power").status_code == 403
 kq["van_hanh_khong_power_post"] = c.post("/power/reboot").status_code == 403
-kq["van_hanh_khong_xoa_may"] = c.post("/uem/may/m1/xoa").status_code == 403
-kq["van_hanh_get_log_terminal_403"] = c.get("/phien/api/local/log").status_code == 403 and c.get("/phien/api/serial-ttyUSB0/log").status_code == 403
+kq["van_hanh_xoa_may_duoc_toan_quyen_gom_xoa"] = c.post("/uem/may/m1/xoa").status_code != 403                    # 2.0.10 (cau 1): Toan quyen GOM xoa
+kq["van_hanh_get_log_terminal_403"] = c.get("/phien/api/local/log").status_code == 403 and c.get("/phien/api/serial-ttyUSB0/log").status_code == 403   # local/serial van cam (o tick serial TAT)
 kq["van_hanh_vao_logs"] = c.get("/logs").status_code != 403
 # 3) Chi xem: GET duoc, POST khong
 c = khach("xem1")

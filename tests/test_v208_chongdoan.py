@@ -196,7 +196,7 @@ def test_route_login_qua_flask_khoa_sau_5_lan(monkeypatch):
     assert r.status_code == 200 and "đợi" in r.get_data(as_text=True)
     with c.session_transaction() as s:
         assert not s.get("user")
-    r = c.post("/login", data={"username": "khac", "password": "dung"}, environ_overrides=env)       # nguoi khac van vao duoc
+    r = c.post("/login", data={"username": "root", "password": "dung"}, environ_overrides=env)       # nguoi khac (root) van vao duoc
     assert r.status_code == 302
 
 

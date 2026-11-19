@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Liet ke moi route POST/PUT/PATCH/DELETE o muc "ghi" (Van hanh dung duoc, Chi xem khong): TAT CA route khong-GET tru danh sach huy diet
-(core.rbac.PHA_HUY va dich vu chi-quan-tri). Moi dong = dich vu <tab> phuong thuc <tab> duong dan. NV4/CEO duyet file tests/hop-dong/route-ghi.txt;
+"""Liet ke moi route POST/PUT/PATCH/DELETE theo CHUC NANG phan quyen 2.0.10 (core/phan_quyen.py): bo route cong khai va route co dinh Super Admin.
+Moi dong = chuc nang (hoac dang-nhap) <tab> phuong thuc <tab> duong dan. NV4/CEO duyet file tests/hop-dong/route-ghi.txt;
 them route POST moi thi file doi -> test do -> phai co nguoi doc va duyet muc quyen. Dung: xuat-route-ghi.py [file-dau-ra]."""
 import os
 import re
@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 import app  # noqa: E402
+from consolesystem.core import phan_quyen as PQ  # noqa: E402
 from consolesystem.core import rbac as RB  # noqa: E402
 
 dong = []
@@ -18,8 +19,8 @@ for r in app.app.url_map.iter_rules():
     p = re.sub(r"<[^>]+>", "x", r.rule)
     if RB.la_cong_khai(p):
         continue
-    dv = RB.dich_vu_cua(p) or "(CHUA KHAI)"
-    if RB.muc_can("POST", p) == "quan_tri":
+    dv = PQ.chuc_nang_cua(p) or "(CHUA KHAI)"
+    if dv == PQ.SUPER:
         continue
     dong.append("%s\t%s\t%s" % (dv, ",".join(pt), r.rule))
 out = "\n".join(sorted(dong)) + "\n"

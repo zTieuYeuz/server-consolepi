@@ -1,0 +1,7 @@
+<!-- Mẫu trang "Role Management" (NV6 2.0.10). NV3: nạp ql.css/ql.js (và qrcode.min.js cho tai-khoan, cai-mfa) bằng _taisan.doc như các trang khác rồi thế vào {{...}}; render_page(title="Role Management"). Dữ liệu do JS lấy qua API, trang không chèn dữ liệu người dùng. -->
+<meta name="csrf" content="{{CSRF}}">   <!-- BẮT BUỘC: các POST gửi X-CSRF-Token lấy từ đây (người dùng thường không gọi được api/danh-muc) -->
+<style>{{QL_CSS}}</style>
+<div id="ql-app" data-trang="nhom-vai-tro"><p class="tk-ghi">Đang tải…</p></div>
+<noscript><div class="msg err">Trang này cần JavaScript để hoạt động.</div></noscript>
+
+<script>{{QL_JS}}</script>

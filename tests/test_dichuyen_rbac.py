@@ -63,11 +63,12 @@ def test_chuyen_dung_nguoi_dung_nhom_phien_va_khong_con_mat_khau(tmp_path, moi):
     assert set(ten) == {"root", "pi", "admin2", "ql", "vh1", "xem1", "Ma.Con"}                  # 'ten sai!' va vai tro la bi bo qua, 'pi' khong trung
     assert {b[0] for b in tt["bo_qua"]} == {"ten sai!", "la"}
     for g in ("root", "pi", "admin2"):
-        assert ten[g]["goc"] and ten[g]["super_admin"] and ten[g]["loai"] == "linux" and not ten[g]["mfa"]["bat_buoc"]
+        assert ten[g]["goc"] and ten[g]["super_admin"] and ten[g]["loai"] == "linux" and not ten[g]["mfa"]["bat_buoc"]          # tai khoan goc KHONG bi ep MFA
     assert ten["ql"]["super_admin"] and not ten["ql"]["goc"]
     nhom = {r["tao_san"]: rid for rid, r in d["nhom_vai_tro"].items()}
     assert ten["vh1"]["nhom_vai_tro"] == [nhom["vanhanh"]] and ten["xem1"]["nhom_vai_tro"] == [nhom["chixem"]] and ten["Ma.Con"]["nhom_vai_tro"] == [nhom["chixem"]]
-    assert not ten["vh1"]["super_admin"] and not ten["vh1"]["mfa"]["bat_buoc"]
+    assert not ten["vh1"]["super_admin"]
+    assert all(ten[x]["mfa"]["bat_buoc"] for x in ("ql", "vh1", "xem1", "Ma.Con"))                 # user chuyen tu 2.0.9 BI EP cai MFA o lan dang nhap dau
     assert open(os.path.join(du, "rbac.json"), "rb").read() == rbac_truoc                        # rbac.json KHONG bi sua (ha cap / luoi an toan)
     # phien.json: bo mat khau, giu danh sach; moi user co ban rieng
     p = json.load(open(os.path.join(du, "phien.json")))

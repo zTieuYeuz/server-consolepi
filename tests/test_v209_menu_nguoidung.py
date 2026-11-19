@@ -1,4 +1,4 @@
-"""2.0.9: muc menu "Nguoi dung" (/nguoi-dung) CHI hien cho Quan tri. Van hanh / Chi xem / man hinh cuc bo Pi (khong dang nhap) khong thay (se gap 403)."""
+"""2.0.9: muc menu "Nguoi dung" (/quan-ly-nguoi-dung/users) CHI hien cho Quan tri. Van hanh / Chi xem / man hinh cuc bo Pi (khong dang nhap) khong thay (se gap 403)."""
 import os
 import runpy
 import sys
@@ -10,7 +10,7 @@ import pytest
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(GOC, "src"))
 
-MUC = 'href="/nguoi-dung"'
+MUC = 'href="/quan-ly-nguoi-dung/users"'
 
 
 @pytest.fixture(scope="module")
@@ -53,15 +53,15 @@ def _trang(app, user):
 def test_quan_tri_thay_muc_nguoi_dung_o_nhom_cai_dat(app, vai_tro):
     h = _trang(app, "root")
     assert h.count(MUC) >= 2                       # thanh ben + menu o to (che do cam ung); them o tim nhanh
-    assert "Người dùng" in h
-    assert '"/nguoi-dung"' in h                    # o tim nhanh
-    assert h.index("/cap-nhat") < h.index(MUC)     # nam ngay sau Cap nhat
+    assert "Users" in h
+    assert '"/quan-ly-nguoi-dung/users"' in h                    # o tim nhanh
+    assert "Quản lý người dùng" in h and "User Groups" in h and "Role Management" in h
 
 
 @pytest.mark.parametrize("user", ["vh", "cx", None])
 def test_khong_phai_quan_tri_khong_thay(app, vai_tro, user):
     h = _trang(app, user)                          # None = man hinh cuc bo Pi, khong dang nhap (Van hanh)
-    assert MUC not in h and "/nguoi-dung" not in h
+    assert MUC not in h and "/quan-ly-nguoi-dung/users" not in h
 
 
 def test_trang_that_qua_http(app, vai_tro):
@@ -77,11 +77,20 @@ def test_trang_that_qua_http(app, vai_tro):
 
 def test_icon_va_nav_goc_khong_bi_doi(app):
     from ui import layout as L
-    assert L.ICON_MUC["/nguoi-dung"] in L._SVG
-    assert any(c[0] == "/nguoi-dung" for m in L.NAV_ITEMS if m[0] == "nhom" for c in m[3])
-    loc = L._nav_cho(False)
-    assert all(c[0] != "/nguoi-dung" for m in loc if m[0] == "nhom" for c in m[3])
-    assert len(L._nav_cho(True)) == len(L.NAV_ITEMS)
+    assert L.ICON_MUC["/quan-ly-nguoi-dung/users"] in L._SVG
+    assert any(c[0] == "/quan-ly-nguoi-dung/users" for m in L.NAV_ITEMS if m[0] == "nhom" for c in m[3])
+    from consolesystem.core import nguoidung as ND
+    from consolesystem.core import phan_quyen as PQ
+
+    def muc(nav):
+        return {c[0] for m in nav if m[0] == "nhom" for c in m[3]}
+    tat_ca = muc(L.NAV_ITEMS)
+    assert "/quan-ly-nguoi-dung/users" not in muc(L._nav_cho(None)) and "/quan-ly-nguoi-dung/users" not in muc(L._nav_cho(PQ.NguCanh()))        # khong quyen: khong thay
+    assert muc(L._nav_cho(PQ.NguCanh(True))) == tat_ca                                                              # Super Admin thay het
+    vh = muc(L._nav_cho(PQ.NguCanh(False, ND.quyen_mau("vanhanh"))))
+    assert "/quan-ly-nguoi-dung/users" not in vh and "/cap-nhat" not in vh and "/settings" in vh and "/nettools" in vh              # Van hanh 2.0.9: khong thay Cap nhat/Nguoi dung
+    cx = muc(L._nav_cho(PQ.NguCanh(False, ND.quyen_mau("chixem"))))
+    assert "/nettools" not in cx and "/uem/may" in cx and "/logs" in cx                                              # Chi xem 2.0.9: chi cac chuc nang 3 muc
 
 
 # ---------------------------------------------------------------- NV8 Q1: loi tra nhom khong lam hong trang; tinh 1 lan / request
@@ -109,7 +118,7 @@ def test_loi_tra_nhom_trang_van_200_va_an_muc(app, monkeypatch, tmp_path):
             auth.la_quan_tri()                     # ham goc van bay loi -> cong RBAC fail-closed
         assert auth.la_quan_tri_menu() is False
         h = L.render_page("<p>x</p>", active="/")  # ve menu khong loi, an muc
-        assert "/nguoi-dung" not in h
+        assert "/quan-ly-nguoi-dung/users" not in h
 
 
 def test_la_quan_tri_goi_mot_lan_moi_request(app, monkeypatch, tmp_path):

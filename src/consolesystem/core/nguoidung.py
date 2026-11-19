@@ -65,7 +65,7 @@ def kho_tai(file, file_khoa):
 
 
 def _trong():
-    return {"v": 1, "nguoi_dung": {}, "nhom_nguoi_dung": {}, "nhom_vai_tro": {}}
+    return {"v": 1, "nguoi_dung": {}, "nhom_nguoi_dung": {}, "nhom_vai_tro": {}, "cuc_bo": {"nhom_vai_tro": []}}
 
 
 def _hop_le(d):
@@ -187,6 +187,8 @@ def khoi_tao_mac_dinh():
                 cu = _id()
                 d["nhom_vai_tro"][cu] = {"ten": ten, "mo_ta": "Tạo sẵn: tái hiện quyền 2.0.9", "tao_san": khoa, "quyen": quyen_mau(loai), "tuy_chon": {}}
             kq[khoa] = cu
+        if not (d.get("cuc_bo") or {}).get("nhom_vai_tro"):
+            d["cuc_bo"] = {"nhom_vai_tro": [kq["vanhanh"]]}           # man hinh cuc bo tren Pi mac dinh = "Van hanh (2.0.9)" nhu LOCAL_MAC_DINH cu
         return kq
     return _sua(f)
 
@@ -479,19 +481,16 @@ def xoa_nhom_nguoi_dung(gid):
 
 
 # ------------------------------------------------------------------------------------------------- quyen hieu luc
-def quyen_hieu_luc(uid, d=None):
-    """{chuc_nang: muc} cua user (chi liet ke muc != 'khong') kem nguon: tra (quyen, nguon) voi nguon[cn] = ten nhom vai tro cho muc cao nhat.
-    Super Admin: moi chuc nang 'toan' (nguon 'Super Admin'). User bi chan / khong co: rong."""
-    d = d or doc()
-    u = d["nguoi_dung"].get(uid)
-    if not u or u["trang_thai"] != "hoat_dong":
-        return {}, {}
-    if u["super_admin"]:
-        return {cn: "toan" for cn in CHUC_NANG}, {cn: "Super Admin" for cn in CHUC_NANG}
+def _rids_cua_user(d, uid, u):
     rids = list(u["nhom_vai_tro"])
     for g in d["nhom_nguoi_dung"].values():
         if uid in g["thanh_vien"]:
             rids += g["nhom_vai_tro"]
+    return rids
+
+
+def quyen_tu_nhom(rids, d):
+    """(quyen, nguon) hop cua cac nhom vai tro `rids`: muc CAO NHAT moi chuc nang (mac dinh 'khong'; chuc nang 2 muc khong nhan 'xem')."""
     q, nguon = {}, {}
     for rid in dict.fromkeys(rids):
         vt = d["nhom_vai_tro"].get(rid)
@@ -503,6 +502,27 @@ def quyen_hieu_luc(uid, d=None):
     return {cn: m for cn, m in q.items() if m != "khong"}, nguon
 
 
+def tuy_chon_tu_nhom(rids, d):
+    kq = {}
+    for rid in dict.fromkeys(rids):
+        for k, v in (d["nhom_vai_tro"].get(rid, {}).get("tuy_chon") or {}).items():
+            if v and k in TUY_CHON:
+                kq[k] = True
+    return kq
+
+
+def quyen_hieu_luc(uid, d=None):
+    """{chuc_nang: muc} cua user (chi liet ke muc != 'khong') kem nguon: tra (quyen, nguon) voi nguon[cn] = ten nhom vai tro cho muc cao nhat.
+    Super Admin: moi chuc nang 'toan' (nguon 'Super Admin'). User bi chan / khong co: rong."""
+    d = d or doc()
+    u = d["nguoi_dung"].get(uid)
+    if not u or u["trang_thai"] != "hoat_dong":
+        return {}, {}
+    if u["super_admin"]:
+        return {cn: "toan" for cn in CHUC_NANG}, {cn: "Super Admin" for cn in CHUC_NANG}
+    return quyen_tu_nhom(_rids_cua_user(d, uid, u), d)
+
+
 def tuy_chon_hieu_luc(uid, d=None):
     """{ten: True} cac tuy chon BAT o it nhat mot nhom vai tro cua user (HOP, khong phai cao nhat). Super Admin: moi tuy chon bat. User chan/khong co: rong."""
     d = d or doc()
@@ -511,16 +531,7 @@ def tuy_chon_hieu_luc(uid, d=None):
         return {}
     if u["super_admin"]:
         return {k: True for k in TUY_CHON}
-    rids = list(u["nhom_vai_tro"])
-    for g in d["nhom_nguoi_dung"].values():
-        if uid in g["thanh_vien"]:
-            rids += g["nhom_vai_tro"]
-    kq = {}
-    for rid in dict.fromkeys(rids):
-        for k, v in (d["nhom_vai_tro"].get(rid, {}).get("tuy_chon") or {}).items():
-            if v and k in TUY_CHON:
-                kq[k] = True
-    return kq
+    return tuy_chon_tu_nhom(_rids_cua_user(d, uid, u), d)
 
 
 def muc_quyen(uid, chuc_nang):

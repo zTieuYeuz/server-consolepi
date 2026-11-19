@@ -2,7 +2,7 @@
 """2.0.10 GD3: CHUYEN DU LIEU 2.0.9 -> kho nguoi dung moi. Dung chung cho migration so 2 (core/dichuyen.py) va LUOI AN TOAN luc khoi dong (app.py).
 Idempotent. KHONG sua/xoa rbac.json (ban sao luu va ha cap can no). Lam 3 viec:
   1. rbac.json -> nguoi-dung.json: tai khoan he thong root / uid 1000 / thanh vien sudo-wheel-admin = user 'linux' goc + Super Admin; ten trong rbac.json:
-     quan_tri -> Super Admin, van_hanh -> nhom 'Van hanh (2.0.9)', chi_xem -> nhom 'Chi xem (2.0.9)'. Hai nhom tao san duoc tao. Khong bat buoc MFA luc chuyen.
+     quan_tri -> Super Admin, van_hanh -> nhom 'Van hanh (2.0.9)', chi_xem -> nhom 'Chi xem (2.0.9)'. Hai nhom tao san duoc tao. MFA: user chuyen tu rbac.json BI EP cai MFA o lan dang nhap dau sau nang cap (anh duyet 19/11); tai khoan goc (root/uid 1000/sudo) KHONG bi ep.
   2. phien.json: danh sach thiet bi (KHONG mat khau) sao chep MOT LAN sang data/phien/<uid>.json (0600, thu muc 0700) cua MOI user vua chuyen (anh duyet cau 13 B).
   3. phien.json ghi lai nguyen tu da BO moi truong 'mat_khau' (anh duyet cau 12: bo het mat khau cu, khong giu kho mat khau cu).
 Dau 'phien/.da-chuyen' ghi sau cung: co dau thi lan sau khong sao chep lai (user tao sau do khong nhan danh sach cu)."""
@@ -97,7 +97,7 @@ def _tao_kho_tu_rbac(du_lieu, tt, root):
             tt["bo_qua"].append([str(ten)[:40], "vai tro la"])
             continue
         try:
-            ND.tao_user(ten, "linux", mfa_bat_buoc=False, super_admin=(vt == "quan_tri"),
+            ND.tao_user(ten, "linux", mfa_bat_buoc=True, super_admin=(vt == "quan_tri"),
                         nhom_vai_tro=[rid["vanhanh"]] if vt == "van_hanh" else [rid["chixem"]] if vt == "chi_xem" else [])
             da.add(ten.casefold())
             tt["user_moi"] += 1
