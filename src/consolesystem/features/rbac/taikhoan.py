@@ -116,7 +116,7 @@ def register_taikhoan(app):
         if not ok:
             return _loi("Mã không đúng. Kiểm tra giờ trên điện thoại và trên thiết bị.")
         _lam_moi_phien(uid)
-        _ghi_nhat_ky("Bật/đổi MFA của chính mình", u["ten"])
+        _ghi_nhat_ky("Bật/đổi MFA của chính mình (từ IP %s)" % _ip(), u["ten"])
         return jsonify({"ok": True})
 
     @app.route("/tai-khoan/api/mfa/doi", methods=["POST"])

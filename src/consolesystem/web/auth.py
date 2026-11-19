@@ -286,9 +286,11 @@ def _ve_phien_hop_le(n, uri):
     duong, query, _lat = _pq.RB.chuan_uri(uri)
     if not _pq.RB._khop(duong, "/term-phien"):
         return True, ""
-    args = parse_qs(query).get("arg", [])
+    args = parse_qs(query, keep_blank_values=True).get("arg", [])
     if not args:
-        return True, ""                                       # ttyd tai trang/tai nguyen tinh (chua mo phien); ket noi phien that luon kem ?arg=
+        return True, ""
+    if len(args) != 1:
+        return False, "nhieu-arg"                             # ttyd dua MOI arg cho phien-mo.sh nhung script chi dung $1: chi chap nhan dung 1 arg                                       # ttyd tai trang/tai nguyen tinh (chua mo phien); ket noi phien that luon kem ?arg=
     chu = chu_phien(n)
     for a in args:
         if a == "local" or _MAU_ARG_SERIAL.fullmatch(a):

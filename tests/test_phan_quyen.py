@@ -112,7 +112,7 @@ def test_chuc_nang_ba_muc_xem_chi_xem_khong_ghi_va_get_nhay_cam_can_toan():
 def test_chuc_nang_hai_muc_moi_route_can_toan_ke_ca_get():
     assert not Q(NONE, "GET", "/nettools") and not Q(PQ.NguCanh(False, {"cong-cu-mang": "xem"}), "GET", "/nettools")        # 'xem' khong co o chuc nang 2 muc
     t = PQ.NguCanh(False, {"cong-cu-mang": "toan"})
-    assert Q(t, "GET", "/nettools") and Q(t, "POST", "/nettools/tftp/bat") and not Q(t, "GET", "/deployos")
+    assert Q(t, "GET", "/nettools") and Q(t, "POST", "/nettools/tftp/xoa") and not Q(t, "GET", "/deployos")
 
 
 @pytest.mark.parametrize("cn,duong", [("thiet-bi-mang", "/phien"), ("ho-tro-tu-xa", "/rustdesk/api/ds"), ("cau-hinh-profile", "/uem/profiles"), ("uem-quan-tri", "/uem/quan-tri"),

@@ -45,6 +45,7 @@ TIEN_TO = {
 # Route trong trang may tram thuoc chuc nang khac (muc 2.3: neu khong, user khong co 'Ho tro tu xa' van dieu khien tu xa qua trang may - "duong thu hai")
 QUY_TAC_REGEX = (
     (re.compile(r"^/uem/may/[^/]+/(tu-xa|rustdesk)(/|$)"), "ho-tro-tu-xa"),
+    (re.compile(r"^/uem/may/[^/]+/agent/(ma|chungchi|cai|go)(/|$)"), "uem-quan-tri"),                  # NV8 T-1: cap chung chi/ma cai agent = quyen quan tri UEM
 )
 # 2.0.9 coi 'GET' la xem; cac GET sau CO tac dung/nhay cam nen can 'toan' o chuc nang 3 muc. Gom danh sach 2.0.9 (RB.GET_QUAN_TRI, RB.GET_GHI) + cac GET da kiem 2.0.10 (GET_NHAY_CAM_MOI).
 GET_NHAY_CAM_MOI = (
@@ -52,6 +53,13 @@ GET_NHAY_CAM_MOI = (
     "/uem/may/<mid>/duyet-file",         # GET liet ke thu muc TREN MAY TRAM (chay lenh tu xa, lo ten tep): duyet file = Toan quyen
 )
 _GET_NC_RE = [RB._mau_ra_regex(m) for m in tuple(RB.GET_QUAN_TRI) + tuple(RB.GET_GHI) + GET_NHAY_CAM_MOI]
+# Thao tac GHI (khong GET) len ha tang cua chinh Pi: co dinh Super Admin theo DUONG DAN CHINH XAC (muc 2.4 thiet ke, khop 2.0.9 PHA_HUY) - NV8 C-2.
+SUPER_GHI = frozenset((
+    "/remote/bat", "/remote/tat", "/remote/ts/bat", "/remote/ts/tat", "/remote/cai", "/remote/token", "/remote/ts/cai", "/remote/ts/authkey", "/remote/ts/quen", "/remote/xoa-token",
+    "/rustdesk/api/cai", "/rustdesk/api/cai-dat", "/rustdesk/api/hanh-dong", "/remote-desktop/cai",
+    "/deployos/pxe/bat", "/deployos/pxe/tat", "/deployos/pxe/cong", "/nettools/tftp/bat", "/nettools/tftp/tat", "/direct/bat", "/direct/tat",
+    "/force-ap", "/release-ap", "/rename", "/wifi/api/xem-mat-khau-ap", "/settings/kiosk/bat", "/settings/kiosk/tat",
+))
 _DAI = sorted(TIEN_TO, key=len, reverse=True)
 _RE_PHIEN_API = re.compile(r"^/phien/api/([^/]+)/")
 
@@ -126,7 +134,7 @@ def phan_loai(method, path, tham_so=None):
     cn = chuc_nang_cua(path)
     if cn is None:
         return "chua-khai", None, None, None
-    if cn == SUPER:
+    if cn == SUPER or (method not in ("GET", "HEAD", "OPTIONS") and path.rstrip("/") in SUPER_GHI):
         return "super", None, None, None
     if cn == DANG_NHAP:
         return "dang-nhap", None, None, None
@@ -183,14 +191,21 @@ def quyet_dinh_uri(nc, uri):
     if lat:
         return (True, "") if nc.super_admin else (False, "duong-dan-la")
     if RB._khop(duong, "/term-phien"):
-        args = parse_qs(query).get("arg", [])
+        args = parse_qs(query, keep_blank_values=True).get("arg", [])
+        # ttyd gom MOI `arg` theo thu tu va phien-mo.sh chi dung $1: phai quyet dinh tren TAP arg, khong tren arg cuoi (NV8 C-1). Bat ky arg la `local` -> Super Admin;
+        # nhieu hon 1 arg (lap, lan loai, rong) -> chi Super Admin (nguoi that khong bao gio gui).
         loai = "thuong"
         for a in args:
             lp = _loai_phien(a)
-            if lp != "thuong":
-                loai = lp
+            if lp == "local":
+                loai = "local"
+                break
+            if lp == "serial":
+                loai = "serial"
         if loai == "local":
             return (True, "") if nc.super_admin else (False, "can-super-admin")
+        if len(args) > 1 and not nc.super_admin:
+            return False, "nhieu-arg"
         ok, ly = quyet_dinh(nc, "GET", duong)
         if ok and loai == "serial" and not nc.super_admin and not nc.tuy_chon.get(SERIAL):
             return False, "thieu-tuy-chon:" + SERIAL
@@ -226,6 +241,7 @@ def ghi_tu_choi(nguoi, method, path, ly, gio=None):
     """Ghi nhat ky MOT lan / 10 phut cho moi (nguoi, duong dan goc, ly do); nho 50 su kien gan nhat (trang quan ly xem). Khong bao gio nem loi."""
     import time
     try:
+        path = "".join(c if c.isprintable() else "?" for c in str(path))      # NV8 L-6: khong cho ky tu dieu khien/xuong dong vao nhat ky
         gio = time.time() if gio is None else gio
         khoa = (nguoi or "-", path.split("?")[0][:80], ly)
         if gio - _GHI_NHAN["gan_nhat"].get(khoa, 0) < 600:

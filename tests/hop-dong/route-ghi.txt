@@ -177,10 +177,6 @@ ket-noi-console	POST	/wifi/api/xem-mat-khau-ap
 kho-luu-tru	POST	/storage/len
 kho-luu-tru	POST	/storage/xoa
 may-tram	POST	/uem/bao-mat/lam-moi
-may-tram	POST	/uem/may/<mid>/agent/cai
-may-tram	POST	/uem/may/<mid>/agent/chungchi
-may-tram	POST	/uem/may/<mid>/agent/go
-may-tram	POST	/uem/may/<mid>/agent/ma
 may-tram	POST	/uem/may/<mid>/bao-cao-ngay
 may-tram	POST	/uem/may/<mid>/cli/chay
 may-tram	POST	/uem/may/<mid>/cli/mo
@@ -220,6 +216,10 @@ thiet-bi-mang	POST	/ssh/nhuong
 thiet-bi-mang	POST	/ssh/paste
 thiet-bi-mang	POST	/ssh/tha
 thiet-bi-mang	POST	/ssh/xin
+uem-quan-tri	POST	/uem/may/<mid>/agent/cai
+uem-quan-tri	POST	/uem/may/<mid>/agent/chungchi
+uem-quan-tri	POST	/uem/may/<mid>/agent/go
+uem-quan-tri	POST	/uem/may/<mid>/agent/ma
 uem-quan-tri	POST	/uem/quan-tri/<muc>/luu
 uem-quan-tri	POST	/uem/quan-tri/<muc>/xoa
 uem-quan-tri	POST	/uem/quan-tri/agent/cai-dat

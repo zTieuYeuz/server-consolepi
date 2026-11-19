@@ -14,7 +14,7 @@ def _sinh(ra):
 
 
 # Route 2.0.10 them moi / bo di so voi 2.0.9: tep hop dong LA DAP AN GOC 2.0.9 nen khong sinh lai de len (tu 2.0.10 core.rbac chi con la tham chieu dong bang).
-MOI_2_0_10 = ("/tai-khoan", "/login/mfa", "/quan-ly-nguoi-dung")
+MOI_2_0_10 = ("/tai-khoan", "/login/mfa", "/quan-ly-nguoi-dung", "/phien/api/dang-mo", "/phien/api/")
 BO_2_0_10 = ("/nguoi-dung/luu", "/nguoi-dung/xoa")
 
 

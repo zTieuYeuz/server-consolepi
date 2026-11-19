@@ -252,3 +252,65 @@ def test_luu_kich_ban_tu_choi_buoc_thieu_quyen_va_an_tab(app):
         assert "Toàn quyền" in s["uem_tb"][0]
     t = a.get("/uem/trien-khai/kich-ban", environ_overrides=ENV).get_data(as_text=True)
     assert 'href="/uem/trien-khai/kich-ban"' in t and 'href="/uem/trien-khai/kho"' not in t and 'href="/uem/trien-khai/dot"' not in t
+
+
+# ---------------------------------------------------------------------------------- NV8 C-1, C-2, T-1, L-6
+def _nc_vh_serial():
+    return PQ.NguCanh(False, ND.quyen_mau("vanhanh"), {"thiet-bi-mang.serial": True})
+
+
+@pytest.mark.parametrize("q", [
+    "arg=local&arg=serial-ttyUSB0", "arg=serial-ttyUSB0&arg=local", "arg=local&arg=local", "arg=local&arg=", "arg=&arg=local", "arg=serial-ttyUSB0&arg=serial-ttyUSB0",
+    "arg=serial-ttyUSB0&arg=la", "arg=v0123456789abcdef&arg=v0123456789abcdef", "arg=local%26x&arg=serial-ttyUSB0", "arg=%6Cocal&arg=serial-ttyUSB0"])
+def test_c1_nhieu_arg_khong_vao_duoc_shell_root(q):
+    nc = _nc_vh_serial()
+    assert PQ.quyet_dinh_uri(nc, "/term-phien/?" + q)[0] is False
+    assert PQ.quyet_dinh_uri(PQ.NguCanh(True), "/term-phien/?arg=local")[0] is True
+    assert PQ.quyet_dinh_uri(nc, "/term-phien/?arg=serial-ttyUSB0")[0] is True            # mot arg hop le van duoc
+
+
+def test_c1_cong_flask_auth_chan_nhieu_arg(app):
+    a, _ = dn(app, "anh.a", [vh()])
+    ma = luu_tb(a)
+    ve = pj(a, "/phien/api/%s/mo" % ma).get_json()["arg"]
+    assert auth_uri(a, "/term-phien/ws?arg=%s" % ve) == 200
+    assert auth_uri(a, "/term-phien/ws?arg=%s&arg=%s" % (ve, ve)) == 403
+    assert auth_uri(a, "/term-phien/ws?arg=local&arg=%s" % ve) == 403
+    assert auth_uri(a, "/term-phien/ws?arg=%s&arg=" % ve) == 403
+
+
+SIEU_HA_TANG = [
+    "/remote/bat", "/remote/tat", "/remote/ts/bat", "/remote/ts/tat", "/remote/cai", "/remote/token", "/remote/ts/cai", "/remote/ts/authkey", "/remote/ts/quen", "/remote/xoa-token",
+    "/rustdesk/api/cai", "/rustdesk/api/cai-dat", "/rustdesk/api/hanh-dong", "/remote-desktop/cai", "/deployos/pxe/bat", "/deployos/pxe/tat", "/deployos/pxe/cong",
+    "/nettools/tftp/bat", "/nettools/tftp/tat", "/direct/bat", "/direct/tat", "/force-ap", "/release-ap", "/rename", "/wifi/api/xem-mat-khau-ap",
+    "/settings/api/xem-mat-khau-terminal", "/settings/kiosk/bat", "/settings/kiosk/tat", "/commands/send"]
+
+
+@pytest.mark.parametrize("cach", ["vanhanh", "cuc-bo"])
+def test_c2_ha_tang_chi_super_admin(cach):
+    nc = PQ.NguCanh(False, ND.quyen_mau("vanhanh")) if cach == "vanhanh" else None
+    for p in SIEU_HA_TANG:
+        if nc is None:
+            nc = PQ.ngu_canh_cuc_bo({"cuc_bo": {}, "nhom_vai_tro": {}})
+        assert PQ.quyet_dinh(nc, "POST", p) == (False, "can-super-admin"), p
+        assert PQ.quyet_dinh(PQ.NguCanh(True), "POST", p)[0] is True
+
+
+def test_t1_agent_may_theo_uem_quan_tri():
+    vh_ = PQ.NguCanh(False, {"may-tram": "toan"})
+    for p in ("ma", "chungchi", "cai", "go"):
+        assert PQ.quyet_dinh(vh_, "POST", "/uem/may/m1/agent/" + p) == (False, "thieu-quyen:uem-quan-tri")
+    assert PQ.quyet_dinh(PQ.NguCanh(False, {"may-tram": "toan", "uem-quan-tri": "toan"}), "POST", "/uem/may/m1/agent/ma")[0] is True
+
+
+def test_l6_nhat_ky_tu_choi_khong_chua_xuong_dong():
+    PQ._GHI_NHAN["gan_nhat"].clear()
+    PQ.ghi_tu_choi("x", "GET", "/a\nb\x00c", "ly")
+    assert "\n" not in PQ.su_kien_gan_day()[-1]["path"] and "\x00" not in PQ.su_kien_gan_day()[-1]["path"]
+
+
+def test_c2_lech_quyen_khong_chua_route_ha_tang():
+    d = json.load(open(os.path.join(GOC, "tests", "hop-dong", "lech-quyen-2010.json"), encoding="utf-8"))
+    ds = {x["route"] for x in d["lech"]} if "lech" in d else set()
+    assert ds, "cau truc tep lech-quyen doi"
+    assert not [r for r in ds if r.startswith("POST ") and r.split(" ", 1)[1] in SIEU_HA_TANG]
