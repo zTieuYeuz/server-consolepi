@@ -200,7 +200,7 @@ def test_ban_ghi_scrypt_cu_van_kiem_duoc_khi_tang_tham_so(monkeypatch):
 
 def test_mo_ta_cong_khai_khong_lo_bi_mat():
     a = _user("anh")
-    ND.bat_dau_cai_mfa(a)
+    ND.bat_dau_cai_mfa(a, ND.cap_ma_ghi_danh(a)[0])
     m = ND.mo_ta_cong_khai(a)
     assert "mat_khau" not in m and "ver" not in m and "bi_mat" not in json.dumps(m) and m["mfa_da_cai"] is False and m["loai"] == "local"
 
@@ -214,7 +214,7 @@ def _ma(uid, bay_gio):
 def test_mfa_cai_xac_nhan_dang_nhap_va_chong_phat_lai(kho):
     a = _user("anh")
     assert ND.can_cai_mfa(ND.doc()["nguoi_dung"][a])
-    bm, uri = ND.bat_dau_cai_mfa(a)
+    bm, uri = ND.bat_dau_cai_mfa(a, ND.cap_ma_ghi_danh(a)[0])
     assert uri.startswith("otpauth://totp/") and bm in uri
     assert bm not in open(ND.FILE, encoding="utf-8").read()                              # bi mat khong nam ro trong kho
     assert not ND.doc()["nguoi_dung"][a]["mfa"]["da_cai"]
@@ -238,7 +238,7 @@ def test_mfa_cai_xac_nhan_dang_nhap_va_chong_phat_lai(kho):
 
 def test_mfa_sai_nhieu_lan_bi_khoa_tam_va_ma_dung_van_bi_chan():
     a = _user("anh")
-    bm, _ = ND.bat_dau_cai_mfa(a)
+    bm, _ = ND.bat_dau_cai_mfa(a, ND.cap_ma_ghi_danh(a)[0])
     ND.xac_nhan_cai_mfa(a, TOTP.ma_tai_buoc(bm, TOTP.buoc_hien_tai(T0)), "9.9.9.9", T0)
     t = T0 + 90
     for i in range(CD.NGUONG_CAP):
@@ -255,7 +255,7 @@ def test_dat_lai_mfa_khoa_hong_va_mfa_chua_cai():
     assert ND.kiem_ma_mfa(a, "123456") is False                                           # chua cai MFA -> khong ma nao dung
     with pytest.raises(ND.LoiNguoiDung):
         ND.xac_nhan_cai_mfa(a, "123456")                                                  # chua bat dau cai
-    bm, _ = ND.bat_dau_cai_mfa(a)
+    bm, _ = ND.bat_dau_cai_mfa(a, ND.cap_ma_ghi_danh(a)[0])
     ND.xac_nhan_cai_mfa(a, TOTP.ma_tai_buoc(bm, TOTP.buoc_hien_tai(T0)), "", T0)
     ver = ND.doc()["nguoi_dung"][a]["ver"]
     ND.dat_lai_mfa(a)
@@ -263,14 +263,14 @@ def test_dat_lai_mfa_khoa_hong_va_mfa_chua_cai():
     assert u["mfa"]["da_cai"] is False and u["mfa"]["bi_mat"] == "" and u["ver"] == ver + 1 and ND.can_cai_mfa(u)
     # bi mat bi gan voi uid: chep goi ma hoa sang user khac khong giai duoc
     b = _user("binh")
-    bm2, _ = ND.bat_dau_cai_mfa(b)
+    bm2, _ = ND.bat_dau_cai_mfa(b, ND.cap_ma_ghi_danh(b)[0])
     goi_b = ND.doc()["nguoi_dung"][b]["mfa"]["cho"]
     with pytest.raises(ND.LoiNguoiDung):
         ND._giai_ma(a, goi_b)
     assert ND._giai_ma(b, goi_b) == bm2
     open(ND.FILE_KHOA, "wb").write(b"ngan")                                               # khoa hong -> bao loi ro rang, KHONG tu tao khoa moi de ghi de
     with pytest.raises(ND.LoiNguoiDung):
-        ND.bat_dau_cai_mfa(a)
+        ND.bat_dau_cai_mfa(a, ND.cap_ma_ghi_danh(a)[0])
     assert open(ND.FILE_KHOA, "rb").read() == b"ngan"
 
 

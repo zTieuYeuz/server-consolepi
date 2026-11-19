@@ -190,7 +190,7 @@ def register_quanly(app):
         b = _body()
         ten = u["ten"]
         tu_minh = bool(n and n.get("uid") == uid)
-        if hanh_dong in ("xoa", "dat-lai-mfa", "super-admin", "mat-khau"):
+        if hanh_dong in ("xoa", "dat-lai-mfa", "super-admin", "mat-khau", "cap-ma-ghi-danh"):
             e = _nhap_lai_mat_khau(b)
             if e:
                 return e
@@ -212,6 +212,10 @@ def register_quanly(app):
                 _xoa_du_lieu_phien(uid)
             elif hanh_dong == "dat-lai-mfa":
                 ND.dat_lai_mfa(uid)
+            elif hanh_dong == "cap-ma-ghi-danh":
+                ma, het = ND.cap_ma_ghi_danh(uid)
+                _ghi("Quản lý người dùng: cấp mã ghi danh MFA", ten)               # KHONG ghi ma vao nhat ky
+                return jsonify({"ok": True, "ma": ma, "het_luc": het})
             elif hanh_dong == "super-admin":
                 bat = bool(b.get("bat"))
                 if tu_minh and not bat:

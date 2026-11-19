@@ -158,7 +158,8 @@ def test_root_vao_duoc_khi_kho_mat_hoac_hong(app, monkeypatch):
 def _cai_mfa(c, uid, buoc_lech=0):
     """Di qua API that: cai + xac nhan, tra bi mat."""
     tok = lay_csrf(c)
-    r = c.post("/tai-khoan/api/mfa/cai", json={}, headers={"X-CSRF-Token": tok}, environ_overrides=ENV)
+    ma = ND.cap_ma_ghi_danh(uid)[0] if ND.can_ma_ghi_danh(ND.doc()["nguoi_dung"][uid]) else None
+    r = c.post("/tai-khoan/api/mfa/cai", json={"ma_ghi_danh": ma}, headers={"X-CSRF-Token": tok}, environ_overrides=ENV)
     assert r.status_code == 200 and r.get_json()["ok"], r.get_data(as_text=True)
     bm = r.get_json()["bi_mat"]
     ma = T.ma_tai_buoc(bm, T.buoc_hien_tai() + buoc_lech)
@@ -364,7 +365,7 @@ def test_vong_doi_user_qua_api(app, monkeypatch):
     ds = sc.get(R + "/api/users", environ_overrides=ENV).get_json()["users"]
     u = next(x for x in ds if x["uid"] == uid)
     assert u == {"uid": uid, "ten": "long.vd", "loai": "local", "trang_thai": "hoat_dong", "goc": False, "super_admin": False, "nhom_vai_tro": [p["vanhanh"]], "nhom_nguoi_dung": [],
-                 "mfa_bat_buoc": True, "mfa_da_cai": False, "dang_nhap_cuoi": 0}
+                 "mfa_bat_buoc": True, "mfa_da_cai": False, "dang_nhap_cuoi": 0, "can_ma_ghi_danh": True, "ma_ghi_danh_con_han": False}
     assert "mat_khau" not in json.dumps(ds) and "scrypt" not in json.dumps(ds) and '"ver"' not in json.dumps(ds)
     q = sc.get(R + "/api/users/%s/quyen" % uid, environ_overrides=ENV).get_json()
     assert q["ok"] and q["quyen"]["may-tram"] == {"muc": "toan", "nguon": ND.TEN_VH} and q["tuy_chon"] == {"thiet-bi-mang.serial": False} and not q["super_admin"]
@@ -515,3 +516,69 @@ def test_cong_auth_theo_quyen_va_phien(app):
     uid = ND.tim_theo_ten("tb.a")[0]
     ND.chan(uid)
     assert a(c, "/term-phien/") == 401                                                         # chan: terminal dang mo bi cat ngay o lan kiem tiep theo
+
+
+# ================================================================================================ NV8 T-2: ma ghi danh MFA do admin cap
+def test_t2_user_bi_ep_mfa_phai_co_ma_ghi_danh_admin_cap(app):
+    uid = tao("gd.a", [vh()], mfa=True)
+    c = mo(app)
+    assert dang_nhap(c, "gd.a").headers["Location"] == "/tai-khoan/cai-mfa"
+    tok = lay_csrf(c)
+    post = lambda body: c.post("/tai-khoan/api/mfa/cai", json=body, headers={"X-CSRF-Token": tok}, environ_overrides=ENV)   # noqa: E731
+    r = post({})
+    assert r.status_code == 400 and r.get_json()["can_ma"] is True                                  # chua co ma: khong cai duoc, khong tinh la lan thu sai
+    assert post({"ma_ghi_danh": "AAAAA-BBBBB"}).status_code == 400                                  # ma sai / chua cap
+    ma, het = ND.cap_ma_ghi_danh(uid)
+    raw = open(ND.FILE, encoding="utf-8").read()
+    assert ma.replace("-", "") not in raw and "scrypt" in raw                                       # chi luu bam
+    assert post({"ma_ghi_danh": ma.lower().replace("-", " ")}).get_json()["ok"] is True             # khong phan biet hoa/thuong, dau cach
+    bm = ND._giai_ma(uid, ND.doc()["nguoi_dung"][uid]["mfa"]["cho"])
+    assert ND.xac_nhan_cai_mfa(uid, T.ma_tai_buoc(bm, T.buoc_hien_tai())) is True
+    assert "ghi_danh" not in ND.doc()["nguoi_dung"][uid]["mfa"]                                      # dung mot lan
+    ND.dat_lai_mfa(uid)
+    with pytest.raises(ND.LoiNguoiDung):
+        ND.bat_dau_cai_mfa(uid, ma)                                                                  # ma cu khong dung lai duoc sau khi dat lai
+
+
+def test_t2_het_han_cap_lai_va_chan_do(app):
+    uid = tao("gd.b", [vh()], mfa=True)
+    ma, _ = ND.cap_ma_ghi_danh(uid, han=60, bay_gio=1000)
+    with pytest.raises(ND.LoiNguoiDung):
+        ND.bat_dau_cai_mfa(uid, ma, "1.1.1.1", bay_gio=1000 + 61)                                    # het han
+    ma2, _ = ND.cap_ma_ghi_danh(uid)
+    with pytest.raises(ND.LoiNguoiDung):
+        ND.bat_dau_cai_mfa(uid, ma)                                                                  # cap lai: ma cu mat hieu luc
+    for _ in range(12):
+        try:
+            ND.bat_dau_cai_mfa(uid, "ZZZZZ-ZZZZZ", "2.2.2.2")
+        except ND.LoiNguoiDung:
+            pass
+    with pytest.raises(ND.LoiNguoiDung) as e:
+        ND.bat_dau_cai_mfa(uid, ma2, "2.2.2.2")
+    assert "sau" in str(e.value) and "giây" in str(e.value)                                           # bi khoa tam, ke ca ma dung
+
+
+def test_t2_goc_va_user_khong_ep_khong_can_ma(app):
+    u = tao("gd.c", [vh()], mfa=False)
+    ND.bat_dau_cai_mfa(u)                                                                            # tu nguyen: khong can ma
+    with pytest.raises(ND.LoiNguoiDung):
+        ND.cap_ma_ghi_danh(u)
+    g = ND.tao_user("goc.x", "local", MK, mfa_bat_buoc=True, goc=True)
+    ND.bat_dau_cai_mfa(g)                                                                            # tai khoan goc: khong can ma
+
+
+def test_t2_api_cap_ma_can_nhap_lai_mat_khau_va_khong_ghi_ma_vao_nhat_ky(app):
+    ND.tao_user("qt.sa", "local", MK, mfa_bat_buoc=False, super_admin=True)
+    uid = tao("gd.d", [vh()], mfa=True)
+    c = phien_cua(app, "qt.sa")
+    lay_csrf(c)
+    url = R + "/api/users/%s/cap-ma-ghi-danh" % uid
+    assert post_json(c, url, {}).status_code == 403                                                  # thieu mat khau xac nhan
+    r = post_json(c, url, {"mat_khau_cua_toi": MK})
+    assert r.status_code == 200 and len(r.get_json()["ma"].replace("-", "")) == 10
+    u = [x for x in c.get(R + "/api/users", environ_overrides=ENV).get_json()["users"] if x["uid"] == uid][0]
+    assert u["ma_ghi_danh_con_han"] is True and "ma" not in json.dumps(u).lower().replace("ma_ghi_danh", "")
+    tao("gd.e", [vh()], mfa=False)
+    v = phien_cua(app, "gd.e")
+    lay_csrf(v)
+    assert post_json(v, url, {"mat_khau_cua_toi": MK}).status_code == 403                            # nguoi thuong khong cap duoc

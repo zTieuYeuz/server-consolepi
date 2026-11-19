@@ -577,8 +577,57 @@ def _giai_ma(uid, goi):
         raise LoiNguoiDung("Không giải mã được bí mật MFA.") from e
 
 
-def bat_dau_cai_mfa(uid):
-    """Tao bi mat MOI (cho xac nhan, chua hieu luc). Tra (bi_mat, otpauth_uri). Goi lai = bi mat khac, cai cu cho bi bo."""
+HAN_MA_GHI_DANH = 24 * 3600
+_CHU_MA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"        # bo ky tu de nham (0/O, 1/I)
+
+
+def can_ma_ghi_danh(u):
+    """User bi ep MFA (chua cai) phai co MA GHI DANH do admin cap moi cai duoc Authenticator (NV8 T-2). Tai khoan goc khong can."""
+    return bool(can_cai_mfa(u) and not u.get("goc"))
+
+
+def _chuan_ma(ma):
+    return "".join(c for c in str(ma or "").upper() if c in _CHU_MA)[:10]
+
+
+def cap_ma_ghi_danh(uid, han=HAN_MA_GHI_DANH, bay_gio=None):
+    """Admin cap ma ghi danh MFA: 10 ky tu, dung MOT lan, het han sau `han` giay, chi luu BAM (scrypt). Tra ma dang 'XXXXX-XXXXX' (chi hien MOT lan). Cap lai = ma cu mat hieu luc."""
+    bay_gio = time.time() if bay_gio is None else bay_gio
+    ma = "".join(secrets.choice(_CHU_MA) for _ in range(10))
+    ban_ghi = tao_ban_ghi_mat_khau(ma)
+
+    def f(d):
+        u = _user(d, uid)
+        if u["mfa"]["da_cai"]:
+            raise LoiNguoiDung("Người này đã cài MFA. Muốn cài lại hãy đặt lại MFA trước.")
+        if not can_ma_ghi_danh(u):
+            raise LoiNguoiDung("Tài khoản này không cần mã ghi danh (không bị ép MFA hoặc là tài khoản gốc).")
+        u["mfa"]["ghi_danh"] = {"ban_ghi": ban_ghi, "het": int(bay_gio + han)}
+    _sua(f)
+    return ma[:5] + "-" + ma[5:], int(bay_gio + han)
+
+
+def _ma_ghi_danh_dung(u, ma, bay_gio):
+    g = u["mfa"].get("ghi_danh")
+    return bool(g and g.get("het", 0) >= bay_gio and kiem_mat_khau(g.get("ban_ghi"), _chuan_ma(ma)))
+
+
+def bat_dau_cai_mfa(uid, ma_ghi_danh=None, ip="", bay_gio=None):
+    """Tao bi mat MOI (cho xac nhan, chua hieu luc). Tra (bi_mat, otpauth_uri). Goi lai = bi mat khac, cai cu cho bi bo.
+    User bi ep MFA chua cai (khong phai goc): PHAI nhap dung ma ghi danh admin cap (qua chongdoan)."""
+    bay_gio = time.time() if bay_gio is None else bay_gio
+    ban = doc()["nguoi_dung"].get(uid)
+    the = None
+    if ban and can_ma_ghi_danh(ban):
+        if not _chuan_ma(ma_ghi_danh):                      # chua nhap gi (mo trang): khong tinh la lan thu sai
+            raise LoiNguoiDung("Nhập mã ghi danh do quản trị viên cấp.")
+        cho, the = CD.thu("ghidanh:" + uid, ip or "-", bay_gio)
+        if cho:
+            raise LoiNguoiDung("Nhập sai nhiều lần, thử lại sau %d giây." % cho)
+        dung = _ma_ghi_danh_dung(ban, ma_ghi_danh, bay_gio)
+        CD.xong(the, "dung" if dung else "sai", bay_gio)
+        if not dung:
+            raise LoiNguoiDung("Mã ghi danh không đúng hoặc đã hết hạn. Nhờ quản trị viên cấp mã mới.")
     bm = TOTP.tao_bi_mat()
     goi = _ma_hoa(uid, bm)
 
@@ -590,7 +639,9 @@ def bat_dau_cai_mfa(uid):
 
 
 def xac_nhan_cai_mfa(uid, ma, ip="", bay_gio=None):
-    """Nhap ma tu ung dung de CHOT bi mat cho xac nhan. True neu dung (da_cai=True, ver tang: phien khac bi dang xuat). Qua chongdoan."""
+    """Nhap ma tu ung dung de CHOT bi mat cho xac nhan. True neu dung (da_cai=True, ver tang: phien khac bi dang xuat). Qua chongdoan.
+    User bi ep MFA: ma ghi danh phai con hieu luc luc chot, va bi tieu thu (dung mot lan)."""
+    bay_gio_t = time.time() if bay_gio is None else bay_gio
     cho, the = CD.thu("mfa:" + uid, ip or "-", bay_gio)
     if cho:
         raise LoiNguoiDung("Nhập sai nhiều lần, thử lại sau %d giây." % cho)
@@ -600,10 +651,15 @@ def xac_nhan_cai_mfa(uid, ma, ip="", bay_gio=None):
         u = _user(d, uid)
         if not u["mfa"]["cho"]:
             raise LoiNguoiDung("Chưa bắt đầu cài MFA.")
+        if can_ma_ghi_danh(u):
+            g = u["mfa"].get("ghi_danh")
+            if not g or g.get("het", 0) < bay_gio_t:
+                raise LoiNguoiDung("Mã ghi danh đã hết hạn. Nhờ quản trị viên cấp mã mới.")
         buoc = TOTP.xac_nhan(_giai_ma(uid, u["mfa"]["cho"]), ma, 0, bay_gio)
         if buoc is None:
             return
         u["mfa"].update(bi_mat=u["mfa"]["cho"], cho="", da_cai=True, buoc_cuoi=buoc)
+        u["mfa"].pop("ghi_danh", None)
         u["ver"] += 1
         ket["ok"] = True
     try:
@@ -644,6 +700,7 @@ def dat_lai_mfa(uid):
     def f(d):
         u = _user(d, uid)
         u["mfa"].update(bi_mat="", cho="", da_cai=False, buoc_cuoi=0)
+        u["mfa"].pop("ghi_danh", None)
         u["ver"] += 1
     _sua(f)
 
@@ -657,5 +714,6 @@ def mo_ta_cong_khai(uid, d=None):
     d = d or doc()
     u = d["nguoi_dung"][uid]
     return {"uid": uid, "ten": u["ten"], "loai": u["loai"], "trang_thai": u["trang_thai"], "goc": u["goc"], "super_admin": u["super_admin"],
-            "nhom_vai_tro": list(u["nhom_vai_tro"]), "mfa_bat_buoc": u["mfa"]["bat_buoc"], "mfa_da_cai": u["mfa"]["da_cai"],
+            "nhom_vai_tro": list(u["nhom_vai_tro"]), "mfa_bat_buoc": u["mfa"]["bat_buoc"], "mfa_da_cai": u["mfa"]["da_cai"], "can_ma_ghi_danh": can_ma_ghi_danh(u),
+            "ma_ghi_danh_con_han": bool((u["mfa"].get("ghi_danh") or {}).get("het", 0) >= time.time()),
             "nhom_nguoi_dung": [g for g, x in d["nhom_nguoi_dung"].items() if uid in x["thanh_vien"]], "dang_nhap_cuoi": u["dang_nhap_cuoi"]}

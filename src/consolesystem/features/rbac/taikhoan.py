@@ -98,8 +98,10 @@ def register_taikhoan(app):
         if u["mfa"]["da_cai"]:
             return _loi("MFA đã bật. Muốn đổi mã hãy dùng 'Đổi mã'.")
         try:
-            bm, uri = ND.bat_dau_cai_mfa(uid)
+            bm, uri = ND.bat_dau_cai_mfa(uid, (request.get_json(silent=True) or {}).get("ma_ghi_danh"), _ip())
         except ND.LoiNguoiDung as e:
+            if ND.can_ma_ghi_danh(u):
+                return jsonify({"ok": False, "loi": str(e), "can_ma": True}), 400
             return _loi(str(e))
         return jsonify({"ok": True, "bi_mat": bm, "uri": uri})
 

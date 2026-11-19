@@ -212,7 +212,7 @@ def test_cuu_ho_liet_ke_tat_mfa_mo_chan_dat_mat_khau_ve_mac_dinh(tmp_path):
     f = CN.duong_kho(root)
     with ND.kho_tai(*f):
         a = ND.tao_user("local.a", "local", "mat-khau-thu-123", mfa_bat_buoc=True)
-        bm, _ = ND.bat_dau_cai_mfa(a)
+        bm, _ = ND.bat_dau_cai_mfa(a, ND.cap_ma_ghi_danh(a)[0])
         from consolesystem.core import totp as T
         ND.xac_nhan_cai_mfa(a, T.ma_tai_buoc(bm, T.buoc_hien_tai()), "", None)
         ND.chan(a)

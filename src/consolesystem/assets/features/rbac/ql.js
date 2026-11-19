@@ -190,6 +190,7 @@
       var nguy = [];
       if (u.loai === 'local') nguy.push(nutBtn('Đặt mật khẩu mới', 'gray small', function () { popDatMK(u); }));
       if (u.mfa_da_cai) nguy.push(nutBtn('Đặt lại MFA', 'gray small', function () { popMatKhauXN(u, { tieude: 'Đặt lại MFA của “' + u.ten + '”', mota: 'Xóa bí mật MFA hiện tại, mọi phiên đang mở của người này bị đóng. Lần đăng nhập sau họ phải cài lại MFA.', nut: 'Đặt lại MFA', nguy: true, url: 'dat-lai-mfa' }); }));
+      if (u.can_ma_ghi_danh) nguy.push(nutBtn(u.ma_ghi_danh_con_han ? 'Cấp lại mã ghi danh MFA' : 'Cấp mã ghi danh MFA', 'gray small', function () { popCapMa(u); }));
       if (!u.goc) nguy.push(nutBtn(u.super_admin ? 'Hạ quyền Super Admin' : 'Cấp quyền Super Admin', u.super_admin ? 'gray small' : 'red small', function () {
         popMatKhauXN(u, { tieude: (u.super_admin ? 'Hạ quyền Super Admin của “' : 'Cấp quyền Super Admin cho “') + u.ten + '”', mota: u.super_admin ? 'Người này sẽ chỉ còn quyền theo các nhóm được gán.' : 'Super Admin có MỌI quyền, kể cả quản lý người dùng, cập nhật, sao lưu và terminal máy này. Chỉ cấp cho người thật sự cần.', nut: u.super_admin ? 'Hạ quyền' : 'Cấp Super Admin', nguy: !u.super_admin, url: 'super-admin', du: { bat: !u.super_admin } }); }));
       var than = h('div', {}, truong('Tên đăng nhập', ten, u.loai === 'local' && !u.goc ? '' : 'Tài khoản này không đổi tên được.'),
@@ -219,6 +220,14 @@
       popup({ tieude: c.tieude, mota: c.mota, than: mt.node, nut: c.nut, nguy: c.nguy,
         gui: function () { if (!mt.input.value) return { ok: false, loi: 'Nhập mật khẩu của bạn để xác nhận.', focus: mt.input }; var b = c.du || {}; b.mat_khau_cua_toi = mt.input.value; return api('POST', QL + 'users/' + encodeURIComponent(u.uid) + '/' + c.url, b); },
         xong: function () { toast('Đã thực hiện: ' + c.nut + ' (“' + u.ten + '”).'); document.querySelectorAll('dialog.ql-pop[open]').forEach(function (d) { d.close(); }); lai(); } });
+    }
+    function popCapMa(u) {
+      var mt = truongMK('Mật khẩu của bạn (để xác nhận)', 'mat_khau_cua_toi', 'current-password', 'Tài khoản linux: nhập mật khẩu hệ điều hành của chính bạn.'), kq;
+      popup({ tieude: 'Cấp mã ghi danh MFA cho “' + u.ten + '”', mota: 'Người này phải nhập mã này mới cài được ứng dụng xác thực. Mã dùng một lần, hết hạn sau 24 giờ; cấp lại thì mã cũ mất hiệu lực. Hãy đưa mã cho đúng người (trực tiếp hoặc kênh riêng).', than: mt.node, nut: 'Cấp mã',
+        gui: function () { if (!mt.input.value) return { ok: false, loi: 'Nhập mật khẩu của bạn để xác nhận.', focus: mt.input }; return api('POST', QL + 'users/' + encodeURIComponent(u.uid) + '/cap-ma-ghi-danh', { mat_khau_cua_toi: mt.input.value }).then(function (r) { kq = r; return r; }); },
+        xong: function () { document.querySelectorAll('dialog.ql-pop[open]').forEach(function (d) { d.close(); });
+          popup({ tieude: 'Mã ghi danh của “' + u.ten + '”', mota: 'Chỉ hiện MỘT lần. Đóng cửa sổ này là không xem lại được (khi đó hãy cấp mã mới).', than: h('p', { style: 'font:600 28px/1.2 monospace;letter-spacing:.08em;text-align:center;margin:18px 0;user-select:all', text: kq.ma }), khongNut: true });
+          lai(); } });
     }
     function popChan(u) {
       var chan = u.trang_thai !== 'chan';
@@ -464,16 +473,24 @@
     xoaCon(root).appendChild(h('p', { class: 'ql-ghi', text: 'Đang tải…' })); lai();
   }
 
-  function trangCaiMFA(root) {   /* màn hình cài MFA bắt buộc (trước khi vào được trang khác) */
+  function trangCaiMFA(root, maGD) {   /* màn hình cài MFA bắt buộc (trước khi vào được trang khác). Người bị ép MFA cần MÃ GHI DANH do quản trị viên cấp */
     xoaCon(root).appendChild(h('p', { class: 'ql-ghi', text: 'Đang chuẩn bị mã…' }));
-    api('POST', TK + '/mfa/cai', {}).then(function (r) {
+    api('POST', TK + '/mfa/cai', { ma_ghi_danh: maGD || '' }).then(function (r) {
+      if (!r.ok && r.can_ma) {
+        var o1 = o('text', 'ma_ghi_danh', { maxlength: 12, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'XXXXX-XXXXX' }), l1 = h('div', { class: 'msg err', role: 'alert', hidden: !maGD, style: 'margin:12px 0', text: maGD ? r.loi : '' });
+        var f1 = h('form', { novalidate: true, on: { submit: function (e) { e.preventDefault(); if (!o1.value.trim()) { l1.textContent = 'Nhập mã ghi danh do quản trị viên cấp.'; l1.hidden = false; o1.focus(); return; } trangCaiMFA(root, o1.value.trim()); } } },
+          truong('Mã ghi danh', o1, 'Quản trị viên phải cấp mã này cho bạn trước khi bạn cài ứng dụng xác thực.'), l1, h('button', { type: 'submit', text: 'Tiếp tục' }));
+        xoaCon(root).appendChild(h('div', { class: 'card ql-the-tk' }, h('div', { class: 'msg info' }, 'Tài khoản này bắt buộc bật xác thực hai bước (MFA). Hãy nhờ quản trị viên cấp “mã ghi danh”.'), f1, h('p', {}, h('a', { href: '/logout', text: 'Đăng xuất' }))));
+        o1.focus();
+        return;
+      }
       if (!r.ok) return loiTrang(root, r.loi, function () { trangCaiMFA(root); });
       var k = khungMFA(r), loi = h('div', { class: 'msg err', role: 'alert', hidden: true, style: 'margin:12px 0' }), nut = h('button', { type: 'submit', text: 'Xác nhận và tiếp tục' });
       var f = h('form', { novalidate: true, on: { submit: function (e) { e.preventDefault(); loi.hidden = true; nut.disabled = true;
         xacNhanMFA(k.ma).then(function (x) { nut.disabled = false; if (!x.ok) { loi.textContent = x.loi; loi.hidden = false; k.ma.focus(); return; } location.href = root.dataset.tiep || '/'; }); } } }, k.node, loi, nut);
       xoaCon(root).appendChild(h('div', { class: 'card ql-the-tk' },
         h('div', { class: 'msg info' }, 'Quản trị viên yêu cầu bật MFA cho tài khoản này. Hoàn tất 3 bước dưới đây để vào Console.'), f,
-        h('p', { class: 'ql-ghi', text: 'Tải lại trang sẽ tạo khóa mới; khi đó hãy xóa mục cũ trong ứng dụng xác thực.' }), h('p', {}, h('a', { href: '/logout', text: 'Đăng xuất' }))));
+        h('p', { class: 'ql-ghi', text: 'Tải lại trang sẽ phải nhập lại mã ghi danh và tạo khóa mới; khi đó hãy xóa mục cũ trong ứng dụng xác thực.' }), h('p', {}, h('a', { href: '/logout', text: 'Đăng xuất' }))));
     });
   }
 
