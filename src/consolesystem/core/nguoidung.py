@@ -50,6 +50,20 @@ class LoiNguoiDung(Exception):
 
 
 # ------------------------------------------------------------------------------------------------- doc / ghi kho
+@contextlib.contextmanager
+def kho_tai(file, file_khoa):
+    """Tam thoi tro kho sang tep khac (migration chay tren ban sao / thu muc du lieu chi dinh, cuu ho). Giu khoa trong suot; tra lai nguyen trang khi xong."""
+    global FILE, FILE_KHOA
+    with _KHOA:
+        cu = (FILE, FILE_KHOA, _CACHE["khoa"], _CACHE["doc"])
+        FILE, FILE_KHOA = file, file_khoa
+        _CACHE["khoa"] = _CACHE["doc"] = None
+        try:
+            yield
+        finally:
+            FILE, FILE_KHOA, _CACHE["khoa"], _CACHE["doc"] = cu
+
+
 def _trong():
     return {"v": 1, "nguoi_dung": {}, "nhom_nguoi_dung": {}, "nhom_vai_tro": {}}
 

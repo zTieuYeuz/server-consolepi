@@ -237,8 +237,20 @@ def _m1_up(ngu):
     """Phien ban 1 = moc xuat phat (bo cuc du lieu cua 1.9.5). Khong doi gi, chi dong dau schema_version."""
 
 
+def _m2_up(ngu):
+    """2.0.10: rbac.json -> kho nguoi dung moi; phien.json: bo mat khau, sao chep danh sach thiet bi cho tung user (core/chuyen_nguoidung.py). Khong sua rbac.json."""
+    from consolesystem.core import chuyen_nguoidung
+    chuyen_nguoidung.chuyen(ngu.root)
+
+
+def _m2_down(ngu):
+    from consolesystem.core import chuyen_nguoidung
+    chuyen_nguoidung.huy_chuyen(ngu.root)
+
+
 MIGRATIONS = [
     (1, "moc-xuat-phat-1.9.5", _m1_up, lambda ngu: None),
+    (2, "rbac-sang-nguoi-dung-2.0.10", _m2_up, _m2_down),
 ]
 
 

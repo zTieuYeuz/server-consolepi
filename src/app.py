@@ -98,6 +98,16 @@ _bao_tien_do(90, "Đang khởi động máy chủ web...")
 
 app = Flask(__name__)
 
+# 2.0.10 GD3 - LUOI AN TOAN: con rbac.json (2.0.9) ma chua co kho nguoi dung moi (OTA/khoi phuc du lieu khong qua dichuyen) -> chuyen lai (idempotent) TRUOC
+# yeu cau dau tien; neu khong, moi tai khoan Van hanh/Chi xem cu mat quyen ngay. Loi o day khong duoc lam hong khoi dong (root/sudo van vao duoc bang PAM).
+try:
+    from consolesystem.core import chuyen_nguoidung as _chuyen_nd
+    from consolesystem.core import duongdan as _dd_nd
+    if _chuyen_nd.can_chuyen(_dd_nd.GOC):
+        _chuyen_nd.chuyen(_dd_nd.GOC)
+except Exception as _loi:
+    _bo_qua(_loi)
+
 # ---- LOC NHAT KY TRUY CAP (19/10/2026): tren Pi that, ~23.000 dong/24 gio cua journal la dong
 # "GET /api/suckhoe 200" (trang tu hoi moi 10 giay), file tinh, kiem tra suc khoe... vung lay het cho
 # hien 1500 dong cua trang Nhat ky, che mat cac su kien that. Bo cac dong GET THANH CONG (2xx/3xx) cua
