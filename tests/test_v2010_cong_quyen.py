@@ -290,7 +290,7 @@ def test_man_hinh_cuc_bo_la_nguoi_dung_ao_van_hanh(app):
     assert c.get("/nettools", headers=h, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}).status_code == 200            # kho trong: quyen mau Van hanh (2.0.9)
     assert c.get("/cap-nhat", headers=h, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}).status_code == 403
     assert c.get(R + "/users", headers=h, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}).status_code == 403
-    assert c.get("/_auth", headers={**h, "X-Original-URI": "/term-phien/?arg=ssh-1"}, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}).status_code == 200
+    assert c.get("/_auth", headers={**h, "X-Original-URI": "/term-phien/"}, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}).status_code == 200
     assert c.get("/_auth", headers={**h, "X-Original-URI": "/term-phien/?arg=serial-ttyUSB0"}, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}).status_code == 403
     assert c.get("/_auth", headers={**h, "X-Original-URI": "/term-local/"}, environ_overrides={"REMOTE_ADDR": "127.0.0.1"}).status_code == 403
     # Super Admin sua nhom cua man hinh cuc bo: thu hep -> co hieu luc
@@ -509,9 +509,9 @@ def test_cong_auth_theo_quyen_va_phien(app):
     tao("cx.a", [p["chixem"]])
     c = phien_cua(app, "tb.a")
     a = lambda cl, uri: cl.get("/_auth", headers={"X-Original-URI": uri}, environ_overrides=ENV).status_code     # noqa: E731
-    assert a(c, "/term-phien/?arg=ssh-1") == 200 and a(c, "/uem-vnc-ws/x") == 200 and a(c, "/term-local/") == 403 and a(c, "/term-phien/?arg=serial-x") == 403
+    assert a(c, "/term-phien/") == 200 and a(c, "/uem-vnc-ws/x") == 200 and a(c, "/term-local/") == 403 and a(c, "/term-phien/?arg=serial-x") == 403
     x = phien_cua(app, "cx.a")
-    assert a(x, "/term-phien/?arg=ssh-1") == 403 and a(x, "/uem-vnc-ws/x") == 403                         # Chi xem (2.0.9): chuc nang 2 muc -> khong
+    assert a(x, "/term-phien/") == 403 and a(x, "/uem-vnc-ws/x") == 403                         # Chi xem (2.0.9): chuc nang 2 muc -> khong
     uid = ND.tim_theo_ten("tb.a")[0]
     ND.chan(uid)
-    assert a(c, "/term-phien/?arg=ssh-1") == 401                                                         # chan: terminal dang mo bi cat ngay o lan kiem tiep theo
+    assert a(c, "/term-phien/") == 401                                                         # chan: terminal dang mo bi cat ngay o lan kiem tiep theo

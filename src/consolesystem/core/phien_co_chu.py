@@ -15,6 +15,8 @@ import subprocess
 import threading
 import time
 
+from .tmuxten import chinh_xac as _tx
+
 TOI_DA_MOI_NGUOI = 8
 TOI_DA_TONG = 24
 HAN_RANH = 8 * 3600
@@ -60,34 +62,22 @@ def _doc():
 
 
 def _ghi(d):
+    from .store import ghi_json
     f = _file()
     os.makedirs(os.path.dirname(f), exist_ok=True)
-    tam = "%s.%d.%s.tmp" % (f, os.getpid(), secrets.token_hex(4))
-    fd = os.open(tam, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(d, fh, ensure_ascii=False)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tam, f)
-    except BaseException:
-        try:
-            os.remove(tam)
-        except OSError:
-            pass
-        raise
+    ghi_json(f, d, mode=0o600, ensure_ascii=False)
 
 
 def tmux_song(ten):
     try:
-        return subprocess.run(["tmux", "has-session", "-t", "=%s:" % ten], capture_output=True, timeout=5).returncode == 0
+        return subprocess.run(["tmux", "has-session", "-t", _tx(ten)], capture_output=True, timeout=5).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
 
 def tmux_giet(ten):
     try:
-        subprocess.run(["tmux", "kill-session", "-t", "=%s:" % ten], capture_output=True, timeout=5)
+        subprocess.run(["tmux", "kill-session", "-t", _tx(ten)], capture_output=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         pass
 

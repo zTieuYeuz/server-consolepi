@@ -64,11 +64,11 @@ def test_cac_noi_ghi_da_chuyen_van_ghi_dung(tmp_path, monkeypatch):
     assert json.load(open(R.FILE)) == {"nguoi_dung": {"a": {"vai_tro": "van_hanh"}}}
 
     P = _mo("consolesystem.features.terminal.phien")
-    monkeypatch.setattr(P, "FILE_PHIEN", str(tmp_path / "p" / "phien.json"))
-    monkeypatch.setattr(P, "THU_MUC_DU_LIEU", str(tmp_path / "p"))
-    P._ghi({"phien": [{"ma": "x"}]})
-    cases.append((P.FILE_PHIEN, 0o600))
-    assert json.load(open(P.FILE_PHIEN)) == {"phien": [{"ma": "x"}]}
+    monkeypatch.setattr(P, "THU_MUC_PHIEN", str(tmp_path / "p" / "phien"))
+    P._ghi("chu123", {"phien": [{"ma": "x"}]})
+    f_phien = P._file_chu("chu123")
+    cases.append((f_phien, 0o600))
+    assert json.load(open(f_phien)) == {"phien": [{"ma": "x"}]}
 
     S = _mo("consolesystem.features.terminal.ssh_phien")
     monkeypatch.setattr(S, "FILE", str(tmp_path / "s" / "sp.json"))
