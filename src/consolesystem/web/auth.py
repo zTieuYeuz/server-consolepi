@@ -15,6 +15,7 @@ import sys as _sys
 _sys.modules["ui.auth"] = _sys.modules[__name__]   # B2: ten cu tro toi chinh module nay ngay tu dau (vong import)
 import ipaddress
 import os
+import re as _re
 import secrets
 
 from flask import request, redirect, session, render_template_string, Response
@@ -269,6 +270,57 @@ def la_quan_tri_menu():
         return bool(la_quan_tri())
     except Exception:
         return False
+
+
+_MAU_ARG_SERIAL = _re.compile(r"serial-tty(USB|ACM)[0-9]+")
+_MAU_ARG_SSH = _re.compile(r"(ssh|xem)-[0-9a-f]{16}")
+
+
+def _ve_phien_hop_le(n, uri):
+    """Cong /term-phien: moi `arg` phai la (a) `local` (da duoc cong quyen gioi han Super Admin), (b) cong serial (cong quyen da kiem o tick), (c) ve 'v<16hex>' cua phien
+    THUOC nguoi dang vao (che 'ro' chi Super Admin), (d) ma 'ssh-/xem-' cua tinh nang /ssh gan voi dung nguoi dung. Mac dinh TU CHOI (ma thiet bi tran khong con hop le)."""
+    from urllib.parse import parse_qs
+
+    from consolesystem.core import phan_quyen as _pq
+    from consolesystem.core import phien_co_chu as _pv
+    duong, query, _lat = _pq.RB.chuan_uri(uri)
+    if not _pq.RB._khop(duong, "/term-phien"):
+        return True, ""
+    args = parse_qs(query).get("arg", [])
+    if not args:
+        return True, ""                                       # ttyd tai trang/tai nguyen tinh (chua mo phien); ket noi phien that luon kem ?arg=
+    chu = chu_phien(n)
+    for a in args:
+        if a == "local" or _MAU_ARG_SERIAL.fullmatch(a):
+            continue
+        if _pv.MAU_VE.fullmatch(a):
+            p = _pv.tra_ve(a)
+            if not p or not chu or p["chu"] != chu:
+                return False, "ve-phien-khong-thuoc-ban"
+            if p.get("che") == "ro" and not n["nc"].super_admin:
+                return False, "ve-xem-chi-super-admin"
+            continue
+        if _MAU_ARG_SSH.fullmatch(a):
+            p = _pv.tra_ma_ssh(a)
+            nguoi = (p or {}).get("cho") if (p or {}).get("chi_xem") else (p or {}).get("chu")
+            if not p or nguoi != n.get("ten"):
+                return False, "ma-ssh-khong-thuoc-ban"
+            continue
+        return False, "ma-phien-khong-hop-le"
+    return True, ""
+
+
+def chu_phien(n):
+    """Id CHU cua phien/thiet bi (2.0.10 GD6): uid; 'cuc-bo' cho man hinh cuc bo tren Pi (khong dang nhap); 'ao-<ten>' cho tai khoan he thong chua co ban ghi. None neu khong xac dinh."""
+    import re
+    if not n or n.get("hong"):
+        return None
+    if n.get("uid"):
+        return n["uid"]
+    if n.get("cuc_bo"):
+        return "cuc-bo"
+    ten = re.sub(r"[^a-z0-9]", "", (n.get("ten") or "").lower())[:30]
+    return "ao-" + ten if ten else None
 
 
 def nguoi_cho_menu():
@@ -667,6 +719,8 @@ def register_auth(app):
             except Exception as e:
                 print("[phan-quyen] loi kiem quyen cong vao: %s" % type(e).__name__, flush=True)
                 return ("", 403) if _rbac_dang_chan_an_toan() else ("", 200)     # fail-closed
+            if ok:
+                ok, ly = _ve_phien_hop_le(n, goc)           # 2.0.10 GD6: ve/ma phien PHAI thuoc ve nguoi dang vao (khong con la bearer token)
             if not ok:
                 _pq.ghi_tu_choi(n["ten"], "GET", goc, ly)
                 if _pq.dang_chan():

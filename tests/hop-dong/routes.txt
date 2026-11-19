@@ -224,7 +224,11 @@
 /phien/api/<ma>/dan	POST	phien_api_dan
 /phien/api/<ma>/log	GET	phien_api_log
 /phien/api/<ma>/mk	POST	phien_api_mk
+/phien/api/<ma>/mo	POST	phien_api_mo
 /phien/api/<ma>/ngat	POST	phien_api_ngat
+/phien/api/dang-mo	GET	phien_api_dang_mo
+/phien/api/dang-mo/<ve>/dong	POST	phien_api_dang_mo_dong
+/phien/api/dang-mo/<ve>/xem	POST	phien_api_dang_mo_xem
 /phien/api/ds	GET	phien_api_ds
 /phien/api/luu	POST	phien_api_luu
 /phien/api/nhanh	POST	phien_api_nhanh

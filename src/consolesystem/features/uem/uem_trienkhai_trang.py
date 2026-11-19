@@ -105,9 +105,19 @@ _TAB_CAI = [("winget", "Cài bằng WinGet", "/uem/trien-khai"), ("kho", "Cài t
             ("dot", "Trạng thái triển khai", "/uem/trien-khai/dot"), ("ls", "Lịch sử", "/uem/trien-khai/lich-su")]
 
 
+_TAB_CN = {"winget": "ag-winget", "kho": "ag-kho", "kb": "ag-kichban", "dot": "ag-dot", "ls": "ag-lichsu"}
+
+
+def _tab_duoc_xem():
+    from consolesystem.core import phan_quyen as PQ
+    from consolesystem.web.auth import nguoi_cho_menu
+    nc = nguoi_cho_menu()
+    return [t for t in _TAB_CAI if PQ.co_quyen(nc, _TAB_CN[t[0]], "xem")]
+
+
 def _thanh_tab_cai(chinh):
     return ('<div class="dep-tabs" style="margin-bottom:14px;">' + "".join(
-        f'<a href="{h}" class="dep-tab{" on" if m == chinh else ""}">{n}</a>' for m, n, h in _TAB_CAI) + "</div>")
+        f'<a href="{h}" class="dep-tab{" on" if m == chinh else ""}">{n}</a>' for m, n, h in _tab_duoc_xem()) + "</div>")
 
 
 _MAU_TT = {"da_lam": "xanh", "da_dat": "xanh", "loi": "do", "het_han": "do", "cho_online": "vang", "thu_lai": "vang", "dang_chay": "", "cho": "", "huy": ""}

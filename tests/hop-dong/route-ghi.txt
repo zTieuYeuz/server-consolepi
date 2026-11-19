@@ -7,7 +7,6 @@ ag-kichban	POST	/uem/trien-khai/kich-ban/<kb_id>/xoa
 ag-kichban	POST	/uem/trien-khai/kich-ban/luu
 ag-winget	POST	/uem/trien-khai/chay
 ag-winget	POST	/uem/trien-khai/danh-muc
-cai-dat-chung	POST	/settings/api/xem-mat-khau-terminal
 cai-dat-chung	POST	/settings/don-rac
 cai-dat-chung	POST	/settings/kiosk/bat
 cai-dat-chung	POST	/settings/kiosk/tat
@@ -201,11 +200,13 @@ may-tram	POST	/uem/may/<mid>/xoa
 may-tram	POST	/uem/may/hang-loat
 thiet-bi-mang	POST	/commands/add
 thiet-bi-mang	POST	/commands/delete
-thiet-bi-mang	POST	/commands/send
 thiet-bi-mang	POST	/phien/api/<ma>/baud
 thiet-bi-mang	POST	/phien/api/<ma>/dan
 thiet-bi-mang	POST	/phien/api/<ma>/mk
+thiet-bi-mang	POST	/phien/api/<ma>/mo
 thiet-bi-mang	POST	/phien/api/<ma>/ngat
+thiet-bi-mang	POST	/phien/api/dang-mo/<ve>/dong
+thiet-bi-mang	POST	/phien/api/dang-mo/<ve>/xem
 thiet-bi-mang	POST	/phien/api/luu
 thiet-bi-mang	POST	/phien/api/nhanh
 thiet-bi-mang	POST	/phien/api/nhom/doi-ten

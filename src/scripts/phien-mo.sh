@@ -3,9 +3,9 @@
 # Console System - mo 1 PHIEN KET NOI (kieu MobaXterm) trong tmux.
 #
 # ttyd (console-system-term-phien, cong 8012, chi 127.0.0.1) chay script nay voi
-# doi so lay tu URL: /term-phien/?arg=<ma_phien>. Moi phien la 1 phien tmux
-# rieng "phien-<ma>" -> dong tab / tai lai trang KHONG mat phien, mo lai la
-# thay dung man hinh cu; mo cung phien tren 2 may thi thay cung 1 man hinh.
+# doi so lay tu URL: /term-phien/?arg=<ma_phien>. 2.0.10: <ma_phien> la VE ngau nhien 'v<16hex>' cua phien thiet bi mang
+# (RIENG TUNG NGUOI DUNG, tmux "p-<chu8>-<ma>"; cong nginx /_auth da doi chieu ve voi nguoi dang vao) hoac `local` / `serial-tty*` (tai nguyen cua Pi,
+# gioi han o /_auth) hoac ma 'ssh-/xem-' cua /ssh. KHONG con nhanh mac dinh theo ma thiet bi (truoc day ai qua cong cung gan duoc phien chung bang URL).
 #
 # AN TOAN: <ma_phien> la chuoi nguoi dung dieu khien (qua URL) -> chi nhan
 # chu, so va dau "-" (chu hoa cho ten cong ttyUSB0), toi da 48 ky tu. Lenh that su (ssh/telnet/cong serial) KHONG
@@ -78,8 +78,17 @@ case "$MA" in
         tmux has-session -t "=console-$CONG:" 2>/dev/null || tmux new-session -d -s "console-$CONG" /usr/bin/python3 /opt/console-pi/scripts/phien-chay.py "$MA"
         khoa_tmux "console-$CONG"
         exec tmux attach-session -t "=console-$CONG:" ;;
+    v[0-9a-f]*)
+        # VE phien thiet bi mang cua mot nguoi dung: tra ve -> (che, tmux, chu, ma). 'ro' = ve XEM chi-doc cua Super Admin (tmux attach -r), khong tao phien.
+        KQ="$(/usr/bin/python3 /opt/console-pi/scripts/phien-ve-tra.py "$MA")" || { echo "Phien khong hop le hoac da het han."; sleep 5; exit 1; }
+        read -r CHE TEN CHU MAPHIEN <<< "$KQ"
+        if [[ "$CHE" == "ro" ]]; then
+            tmux has-session -t "=$TEN:" 2>/dev/null || { echo "Phien nay da dong."; sleep 5; exit 1; }
+            exec tmux attach-session -r -t "=$TEN:"
+        fi
+        tmux has-session -t "=$TEN:" 2>/dev/null || tmux new-session -d -s "$TEN" /usr/bin/python3 /opt/console-pi/scripts/phien-chay.py --chu "$CHU" "$MAPHIEN"
+        khoa_tmux "$TEN"
+        exec tmux attach-session -t "=$TEN:" ;;
     *)
-        tmux has-session -t "=phien-$MA:" 2>/dev/null || tmux new-session -d -s "phien-$MA" /usr/bin/python3 /opt/console-pi/scripts/phien-chay.py "$MA"
-        khoa_tmux "phien-$MA"
-        exec tmux attach-session -t "=phien-$MA:" ;;
+        echo "Ma phien khong hop le."; sleep 5; exit 1 ;;
 esac

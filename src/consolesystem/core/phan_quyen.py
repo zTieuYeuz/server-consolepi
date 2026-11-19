@@ -19,6 +19,9 @@ TIEN_TO = {
     "/cap-nhat": SUPER, "/khoa-may": SUPER, "/commands/update": SUPER, "/settings/sao-luu": SUPER, "/settings/nap-sao-luu": SUPER, "/settings/khoi-phuc": SUPER,
     "/settings/rotate": SUPER, "/settings/regen-term-pass": SUPER, "/nguoi-dung": SUPER, "/quan-ly-nguoi-dung": SUPER, "/terminal": SUPER, "/api/send-keys": SUPER,
     "/power": SUPER, "/term-local": SUPER, "/term-ssh": SUPER,
+    # Hai duong DAN VAO SHELL ROOT / LO BI MAT cua Pi kieu "Toan quyen gom xoa" khong duoc phep mo qua chuc nang thuong (leo thang): 2.0.9 cung chan (PHA_HUY)
+    "/commands/send": SUPER,                    # gui thu vien lenh vao terminal MAY NAY (tmux consolepi-local = shell root cua Pi)
+    "/settings/api/xem-mat-khau-terminal": SUPER,     # hien mat khau terminal cua Pi
     # moi user da dang nhap (muc 2.2)
     "/": DANG_NHAP, "/api/status": DANG_NHAP, "/api/suckhoe": DANG_NHAP, "/giaodien": DANG_NHAP, "/ngon-ngu": DANG_NHAP, "/docs": DANG_NHAP, "/giaitri": DANG_NHAP,
     "/gopy": DANG_NHAP, "/tai-khoan": DANG_NHAP,
@@ -80,6 +83,23 @@ def ngu_canh_tu_uid(uid):
         return None                                                  # khong ton tai / bi chan = nhu chua dang nhap
     q, _ = ND.quyen_hieu_luc(uid, d)
     return NguCanh(u["super_admin"], q, ND.tuy_chon_hieu_luc(uid, d))
+
+
+def co_quyen(nc, chuc_nang, muc="xem"):
+    """nc (NguCanh) co it nhat `muc` o chuc nang khong. nc=None -> True (khong xac dinh duoc: chi dung de AN giao dien, backend van chan)."""
+    if nc is None or nc.super_admin:
+        return True
+    cap = {"khong": 0, "xem": 1, "toan": 2}
+    return cap.get(nc.quyen.get(chuc_nang, "khong"), 0) >= cap.get(muc, 1)
+
+
+# Buoc kich ban -> tab (chuc nang) ma nguoi luu phai co Toan quyen. Loai khac chi can quyen tab Kich ban.
+BUOC_THUOC_TAB = {"winget": "ag-winget", "phanmem": "ag-kho", "ungdung": "ag-kho"}
+
+
+def buoc_khong_du_quyen(nc, buoc):
+    """Danh sach buoc (da chuan hoa) ma nguoi nay KHONG duoc dua vao kich ban (thieu Toan quyen o tab cua buoc)."""
+    return [b for b in buoc if b.get("loai") in BUOC_THUOC_TAB and not co_quyen(nc, BUOC_THUOC_TAB[b["loai"]], "toan")]
 
 
 def chuc_nang_cua(path):

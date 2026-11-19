@@ -9,6 +9,7 @@ from flask import jsonify, redirect, request
 from consolesystem.core import chongdoan as CD
 from consolesystem.core import duongdan as DD
 from consolesystem.core import nguoidung as ND
+from consolesystem.core import phien_co_chu as PV
 from consolesystem.features.rbac import khung as KHUNG
 from consolesystem.web import csrf as CSRF
 from consolesystem.web.auth import la_quan_tri, nguoi_hien_tai
@@ -200,12 +201,14 @@ def register_quanly(app):
                 if tu_minh:
                     return _loi("Không tự chặn chính mình.")
                 ND.chan(uid)
+                PV.dong_tat_ca_cua(uid)                         # chan = dong moi phien dang mo cua ho (muc 6.2 (7))
             elif hanh_dong == "mo-chan":
                 ND.mo_chan(uid)
             elif hanh_dong == "xoa":
                 if tu_minh:
                     return _loi("Không tự xóa chính mình.")
                 ND.xoa_user(uid)
+                PV.dong_tat_ca_cua(uid)
                 _xoa_du_lieu_phien(uid)
             elif hanh_dong == "dat-lai-mfa":
                 ND.dat_lai_mfa(uid)

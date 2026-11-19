@@ -101,8 +101,19 @@ JS_BANG = """
 """
 
 
+def _tab_xem_duoc():
+    """Chi AN giao dien tab nguoi dung khong co quyen xem (backend van chan bang cong phan quyen)."""
+    try:
+        from consolesystem.core import phan_quyen as PQ
+        from consolesystem.web.auth import nguoi_cho_menu
+        nc = nguoi_cho_menu()
+        return [t for t in TABS if t[0] == "tq" or (lambda cn: cn in (None, PQ.DANG_NHAP) or PQ.co_quyen(nc, cn, "xem"))(PQ.chuc_nang_cua(t[2]))]
+    except Exception:
+        return TABS
+
+
 def tabs_uem(chinh):
-    return '<div class="dep-tabs">' + "".join(f'<a href="{h}" class="dep-tab{" on" if m == chinh else ""}">{n}</a>' for m, n, h in TABS) + "</div>"
+    return '<div class="dep-tabs">' + "".join(f'<a href="{h}" class="dep-tab{" on" if m == chinh else ""}">{n}</a>' for m, n, h in _tab_xem_duoc()) + "</div>"
 
 
 def tb():

@@ -58,7 +58,7 @@
     $('trong').hidden = MO.length > 0; $('congcu').hidden = !DANG;
     var t = MO.filter(function(x){ return x.ma===DANG; })[0];
     $('tt-tab').textContent = t ? moTa(t) : '';
-    if (DANG) document.body.setAttribute('data-tmux-session', tenTmux(DANG));
+    if (DANG) document.body.setAttribute('data-tmux-session', (t && t.tmux) || tenTmux(DANG));
     veDs(); luuTab();
   }
   function moTab(p, tuGoMk){
@@ -69,11 +69,18 @@
       return;
     }
     if (!MO.some(function(t){ return t.ma===p.ma; })) {
-      MO.push({ma:p.ma, ten:p.ten, loai:p.loai, host:p.host, user:p.user, port:p.port, cong:p.cong, baud:p.baud});
+      var mt = {ma:p.ma, ten:p.ten, loai:p.loai, host:p.host, user:p.user, port:p.port, cong:p.cong, baud:p.baud, tmux:''};
+      MO.push(mt);
       var f = document.createElement('iframe'); f.dataset.ma = p.ma;
       f.addEventListener('load', function(){ ganChuot(f); });
-      f.src = '/term-phien/?arg=' + encodeURIComponent(p.ma); $('than').appendChild(f);
-      if (tuGoMk && p.co_mat_khau) api('/phien/api/'+encodeURIComponent(p.ma)+'/mk', {});
+      $('than').appendChild(f);
+      // 2.0.10: phien thiet bi mang la cua RIENG nguoi dung -> may chu cap VE ngau nhien (arg) + ten tmux that; iframe chi mo sau khi co ve
+      api('/phien/api/'+encodeURIComponent(p.ma)+'/mo', {}).then(function(d){
+        if (!d || !d.ok){ alert((d && (d.loi || d.msg)) || 'Không mở được phiên.'); dongTab(p.ma); return; }
+        mt.tmux = d.tmux; f.src = '/term-phien/?arg=' + encodeURIComponent(d.arg);
+        if (DANG === p.ma) document.body.setAttribute('data-tmux-session', d.tmux);
+        if (tuGoMk && p.co_mat_khau) api('/phien/api/'+encodeURIComponent(p.ma)+'/mk', {});
+      }).catch(function(){ alert('Không mở được phiên (lỗi mạng).'); dongTab(p.ma); });
     }
     DANG = p.ma; veTabs();
     var f2 = document.querySelector('#than iframe[data-ma="'+p.ma+'"]'); if (f2) setTimeout(function(){ try{f2.focus();}catch(e){} }, 300);

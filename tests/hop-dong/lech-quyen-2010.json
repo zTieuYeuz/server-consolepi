@@ -3,7 +3,7 @@
   "chi_xem/chuc-nang-2-muc-khong-co-chi-xem": 103,
   "chi_xem/get-nhay-cam-can-toan-quyen": 1,
   "chi_xem/trang-ca-nhan-moi-user-dang-nhap": 1,
-  "van_hanh/toan-quyen-gom-xoa-va-get-nhay-cam": 87
+  "van_hanh/toan-quyen-gom-xoa-va-get-nhay-cam": 85
  },
  "lech": [
   {
@@ -1043,15 +1043,6 @@
   },
   {
    "bien_the": {},
-   "chuc_nang": "thiet-bi-mang",
-   "cu_2_0_9": false,
-   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
-   "moi_2_0_10": true,
-   "route": "POST /commands/send",
-   "vai": "van_hanh"
-  },
-  {
-   "bien_the": {},
    "chuc_nang": "cai-windows",
    "cu_2_0_9": false,
    "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
@@ -1605,15 +1596,6 @@
    "cu_2_0_9": false,
    "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
    "moi_2_0_10": true,
-   "route": "POST /settings/api/xem-mat-khau-terminal",
-   "vai": "van_hanh"
-  },
-  {
-   "bien_the": {},
-   "chuc_nang": "cai-dat-chung",
-   "cu_2_0_9": false,
-   "loai": "toan-quyen-gom-xoa-va-get-nhay-cam",
-   "moi_2_0_10": true,
    "route": "POST /settings/kiosk/bat",
    "vai": "van_hanh"
   },
@@ -1737,6 +1719,6 @@
  ],
  "route_chua_khai": [],
  "so_phep_so_sanh": 1308,
- "tong_lech": 192,
+ "tong_lech": 190,
  "v": 1
 }

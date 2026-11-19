@@ -3,8 +3,7 @@
 """
 Console System - chay 1 PHIEN KET NOI ben trong tmux (goi tu phien-mo.sh).
 
-Doc dinh nghia phien tu <du lieu>/phien.json (do trang "Phien ket noi" ghi,
-xem ui/phien.py) roi chay dung chuong trinh bang DANH SACH DOI SO - khong qua
+Doc dinh nghia phien tu <du lieu>/phien/<chu>.json (danh sach thiet bi RIENG cua nguoi dung, do trang "Phien ket noi" ghi, xem ui/phien.py) roi chay dung chuong trinh bang DANH SACH DOI SO - khong qua
 shell, nen host/user la gi di nua cung khong chen lenh duoc.
 
 Ket noi rot / thiet bi khoi dong lai -> KHONG dong phien: hien thong bao va
@@ -35,24 +34,20 @@ def _thu_muc_du_lieu():
 
 
 DU_LIEU = _thu_muc_du_lieu()
-FILE_PHIEN = os.path.join(DU_LIEU, "phien.json")
+THU_MUC_PHIEN = os.path.join(DU_LIEU, "phien")          # 2.0.10: danh sach thiet bi RIENG TUNG USER: phien/<chu>.json
 MAU = {"xanh": "\033[1;32m", "vang": "\033[1;33m", "do": "\033[1;31m", "xam": "\033[0;37m",
        "het": "\033[0m"}
 
 
-def doc_phien(ma):
+def doc_phien(ma, chu=None):
+    """Dinh nghia phien: cong serial -> baud mac dinh (doi baud do dashboard respawn); thiet bi mang -> danh sach cua CHINH `chu` (khong tra theo ma toan cuc)."""
     if ma.startswith("serial-"):
         cong = ma[len("serial-"):]
-        d = {"ma": ma, "loai": "serial", "cong": cong, "baud": 9600, "ten": cong}
-        try:
-            for p in json.load(open(FILE_PHIEN, encoding="utf-8")).get("phien", []):
-                if p.get("loai") == "serial" and p.get("cong") == cong:
-                    d["baud"] = int(p.get("baud") or 9600)
-        except (OSError, ValueError):
-            pass
-        return d
+        return {"ma": ma, "loai": "serial", "cong": cong, "baud": 9600, "ten": cong}
+    if not chu or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", chu):
+        return None
     try:
-        for p in json.load(open(FILE_PHIEN, encoding="utf-8")).get("phien", []):
+        for p in json.load(open(os.path.join(THU_MUC_PHIEN, chu + ".json"), encoding="utf-8")).get("phien", []):
             if p.get("ma") == ma:
                 return p
     except (OSError, ValueError):
@@ -181,11 +176,15 @@ def mot_lan(p):
 
 
 def main():
-    ma = sys.argv[1] if len(sys.argv) > 1 else ""
+    args = sys.argv[1:]
+    chu = None
+    if len(args) >= 2 and args[0] == "--chu":
+        chu, args = args[1], args[2:]
+    ma = args[0] if args else ""
     if not re.fullmatch(r"[a-z0-9][a-zA-Z0-9-]{0,47}", ma):
         in_ra("Mã phiên không hợp lệ.", "do"); time.sleep(5); return
     while True:
-        p = doc_phien(ma)
+        p = doc_phien(ma, chu)
         if not p:
             in_ra("Phiên này không còn (đã bị xoá?).", "do"); time.sleep(8); return
         mot_lan(p)

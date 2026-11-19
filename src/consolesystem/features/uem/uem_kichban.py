@@ -251,6 +251,15 @@ def luu():
         buoc = [dict({"loai": "phanmem", "ref": t, "ten": t}, **({"mot_lan": True} if mot_lan else {})) for t in kho if t in chon]
         chon_ud = set(f.getlist("ud"))
         buoc += [dict({"loai": "ungdung", "ref": u["id"], "ten": u["ten_hien_thi"]}, **({"mot_lan": True} if mot_lan else {})) for u in DC.danh_sach_ungdung() if u["id"] in chon_ud]
+    from consolesystem.core import phan_quyen as _PQ
+    from consolesystem.web.auth import nguoi_cho_menu as _nc
+    _nc_ = _nc()
+    if _nc_ is None:                                # khong xac dinh duoc quyen -> khong cho luu buoc nhay cam (fail-closed)
+        _cam = [b for b in buoc if b.get("loai") in _PQ.BUOC_THUOC_TAB]
+    else:
+        _cam = _PQ.buoc_khong_du_quyen(_nc_, buoc)
+    if _cam:
+        return chuyen(URL + "/sua" + (f"?id={kid}" if kid else ""), "Bạn không có Toàn quyền ở tab của bước: " + ", ".join(str(b.get("ten") or b.get("ref")) for b in _cam[:5]) + ". Hãy bỏ các bước đó.", False)
     may = [i for i in dict.fromkeys(f.getlist("may")) if DL.tim(DL.MAY.doc(), i)]
     nhom = [i for i in dict.fromkeys(f.getlist("nhom")) if DL.tim(DL.NHOM_MAY.doc(), i)]
     tk = f.get("tai_khoan_id", "")

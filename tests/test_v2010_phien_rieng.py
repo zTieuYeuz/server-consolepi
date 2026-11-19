@@ -1,0 +1,254 @@
+"""2.0.10 GD6: phien ket noi + danh sach thiet bi + mat khau RIENG TUNG NGUOI DUNG; cau 8 (buoc kich ban theo tab); an tab UEM theo quyen."""
+import json
+import os
+import runpy
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+
+import pytest
+
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(GOC, "src"))
+
+from consolesystem.core import chongdoan as CD  # noqa: E402
+from consolesystem.core import nguoidung as ND  # noqa: E402
+from consolesystem.core import phan_quyen as PQ  # noqa: E402
+from consolesystem.core import phien_co_chu as PV  # noqa: E402
+
+ENV = {"REMOTE_ADDR": "192.168.1.50"}
+MK = "mat-khau-thu-123"
+
+
+@pytest.fixture(scope="module")
+def app():
+    os.environ.setdefault("CONSOLE_PI_LOG", tempfile.mkdtemp(prefix="cs-test-log-"))
+    cu = os.getcwd()
+    os.chdir(os.path.join(GOC, "src"))
+    goc = threading.Thread.start
+    threading.Thread.start = lambda self: None
+    try:
+        return runpy.run_path(os.path.join(GOC, "src", "app.py"), run_name="dev")["app"]
+    finally:
+        threading.Thread.start = goc
+        os.chdir(cu)
+
+
+@pytest.fixture(autouse=True)
+def kho(tmp_path, monkeypatch):
+    monkeypatch.setattr(ND, "FILE", str(tmp_path / "data" / "nguoi-dung.json"))
+    monkeypatch.setattr(ND, "FILE_KHOA", str(tmp_path / "secrets" / "nguoi-dung.key"))
+    ND._CACHE.update(khoa=None, doc=None)
+    CD.xoa_het()
+    from consolesystem.features.terminal import phien as PH
+    from consolesystem.web import auth
+    monkeypatch.setattr(PH, "THU_MUC_PHIEN", str(tmp_path / "data" / "phien"))
+    monkeypatch.setattr(PV, "_file", lambda: str(tmp_path / "data" / "phien-dang-mo.json"))
+    monkeypatch.setattr(PV, "tmux_song", lambda ten: True)
+    monkeypatch.setattr(PV, "tmux_giet", lambda ten: dong.append(ten))
+    monkeypatch.setattr(auth, "_linux_quan_tri", lambda ten: ten == "root")
+    dong.clear()
+    yield
+    CD.xoa_het()
+
+
+dong = []
+
+
+def vh():
+    return ND.khoi_tao_mac_dinh()["vanhanh"]
+
+
+def cx():
+    return ND.khoi_tao_mac_dinh()["chixem"]
+
+
+def dn(app, ten, nhom, super_admin=False):
+    uid = ND.tao_user(ten, "local", MK, mfa_bat_buoc=False, nhom_vai_tro=nhom, super_admin=super_admin)
+    c = app.test_client()
+    r = c.post("/login", data={"username": ten, "password": MK}, environ_overrides=ENV)
+    assert r.status_code == 302
+    return c, uid
+
+
+def csrf(c):
+    c.get("/tai-khoan", environ_overrides=ENV)
+    with c.session_transaction() as s:
+        return s["csrf"]
+
+
+def pj(c, url, body=None):
+    return c.post(url, json=body or {}, headers={"X-CSRF-Token": csrf(c)}, environ_overrides=ENV)
+
+
+def luu_tb(c, ten="SW1", host="10.0.0.5", **kw):
+    j = {"loai": "ssh", "ten": ten, "host": host, "port": 22, "user": "admin", "mat_khau": "bi-mat-123", "luu_mat_khau": True}
+    j.update(kw)
+    r = pj(c, "/phien/api/luu", j)
+    assert r.get_json()["ok"], r.get_json()
+    return r.get_json()["ma"]
+
+
+def auth_uri(c, uri):
+    return c.get("/_auth", headers={"X-Original-URI": uri}, environ_overrides=ENV).status_code
+
+
+# ---------------------------------------------------------------------------------- danh sach thiet bi rieng
+def test_danh_sach_thiet_bi_rieng_tung_nguoi_ke_ca_super_admin(app, tmp_path):
+    a, ua = dn(app, "anh.a", [vh()])
+    b, ub = dn(app, "anh.b", [vh()])
+    s, _ = dn(app, "sa.root", [], super_admin=True)
+    luu_tb(a, "TB-cua-A")
+    ten = lambda c: [p["ten"] for p in c.get("/phien/api/ds", environ_overrides=ENV).get_json()["phien"]]  # noqa: E731
+    assert "TB-cua-A" in ten(a)
+    assert "TB-cua-A" not in ten(b) and "TB-cua-A" not in ten(s)
+    assert os.path.exists(tmp_path / "data" / "phien" / (ua + ".json")) and not os.path.exists(tmp_path / "data" / "phien" / (ub + ".json"))
+    assert stat.S_IMODE(os.stat(tmp_path / "data" / "phien" / (ua + ".json")).st_mode) == 0o600
+    assert stat.S_IMODE(os.stat(tmp_path / "data" / "phien").st_mode) == 0o700
+
+
+def test_mat_khau_ma_hoa_va_khong_tra_ve_qua_api(app, tmp_path):
+    a, ua = dn(app, "anh.a", [vh()])
+    ma = luu_tb(a)
+    raw = open(tmp_path / "data" / "phien" / (ua + ".json"), encoding="utf-8").read()
+    assert "bi-mat-123" not in raw and '"mk"' in raw and "mat_khau" not in raw
+    for u in ("/phien/api/ds",):
+        t = a.get(u, environ_overrides=ENV).get_data(as_text=True)
+        assert "bi-mat-123" not in t and '"mk"' not in t
+    from consolesystem.core import mat_khau_thiet_bi as MKTB
+    goi = json.loads(raw)["phien"][0]["mk"]
+    assert MKTB.giai_ma(ua, ma, goi) == "bi-mat-123"
+    assert MKTB.giai_ma("khac-chu", ma, goi) is None or MKTB.giai_ma("khac-chu", ma, goi) == ""      # gan voi chu: chep sang nguoi khac khong giai duoc
+
+
+def test_doi_host_xoa_mat_khau_da_luu(app, tmp_path):
+    a, ua = dn(app, "anh.a", [vh()])
+    ma = luu_tb(a)
+    pj(a, "/phien/api/luu", {"ma": ma, "loai": "ssh", "ten": "SW1", "host": "10.9.9.9", "port": 22, "user": "admin"})
+    assert "mk" not in json.load(open(tmp_path / "data" / "phien" / (ua + ".json")))["phien"][0]
+
+
+# ---------------------------------------------------------------------------------- ve phien
+def test_ve_phien_chi_thuoc_chu(app):
+    a, ua = dn(app, "anh.a", [vh()])
+    b, ub = dn(app, "anh.b", [vh()])
+    ma = luu_tb(a)
+    ra = pj(a, "/phien/api/%s/mo" % ma).get_json()
+    assert ra["ok"] and ra["arg"].startswith("v") and ra["tmux"].startswith("p-" + ua[:8])
+    assert pj(a, "/phien/api/%s/mo" % ma).get_json()["arg"] == ra["arg"]                    # mo lai = cung phien
+    assert auth_uri(a, "/term-phien/ws?arg=" + ra["arg"]) == 200
+    assert auth_uri(b, "/term-phien/ws?arg=" + ra["arg"]) == 403                              # nguoi khac dung ve cua A
+    assert auth_uri(a, "/term-phien/ws?arg=v0123456789abcdef") == 403                        # ve khong ton tai
+    assert auth_uri(a, "/term-phien/ws?arg=bat-ky-ma-la") == 403
+    assert pj(b, "/phien/api/%s/mo" % ma).status_code == 404                                  # B khong co thiet bi nay
+    assert pj(b, "/phien/api/dang-mo/%s/dong" % ra["arg"]).status_code == 404                # B khong dong duoc phien cua A
+    assert dong == []
+    ds_b = b.get("/phien/api/dang-mo", environ_overrides=ENV).get_json()["phien"]
+    assert ds_b == []
+    assert pj(a, "/phien/api/dang-mo/%s/dong" % ra["arg"]).status_code == 200 and dong == [ra["tmux"]]
+
+
+def test_super_admin_xem_chi_doc_ve_xem_ngan_han(app):
+    a, ua = dn(app, "anh.a", [vh()])
+    s, us = dn(app, "sa.root", [], super_admin=True)
+    b, _ = dn(app, "anh.b", [vh()])
+    ve = pj(a, "/phien/api/%s/mo" % luu_tb(a)).get_json()["arg"]
+    assert pj(b, "/phien/api/dang-mo/%s/xem" % ve).status_code == 403
+    assert len(s.get("/phien/api/dang-mo", environ_overrides=ENV).get_json()["phien"]) == 1
+    rx = pj(s, "/phien/api/dang-mo/%s/xem" % ve).get_json()
+    assert rx["ok"] and rx["arg"] != ve
+    assert auth_uri(s, "/term-phien/ws?arg=" + rx["arg"]) == 200
+    assert auth_uri(b, "/term-phien/ws?arg=" + rx["arg"]) == 403
+    assert auth_uri(s, "/term-phien/ws?arg=" + ve) == 403                                    # Super Admin cung khong cam ve rw cua nguoi khac
+    assert PV.tra_ve(rx["arg"], gio=10 ** 12) is None                                       # het han
+
+
+def test_gioi_han_phien_moi_nguoi_va_tong(app, monkeypatch):
+    a, ua = dn(app, "anh.a", [vh()])
+    mas = [luu_tb(a, "TB%d" % i, "10.0.0.%d" % i) for i in range(PV.TOI_DA_MOI_NGUOI + 1)]
+    for m in mas[:PV.TOI_DA_MOI_NGUOI]:
+        assert pj(a, "/phien/api/%s/mo" % m).status_code == 200
+    r = pj(a, "/phien/api/%s/mo" % mas[-1])
+    assert r.status_code == 429 and "tối đa" in r.get_json()["loi"]
+    monkeypatch.setattr(PV, "TOI_DA_TONG", 1)
+    b, _ = dn(app, "anh.b", [vh()])
+    assert pj(b, "/phien/api/%s/mo" % luu_tb(b)).status_code == 429
+
+
+def test_phien_ranh_bi_don(app):
+    ve, tmux = PV.tao_ve("abc123", "sw1", "SW", gio=1000, dang_chay=lambda t: True)
+    assert PV.danh_sach("abc123", gio=1000 + 60, dang_chay=lambda t: True)
+    assert PV.danh_sach("abc123", gio=1000 + PV.HAN_RANH + 5, dang_chay=lambda t: True) == [] and dong == [tmux]
+
+
+def test_chan_va_xoa_user_dong_phien_va_xoa_danh_sach(app, tmp_path):
+    s, _ = dn(app, "sa.root", [], super_admin=True)
+    a, ua = dn(app, "anh.a", [vh()])
+    pj(a, "/phien/api/%s/mo" % luu_tb(a))
+    PV_ds = PV.danh_sach(ua)
+    assert len(PV_ds) == 1
+    from consolesystem.features.rbac import quanly
+    assert quanly.PV.dong_tat_ca_cua(ua) == 1 and PV.danh_sach(ua) == []
+
+
+# ---------------------------------------------------------------------------------- local / serial
+def test_local_chi_super_admin_serial_theo_tick(app):
+    a, _ = dn(app, "anh.a", [vh()])
+    s, _ = dn(app, "sa.root", [], super_admin=True)
+    assert pj(a, "/phien/api/local/mo").status_code == 403 and pj(s, "/phien/api/local/mo").status_code == 200
+    assert pj(a, "/phien/api/serial-ttyUSB0/mo").status_code == 403
+    assert pj(s, "/phien/api/serial-ttyUSB0/mo").status_code == 200
+    rid = ND.tao_nhom_vai_tro("Co serial", quyen={"thiet-bi-mang": "toan"}, tuy_chon={"thiet-bi-mang.serial": True})
+    c, _ = dn(app, "anh.c", [rid])
+    assert pj(c, "/phien/api/serial-ttyUSB0/mo").status_code == 200
+    assert auth_uri(a, "/term-phien/ws?arg=local") == 403 and auth_uri(a, "/term-phien/ws?arg=serial-ttyUSB0") == 403
+    assert auth_uri(s, "/term-phien/ws?arg=local") == 200
+
+
+# ---------------------------------------------------------------------------------- leo thang quyen
+def test_van_hanh_khong_dung_duoc_lenh_root_va_xem_mat_khau(app):
+    a, _ = dn(app, "anh.a", [vh()])
+    s, _ = dn(app, "sa.root", [], super_admin=True)
+    assert pj(a, "/commands/send", {"cmd": "id"}).status_code == 403
+    assert a.get("/settings/api/xem-mat-khau-terminal", environ_overrides=ENV).status_code == 403
+    assert PQ.chuc_nang_cua("/commands/send") == PQ.SUPER
+
+
+# ---------------------------------------------------------------------------------- script phien
+def test_script_phien_cu_phap_va_ve_tra(tmp_path, monkeypatch):
+    sc = os.path.join(GOC, "src", "scripts")
+    assert subprocess.run(["bash", "-n", os.path.join(sc, "phien-mo.sh")]).returncode == 0
+    ve, tmux = PV.tao_ve("abc123", "sw1", "SW", gio=None, dang_chay=lambda t: True)
+    env = dict(os.environ, CONSOLE_PI_DATA=str(tmp_path / "root"))
+    f = tmp_path / "root" / "phien-dang-mo.json"
+    f.parent.mkdir(parents=True)
+    f.write_text(open(PV._file()).read())
+    r = subprocess.run([sys.executable, os.path.join(sc, "phien-ve-tra.py"), ve], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and r.stdout.split()[:2] == ["rw", tmux]
+    assert subprocess.run([sys.executable, os.path.join(sc, "phien-ve-tra.py"), "v0000000000000000"], capture_output=True, env=env).returncode != 0
+    assert subprocess.run([sys.executable, os.path.join(sc, "phien-ve-tra.py"), "../etc"], capture_output=True, env=env).returncode != 0
+
+
+# ---------------------------------------------------------------------------------- cau 8 + an tab
+def test_buoc_kich_ban_theo_tab_toan_quyen():
+    def nc(**q):
+        return PQ.NguCanh(False, q)
+    b = [{"loai": "winget", "ref": "a.b"}, {"loai": "phanmem", "ref": "x"}, {"loai": "script", "ref": "s"}]
+    assert PQ.buoc_khong_du_quyen(PQ.NguCanh(True), b) == []
+    assert PQ.buoc_khong_du_quyen(nc(**{"ag-winget": "toan", "ag-kho": "toan"}), b) == []
+    assert [x["loai"] for x in PQ.buoc_khong_du_quyen(nc(**{"ag-winget": "toan", "ag-kho": "xem"}), b)] == ["phanmem"]
+    assert [x["loai"] for x in PQ.buoc_khong_du_quyen(nc(), b)] == ["winget", "phanmem"]
+
+
+def test_luu_kich_ban_tu_choi_buoc_thieu_quyen_va_an_tab(app):
+    rid = ND.tao_nhom_vai_tro("Kich ban", quyen={"ag-kichban": "toan", "ag-winget": "xem"})
+    a, _ = dn(app, "anh.a", [rid])
+    r = a.post("/uem/trien-khai/kich-ban/luu", data={"csrf": csrf(a), "ten": "KB1", "buoc_json": json.dumps([{"loai": "winget", "ref": "Google.Chrome"}])},
+               headers={"X-CSRF-Token": csrf(a)}, environ_overrides=ENV)
+    assert r.status_code == 302
+    with a.session_transaction() as s:
+        assert "Toàn quyền" in s["uem_tb"][0]
+    t = a.get("/uem/trien-khai/kich-ban", environ_overrides=ENV).get_data(as_text=True)
+    assert 'href="/uem/trien-khai/kich-ban"' in t and 'href="/uem/trien-khai/kho"' not in t and 'href="/uem/trien-khai/dot"' not in t
