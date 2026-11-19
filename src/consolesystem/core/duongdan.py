@@ -157,6 +157,9 @@ DIR_CAP_NHAT = os.path.join(GOC, "updates")
 
 # Chia khoa ma hoa tai khoan Trien khai + thu muc PKI (chung chi/khoa CA)
 FILE_TK_KHOA = _vt(_duong("trienkhai", ".khoa"), "secrets/trienkhai.khoa")
+# 2.0.10: kho nguoi dung/nhom/vai tro (data/nguoi-dung.json, 0600) va khoa ma hoa bi mat MFA (0600)
+FILE_NGUOI_DUNG = _duong("nguoi-dung.json")
+FILE_KHOA_NGUOI_DUNG = _vt(_duong("nguoi-dung.key"), "secrets/nguoi-dung.key")
 DIR_PKI = _vt(_duong("trienkhai", "pki"), "pki")
 
 
