@@ -1,0 +1,6148 @@
+{
+ "cong_vao": {
+  "GET /term-console": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "nang_muc": "quan_tri",
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /term-local": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "nang_muc": "quan_tri",
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /term-phien": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "nang_muc": null,
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /term-phien?arg=abc": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "nang_muc": null,
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /term-phien?arg=local": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "nang_muc": "quan_tri",
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /term-phien?arg=serial-1": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "nang_muc": "quan_tri",
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /term-ssh": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "nang_muc": "quan_tri",
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /uem-vnc-ws": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "nang_muc": null,
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  }
+ },
+ "ghi_chu": "quyet dinh 2.0.9 (core.rbac.cho_phep); [1=cho phep, ly do]",
+ "route": {
+  "GET /": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /_auth": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /api/status": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /api/suckhoe": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /api/tiendo/data": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /bluetooth": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /cap-nhat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /cap-nhat/tien-do": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /commands": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /console": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /console/<devname>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /dashboard.js": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/caidat": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/caidat/hatang": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/caidat/hatang/chay": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/caidat/wol": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/console": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/console/apps": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/console/apps/tai/<ten>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/console/file/tai/<ten>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/console/scripts": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/console/scripts/tai/<ten>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/drivers": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/drivers/<driver_id>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/font": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/font/<bo_id>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/kho": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/kho/tien-do": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/kichban": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/kichban/mau-csv": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/kichban/sua/<ten>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/lichsu": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/lichsu/csv": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/o-dia": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/os": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/os/<os_id>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/os/<os_id>/tach": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/os/tach/tien-do": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/pxeboot/<ten>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos/pxeboot/_ls/<thu_muc>/<mac>/<hang>/<model>/<pb>/<serial>/<fw>/cs-may.cmd": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos/pxeboot/_pxe/<ten>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos/pxeboot/_pxe/<thu_muc>/<ten>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos/pxeboot/os/<os_id>/boot.wim": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos/pxeboot/winpe-apps/<path:ten>/cs-apps.cmd": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos/pxeboot/winpe-bootmgr/<path:ten>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos/pxeboot/winpe/<path:ten>/boot.wim": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /deployos/thamso": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/tien-do": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/tiendo": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/bat-winrm.ps1": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/khac": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/kichban": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/lich": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/may": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/may/<mid>/kiemke": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/may/<mid>/kiemke.csv": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/may/nhom": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/may/quet": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/may/quet/tt": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/may/taikhoan": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /deployos/trienkhai/nhom-tn": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/trienkhai/tt/<kb_id>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/ungdung": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/ungdung/<ung_id>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/wizard/<ma>/<int:buoc>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /deployos/wizard/bat-dau": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /direct": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /docs": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /favicon.ico": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /giaitri": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /giaodien": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /gopy": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /healthz": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /kho-trung-tam": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /khoa-may": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /login": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /logout": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /logs": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /logs/tai": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /nettools": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/arp-scan": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/console-backup": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /nettools/console-backup/tai/<path:ten>": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /nettools/dhcp-test": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/dns-check": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/dot1x": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/ifthen": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/l2-scan": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/lldp": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/mtu": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/netmiko": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/netmiko/test-form": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/pcap": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /nettools/pcap/download/<path:filename>": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /nettools/ping": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/tftp": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/tftp/tai/<path:ten>": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /nettools/tls-check": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nettools/topology": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /ngon-ngu": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /nguoi-dung": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /phien": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /phien/api/<ma>/log": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /phien/api/ds": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /phien/api/thu-vien": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /power": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /remote": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /remote-desktop": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /remote-desktop/trang-thai": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /remote-desktop/xem": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/Cai-RustDesk-ConsoleSystem.msi": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/api/bang": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/api/cai-dat": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/api/ket-noi/<ma>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/api/lich-su": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/api/thiet-bi": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/api/trang-thai": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/cho-phep-trinh-duyet.reg": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/doi-may-chu.ps1": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/ghi-hinh/<mid>/<ten>": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/vnc": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/vnc/api/may": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/vnc/api/tt/<ma>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /rustdesk/vnc/tai/<bits>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /settings": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /settings/sao-luu": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /ssh": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /ssh/trang-thai-html": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /static/<path:filename>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /storage": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /storage/tai/<path:name>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /tai-nguyen": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /terminal": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /thuong-hieu/<ten>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /tk/tai/<tok>/<ten>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /uem": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/agent/cai/<ma>.ps1": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /uem/agent/ping": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /uem/agent/tep/<jid>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /uem/bao-cao": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/bao-cao/<ten>.csv": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/bao-mat": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/bao-mat/cap-nhat": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may/<mid>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may/<mid>/": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may/<mid>/<tab>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may/<mid>/cli/lon": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may/<mid>/duyet-file/tai": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may/<mid>/phan-mem.csv": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may/<mid>/tu-xa/rdp": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/may/<mid>/tu-xa/vnc/<tok>": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/novnc/<path:p>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /uem/phan-mem": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/profiles": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/profiles/<pid>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/quan-tri": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/quan-tri/<muc>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/quan-tri/agent/goi/<gid>/tai": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "GET /uem/quan-tri/agent/tao/<vid>.json": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/quan-tri/agent/thongtin.json": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/dot": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/dot/<dot>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/goi": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/kho": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/kich-ban": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/kich-ban/<kb_id>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/kich-ban/<kb_id>/tt": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/kich-ban/sua": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/lich-su": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /uem/trien-khai/tt/<dot>": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /vkeyboard.js": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "GET /wifi": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "GET /wifi-status": {
+   "chi_xem": [
+    1,
+    ""
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /api/send-keys": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /api/tiendo/batdau": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "POST /api/tiendo/buoc": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "POST /api/tiendo/domain": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "POST /api/tiendo/ketthuc": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "POST /bt-connect": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /bt-ghep-lai": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /bt-pair": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /bt-reset": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /bt-scan": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /bt-unpair": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /cap-nhat/bat-dau": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /cap-nhat/cai-dat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /cap-nhat/dong-y": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /cap-nhat/ha-cap": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /cap-nhat/huy": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /cap-nhat/khoi-dong-lai-may": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /cap-nhat/kiem-tra": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /commands/add": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /commands/delete": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /commands/send": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /commands/update": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /connect-wifi": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/caidat/wol/gui": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/caidat/wol/them": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/caidat/wol/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/console/apps/len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/console/apps/thamso": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/console/apps/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/console/file/len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/console/file/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/console/scripts/len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/console/scripts/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/drivers/<driver_id>/len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/drivers/<driver_id>/model": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/drivers/<driver_id>/xoa-file": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/drivers/cho-boot": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/drivers/goi-pho-bien/tai": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/drivers/tao": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/drivers/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/font/<bo_id>/len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/font/<bo_id>/xoa-font": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/font/tao": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/font/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/kho/ghep": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/kho/huy": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/kho/tai": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/kho/tai-nhieu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/kho/xoa-cauhinh": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/kho/xoa-xong": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/kichban/luu/<ma>": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/kichban/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/lichsu/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/menu-pxe/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/o-dia/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/o-dia/xoa-het": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/os/<os_id>/len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/os/<os_id>/len-iso": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/os/<os_id>/len-sxs": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/os/tao": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/os/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/pxe/bat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/pxe/cong": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/pxe/tat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/pxe/trich-bootmgr": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/tiendo/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/trienkhai/chay": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/dung": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/kichban/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/kichban/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/trienkhai/lich/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/lich/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/trienkhai/may/kiemtra": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/may/nhom/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/may/nhom/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/trienkhai/may/quet": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/may/quet/them": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/may/sua": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/may/taikhoan/them": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/may/taikhoan/thu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/may/taikhoan/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/trienkhai/may/them": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/may/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/trienkhai/nhanh": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/nhom-tn/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/trienkhai/nhom-tn/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/trienkhai/tt/<kb_id>/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/ungdung/<ung_id>/len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/ungdung/<ung_id>/len-file": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/ungdung/<ung_id>/lenh": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/ungdung/<ung_id>/xoa-muc": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/ungdung/tao": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/ungdung/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /deployos/winpe-rieng/bo": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/winpe-rieng/them": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /deployos/wizard/<ma>/<int:buoc>": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /direct/bat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /direct/quet": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /direct/tat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /force-ap": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /gopy": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /khoa-may": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /login": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "POST /nettools/arp-scan": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/console-backup/chup": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/console-backup/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nettools/dhcp-test": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/dns-check": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/dot1x": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/ifthen/add": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/ifthen/delete": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nettools/ifthen/evaluate": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/ifthen/export": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/ifthen/import": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/l2-scan": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/mtu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/netmiko/preview": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/netmiko/run": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/netmiko/test": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/pcap/convert": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nettools/pcap/start": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nettools/pcap/stop": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nettools/ping": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/tftp/bat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nettools/tftp/gia-han": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/tftp/tat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nettools/tftp/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nettools/tls-check": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nettools/topology": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /nguoi-dung/luu": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /nguoi-dung/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /phien/api/<ma>/baud": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /phien/api/<ma>/dan": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /phien/api/<ma>/mk": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /phien/api/<ma>/ngat": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /phien/api/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /phien/api/nhanh": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /phien/api/nhom/doi-ten": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /phien/api/nhom/tao": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /phien/api/nhom/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /phien/api/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /power/<what>": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /release-ap": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote-desktop/cai": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote-desktop/ket-noi": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /remote/bat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/cai": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/tat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/token": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/ts/authkey": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/ts/bat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/ts/cai": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/ts/quen": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/ts/tat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /remote/xoa-token": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /rename": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /rustdesk/api/ap-cau-hinh": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/cai": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /rustdesk/api/cai-client": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/cai-dat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /rustdesk/api/cau-hinh": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/dong-bo": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/gan": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/ghi-hinh/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /rustdesk/api/hanh-dong": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /rustdesk/api/ket-noi": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/kho": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/kiem-tra": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/mat-khau": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/xem-mat-khau": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /rustdesk/api/xoa-id": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /rustdesk/vnc/api/chay": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /settings/api/xem-mat-khau-terminal": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /settings/don-rac": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /settings/khoi-phuc": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /settings/kiosk/bat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /settings/kiosk/tat": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /settings/nap-sao-luu": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /settings/regen-term-pass": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /settings/rotate": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /ssh/connect": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /ssh/nhuong": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /ssh/paste": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /ssh/tha": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /ssh/xin": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /storage/len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /storage/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /terminal/paste": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/agent/ketqua": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "POST /uem/agent/nhip": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  },
+  "POST /uem/bao-mat/lam-moi": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/agent/cai": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/agent/chungchi": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/agent/go": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/agent/ma": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/bao-cao-ngay": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/cli/chay": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/cli/mo": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/dich-vu/api": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/duyet-file/tai-len": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/duyet-file/tao-thu-muc": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/duyet-file/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/may/<mid>/ghi-chu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/lenh": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/may-in/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/may/<mid>/metadata": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/nguon": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/quan-ly": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/rustdesk/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/sua-loi/chay": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/tien-trinh/api": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/tu-xa/vnc/<tok>/ket-thuc": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/tu-xa/vnc/cai": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/tu-xa/vnc/go": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/tu-xa/vnc/kiem-tra": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/tu-xa/vnc/mo": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/may/<mid>/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/may/hang-loat": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/profiles/<pid>/ap-dung": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/profiles/<pid>/bat-tat": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/profiles/<pid>/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/profiles/<pid>/task/<tid>/hanh-dong": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/profiles/<pid>/task/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/profiles/<pid>/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/profiles/tao": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/quan-tri/<muc>/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/quan-tri/<muc>/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/quan-tri/agent/cai-dat": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/quan-tri/agent/goi/<gid>/kho": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/quan-tri/agent/goi/<gid>/passkey": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/quan-tri/agent/goi/<gid>/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/quan-tri/agent/tao": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/quan-tri/agent/tls": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/quan-tri/cai-dat": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/trien-khai/chay": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/trien-khai/danh-muc": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/trien-khai/dot/<dot>/chay-lai": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/trien-khai/dot/<dot>/huy": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/trien-khai/kich-ban/<kb_id>/chay": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/trien-khai/kich-ban/<kb_id>/dung": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/trien-khai/kich-ban/<kb_id>/tiep-tuc": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /uem/trien-khai/kich-ban/<kb_id>/xoa": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /uem/trien-khai/kich-ban/luu": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /wifi-add": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /wifi-connect-saved": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /wifi-delete": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "POST /wifi-disconnect": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /wifi-mac-bat": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /wifi-mac-tat": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /wifi-rescan": {
+   "chi_xem": [
+    0,
+    "chi-xem-khong-ghi"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    1,
+    ""
+   ]
+  },
+  "POST /wifi/api/xem-mat-khau-ap": {
+   "chi_xem": [
+    0,
+    "can-quan-tri"
+   ],
+   "quan_tri": [
+    1,
+    ""
+   ],
+   "van_hanh": [
+    0,
+    "can-quan-tri"
+   ]
+  },
+  "PUT /uem/agent/tep/<jid>": {
+   "chi_xem": [
+    1,
+    "cong-khai"
+   ],
+   "quan_tri": [
+    1,
+    "cong-khai"
+   ],
+   "van_hanh": [
+    1,
+    "cong-khai"
+   ]
+  }
+ },
+ "v": 1
+}
