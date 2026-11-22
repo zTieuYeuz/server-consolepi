@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Console System - goi MSI bat WinRM (dong goi: tools/dong-goi-winrm-msi.sh).
-     Cai:  msiexec /i Bat-WinRM-ConsoleSystem.msi /qn CHICHOIP=192.168.110.30
+     Cai:  msiexec /i Bat-WinRM-ConsoleSystem.msi /qn CHICHOIP=192.0.2.30
            (bo CHICHOIP = mo cho ca mang LAN; nhieu IP cach nhau dau phay)
      Go:   msiexec /x Bat-WinRM-ConsoleSystem.msi /qn   -> tat WinRM + go quy tac tuong lua -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">

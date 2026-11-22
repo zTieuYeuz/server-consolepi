@@ -27,7 +27,7 @@ def file_():
     s, b = goi("/uem/may/%s/duyet-file/tai?p=%s" % (MID, urllib.parse.quote(r"C:\Windows\win.ini")), raw=True)
     return "DAT tai win.ini %d byte" % len(b) if s == 200 and b"fonts" in b.lower() else (s, b[:80])
 def ping():
-    s, h = goi("/nettools/ping", {"host": "192.168.110.34", "count": "2"}); return "DAT" if "ttl" in h.lower() or "0% " in h else "KHONG THAY KET QUA PING"
+    s, h = goi("/nettools/ping", {"host": "192.0.2.34", "count": "2"}); return "DAT" if "ttl" in h.lower() or "0% " in h else "KHONG THAY KET QUA PING"
 def dns():
     s, h = goi("/nettools/dns-check", {"ten": "google.com", "host": "google.com", "domain": "google.com"}); return "DAT" if s == 200 and ("google" in h) else s
 def tls():

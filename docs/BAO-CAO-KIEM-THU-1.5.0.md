@@ -8,7 +8,7 @@ Mục tiêu của bản này: **cài Windows qua mạng (PXE) chạy được tr
 
 | Hạng mục | Chi tiết |
 |---|---|
-| Console Pi thật | 192.168.110.14, chế độ "Mạng có sẵn DHCP" trên mạng công ty |
+| Console Pi thật | 192.0.2.14, chế độ "Mạng có sẵn DHCP" trên mạng công ty |
 | Máy chủ cài từ ISO | Máy ảo cài ISO 1.5.0 amd64 tự động, 2 card mạng, mạng lab riêng `brlab` (không đụng LAN thật) |
 | Máy khách | QEMU/KVM trên máy build: BIOS (SeaBIOS), UEFI (OVMF), UEFI + Secure Boot (OVMF nạp khoá Microsoft; WinPE đọc được `UEFISecureBootEnabled=1`) |
 | Hệ điều hành | Windows 10 Pro 22H2 (build 19045), Windows 11 Pro 24H2 (build 26100) — boot.wim/install.wim thật của anh Thoại |

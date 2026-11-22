@@ -9,7 +9,7 @@ danh sach MAC, bam 1 nut -> Pi gui "goi tin danh thuc" (magic packet) cho tat ca
 GOI TIN (chuan AMD Magic Packet, NIC nao co WoL cung hieu): 6 byte FF + 16 lan MAC. Gui
 3 kieu cung luc vi moi hang NIC/switch "nghe" khac nhau - ton vai tram byte, khong hai gi:
   - UDP broadcast 255.255.255.255 cong 9 va cong 7, ra TUNG card mang (SO_BINDTODEVICE)
-  - UDP toi dia chi broadcast cua tung mang con (vd 192.168.110.255)
+  - UDP toi dia chi broadcast cua tung mang con (vd 192.0.2.255)
   - Khung Ethernet EtherType 0x0842 (kieu WoL "tran", khong can IP) ra tung card
 Goi tin broadcast KHONG qua router: may o VLAN khac thi nhap them dia chi broadcast cua
 VLAN do (router phai cho phep "directed broadcast").

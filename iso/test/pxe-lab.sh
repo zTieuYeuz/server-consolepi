@@ -5,7 +5,7 @@
 # khong dung toi mang that cua may build.
 # ===================================================================
 #   "LAN"  = bridge br0 trong netns lan
-#   "Router cong ty" = dnsmasq DHCP 192.168.110.1 trong netns cty (chi khi
+#   "Router cong ty" = dnsmasq DHCP 192.0.2.1 trong netns cty (chi khi
 #                      che do mang_co_dhcp - tai hien dung loi that 25/09/2026)
 #   "Pi"   = dnsmasq voi FILE CAU HINH DO CHINH CODE sinh ra (ui/pxe.py) +
 #            HTTP phuc vu menu.ipxe do pxemenu.sinh_script() sinh ra
@@ -28,13 +28,13 @@ ip link add p0 netns pi type veth peer name p0b netns lan
 for x in c0b p0b; do ip -n lan link set $x master br0; ip -n lan link set $x up; done
 ip -n cty link set c0 up; ip -n pi link set p0 up; ip -n pi link set lo up
 if [ "$K" = mang_co_dhcp ]; then
-  ip -n cty addr add 192.168.110.1/24 dev c0; ip -n pi addr add 192.168.110.14/24 dev p0
+  ip -n cty addr add 192.0.2.1/24 dev c0; ip -n pi addr add 192.0.2.14/24 dev p0
   cat > $D/cty.conf <<EOF
 interface=c0
 bind-interfaces
 port=0
-dhcp-range=192.168.110.30,192.168.110.40,255.255.255.0,1h
-dhcp-option=3,192.168.110.1
+dhcp-range=192.0.2.30,192.0.2.40,255.255.255.0,1h
+dhcp-option=3,192.0.2.1
 log-facility=$R/cty.log
 EOF
   ip netns exec cty dnsmasq -C $D/cty.conf --pid-file=$D/cty.pid

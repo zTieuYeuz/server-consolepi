@@ -281,7 +281,7 @@ TRANG = """<div class="card" style="padding:12px 16px;"><div class="tk-hang" sty
 <pre id="rdp-log" hidden></pre></div></div>
 <div class="card"><h3>Kết nối Remote Desktop</h3>
 <form id="rdp-f" autocomplete="off"><div class="rdp-luoi">
-<div><label>Máy (IP hoặc tên)</label><input name="host" required placeholder="192.168.110.33"></div>
+<div><label>Máy (IP hoặc tên)</label><input name="host" required placeholder="192.0.2.33"></div>
 <div><label>Cổng</label><input name="port" value="3389" inputmode="numeric"></div>
 <div><label>Tài khoản</label><input name="user" placeholder="Administrator"></div>
 <div>@@MK@@</div>

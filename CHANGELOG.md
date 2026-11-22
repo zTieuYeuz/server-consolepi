@@ -641,7 +641,7 @@ cach thu lai toi 30 phut, trang Kho khong thu ngay va khong noi ly do.
   thi hien ro ly do ("May chua co Internet...") + nut Thu lai; o nhap ma de
   lai lam cach du phong.
 - Luong nen thu lai toi da moi 2 phut (truoc 30 phut).
-- LOI THAT thu 2 (may 192.168.110.43): dong ho lech nhanh 7 tieng (BIOS de
+- LOI THAT thu 2 (may 192.0.2.43): dong ho lech nhanh 7 tieng (BIOS de
   gio dia phuong) -> kho tu choi goi "lech qua 5 phut". Sua 2 lop: (1) ISO
   them systemd-timesyncd - co mang la tu chinh gio (truoc do ISO KHONG co NTP
   nao, lech la lech mai); (2) goi dang ky dong theo GIO CUA KHO (header Date)
@@ -693,7 +693,7 @@ Phien ket noi, Deployment OS, ca nhan hoa).
 - TAI LIEU: ~1700 dong tai lieu trong may chuyen len console-docs thanh muc
   rieng "Tai lieu ky thuat" (9 trang, DA LOC duong dan he thong / co che bao
   mat / cach ket noi kho; bo quet chan lo mo rong). Tren may chi con trang
-  Tai lieu dan link tung muc. Anh chup cu lo IP noi bo (192.168.110.14) da
+  Tai lieu dan link tung muc. Anh chup cu lo IP noi bo (192.0.2.14) da
   chup lai.
 - CAI DAT: the "Gioi thieu" (logo, phien ban, tac gia zTieuYeuz, ban quyen,
   nut mo trang huong dan). Bo hien duong dan he thong trong trang Cai dat.
@@ -1585,7 +1585,7 @@ Sua: doi `DON_VI_SYSTEMD = "dnsmasq-pxe"` cho khop dung ten file.
 code): di het 7 buoc qua HTTP, bam nut "Bat PXE" that su - lan nay thay
 `systemctl status dnsmasq-pxe` bao `active (running)`, giao dien hien
 dung thong bao xanh "Da bat PXE...", va `eth0` giu nguyen IP
-192.168.110.14 (kieu "mang co DHCP" khong dong cham IP cua Pi). Da tat
+192.0.2.14 (kieu "mang co DHCP" khong dong cham IP cua Pi). Da tat
 lai sau khi kiem chung xong. selftest.sh 36 dat, 4 luu y.
 
 ## 0.4.51
@@ -1599,7 +1599,7 @@ bam nut). Kiem tra lai code (khong doan) phat hien 2 loi:
    dang lam (quay ve man hinh chon tu buoc 1).
 2. Dong "PXE dang BAT (Pi la {PI_IP})" LUON hien dia chi tinh gia dinh
    192.168.98.1, ke ca khi dang chay o kieu "mang co DHCP" (luc do Pi
-   that ra dung IP THAT do DHCP cap, vd 192.168.110.14) - thong tin sai,
+   that ra dung IP THAT do DHCP cap, vd 192.0.2.14) - thong tin sai,
    de nham lan khi debug.
 
 **Sua**: dung `flash()` (session) mang thong diep qua redirect, quay VE
@@ -1626,9 +1626,9 @@ chi mang** - phat hien khi anh Thoai bao muon thu kieu nay truoc tien.
 hang so `PI_IP` (192.168.98.1 - dia chi TINH Pi tu dat cho kieu truc_tiep/
 mang_khong_dhcp) cho CA kieu "mang co DHCP" - nhung o kieu nay Pi KHONG tu
 dat IP, no giu nguyen IP THAT do DHCP cua mang khach cap (vd
-192.168.110.14). Hau qua neu khong sua:
+192.0.2.14). Hau qua neu khong sua:
   - Dong `dhcp-range=192.168.98.0,proxy` sai hoan toan dai mang that
-    (192.168.110.0/24) - proxyDHCP se khong khop dung mang, khong hoat
+    (192.0.2.0/24) - proxyDHCP se khong khop dung mang, khong hoat
     dong tu dau.
   - Script iPXE sinh ra tro may dang boot toi `http://192.168.98.1/...` -
     dia chi khong ai lang nghe ca.
@@ -1642,8 +1642,8 @@ iPXE deu dung ham nay. `bat_pxe()` gio kiem tra som (truoc khi ghi gi ca)
 neu doc IP that that bai thi bao ro ly do (chua cam day/chua co DHCP)
 thay vi ghi cau hinh sai roi that bai mo ho o buoc sau.
 
-Da kiem chung lai: sinh dung `dhcp-range=192.168.110.0,proxy` va URL
-`http://192.168.110.14/...` (dia chi that cua eth0 luc do), `dnsmasq
+Da kiem chung lai: sinh dung `dhcp-range=192.0.2.0,proxy` va URL
+`http://192.0.2.14/...` (dia chi that cua eth0 luc do), `dnsmasq
 --test` hop le cho ca 3 kieu boot, khong con dhcp-option=3 gia trong che
 do proxy. Bo kiem thu them 7 phep thu rieng cho loi nay, dat het (tong
 21 phep thu cho pxe.py). selftest.sh 36 dat, 4 luu y. eth0 khong bi dong
@@ -1664,7 +1664,7 @@ lan dau tien. Di het 7 buoc qua HTTP that tren may song xac nhan nut
 36 dat, 4 luu y (khong doi).
 
 CHUA tu bam "Bat PXE": viec nay cat DHCP tren chinh cong eth0 dang la
-duong ket noi cua phien lam viec hien tai (192.168.110.14) - can anh
+duong ket noi cua phien lam viec hien tai (192.0.2.14) - can anh
 Thoai tu bam cung luc cam 1 may PC that vao Pi de thu, khong the tu dong
 kiem chung buoc nay ma khong co phan cung that.
 
@@ -2594,7 +2594,7 @@ sau 90 giay truoc khi thu, tranh mat mang that su):
 
 **Van de: DNS ghim cung vao mang cu.** May chu DNS do DHCP cap chi ton tai
 TRONG MANG DO. `/etc/resolv.conf` chi co dung 1 dong:
-`nameserver 192.168.110.21` - dia chi thuoc mang day o nha. Mang Pi sang noi
+`nameserver 192.0.2.21` - dia chi thuoc mang day o nha. Mang Pi sang noi
 khac (hotspot 4G/5G tu dien thoai o cong ty) thi may chu DNS do khong con
 lien lac duoc -> khong phan giai duoc bat ky ten mien nao -> cloudflared
 khong tim duoc `region1.v2.argotunnel.com` -> **duong ham tu xa chet**. Khop

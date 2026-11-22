@@ -60,7 +60,7 @@
   bước 7, kèm cảnh báo cắt DHCP trên eth0.
 - **CHƯA tự bấm "Bật PXE"**: việc này cắt DHCP trên chính cổng eth0 của
   Pi - cổng đang được dùng làm đường kết nối cho chính phiên làm việc này
-  (192.168.110.14). Bấm nhầm sẽ tự ngắt kết nối giữa chừng. Đây là bước
+  (192.0.2.14). Bấm nhầm sẽ tự ngắt kết nối giữa chừng. Đây là bước
   anh Thoại cần tự làm cùng lúc cắm 1 máy PC thật vào Pi để thử.
 
 **Chưa kiểm chứng được (cần phần cứng thật, không giả lập được trên Pi):**

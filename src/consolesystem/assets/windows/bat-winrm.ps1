@@ -2,7 +2,7 @@
  Console System - Bat WinRM tren may Windows de Console System trien khai phan mem / quan ly tu xa.
  Chay bang PowerShell "Run as administrator":
      powershell -ExecutionPolicy Bypass -File .\bat-winrm.ps1
-     powershell -ExecutionPolicy Bypass -File .\bat-winrm.ps1 -ChiChoIP 192.168.110.37      (khuyen nghi: chi cho 1 may Console System)
+     powershell -ExecutionPolicy Bypass -File .\bat-winrm.ps1 -ChiChoIP 192.0.2.37      (khuyen nghi: chi cho 1 may Console System)
      powershell -ExecutionPolicy Bypass -File .\bat-winrm.ps1 -Tat                            (tat lai WinRM va go mo tuong lua)
  Khong bat Basic, khong bat truyen khong ma hoa: Console System dung NTLM (du lieu van duoc ma hoa o tang tin nhan).
 #>
@@ -17,7 +17,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     Write-Host "LOI: hay chay PowerShell bang 'Run as administrator'." -ForegroundColor Red; exit 1
 }
 
-# Nhieu IP: cach nhau dau phay/cham phay/khoang trang (vd "192.168.110.30,192.168.110.31")
+# Nhieu IP: cach nhau dau phay/cham phay/khoang trang (vd "192.0.2.30,192.0.2.31")
 $nguon = @($ChiChoIP -split '[,; ]+' | Where-Object { $_ })
 foreach ($ip in $nguon) {
     $o = $null
@@ -56,7 +56,7 @@ New-NetFirewallRule -DisplayName $ten -Direction Inbound -Protocol TCP -LocalPor
 
 # Enable-PSRemoting bat quy tac co san cua Windows "Windows Remote Management (HTTP-In)" (Private/Domain: moi IP)
 # -> quy tac gioi han IP o tren khong con tac dung. Tat cac quy tac co san, chi giu quy tac cua Console System.
-# (lab 28/10/2026: cai CHICHOIP=192.168.110.30 ma may .37 van vao duoc cong 5985)
+# (lab 28/10/2026: cai CHICHOIP=192.0.2.30 ma may .37 van vao duoc cong 5985)
 Get-NetFirewallRule -Name "WINRM-HTTP-In-TCP*" -ErrorAction SilentlyContinue | Disable-NetFirewallRule
 
 Test-WSMan -ComputerName localhost | Out-Null

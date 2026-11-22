@@ -42,7 +42,7 @@ Kiểm thử **kỹ từng chút một**, như chính mình là người mua kh�
 | 9 | **Không bịa dữ liệu** khi phần cứng không hỗ trợ — ghi rõ "không hỗ trợ / không phát hiện". | Nguyên tắc xuyên suốt dự án. |
 | 10 | **Trạng thái mạng tạm thời luôn được dọn** (khối `finally`, trả eth0 về NetworkManager khi lỗi). | Tránh Pi mất mạng sau một lần thử hỏng. |
 | 11 | **Ưu tiên không thêm gói hệ thống mới** nếu khả năng đã có sẵn. Thêm gói thì thêm vào **cả** `iso/danh-sach-goi.txt`, `iso/i386/danh-sach-goi.txt` và `install.sh` của Pi. | ISO từng thiếu `parted` → Deployment OS trên x86 chưa bao giờ dựng được ảnh. |
-| 12 | **Không đụng tới Pi đang chạy thật (192.168.110.14) khi test.** Test bằng dữ liệu tạm (`CONSOLE_PI_DATA=$(mktemp -d)`) và **lệnh hệ thống giả** (thay `_sh`), không bật PXE/DHCP ra mạng công ty. | Pi là máy production của anh Thoại. |
+| 12 | **Không đụng tới Pi đang chạy thật (192.0.2.14) khi test.** Test bằng dữ liệu tạm (`CONSOLE_PI_DATA=$(mktemp -d)`) và **lệnh hệ thống giả** (thay `_sh`), không bật PXE/DHCP ra mạng công ty. | Pi là máy production của anh Thoại. |
 | 13 | **Đăng nhập máy khác chỉ bằng khoá SSH**, không dùng mật khẩu anh gửi trong chat; nhắc anh đổi mật khẩu đã lộ. | An toàn. |
 | 14 | **Luôn trả lời anh Thoại bằng tiếng Việt.** | Yêu cầu của anh Thoại. |
 | 15 | **Không nói "xong" khi chưa kiểm chứng.** Cái gì chưa test được thì nói rõ là chưa test và vì sao. | Báo cáo trung thực. |
@@ -54,8 +54,8 @@ Kiểm thử **kỹ từng chút một**, như chính mình là người mua kh�
 
 | Thành phần | Địa chỉ | Ghi chú |
 |---|---|---|
-| Console Pi thật (production) | 192.168.110.14 (`Server-console`) | Code chạy ở `/opt/console-pi`, dữ liệu `/var/lib/console-pi`. Không phá. |
-| Máy build | 192.168.110.37 (`build-os`, Debian 13, SSH alias `build-consolepi`) | Dựng lại 25/09/2026 sau khi máy cũ .19 bị xoá. |
+| Console Pi thật (production) | 192.0.2.14 (`Server-console`) | Code chạy ở `/opt/console-pi`, dữ liệu `/var/lib/console-pi`. Không phá. |
+| Máy build | 192.0.2.37 (`build-os`, Debian 13, SSH alias `build-consolepi`) | Dựng lại 25/09/2026 sau khi máy cũ .19 bị xoá. |
 | Mã nguồn | `/home/administrator/consolepi-toolkit` trên Pi → GitHub `zTieuYeuz/server-consolepi` (nhánh `main`) | **Nguồn duy nhất.** Mọi thứ trên máy build sinh ra từ đây. |
 | Cây build 64-bit | `/build/console-system` | Debian 13 trixie, Secure Boot, Calamares |
 | Cây build 32-bit | `/build/console-system-i386` | Debian 12 bookworm (Debian 13 đã bỏ 32-bit) |

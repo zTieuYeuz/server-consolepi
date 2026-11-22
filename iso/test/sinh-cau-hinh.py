@@ -16,10 +16,10 @@ for f, t in [("A.json", "Xuong san xuat"), ("B.json", "Ke toan")]:
     json.dump(dict(base, ten_kichban=t), open(os.path.join(d.KICHBAN_DIR, f), "w"))
 u._doc_mat_khau_samba = lambda: "khong-that"
 m.luu_cauhinh(cho_giay=15)
-pxe._mang_that = lambda c=None: ("192.168.110.0", 24)
+pxe._mang_that = lambda c=None: ("192.0.2.0", 24)
 pxe.cong = lambda: "eth0"
 print("chep file boot:", pxe._chep_file_boot())
-for kieu, ip in [("mang_co_dhcp", "192.168.110.14"), ("mang_khong_dhcp", "192.168.98.1"),
+for kieu, ip in [("mang_co_dhcp", "192.0.2.14"), ("mang_khong_dhcp", "192.168.98.1"),
                  ("truc_tiep", "192.168.98.1")]:
     pxe.DNSMASQ_CONF = os.path.join(RA, kieu + ".conf")
     pxe._dia_chi_pi_that = lambda k, ip=ip: ip

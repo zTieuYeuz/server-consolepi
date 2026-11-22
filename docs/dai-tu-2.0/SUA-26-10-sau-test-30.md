@@ -22,7 +22,7 @@
 | 5.8 | RustDesk Server tích hợp + cài client kèm máy chủ ID / chuyển tiếp (agent, Triển khai phần mềm, script) | xong, thử thật trên .30 + .33 (agent và WinRM) |
 | 5.9 | Tab "Sửa lỗi in/chia sẻ" (kịch bản duyệt sẵn) | xong, test client giả; chưa thử Windows thật |
 
-Chưa làm được: kiểm trực tiếp SSH tới 192.168.110.21 / 192.168.100.2 qua giao diện (chỉ xác nhận SSH tới .21 đăng nhập được từ máy build; 192.168.100.2 chưa thử).
+Chưa làm được: kiểm trực tiếp SSH tới 192.0.2.21 / 192.168.100.2 qua giao diện (chỉ xác nhận SSH tới .21 đăng nhập được từ máy build; 192.168.100.2 chưa thử).
 
 ## RustDesk làm lại (26/10 tối, theo yêu cầu anh)
 - Bỏ hướng web: gõ chữ qua web client không ổn. Đã gỡ khỏi mã: thẻ rustdesk-api, chế độ WebSocket, hướng dẫn Cloudflare. RustDesk Server bản miễn phí chỉ nhận máy đăng ký ID qua UDP 21116, Cloudflare Tunnel không chuyển UDP.
@@ -30,21 +30,21 @@ Chưa làm được: kiểm trực tiếp SSH tới 192.168.110.21 / 192.168.100
 - Cài client luôn kèm máy chủ ID / chuyển tiếp / key / mật khẩu chung, dùng chung `cai_va_ghi()`: nút Cài ở trang RustDesk (agent), bước **RustDesk** trong Triển khai phần mềm (WinRM, kể cả Chạy nhanh), bộ cài `rustdesk*.exe/.msi` trong Tài nguyên (kiểm SHA-256 chính file đó). Danh mục WinGet không có gói RustDesk.
 - Cài client ghi cả cấu hình dịch vụ lẫn cấu hình riêng từng người dùng (C:\Users\*\AppData\Roaming\RustDesk). Bước "chỉ cài một lần" tính theo địa chỉ máy chủ: đổi máy chủ thì lần chạy sau cài lại.
 - Bộ cài chạy qua WMI `Win32_Process.Create` để tách khỏi phiên WinRM (WinRM đóng phiên giết tiến trình con, làm máy mất dịch vụ RustDesk khi cài đè); chờ dịch vụ mới chạy rồi mới cấu hình.
-- Thử thật trên .33: gỡ RustDesk → cài bằng agent (1 phút 23 giây) → `RustDesk2.toml` dịch vụ đúng máy chủ/key, nhật ký RustDesk `start udp: 192.168.110.30:21116` + độ trễ. Cài qua kịch bản WinRM 2 lần (lần đầu máy thiếu dịch vụ, lần sau cài đè): xong, dịch vụ chạy, đăng ký lại. Cài lại bằng agent sau khi cố ý đổi cấu hình người dùng sang `dummy.invalid`: file được sửa về .30.
+- Thử thật trên .33: gỡ RustDesk → cài bằng agent (1 phút 23 giây) → `RustDesk2.toml` dịch vụ đúng máy chủ/key, nhật ký RustDesk `start udp: 192.0.2.30:21116` + độ trễ. Cài qua kịch bản WinRM 2 lần (lần đầu máy thiếu dịch vụ, lần sau cài đè): xong, dịch vụ chạy, đăng ký lại. Cài lại bằng agent sau khi cố ý đổi cấu hình người dùng sang `dummy.invalid`: file được sửa về .30.
 - Chưa thử: địa chỉ công khai thật (chờ anh mở cổng và đưa tên miền/IP), máy ở ngoài Internet, NAT loopback của router.
 
 ## RustDesk theo luồng người dùng (26/10 khuya)
 Luồng: cài ISO → trang RustDesk bước 1 cài máy chủ → bước 2 nhập tên miền/IP công cộng, cổng NGOÀI của máy chủ ID (P) và chuyển tiếp (R), mật khẩu chung → bảng hướng dẫn NAT tự tính: P-1/TCP → 21115, P/TCP+UDP → 21116, R/TCP → 21117 (3 cổng, 4 dòng NAT) → bước 3 file cài `Cai-RustDesk-ConsoleSystem` (.bat bấm đúp / .ps1) điền sẵn tất cả, tự lưu và tự cập nhật trong kho Triển khai phần mềm (Tài nguyên, Script) → bước 4 deploy (Script từ kho, bước RustDesk, nút agent, hoặc gửi .bat) → bước 5 tab Hỗ trợ từ xa của máy.
 - Chạy file từ kho bằng Triển khai phần mềm: ID tự ghi vào Console (tab Hỗ trợ từ xa dùng được ngay).
-- Thử thật: tạm chuyển cổng trên .30 (nft) 1221/1222/1300 → 21115/21116/21117, cấu hình cổng ngoài 1222/1300, chạy file từ kho qua WinRM trên .33: ID ghi lại, cấu hình dịch vụ + người dùng là `:1222` / `:1300`, nhật ký RustDesk `nat response from :1222` và `:1221`, `start udp :1222`. Đã trả về cấu hình LAN và gỡ chuyển cổng.
+- Thử thật: tạm chuyển cổng ngoài khác cổng mặc định về 21115/21116/21117 trên máy chủ, cấu hình cổng ngoài tương ứng, chạy file từ kho qua WinRM trên .33: ID ghi lại, cấu hình dịch vụ + người dùng là cổng ngoài đã chọn, nhật ký RustDesk ghi nhận phản hồi NAT và đăng ký UDP đúng cổng đó. Đã trả về cấu hình LAN và gỡ chuyển cổng.
 - Chạy file .bat thật trên .33: lần đầu lỗi (script ghi ra không BOM, PowerShell 5.1 đọc sai tiếng Việt) → đã sửa, chạy lại cài xong và in ID.
 - Chưa thử: cổng chuyển tiếp khi kết nối thật phải đi relay, tên miền thật ngoài Internet, NAT loopback.
 
 
 ## RustDesk: một file MSI (26/10, 23:30)
-- Bước 2 còn 2 ô (tên miền hoặc IP WAN, mật khẩu); máy chủ chuyển tiếp riêng ở mục Nâng cao. Anh chọn NAT thẳng từ IP WAN (`itserver.asuscomm.com` → 118.68.146.97, không CGNAT).
+- Bước 2 còn 2 ô (tên miền hoặc IP WAN, mật khẩu); máy chủ chuyển tiếp riêng ở mục Nâng cao. Anh chọn NAT thẳng từ IP WAN (`ddns.example.com` → 203.0.113.10, không CGNAT).
 - Bỏ .bat/.ps1, thay bằng `Cai-RustDesk-ConsoleSystem.msi` (wixl): chứa sẵn bộ cài RustDesk 1.5.0 chính thức (SHA-256 ghim, tải 1 lần về thư mục dữ liệu) + script điền máy chủ ID / chuyển tiếp / key / mật khẩu chung, chạy bằng custom action deferred SYSTEM (loại 3122), nhật ký `C:\Windows\Temp\cs-rustdesk-cai.log`. MSI tự tạo lại vào kho Phần mềm khi đổi cấu hình; cài qua bước Phần mềm của Triển khai phần mềm thì ID tự ghi vào Console.
-- Thử thật .33: gỡ RustDesk → kịch bản WinRM bước Phần mềm cài MSI: mã thoát 0, ID 163846525 ghi lại, dịch vụ chạy, cấu hình `itserver.asuscomm.com`, đăng ký UDP 21116 qua router. Chưa thử: bấm đúp MSI có UAC trên máy người dùng, máy ngoài Internet thật.
+- Thử thật .33: gỡ RustDesk → kịch bản WinRM bước Phần mềm cài MSI: mã thoát 0, ID <ID-RustDesk> ghi lại, dịch vụ chạy, cấu hình `ddns.example.com`, đăng ký UDP 21116 qua router. Chưa thử: bấm đúp MSI có UAC trên máy người dùng, máy ngoài Internet thật.
 
 ## RustDesk bước 5 - bảng điều khiển (27/10)
 - Bảng máy: tên, IP, online/offline (agent), ID, mật khẩu, nút **Kết nối**, **Kiểm tra máy** (đọc bản RustDesk, dịch vụ, máy chủ ID/chuyển tiếp đang trỏ, chế độ duyệt, ID); ô tìm kiếm; danh sách ID đã đăng ký nhưng chưa gắn máy kèm nút Gắn.
@@ -57,4 +57,4 @@ Luồng: cài ISO → trang RustDesk bước 1 cài máy chủ → bước 2 nh�
 - Bỏ: tùy chọn approve-mode click và hộp hỏi 40 giây ở bước 5 (thay bằng tab 6). Dịch vụ `console-system-rustdesk-api` cũ trên .30 đã dừng + tắt (chiếm cổng 21114), dữ liệu còn nguyên.
 - Lịch sử (tab 7): `data/rustdesk/lich-su.jsonl`, dọn bản ghi quá 90 ngày mỗi ngày; ghép thành phiên: bắt đầu, máy, người kết nối, IP, loại, thời lượng, kết quả, bản ghi hình.
 - Ghi hình: `allow-auto-record-incoming = 'Y'` (MSI, script cấu hình, Áp dụng); dịch vụ RustDesk ghi vào `C:\ProgramData\RustDesk\recording` (đọc từ mã nguồn `video_save_directory(root)`). Vòng nền 2 phút lấy file đã xong (không ghi thêm 90 giây) qua agent về `data/rustdesk/ghi-hinh/<máy>/`, kiểm kích thước rồi xóa trên máy; chỉ hỏi máy vừa có kết nối, 30 phút quét hết 1 lần; vượt giới hạn GB thì xóa bản cũ nhất; ổ còn dưới 2 GB thì tạm dừng.
-- Thử thật: RustDesk 1.5.0 trên .33 gửi nhịp về .30 (tạm đặt `api-server = http://192.168.110.30:21114` trên .33 vì router chưa NAT 21114); thông báo WTSSendMessage hiện được trên .33 (TB_OK). Chưa thử được: kết nối RustDesk thật (ngắt khi chưa xin phép, lịch sử phiên thật, file ghi hình thật) vì không có máy kỹ thuật chạy RustDesk để em tự kết nối.
+- Thử thật: RustDesk 1.5.0 trên .33 gửi nhịp về .30 (tạm đặt `api-server = http://192.0.2.30:21114` trên .33 vì router chưa NAT 21114); thông báo WTSSendMessage hiện được trên .33 (TB_OK). Chưa thử được: kết nối RustDesk thật (ngắt khi chưa xin phép, lịch sử phiên thật, file ghi hình thật) vì không có máy kỹ thuật chạy RustDesk để em tự kết nối.

@@ -4,7 +4,7 @@ Cả 3 công cụ đều cần **một thiết bị/máy đóng vai bị-test**.
 
 ## 1. Netmiko (đẩy cấu hình qua SSH)
 Trang đi theo 4 bước an toàn: Test kết nối (chỉ chạy 1 lệnh đọc) -> Preview (chưa kết nối) -> Run (ghi thật). Ô "lưu vĩnh viễn" mặc định tắt.
-- **Thiết bị thử không rủi ro:** một máy Linux có SSH (ví dụ 192.168.110.21). Chọn device type `linux`, nhập user/mật khẩu, lệnh test `hostname`. Rồi Preview và Run với lệnh vô hại như `echo ok > /tmp/netmiko-test`.
+- **Thiết bị thử không rủi ro:** một máy Linux có SSH (ví dụ 192.0.2.21). Chọn device type `linux`, nhập user/mật khẩu, lệnh test `hostname`. Rồi Preview và Run với lệnh vô hại như `echo ok > /tmp/netmiko-test`.
 - **Switch/router thật:** chọn đúng loại (`cisco_ios`, `hp_procurve`, `mikrotik_routeros`...). Bước Test với `show version`. Chỉ khi OK mới Run lệnh cấu hình, và **không** tick lưu vĩnh viễn ở lần thử đầu.
 - Mọi lần chạy ghi nhật ký (không có mật khẩu) trong trang Nhật ký.
 

@@ -261,7 +261,7 @@ def _dia_chi_pi_that(kieu_boot):
     PI_IP la dia chi TINH Pi TU DAT cho chinh no, chi dung khi Pi lam DHCP
     day du (kieu truc_tiep/mang_khong_dhcp). O kieu "mang co DHCP"
     (proxyDHCP), Pi KHONG tu dat IP - no giu nguyen IP THAT do DHCP cua
-    mang khach cap (vd 192.168.110.14). Neu van nhung PI_IP vao day, may
+    mang khach cap (vd 192.0.2.14). Neu van nhung PI_IP vao day, may
     dang boot se duoc chi toi mot dia chi khong ai lang nghe ca - hong tu
     dau, khong lien quan gi den PXE.
     """
@@ -369,7 +369,7 @@ def _ghi_dnsmasq_conf(kieu_boot):
       mang_co_dhcp -> Pi CHI cham (proxyDHCP): khong cap IP, chi tra loi
         "file boot o dau" - de DHCP that cua mang khach lo phan cap IP.
         QUAN TRONG (loi that da gap, da sua): dai mang proxy PHAI la dai
-        mang THAT cua eth0 luc do (vd 192.168.110.0/24, do DHCP cua mang
+        mang THAT cua eth0 luc do (vd 192.0.2.0/24, do DHCP cua mang
         khach cap), KHONG duoc dung PI_IP gia dinh - proxyDHCP se khong
         khop dung mang neu dai sai, hong tu dau khong lien quan gi PXE.
     """
@@ -465,15 +465,15 @@ def _don_phien_smb_cu(dia_chi_may):
     LOI THAT DA GAP - day la nguyen nhan GOC cua chuyen "luc duoc luc
     khong" khi cai Windows (tim ra bang tcpdump tren chinh Pi, khong doan):
 
-        192.168.110.33.49668 > 192.168.110.14.445: Flags [S]        <- SYN
-        192.168.110.14.445 > 192.168.110.33.49668: Flags [.], ack 1 <- ACK tran
+        192.0.2.33.49668 > 192.0.2.14.445: Flags [S]        <- SYN
+        192.0.2.14.445 > 192.0.2.33.49668: Flags [.], ack 1 <- ACK tran
 
     May cai gui SYN de mo ket noi SMB, nhung Pi tra ve ACK TRAN thay vi
     SYN-ACK, nen bat tay TCP KHONG BAO GIO xong -> Windows bao "System
     error 53 - The network path was not found". Kiem chung tiep bang
     `ss -tan`:
 
-        ESTAB  192.168.110.14:445  192.168.110.33:49668
+        ESTAB  192.0.2.14:445  192.0.2.33:49668
 
     Tuc la Pi VAN dang giu ket noi cu tu lan boot TRUOC o trang thai
     ESTABLISHED: may kia bi reset/khoi dong lai giua chung nen khong he
@@ -527,7 +527,7 @@ def _bat_pxe_that(kieu_boot="truc_tiep"):
     #
     # (a) Doi kieu boot ma KHONG doi gi ca: ham nay truoc day chi hoi "PXE
     #     bat chua", bat roi la thoat som. Anh Thoai dang chay
-    #     "mang_co_dhcp" (proxyDHCP dai 192.168.110.0 cua cong ty), rut day
+    #     "mang_co_dhcp" (proxyDHCP dai 192.0.2.0 cua cong ty), rut day
     #     cam thang sang may can cai roi bam "Dung" kich ban
     #     "mang_khong_dhcp" -> anh dia dung LAI DUNG, nhung dnsmasq VAN cau
     #     hinh proxy tren dai cu va eth0 thi mat sach IP. Log dnsmasq:
@@ -542,7 +542,7 @@ def _bat_pxe_that(kieu_boot="truc_tiep"):
     #     doi che do mang. Dia chi Pi nhet vao anh dia lay tu eth0 NGAY LUC
     #     DO - tuc la dia chi cua che do CU. Doi tu "mang_khong_dhcp" sang
     #     "mang_co_dhcp" thi anh dia se mang dia chi tinh cu 192.168.98.1,
-    #     sau do eth0 moi tra ve DHCP that (vd 192.168.110.14). dnsmasq thi
+    #     sau do eth0 moi tra ve DHCP that (vd 192.0.2.14). dnsmasq thi
     #     dung dia chi moi, nhung WinPE boot len lai di tim kho trien khai
     #     o 192.168.98.1 -> "khong ket noi duoc kho trien khai", trong y
     #     het loi mang, rat kho lan ra.

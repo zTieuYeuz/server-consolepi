@@ -3,7 +3,7 @@
 # ===================================================================
 # Console System - dung lai CAY BUILD (live-build) tu repo
 # ===================================================================
-# VI SAO CO SCRIPT NAY (25/09/2026): may build cu (192.168.110.19) bi xoa
+# VI SAO CO SCRIPT NAY (25/09/2026): may build cu (192.0.2.19) bi xoa
 # mat. Cay /build/console-system* tren do tung duoc dung dan bang tay qua
 # hang tram lenh scp - khong co cach nao dung lai ngoai viec do lai nhat ky.
 # Tu nay REPO la nguon duy nhat: chay script nay tren may build (Debian 13
