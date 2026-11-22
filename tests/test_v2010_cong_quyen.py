@@ -17,7 +17,7 @@ from consolesystem.core import nguoidung as ND  # noqa: E402
 from consolesystem.core import totp as T  # noqa: E402
 
 ENV = {"REMOTE_ADDR": "192.168.1.50"}
-MK = "mat-khau-thu-123"
+MK = "mat-khau-thu-nghiem"
 R = "/quan-ly-nguoi-dung"
 
 
@@ -454,9 +454,9 @@ def test_nhat_ky_thao_tac_khong_chua_mat_khau(app, monkeypatch):
     from consolesystem.core import errlog
     monkeypatch.setattr(errlog, "ghi_thao_tac", lambda *a, **k: ghi.append((a, k)))
     sc, tok = super_client(app, monkeypatch)
-    sc.post(R + "/api/users", json={"ten": "nk.user", "loai": "local", "mat_khau": "mat-khau-bi-mat-99"}, headers={"X-CSRF-Token": tok}, environ_overrides=ENV)
+    sc.post(R + "/api/users", json={"ten": "nk.user", "loai": "local", "mat_khau": "mat-khau-gia-thu-nghiem"}, headers={"X-CSRF-Token": tok}, environ_overrides=ENV)
     txt = json.dumps(ghi, ensure_ascii=False)
-    assert "tạo user" in txt and "nk.user" in txt and "mat-khau-bi-mat-99" not in txt and "pam-dung" not in txt
+    assert "tạo user" in txt and "nk.user" in txt and "mat-khau-gia-thu-nghiem" not in txt and "pam-dung" not in txt
 
 
 # ================================================================================================ trang Tai khoan

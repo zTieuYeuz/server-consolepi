@@ -32,7 +32,7 @@ Không có bí mật nào phải nhúng vào máy hay ISO. Mọi máy đã bán 
 3. **Session Duration**: để mặc định.
 4. **Application domain**:
    - Subdomain: `kho-console`
-   - Domain: `home-server.id.vn`
+   - Domain: `example.com`
    - **Path: `api/*`**
 5. Bấm **Next** tới phần **Policies → Add a policy**:
    - Policy name: `May Console System`
@@ -44,7 +44,7 @@ Không có bí mật nào phải nhúng vào máy hay ISO. Mọi máy đã bán 
 1. Vào **Add an application → Self-hosted** lần nữa.
 2. **Application name**: `Kho - Quan tri`.
 3. **Session Duration**: `24 hours`.
-4. **Application domain**: Subdomain `kho-console`, Domain `home-server.id.vn`, **Path để trống**.
+4. **Application domain**: Subdomain `kho-console`, Domain `example.com`, **Path để trống**.
 5. Policy:
    - Policy name: `Chi chu kho`
    - **Action: Allow**

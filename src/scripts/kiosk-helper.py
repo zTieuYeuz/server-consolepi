@@ -7,7 +7,7 @@ trang web ma kiosk dang mo (khong rieng gi trang cua Console Pi)
 LICH SU / LY DO (khong doan, da kiem chung that):
 
   1. Nut "Ve Dashboard": sau su co that nguoi dung bi ket cung tren mot
-     website khac (bam link trong YouTube, bi dua sang datbike.vn, "vuot
+     website khac (bam link trong YouTube, bi dua sang một trang ngoài, "vuot
      canh man hinh" khong dua ve duoc, phai remote vao chay
      `systemctl restart console-system-kiosk` moi cuu duoc man hinh) - xem
      them trong ui/entertainment.py. Giai phap: dieu khien Chromium tu ben ngoai

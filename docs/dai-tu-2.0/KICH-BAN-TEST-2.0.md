@@ -9,7 +9,7 @@ Mỗi lần chạy ghi kết quả vào `KET-QUA-TEST-<buoc>.md` cùng mã ca te
 | A | Console amd64 (.30; bước 7: máy ảo mới cài từ ISO) | toàn bộ giao diện web, PXE, WinRM, agent |
 | P | Raspberry Pi (.14; bước 7: thẻ nhớ mới ghi từ ảnh Pi) | WiFi/AP, Bluetooth, màn hình cảm ứng, cáp console |
 | W | Windows 11 thử (máy ảo ESXi "windows test" .29) | agent, WinRM, PXE cài Windows, RDP, VNC |
-| K | Kho .34 (kho-console.home-server.id.vn) | Kho trung tâm, cập nhật, góp ý |
+| K | Kho .34 (kho.example.com) | Kho trung tâm, cập nhật, góp ý |
 | D | Web docs (Cloudflare Pages) | tài liệu, trang tải về |
 
 Cách test: **T** = tự động (pytest / script), **W** = thao tác thật trên giao diện web (trình duyệt), **H** = cần phần cứng thật (cáp console, thẻ WiFi, Bluetooth, màn hình cảm ứng). Ca H không có phần cứng → ghi KHÔNG TEST ĐƯỢC, không ghi ĐẠT.

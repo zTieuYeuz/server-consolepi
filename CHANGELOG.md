@@ -340,7 +340,7 @@ Giao diện mới hai chế độ (quản trị viên duyệt bản demo 15/10/2
 **Gia nhập domain chắc tay hơn** (`ui/deployos.py`, bước tùy chọn của kịch bản):
 - Kiểm tra khi lưu: tên domain, OU (dạng `OU=..,DC=..`), bắt buộc có tài khoản + mật khẩu khi đã điền domain; tự cắt `CONGTY\user` / `user@domain` thành `user` (Windows từ chối Username kèm domain). Xoá domain thì xoá luôn OU + tài khoản.
 - Thẻ "Gia nhập domain" có cảnh báo DNS (PXE chế độ có sẵn DHCP), tên máy <= 15 ký tự.
-- ĐÃ thử với AD thật (12/10/2026, `iso/test/thu-domain.sh`): UnattendedJoin do `_khoi_gia_nhap_domain` sinh ra vào domain `home-server.com`, đúng OU chỉ định (PartOfDomain=True). Tài khoản chỉ có quyền Create computer objects thì cài lại máy trùng tên bị 0x5 (Access is denied); cần delegate `Join a computer to the domain`. Chưa thử cả chuỗi PXE cài Windows từ đầu + domain.
+- ĐÃ thử với AD thật (12/10/2026, `iso/test/thu-domain.sh`): UnattendedJoin do `_khoi_gia_nhap_domain` sinh ra vào domain `corp.example.com`, đúng OU chỉ định (PartOfDomain=True). Tài khoản chỉ có quyền Create computer objects thì cài lại máy trùng tên bị 0x5 (Access is denied); cần delegate `Join a computer to the domain`. Chưa thử cả chuỗi PXE cài Windows từ đầu + domain.
 
 ## 1.8.3 (10/10/2026)
 
@@ -2273,7 +2273,7 @@ lam sao ma dan link, anh can vao youtube nhan vo la vo do luon").
 
 **Su co that: nguoi dung bi ket cung tren mot website khac, phai remote vao
 cuu man hinh.** Sau khi bam nut "Mo YouTube" (them o 0.4.28) va bam tiep 1
-lien ket ben trong YouTube, bi dua sang datbike.vn - vuot canh man hinh de
+lien ket ben trong YouTube, bi dua sang một website khác - vuot canh man hinh de
 "quay ve dashboard" (giai phap da lam o 0.4.28) KHONG hoat dong, phai chay
 `systemctl restart console-pi-kiosk` tu xa moi cuu duoc.
 
@@ -2574,7 +2574,7 @@ sau 90 giay truoc khi thu, tranh mat mang that su):
 - `resolv.conf` van con `1.1.1.1`, `8.8.8.8` sau khi ngat eth0
 - Phan giai duoc `region1.v2.argotunnel.com`, `cloudflare.com`
 - Cloudflare Tunnel van `active`, 0 loi
-- Truy cap qua `https://consolepi.home-server.id.vn` tra ve `403` (trang
+- Truy cap qua `https://<tên-miền-kho>` tra ve `403` (trang
   Cloudflare Access, KHONG PHAI loi ket noi 502/523) - xac nhan duong
   truyen thong suot end-to-end chi bang WiFi, khong can eth0.
 

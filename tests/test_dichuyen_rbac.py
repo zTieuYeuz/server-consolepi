@@ -97,7 +97,7 @@ def test_chay_lai_idempotent_khong_de_len_sua_cua_user_va_user_moi_khong_nhan_da
     json.dump(sua, open(f_vh, "w"))
     f = CN.duong_kho(root)
     with ND.kho_tai(*f):
-        moi = ND.tao_user("nguoi.moi", "local", "mat-khau-thu-123")
+        moi = ND.tao_user("nguoi.moi", "local", "mat-khau-thu-nghiem")
     tt = CN.chuyen(root)
     assert tt["user_moi"] == 0 and tt["phien_sao_chep"] == 0
     assert json.load(open(f_vh)) == sua                                                           # sua cua user khong bi de
@@ -211,7 +211,7 @@ def test_cuu_ho_liet_ke_tat_mfa_mo_chan_dat_mat_khau_ve_mac_dinh(tmp_path):
     CN.chuyen(root)
     f = CN.duong_kho(root)
     with ND.kho_tai(*f):
-        a = ND.tao_user("local.a", "local", "mat-khau-thu-123", mfa_bat_buoc=True)
+        a = ND.tao_user("local.a", "local", "mat-khau-thu-nghiem", mfa_bat_buoc=True)
         bm, _ = ND.bat_dau_cai_mfa(a, ND.cap_ma_ghi_danh(a)[0])
         from consolesystem.core import totp as T
         ND.xac_nhan_cai_mfa(a, T.ma_tai_buoc(bm, T.buoc_hien_tai()), "", None)
@@ -226,7 +226,7 @@ def test_cuu_ho_liet_ke_tat_mfa_mo_chan_dat_mat_khau_ve_mac_dinh(tmp_path):
     with ND.kho_tai(*f):
         u = ND.doc()["nguoi_dung"][a]
         assert u["trang_thai"] == "hoat_dong" and not u["mfa"]["da_cai"] and not u["mfa"]["bat_buoc"] and u["ver"] > ver0
-        assert ND.xac_thuc("local.a", "mat-khau-moi-789") == a and ND.xac_thuc("local.a", "mat-khau-thu-123") is None
+        assert ND.xac_thuc("local.a", "mat-khau-moi-789") == a and ND.xac_thuc("local.a", "mat-khau-thu-nghiem") is None
     assert _cuu_ho(root, "--dat-mat-khau", "root", env={"CS_MAT_KHAU_MOI": "x" * 10}).returncode == 1       # tai khoan he thong: khong doi o day
     assert _cuu_ho(root, "--tat-mfa", "khong.co").returncode == 1
     log = open(os.path.join(root, "migrate.log"), encoding="utf-8").read()

@@ -9,7 +9,7 @@ vong truoc - khong doan):
      tablet ma phai dan link thi vo ly" - dung nhu vay).
   2. Doi sang dieu huong thang sang youtube.com + "vuot canh man hinh de
      lui" lam duong quay ve. THAT BAI THAT SU: bam vao 1 lien ket trong
-     YouTube, bi dua sang mot website khac (datbike.vn) roi KET CUNG luon o
+     YouTube, bi dua sang mot website khac (trang ngoài) roi KET CUNG luon o
      do - vuot canh khong dua ve duoc, phai remote vao chay
      `systemctl restart console-system-kiosk` moi cuu duoc man hinh.
   3. Giai phap that su dung tin cay duoc: mot tien trinh nen rieng

@@ -19,7 +19,7 @@ from consolesystem.core import phan_quyen as PQ  # noqa: E402
 from consolesystem.core import phien_co_chu as PV  # noqa: E402
 
 ENV = {"REMOTE_ADDR": "192.168.1.50"}
-MK = "mat-khau-thu-123"
+MK = "mat-khau-thu-nghiem"
 
 
 @pytest.fixture(scope="module")

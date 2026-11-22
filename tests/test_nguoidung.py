@@ -14,7 +14,7 @@ from consolesystem.core import chongdoan as CD  # noqa: E402
 from consolesystem.core import nguoidung as ND  # noqa: E402
 from consolesystem.core import totp as TOTP  # noqa: E402
 
-MK = "mat-khau-thu-123"
+MK = "mat-khau-thu-nghiem"
 T0 = 1_700_000_000
 
 

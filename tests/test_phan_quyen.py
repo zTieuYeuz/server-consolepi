@@ -213,7 +213,7 @@ def test_ngu_canh_tu_kho_cong_quyen_chan_va_serial(tmp_path, monkeypatch):
     monkeypatch.setattr(ND, "FILE", str(tmp_path / "nd.json"))
     monkeypatch.setattr(ND, "FILE_KHOA", str(tmp_path / "nd.key"))
     ND._CACHE.update(khoa=None, doc=None)
-    a = ND.tao_user("anh", "local", "mat-khau-thu-123")
+    a = ND.tao_user("anh", "local", "mat-khau-thu-nghiem")
     vh = ND.khoi_tao_mac_dinh()["vanhanh"]
     ND.sua_user(a, nhom_vai_tro=[vh])
     nc = PQ.ngu_canh_tu_uid(a)

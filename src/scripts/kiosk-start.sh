@@ -80,7 +80,7 @@ fi
 # LOI THAT DA GAP (khong phai doan): tung bat --overscroll-history-navigation=1
 # de lam duong "vuot canh de quay ve dashboard" cho tab YouTube (nut dieu
 # huong thang sang youtube.com). Da THAT BAI THAT SU: nguoi dung bam vao 1
-# lien ket trong YouTube, bi dua sang mot website khac (datbike.vn) roi KET
+# lien ket trong YouTube, bi dua sang mot website khac (trang ngoài) roi KET
 # CUNG luon o do - vuot canh khong dua ve duoc, phai remote vao chay
 # `systemctl restart console-system-kiosk` moi cuu duoc man hinh. Nguyen nhan:
 # co che nay cua Chromium chu yeu lam cho touchpad/chuot tren Windows/macOS,
