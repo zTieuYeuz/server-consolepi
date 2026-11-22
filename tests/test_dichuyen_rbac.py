@@ -251,3 +251,27 @@ def test_rbac_reset_giu_cach_goi_xoa_ca_hai_tep(tmp_path):
     assert r.returncode == 0, r.stderr
     assert not os.path.exists(os.path.join(du, "rbac.json")) and not os.path.exists(os.path.join(du, "nguoi-dung.json")) and not CN.can_chuyen(root)
     assert os.path.exists(os.path.join(du, "phien.json"))                                           # khong dong toi du lieu khac
+
+
+# ---------------------------------------------------------------- NV4 N1 (trung ten hoa/thuong), N2 (khong con trong Linux)
+def test_n1_trung_ten_hoa_thuong_khong_gop_im_lang_va_khong_mat_quyen(tmp_path, monkeypatch):
+    monkeypatch.setattr(ND, "_ten_linux_ton_tai", lambda t: t in ("qvh", "Khac"))
+    root, du = _dung(tmp_path, True, rbac={"nguoi_dung": {"qvh": {"vai_tro": "van_hanh"}, "QVH": {"vai_tro": "chi_xem"},
+                                                         "Nam": {"vai_tro": "chi_xem"}, "nam": {"vai_tro": "van_hanh"}}})
+    tt = CN.chuyen(root)
+    d = _store(root)
+    ten = {u["ten"]: u for u in d["nguoi_dung"].values()}
+    nhom = {r["tao_san"]: rid for rid, r in d["nhom_vai_tro"].items()}
+    assert "qvh" in ten and "QVH" not in ten and ten["qvh"]["nhom_vai_tro"] == [nhom["vanhanh"]]       # giu ban co tai khoan Linux that, nguoi that khong mat Van hanh
+    assert "nam" in ten and "Nam" not in ten and ten["nam"]["nhom_vai_tro"] == [nhom["vanhanh"]]       # khong ai khop Linux: giu vai tro CAO hon
+    giu = {x["giu"]: x for x in tt["trung_ten"]}
+    assert set(giu) == {"qvh", "nam"} and giu["qvh"]["bo"] == [["QVH", "chi_xem"]]                       # BAO trong ket qua (va nhat ky)
+
+
+def test_n2_user_da_xoa_khoi_linux_khong_thanh_hoat_dong(tmp_path, monkeypatch):
+    monkeypatch.setattr(ND, "_ten_linux_ton_tai", lambda t: t != "ma")
+    root, du = _dung(tmp_path, True, rbac={"nguoi_dung": {"ma": {"vai_tro": "van_hanh"}, "con": {"vai_tro": "van_hanh"}}})
+    tt = CN.chuyen(root)
+    d = _store(root)
+    assert _theo_ten(d, "ma")["trang_thai"] == "chan" and _theo_ten(d, "con")["trang_thai"] == "hoat_dong"
+    assert tt["khong_con_linux"] == ["ma"]

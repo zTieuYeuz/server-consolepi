@@ -64,7 +64,7 @@ def chuyen(root):
     """Chay (hoac chay lai) phep chuyen tren thu muc du lieu goc `root`. Tra dict tom tat. Loi I/O/kho hong bay ra de nguoi goi xu ly (migration: tra du lieu ve cu)."""
     du_lieu = thu_muc_du_lieu(root)
     file_nd, file_khoa = duong_kho(root)
-    tt = {"user_moi": 0, "bo_qua": [], "phien_sao_chep": 0, "mat_khau_bo": 0}
+    tt = {"user_moi": 0, "bo_qua": [], "trung_ten": [], "khong_con_linux": [], "phien_sao_chep": 0, "mat_khau_bo": 0}
     with ND.kho_tai(file_nd, file_khoa):
         if ND.kho_hong():
             raise ND.LoiNguoiDung("Kho người dùng hiện có bị hỏng, dừng chuyển dữ liệu (không ghi đè).")
@@ -89,21 +89,36 @@ def _tao_kho_tu_rbac(du_lieu, tt, root):
             tt["user_moi"] += 1
         except ND.LoiNguoiDung as e:
             tt["bo_qua"].append([ten, str(e)])
+    # N1 (NV4): ten chi khac hoa/thuong ('qvh' va 'QVH') la MOT tai khoan trong kho moi (tim ten khong phan biet hoa thuong) -> KHONG gop im lang:
+    # chon ban ghi co ten khop dung tai khoan Linux that, neu khong thi ban co vai tro CAO NHAT (khong ai mat quyen), roi GHI vao ket qua + nhat ky.
+    muc = {v: i for i, v in enumerate(reversed(VAI_TRO_CU))}              # quan_tri 2 > van_hanh 1 > chi_xem 0
+    nhom = {}
     for ten, b in sorted(rbac.items()):
-        if not isinstance(b, dict) or ten.casefold() in da:
-            continue
+        if isinstance(b, dict) and ten.casefold() not in da:
+            nhom.setdefault(str(ten).casefold(), []).append((ten, b))
+    for _k, ds in nhom.items():
+        if len(ds) > 1:
+            ds.sort(key=lambda x: (not ND._ten_linux_ton_tai(x[0]), -muc.get(x[1].get("vai_tro"), -1), x[0]))
+            tt["trung_ten"].append({"giu": str(ds[0][0])[:40], "vai_tro_giu": ds[0][1].get("vai_tro"), "bo": [[str(t)[:40], b.get("vai_tro")] for t, b in ds[1:]]})
+            ds[:] = ds[:1]
+    for ds in nhom.values():
+        ten, b = ds[0]
         vt = b.get("vai_tro")
         if vt not in VAI_TRO_CU:
             tt["bo_qua"].append([str(ten)[:40], "vai tro la"])
             continue
         try:
-            ND.tao_user(ten, "linux", mfa_bat_buoc=True, super_admin=(vt == "quan_tri"),
-                        nhom_vai_tro=[rid["vanhanh"]] if vt == "van_hanh" else [rid["chixem"]] if vt == "chi_xem" else [])
+            uid = ND.tao_user(ten, "linux", mfa_bat_buoc=True, super_admin=(vt == "quan_tri"),
+                              nhom_vai_tro=[rid["vanhanh"]] if vt == "van_hanh" else [rid["chixem"]] if vt == "chi_xem" else [])
             da.add(ten.casefold())
             tt["user_moi"] += 1
+            if not ND._ten_linux_ton_tai(ten):                       # N2 (NV4): tai khoan da bi xoa khoi Linux khong duoc thanh nguoi dung HOAT DONG
+                if vt != "quan_tri":                                  # Super Admin khong chan tu dong (khong bao gio lam mat Super Admin cuoi); van duoc liet ke de admin xu ly
+                    ND.chan(uid)
+                tt["khong_con_linux"].append(str(ten)[:40])
         except ND.LoiNguoiDung as e:
             tt["bo_qua"].append([str(ten)[:40], str(e)])
-    _ghi_nhat_ky(root, buoc="rbac->nguoi-dung", **{k: tt[k] for k in ("user_moi", "bo_qua")})
+    _ghi_nhat_ky(root, buoc="rbac->nguoi-dung", **{k: tt[k] for k in ("user_moi", "bo_qua", "trung_ten", "khong_con_linux")})
 
 
 def _chuyen_phien(du_lieu, ds_uid, tt, root):

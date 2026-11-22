@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.10 - (đang làm)
+
+**Quản lý người dùng - thay đổi hành vi có chủ ý (đọc kỹ trước khi nâng cấp):**
+
+- **Phân quyền mới:** ba vai cũ (Quản trị, Vận hành, Chỉ xem) được thay bằng người dùng, nhóm người dùng và nhóm quyền theo chức năng (menu **Quản lý người dùng**: Users, User Groups, Role Management). Tài khoản cũ được chuyển tự động: Quản trị thành Super Admin; Vận hành và Chỉ xem thành hai nhóm quyền tạo sẵn "Vận hành (2.0.9)" và "Chỉ xem (2.0.9)". Quyền hiệu lực là mức cao nhất trong mọi nhóm của người đó.
+- **Nhóm "Chỉ xem" cũ MẤT quyền xem trang của các chức năng chỉ có hai mức** (Cài Windows qua mạng, Cài phần mềm qua LAN, Công cụ mạng, Hỗ trợ từ xa, Thiết bị mạng, Kho lưu trữ, Cấu hình profile). Quản trị cấp lại bằng nhóm quyền mới nếu cần.
+- **Nhóm "Vận hành" cũ nay XÓA được dữ liệu của các chức năng mình dùng** (xóa máy, kịch bản, tài nguyên, lịch sử...) và dùng thêm 16 thao tác nhạy cảm trước đây chỉ quản trị (bắt gói và tải tệp bắt gói, sao lưu cấu hình thiết bị, tải tệp TFTP, tải nhật ký, tải gói agent, xem danh sách tài khoản triển khai, nhật ký phiên của chính mình...). Các thao tác hạ tầng của chính máy Console (bật/tắt PXE, TFTP, đường hầm Internet, WiFi AP, cài RustDesk, bật/tắt kiosk, xem mật khẩu terminal và AP, đổi tên) vẫn chỉ Super Admin. **Thư viện lệnh: gửi lệnh vào terminal của máy này (`/commands/send`) chỉ Super Admin** vì đó là shell root.
+- **Xác thực hai bước (MFA, TOTP):** người dùng cũ (không phải tài khoản gốc) bị bắt buộc cài MFA ở lần đăng nhập đầu sau nâng cấp, và **phải nhập "mã ghi danh" do Super Admin cấp** (nút trong cửa sổ Sửa user; mã 8 ký tự, dùng một lần, hết hạn sau 24 giờ). Sau nâng cấp, Super Admin cần cấp mã cho từng người. Tài khoản gốc (root, uid 1000, nhóm sudo) không bị bắt buộc. Mất thiết bị xác thực: Super Admin đặt lại MFA, hoặc chạy `sudo python3 /opt/console-pi/scripts/nguoidung-cuu-ho.py --tat-mfa <tên>` trên máy. Mất quyền hoàn toàn: `scripts/rbac-reset.py`.
+- **Thiết bị mạng, phiên SSH/Telnet và mật khẩu thiết bị là RIÊNG từng người:** danh sách thiết bị cũ được sao chép một lần cho mọi người dùng cũ; **mật khẩu thiết bị đã lưu trước đây bị bỏ, phải nhập lại** (bản sao lưu tạo trước nâng cấp vẫn chứa mật khẩu cũ: xóa tay khi đã ổn định, nên đổi mật khẩu các thiết bị từng lưu). Mật khẩu mới được mã hóa trong kho. Cổng console (serial) cần quyền Thiết bị mạng kèm ô tick riêng, mặc định tắt. Terminal của máy này chỉ Super Admin. Mỗi người tối đa 8 phiên, tổng 24; phiên rảnh quá 8 giờ bị đóng; chặn, xóa người dùng hoặc đặt lại MFA/mật khẩu đóng luôn phiên của họ. Phiên SSH/Telnet chạy dưới tài khoản không đặc quyền, không kết nối được tới chính máy Console.
+- **Chuyển dữ liệu khi trùng tên hoặc tài khoản đã xóa:** hai bản ghi cũ chỉ khác hoa/thường được gộp có báo (giữ bản khớp tài khoản Linux thật, nếu không thì vai trò cao hơn; ghi trong nhật ký chuyển đổi, không ai mất quyền); người đã bị xóa khỏi hệ điều hành được chuyển sang trạng thái "chặn".
+- **Quản lý máy trạm:** các tab bị ẩn khi người dùng không có quyền; kịch bản chỉ chứa được bước thuộc tab mà người lưu có Toàn quyền; cấp mã cài và chứng chỉ agent cần quyền quản trị máy trạm.
+- **Hạ cấp về 2.0.9** = khôi phục bản sao lưu lúc nâng cấp: mọi thay đổi người dùng/nhóm/thiết bị làm sau nâng cấp bị mất.
+- **Chưa có trong bản này:** mã dự phòng MFA, đăng nhập Azure.
+
 ## 2.0.9 - (đang làm)
 
 - Menu chính có thêm mục **Người dùng** (nhóm Cài đặt, ngay dưới Cập nhật) để vào trang gán vai trò; chỉ hiện cho tài khoản Quản trị (Vận hành, Chỉ xem và màn hình cục bộ trên Pi không thấy).
