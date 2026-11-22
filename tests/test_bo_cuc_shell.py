@@ -92,6 +92,7 @@ def test_mau_cau_hinh_o_bo_cuc_cu_giong_het_ban_1_9_5(mt):
              '-e "s#/var/lib/console-system/secrets/samba-deploy.key#$CS_KHOA_SAMBA#g" config/smb.conf', env)
     ra = [x.replace(" cs-apps-ro", "") for x in r.stdout.splitlines() if "samba-deploy.key" not in x and "cs-apps-ro" not in x.split("=")[0] and not x.strip().startswith("# cs-apps-ro") and not x.strip().startswith("# giu de lui ve")]
     cu_ = [x for x in _mau_cu("smb.conf").splitlines() if "samba-deploy.key" not in x]
+    ra, cu_ = [x for x in ra if not x.lstrip().startswith("#")], [x for x in cu_ if not x.lstrip().startswith("#")]      # dong ghi chu khac nhau (da go ten rieng) khong tinh
     assert ra == cu_
     r2 = bash('. src/scripts/duong-dan.sh; sed "s#/var/lib/console-system/deploy#$CS_DEPLOY#g" config/nginx-console-pi.conf', env)
     ra2, trong = [], False
@@ -109,7 +110,8 @@ def test_mau_cau_hinh_o_bo_cuc_cu_giong_het_ban_1_9_5(mt):
     # 2.0.8 R2: location /term-ssh/ (ttyd SSH kieu cu) da go khoi nginx - bo khoi cua ban 1.9.5 truoc khi so sanh
     i = cu_ng.index("    # ---- Terminal cho SSH ----")
     k = cu_ng.index("\n    }\n", cu_ng.index("    location /term-ssh/ {", i)) + len("\n    }\n")
-    assert ra2 == (cu_ng[:i] + cu_ng[k:]).splitlines()
+    sach = lambda ds: [x for x in ds if not x.lstrip().startswith("#")]      # dong ghi chu khac nhau (da go ten rieng) khong tinh
+    assert sach(ra2) == sach((cu_ng[:i] + cu_ng[k:]).splitlines())
 
 
 def test_phien_chay_chon_dung_thu_muc(tmp_path):

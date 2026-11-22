@@ -12,48 +12,48 @@
 "p": "/deployos/kichban",
 "s": 200,
 "loc": "",
-"n": 94007,
-"h": "7e1f37a42ca9"
+"n": 94053,
+"h": "a2ce4fac1b20"
 },
 {
 "m": "GET",
 "p": "/deployos/os",
 "s": 200,
 "loc": "",
-"n": 101089,
-"h": "e719a71b5aeb"
+"n": 101135,
+"h": "101fad9fc503"
 },
 {
 "m": "GET",
 "p": "/deployos/drivers",
 "s": 200,
 "loc": "",
-"n": 107911,
-"h": "318b140c6309"
+"n": 107957,
+"h": "4fa00b9a9c4a"
 },
 {
 "m": "GET",
 "p": "/deployos/ungdung",
 "s": 200,
 "loc": "",
-"n": 96897,
-"h": "65b14c1006e9"
+"n": 96943,
+"h": "fad70ba5513b"
 },
 {
 "m": "GET",
 "p": "/deployos/font",
 "s": 200,
 "loc": "",
-"n": 94382,
-"h": "9d0e1dbde68a"
+"n": 94428,
+"h": "3b31abe46804"
 },
 {
 "m": "GET",
 "p": "/deployos/o-dia",
 "s": 200,
 "loc": "",
-"n": 94222,
-"h": "85b1b15233e9"
+"n": 94268,
+"h": "da8eb800aab6"
 },
 {
 "m": "GET",
@@ -68,40 +68,40 @@
 "p": "/deployos/caidat",
 "s": 200,
 "loc": "",
-"n": 97800,
-"h": "8daa1a698244"
+"n": 97846,
+"h": "a1b628114ee8"
 },
 {
 "m": "GET",
 "p": "/deployos/caidat/hatang",
 "s": 200,
 "loc": "",
-"n": 94796,
-"h": "a4a717a0b141"
+"n": 94842,
+"h": "10c62cc33a3d"
 },
 {
 "m": "GET",
 "p": "/deployos/console",
 "s": 200,
 "loc": "",
-"n": 100060,
-"h": "707d016bb258"
+"n": 100106,
+"h": "9854ae5d0baf"
 },
 {
 "m": "GET",
 "p": "/deployos/console/apps",
 "s": 200,
 "loc": "",
-"n": 118866,
-"h": "2095f0d815a0"
+"n": 118920,
+"h": "70699af00084"
 },
 {
 "m": "GET",
 "p": "/deployos/console/scripts",
 "s": 200,
 "loc": "",
-"n": 105953,
-"h": "365ff8ed372b"
+"n": 105999,
+"h": "3ccaec54724f"
 },
 {
 "m": "GET",
@@ -180,16 +180,16 @@
 "p": "/deployos/wizard/<W>/7",
 "s": 200,
 "loc": "",
-"n": 99327,
-"h": "c0fdea5b5c92"
+"n": 99373,
+"h": "eb2c46a9b535"
 },
 {
 "m": "POST",
 "p": "/deployos/kichban/luu/<W>",
 "s": 200,
 "loc": "",
-"n": 95488,
-"h": "fc0ba4a42696"
+"n": 95534,
+"h": "50b1402a7403"
 },
 {
 "m": "GET",
@@ -244,16 +244,16 @@
 "p": "/deployos/wizard/<W>/7",
 "s": 200,
 "loc": "",
-"n": 99517,
-"h": "1029c31b242b"
+"n": 99563,
+"h": "7118322f6d92"
 },
 {
 "m": "POST",
 "p": "/deployos/kichban/luu/<W>",
 "s": 200,
 "loc": "",
-"n": 98596,
-"h": "21c1f50cfaf0"
+"n": 98642,
+"h": "3bd906ca85e3"
 },
 {
 "m": "GET",
@@ -308,24 +308,24 @@
 "p": "/deployos/wizard/<W>/7",
 "s": 200,
 "loc": "",
-"n": 99252,
-"h": "05ac187ec23e"
+"n": 99298,
+"h": "767070d137d6"
 },
 {
 "m": "POST",
 "p": "/deployos/kichban/luu/<W>",
 "s": 200,
 "loc": "",
-"n": 101004,
-"h": "04046d393015"
+"n": 101050,
+"h": "a3d7c808500d"
 },
 {
 "m": "GET",
 "p": "/deployos/kichban",
 "s": 200,
 "loc": "",
-"n": 102303,
-"h": "14580a3d469b"
+"n": 102349,
+"h": "f5bb3acb7bfa"
 },
 {
 "m": "GET",
@@ -356,168 +356,168 @@
 "p": "/deployos/kichban",
 "s": 200,
 "loc": "",
-"n": 102354,
-"h": "a4559331c909"
+"n": 102400,
+"h": "4636e311b7ff"
 },
 {
 "m": "POST",
 "p": "/deployos/os/tao",
 "s": 200,
 "loc": "",
-"n": 101158,
-"h": "928ce121f49a"
+"n": 101204,
+"h": "81c08c611d42"
 },
 {
 "m": "GET",
 "p": "/deployos/os",
 "s": 200,
 "loc": "",
-"n": 101089,
-"h": "e719a71b5aeb"
+"n": 101135,
+"h": "101fad9fc503"
 },
 {
 "m": "POST",
 "p": "/deployos/drivers/tao",
 "s": 200,
 "loc": "",
-"n": 107978,
-"h": "8c3230003cc5"
+"n": 108024,
+"h": "2c930a63051f"
 },
 {
 "m": "GET",
 "p": "/deployos/drivers",
 "s": 200,
 "loc": "",
-"n": 107911,
-"h": "318b140c6309"
+"n": 107957,
+"h": "4fa00b9a9c4a"
 },
 {
 "m": "POST",
 "p": "/deployos/ungdung/tao",
 "s": 200,
 "loc": "",
-"n": 96962,
-"h": "6bbb06fa2089"
+"n": 97008,
+"h": "047f51e1fc6d"
 },
 {
 "m": "GET",
 "p": "/deployos/ungdung",
 "s": 200,
 "loc": "",
-"n": 96897,
-"h": "65b14c1006e9"
+"n": 96943,
+"h": "fad70ba5513b"
 },
 {
 "m": "POST",
 "p": "/deployos/font/tao",
 "s": 200,
 "loc": "",
-"n": 94446,
-"h": "6d6fc72bb01a"
+"n": 94492,
+"h": "aa1ebc462d14"
 },
 {
 "m": "GET",
 "p": "/deployos/font",
 "s": 200,
 "loc": "",
-"n": 94382,
-"h": "9d0e1dbde68a"
+"n": 94428,
+"h": "3b31abe46804"
 },
 {
 "m": "POST",
 "p": "/deployos/console/apps/len",
 "s": 200,
 "loc": "",
-"n": 120837,
-"h": "66e518c27b09"
+"n": 120891,
+"h": "845edcdff1e5"
 },
 {
 "m": "POST",
 "p": "/deployos/console/apps/thamso",
 "s": 200,
 "loc": "",
-"n": 120840,
-"h": "0d60b31593ce"
+"n": 120894,
+"h": "79279a2d6509"
 },
 {
 "m": "GET",
 "p": "/deployos/console/apps",
 "s": 200,
 "loc": "",
-"n": 120774,
-"h": "821ea32d96ad"
+"n": 120828,
+"h": "8e5612364f00"
 },
 {
 "m": "POST",
 "p": "/deployos/console/scripts/len",
 "s": 200,
 "loc": "",
-"n": 106674,
-"h": "587eabaafbb4"
+"n": 106720,
+"h": "5f362346f1f6"
 },
 {
 "m": "GET",
 "p": "/deployos/console/scripts",
 "s": 200,
 "loc": "",
-"n": 106610,
-"h": "290e1c194b12"
+"n": 106656,
+"h": "3a0890ffe53c"
 },
 {
 "m": "POST",
 "p": "/deployos/console/file/len",
 "s": 200,
 "loc": "",
-"n": 106729,
-"h": "637d56bdb38c"
+"n": 106775,
+"h": "a674f08e2d9b"
 },
 {
 "m": "GET",
 "p": "/deployos/console",
 "s": 200,
 "loc": "",
-"n": 106644,
-"h": "52d5315d07b8"
+"n": 106690,
+"h": "616eb713eee5"
 },
 {
 "m": "POST",
 "p": "/deployos/console/apps/xoa",
 "s": 200,
 "loc": "",
-"n": 118923,
-"h": "bc6be6aff477"
+"n": 118977,
+"h": "97025e0bc85d"
 },
 {
 "m": "POST",
 "p": "/deployos/console/scripts/xoa",
 "s": 200,
 "loc": "",
-"n": 106010,
-"h": "e2a4e34f7b6f"
+"n": 106056,
+"h": "f7478969298f"
 },
 {
 "m": "GET",
 "p": "/deployos/console/apps",
 "s": 200,
 "loc": "",
-"n": 118866,
-"h": "2095f0d815a0"
+"n": 118920,
+"h": "70699af00084"
 },
 {
 "m": "GET",
 "p": "/deployos/o-dia",
 "s": 200,
 "loc": "",
-"n": 94222,
-"h": "85b1b15233e9"
+"n": 94268,
+"h": "da8eb800aab6"
 },
 {
 "m": "POST",
 "p": "/deployos/o-dia/xoa-het",
 "s": 200,
 "loc": "",
-"n": 94293,
-"h": "d3781bed9099"
+"n": 94339,
+"h": "d83b428ca2d7"
 },
 {
 "m": "GET",
@@ -548,55 +548,55 @@
 "p": "/deployos/os",
 "s": 200,
 "loc": "",
-"n": 101089,
-"h": "e719a71b5aeb"
+"n": 101135,
+"h": "101fad9fc503"
 },
 {
 "m": "GET",
 "p": "/deployos/os/windows_10_pro",
 "s": 200,
 "loc": "",
-"n": 103116,
-"h": "f700001cb49f"
+"n": 103162,
+"h": "334843b431e5"
 },
 {
 "m": "GET",
 "p": "/deployos/os/windows_11_pro",
 "s": 200,
 "loc": "",
-"n": 103116,
-"h": "2843c52cbafd"
+"n": 103162,
+"h": "be00a5cd2857"
 },
 {
 "m": "GET",
 "p": "/deployos/drivers",
 "s": 200,
 "loc": "",
-"n": 107911,
-"h": "318b140c6309"
+"n": 107957,
+"h": "4fa00b9a9c4a"
 },
 {
 "m": "GET",
 "p": "/deployos/ungdung",
 "s": 200,
 "loc": "",
-"n": 96897,
-"h": "65b14c1006e9"
+"n": 96943,
+"h": "fad70ba5513b"
 },
 {
 "m": "GET",
 "p": "/deployos/ungdung/kiemtra",
 "s": 200,
 "loc": "",
-"n": 96356,
-"h": "a2a333465df8"
+"n": 96402,
+"h": "6b23893e22d7"
 },
 {
 "m": "GET",
 "p": "/deployos/font",
 "s": 200,
 "loc": "",
-"n": 94382,
-"h": "9d0e1dbde68a"
+"n": 94428,
+"h": "3b31abe46804"
 }
 ]

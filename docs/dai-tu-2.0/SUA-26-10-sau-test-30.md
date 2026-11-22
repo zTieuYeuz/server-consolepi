@@ -44,7 +44,7 @@ Luồng: cài ISO → trang RustDesk bước 1 cài máy chủ → bước 2 nh�
 ## RustDesk: một file MSI (26/10, 23:30)
 - Bước 2 còn 2 ô (tên miền hoặc IP WAN, mật khẩu); máy chủ chuyển tiếp riêng ở mục Nâng cao. Anh chọn NAT thẳng từ IP WAN (`ddns.example.com` → 203.0.113.10, không CGNAT).
 - Bỏ .bat/.ps1, thay bằng `Cai-RustDesk-ConsoleSystem.msi` (wixl): chứa sẵn bộ cài RustDesk 1.5.0 chính thức (SHA-256 ghim, tải 1 lần về thư mục dữ liệu) + script điền máy chủ ID / chuyển tiếp / key / mật khẩu chung, chạy bằng custom action deferred SYSTEM (loại 3122), nhật ký `C:\Windows\Temp\cs-rustdesk-cai.log`. MSI tự tạo lại vào kho Phần mềm khi đổi cấu hình; cài qua bước Phần mềm của Triển khai phần mềm thì ID tự ghi vào Console.
-- Thử thật .33: gỡ RustDesk → kịch bản WinRM bước Phần mềm cài MSI: mã thoát 0, ID <ID-RustDesk> ghi lại, dịch vụ chạy, cấu hình `ddns.example.com`, đăng ký UDP 21116 qua router. Chưa thử: bấm đúp MSI có UAC trên máy người dùng, máy ngoài Internet thật.
+- Thử thật .33: gỡ RustDesk → kịch bản WinRM bước Phần mềm cài MSI: mã thoát 0, ID 123456789 ghi lại, dịch vụ chạy, cấu hình `ddns.example.com`, đăng ký UDP 21116 qua router. Chưa thử: bấm đúp MSI có UAC trên máy người dùng, máy ngoài Internet thật.
 
 ## RustDesk bước 5 - bảng điều khiển (27/10)
 - Bảng máy: tên, IP, online/offline (agent), ID, mật khẩu, nút **Kết nối**, **Kiểm tra máy** (đọc bản RustDesk, dịch vụ, máy chủ ID/chuyển tiếp đang trỏ, chế độ duyệt, ID); ô tìm kiếm; danh sách ID đã đăng ký nhưng chưa gắn máy kèm nút Gắn.

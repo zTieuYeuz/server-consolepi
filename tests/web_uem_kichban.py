@@ -364,9 +364,9 @@ kq["gh_bat_tat_hwcodec"] = "enable-hwcodec = 'N'" in _sc and "--option enable-hw
 kq["giu_api_server"] = "(?m)^api-server = '([^']*)'" in _sc and "api-server = '\" + $api" in _sc
 kq["gh_duyet_bo"] = "approve-mode = 'password'" in _sc and "click" not in _sc
 kq["kn_gan_sai"] = post("/rustdesk/api/gan", {"id": "999999999", "mid": "m-agent"}).get_json()["ok"] is False
-Gia.execute_ps = lambda self, script: (kich.append(script) or "RDK=OK|1.5.0+68|Running|id.example.com|relay.example.com|Y|<ID-RustDesk>\r\n", Luong(), False) if "RDK=" in script else Gia_execute(self, script)
+Gia.execute_ps = lambda self, script: (kich.append(script) or "RDK=OK|1.5.0+68|Running|id.example.com|relay.example.com|Y|123456789\r\n", Luong(), False) if "RDK=" in script else Gia_execute(self, script)
 kt = post("/rustdesk/api/kiem-tra", {"mid": "m-agent"}).get_json()
-kq["kn_kiem_tra"] = kt["ok"] and kt["kq"]["id"] == "<ID-RustDesk>" and kt["kq"]["dich_vu"] == "Running" and kt["kq"]["dung_may_chu"] is True and kt["kq"]["ghi_hinh"] is True
+kq["kn_kiem_tra"] = kt["ok"] and kt["kq"]["id"] == "123456789" and kt["kq"]["dich_vu"] == "Running" and kt["kq"]["dung_may_chu"] is True and kt["kq"]["ghi_hinh"] is True
 _tr = c.get("/rustdesk", headers=H).get_data(as_text=True)
 kq["rd_7_tab"] = all(('data-buoc="%d"' % i) in _tr for i in range(1, 8)) and "Xin phép trước khi kết nối" in _tr and "rd-hoi" not in _tr
 _rg = c.get("/rustdesk/cho-phep-trinh-duyet.reg", headers=H, base_url="http://192.0.2.30")
