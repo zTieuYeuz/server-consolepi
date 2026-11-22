@@ -62,7 +62,7 @@ def _khung(m, tab, noi_dung):
 
 TRANG_TERM = r"""<div class="card"><h3>Cửa sổ dòng lệnh trực tiếp</h3>
 <p class="tk-ghi">Mở CMD hoặc PowerShell chạy liên tục trên máy (quyền SYSTEM, qua agent), gõ lệnh và thấy kết quả ngay như đang ngồi trước máy. Cần máy có agent đang chạy. Đóng cửa sổ hoặc rời trang là tiến trình trên máy tự tắt.</p>
-<div class="tk-hang"><button class="tk-nut chinh" type="button" data-tm="cmd">Mở CMD</button><button class="tk-nut chinh" type="button" data-tm="powershell">Mở PowerShell</button>
+<div class="tk-hang"><button class="tk-nut chinh" type="button" data-ghi data-tm="cmd">Mở CMD</button><button class="tk-nut chinh" type="button" data-ghi data-tm="powershell">Mở PowerShell</button>
 <button class="tk-nut do" type="button" id="tm-dong" disabled>Đóng</button><button class="tk-nut" type="button" id="tm-xoa">Xóa màn hình</button>
 <a class="tk-nut" id="tm-lon" href="__LON__" target="_blank" rel="noopener" title="Mở cửa sổ dòng lệnh toàn màn hình ở tab mới">⛶ Mở cửa sổ lớn</a><span class="tk-ghi" id="tm-tt"></span></div>
 <div id="tm-khung" style="margin-top:12px;background:#0c0c0c;border-radius:8px;border:1px solid var(--vien);overflow:hidden;">

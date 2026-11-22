@@ -177,7 +177,7 @@
       if (b.hasAttribute('data-cx') || b.matches('[data-doc], [data-cho-phep]') || b.closest('[data-doc], [data-cho-phep]')) return;
       if (b.hasAttribute('data-ghi')) { khoa(b); return; }
       if (b.closest('form')) return;                                  /* nút trong form: do xuLyForm quyết định */
-      if (!M || b.closest('nav, header, .dock, aside, .chips')) return;
+      if (!M || !b.closest('.content') || b.closest('nav, header, .dock, aside, .chips, .nav, .top') || b.matches('[aria-expanded], .ngr, .gh, .dep-tab, summary')) return;   /* chỉ vùng nội dung; menu/điều hướng/thu-mở KHÔNG BAO GIỜ bị khóa bằng suy đoán nhãn (QA N-B) */
       var oc = b.getAttribute('onclick') || '', txt = (b.textContent || b.value || b.getAttribute('aria-label') || '').trim();
       try { txt = txt.replace(/^[^\p{L}]+/u, ''); } catch (e) { }
       if (/fetch\(|XMLHttpRequest|\.post\(|method\s*:\s*['"]POST/i.test(oc) || (DONG_TU && DONG_TU.test(txt))) khoa(b);

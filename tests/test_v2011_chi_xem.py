@@ -115,7 +115,9 @@ def test_mot_co_che_duy_nhat_chi_xem():
     assert r.returncode == 0, r.stderr
 
 
-TRANG_THU = """<!doctype html><html><body><div class="content">
+TRANG_THU = """<!doctype html><html><body><div class="nav"><div class="gr"><button id="m1" type="button" class="ngr gh" aria-expanded="true"><span class="gt">C&agrave;i &#273;&#7863;t</span></button><a id="m2" class="btn" href="/settings">C&agrave;i</a></div></div>
+<div class="content">
+<button id="n6" type="button" aria-expanded="false">C&agrave;i th&ecirc;m</button><button id="n7" type="button" class="dep-tab">Th&ecirc;m</button>
 <form id="f1" method="post" action="/logs/xoa"><input id="i1" type="text"><button id="b1" type="submit">Gui</button><input type="hidden" name="h"></form>
 <form id="f2" method="get" action="/logs"><button id="b2">Loc</button></form>
 <form id="f3" method="post" action="/tai-khoan/api/mat-khau"><button id="b3" type="submit">Doi</button></form>
@@ -157,7 +159,7 @@ def test_hanh_vi_trinh_duyet_that_mot_co_che():
         pg.add_script_tag(content=js)
         pg.wait_for_timeout(200)
         khoa = pg.evaluate("[...document.querySelectorAll('[data-cx]')].map(e => e.id)")
-        assert sorted(khoa) == ["b1", "b4", "b6", "b7", "i1", "n1", "n3", "n4"], khoa
+        assert sorted(khoa) == ["b1", "b4", "b6", "b7", "i1", "n1", "n3", "n4"], khoa   # m1 (menu "Cài đặt"), m2, n6 (aria-expanded), n7 (.dep-tab) KHONG bi khoa
         assert pg.evaluate("document.getElementById('b1').getAttribute('aria-disabled')") == "true"
         assert pg.evaluate("document.querySelector('.cx-banner') !== null")
         pg.locator("#b1").click(force=True)
@@ -187,3 +189,10 @@ def test_ma_nguon_va_iso_khong_tao_tai_khoan_thu():
                 except OSError:
                     pass
     assert not loi, loi
+
+
+def test_nut_mo_cmd_powershell_danh_dau_data_ghi_de_mo_ngay_khi_tai():
+    """QA N-A: nut tab CLI gan onclick bang JS nen khong nhan ra duoc -> danh dau data-ghi de khoa ngay luc tai trang."""
+    from consolesystem.features.uem import uem_dieukhien as DK
+    for loai in ("cmd", "powershell"):
+        assert 'data-ghi data-tm="%s"' % loai in DK.TRANG_TERM
