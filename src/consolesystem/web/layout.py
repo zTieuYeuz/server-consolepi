@@ -459,6 +459,7 @@ _SVG = {
  "user": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
  "users": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.4c2.2.7 3.5 2.6 3.5 5.6"/>',
  "shield": '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+ "usergroup": '<circle cx="12" cy="7.5" r="3"/><path d="M6.5 20c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><circle cx="4.8" cy="10" r="2.2"/><path d="M1.5 18.5c0-2.4 1.4-3.9 3.3-3.9M19.2 14.6c1.9 0 3.3 1.5 3.3 3.9"/><circle cx="19.2" cy="10" r="2.2"/>',
  "refresh": '<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>',
  "win": '<path d="M3 5l8-1v8H3zM13 3.8L21 3v9h-8zM3 13h8v8l-8-1zM13 13h8v8l-8-1z"/>',
  "warn": '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
@@ -481,7 +482,7 @@ ICON_MUC = {
     "/uem/bao-mat": "key", "/uem/trien-khai": "send", "/uem/profiles": "list", "/uem/bao-cao": "doc", "/uem/quan-tri": "set", "/kho-trung-tam": "box",
     "/nettools": "net", "/deployos": "disk", "nhom:Kho lưu trữ": "box",
     "/storage": "save", "/tai-nguyen": "box", "/commands": "book", "/logs": "log", "/power": "pow",
-    "/giaitri": "tv", "/gopy": "chat", "nhom:Cài đặt": "set", "/settings": "set", "/cap-nhat": "refresh", "/quan-ly-nguoi-dung/users": "user", "/quan-ly-nguoi-dung/nhom-nguoi-dung": "users", "/quan-ly-nguoi-dung/nhom-vai-tro": "shield", "/tai-khoan": "user", "nhom:Quản lý người dùng": "users",
+    "/giaitri": "tv", "/gopy": "chat", "nhom:Cài đặt": "set", "/settings": "set", "/cap-nhat": "refresh", "/quan-ly-nguoi-dung/users": "users", "/quan-ly-nguoi-dung/nhom-nguoi-dung": "usergroup", "/quan-ly-nguoi-dung/nhom-vai-tro": "shield", "/tai-khoan": "user", "nhom:Quản lý người dùng": "users",
     "/docs": "doc",
 }
 

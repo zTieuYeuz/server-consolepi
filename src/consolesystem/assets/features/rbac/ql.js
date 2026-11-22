@@ -87,7 +87,7 @@
   function o(type, name, p) { p = p || {}; p.type = type; p.name = name; if (type === 'password') p.autocomplete = p.autocomplete || 'new-password'; if (type === 'text') { p.autocomplete = p.autocomplete || 'off'; p.autocapitalize = 'none'; p.spellcheck = 'false'; } return h('input', p); }
   function oMatKhau(name, ac) {
     var i = o('password', name, { autocomplete: ac || 'new-password', id: id('mk') });
-    var n = h('button', { type: 'button', class: 'btn gray small', 'aria-label': 'Hiện mật khẩu', title: 'Hiện mật khẩu' });
+    var n = h('button', { type: 'button', class: 'btn gray small', 'data-doc': '', 'aria-label': 'Hiện mật khẩu', title: 'Hiện mật khẩu' });
     n.appendChild(svg(SVG_MAT));
     n.addEventListener('click', function () { var hien = i.type === 'password'; i.type = hien ? 'text' : 'password'; var t = hien ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'; n.setAttribute('aria-label', t); n.title = t; });
     return { input: i, node: h('div', { class: 'ql-mk' }, i, n) };
@@ -114,12 +114,20 @@
     });
   }
   function me() { return api('GET', TK).then(function (r) { return r.ok ? r.ten : ''; }); }
-  function loiTrang(root, msg, lai) { xoaCon(root).appendChild(h('div', { class: 'msg err', role: 'alert' }, h('b', { text: 'Không tải được dữ liệu. ' }), msg, ' ', nutBtn('Thử lại', 'gray small', lai))); }
-  function dieuHuong(act, quanLy) {   /* 2.0.11: Tài khoản là tab của nhóm Quản lý người dùng; 3 tab quản lý chỉ hiện khi máy chủ báo người xem có quyền (data-quan-ly) */
-    var ds = [];
-    if (quanLy !== false) ds.push(['users', 'Users', '/quan-ly-nguoi-dung/users'], ['nhom-nguoi-dung', 'User Groups', '/quan-ly-nguoi-dung/nhom-nguoi-dung'], ['nhom-vai-tro', 'Role Management', '/quan-ly-nguoi-dung/nhom-vai-tro']);
-    ds.push(['tai-khoan', 'Tài khoản', '/tai-khoan']);
-    return h('nav', { class: 'dep-tabs', 'aria-label': 'Quản lý người dùng' }, ds.map(function (x) { return h('a', { class: 'dep-tab' + (x[0] === act ? ' on' : ''), href: x[2], text: x[1], 'aria-current': x[0] === act ? 'page' : null }); }));
+  function loiTrang(root, msg, lai) { xoaCon(root).appendChild(h('div', { class: 'msg err', role: 'alert' }, h('b', { text: 'Không tải được dữ liệu. ' }), msg, ' ', nutBtn('Thử lại', 'gray small', lai, { 'data-doc': '' }))); }
+  var quanLyNho = null;   /* nhớ kết quả thăm dò "có quyền quản lý người dùng?" */
+  function dieuHuong(act, root) {   /* 4 tab: Users / User Groups / Role Management (chỉ Super Admin) + Tài khoản (mọi người dùng) */
+    var tatCa = [['users', 'Users', '/quan-ly-nguoi-dung/users'], ['nhom-nguoi-dung', 'User Groups', '/quan-ly-nguoi-dung/nhom-nguoi-dung'], ['nhom-vai-tro', 'Role Management', '/quan-ly-nguoi-dung/nhom-vai-tro'], ['tai-khoan', 'Tài khoản', '/tai-khoan']];
+    var nav = h('nav', { class: 'dep-tabs', 'aria-label': 'Quản lý người dùng' });
+    function ve(quanLy) {
+      xoaCon(nav);
+      tatCa.filter(function (x) { return quanLy || x[0] === 'tai-khoan'; }).forEach(function (x) { nav.appendChild(h('a', { class: 'dep-tab' + (x[0] === act ? ' on' : ''), href: x[2], text: x[1], 'aria-current': x[0] === act ? 'page' : null })); });
+    }
+    var at = root && root.dataset.quanLy;      /* NV3 gắn data-quan-ly="1" (Super Admin) hoặc "0" lên #ql-app của trang Tài khoản */
+    if (act !== 'tai-khoan' || at === '1') quanLyNho = true; else if (at === '0') quanLyNho = false;
+    if (quanLyNho !== null) ve(quanLyNho);
+    else { ve(false); api('GET', QL + 'danh-muc').then(function (r) { quanLyNho = !!r.ok; if (r.ok) { csrf = r.csrf || csrf; ve(true); } }); }   /* chưa có thuộc tính thì thăm dò (người thường nhận 403, không sao) */
+    return nav;
   }
   function tenHienThi(cn) { return cn.cha === 'ag' ? 'Cài phần mềm qua agent › ' + cn.ten : cn.ten; }
 
@@ -150,7 +158,7 @@
       var chipNhom = vt.map(function (t) { return tag(t, 'nhan khongcham'); }).concat(nd.map(function (t) { return tag(t, 'khongcham'); }));
       tr.appendChild(h('td', { data: { c: 'nhom', nhan: 'Nhóm quyền và nhóm người dùng' } }, chipNhom.length ? h('div', { class: 'ql-chips' }, chipNhom) : (u.super_admin ? h('span', { class: 'ql-ghi', text: 'Toàn quyền' }) : '—')));
       tr.appendChild(h('td', { data: { c: 'tt', nhan: 'Trạng thái' } }, h('div', { class: 'ql-chips' }, u.trang_thai === 'chan' ? tag('Bị chặn', 'do') : tag('Hoạt động', 'xanh'), mfa)));
-      var ten = u.ten, hd = [nutBtn('Sửa', 'gray small', function () { popSua(u); }, { 'aria-label': 'Sửa ' + ten }), nutBtn('Quyền', 'gray small', function () { popQuyen(u); }, { 'aria-label': 'Xem quyền của ' + ten })];
+      var ten = u.ten, hd = [nutBtn('Sửa', 'gray small', function () { popSua(u); }, { 'aria-label': 'Sửa ' + ten }), nutBtn('Quyền', 'gray small', function () { popQuyen(u); }, { 'aria-label': 'Xem quyền của ' + ten, 'data-doc': '' })];
       if (!u.goc) {
         hd.push(nutBtn(u.trang_thai === 'chan' ? 'Mở chặn' : 'Chặn', 'gray small', function () { popChan(u); }, { 'aria-label': (u.trang_thai === 'chan' ? 'Mở chặn ' : 'Chặn ') + ten }));
         hd.push(nutBtn('Xóa', 'red small', function () { popMatKhauXN(u, { tieude: 'Xóa người dùng “' + u.ten + '”', mota: 'Xóa vĩnh viễn tài khoản này, các phiên đang mở bị đóng. Không hoàn tác được.', nut: 'Xóa user', nguy: true, url: 'xoa' }); }, { 'aria-label': 'Xóa ' + ten }));
@@ -261,7 +269,7 @@
     xoaCon(root); root.setAttribute('aria-busy', 'true');
     ST.vung = h('div', { 'aria-live': 'polite' }, h('p', { class: 'ql-ghi', text: 'Đang tải…' }));
     var tim = h('input', { type: 'search', class: 'ql-tim', placeholder: 'Tìm theo tên…', 'aria-label': 'Tìm người dùng theo tên', autocomplete: 'off', on: { input: function () { loc = tim.value; if (ST.users) ve(); } } });
-    root.appendChild(dieuHuong('users'));
+    root.appendChild(dieuHuong('users', root));
     root.appendChild(h('div', { class: 'card' }, h('div', { class: 'ql-dau' }, h('p', { class: 'ql-ghi', style: 'margin:0', text: 'Tạo, sửa, chặn và gán quyền cho người dùng.' }),
       h('div', { class: 'ql-cong-cu' }, tim, nutBtn('Thêm user', '', function () { if (!ST.vt) return; popThem(); }))), ST.vung));
     lai().then(function () { root.removeAttribute('aria-busy'); });
@@ -275,7 +283,7 @@
       xoaCon(ST.ds);
       if (!ST.nd.length) { ST.ds.appendChild(trong('Chưa có nhóm nào', 'Bấm “Tạo nhóm” để gom người dùng lại.')); return; }
       ST.nd.forEach(function (g) {
-        ST.ds.appendChild(h('button', { type: 'button', class: 'ql-muc', 'aria-current': g.gid === sel ? 'true' : 'false', on: { click: function () { sel = g.gid; veDS(); veCT(); } } },
+        ST.ds.appendChild(h('button', { type: 'button', class: 'ql-muc', 'data-doc': '', 'aria-current': g.gid === sel ? 'true' : 'false', on: { click: function () { sel = g.gid; veDS(); veCT(); } } },
           h('b', { text: g.ten }), h('small', { text: g.mo_ta || 'Không có mô tả' }), h('small', { text: g.thanh_vien.length + ' thành viên · ' + g.nhom_vai_tro.length + ' nhóm quyền' })));
       });
     }
@@ -312,7 +320,7 @@
     }); }
     xoaCon(root); root.setAttribute('aria-busy', 'true');
     ST.ds = h('div', { class: 'ql-ds' }); ST.ct = h('div', { 'aria-live': 'polite' }, h('p', { class: 'ql-ghi', text: 'Đang tải…' }));
-    root.appendChild(dieuHuong('nhom-nguoi-dung'));
+    root.appendChild(dieuHuong('nhom-nguoi-dung', root));
     root.appendChild(h('div', { class: 'msg info' }, h('b', { text: 'User Group ≠ nhóm quyền. ' }), 'User Group là tổ chức người dùng (ví dụ “Kỹ thuật”). Role Management định nghĩa quyền. Gán nhóm quyền cho User Group thì mọi thành viên tự nhận quyền đó; mức hiệu lực là mức cao nhất.'));
     root.appendChild(h('div', { class: 'ql-dau' }, h('p', { class: 'ql-ghi', style: 'margin:0', text: 'Gom người dùng thành nhóm và gán nhóm quyền cho cả nhóm.' }), nutBtn('Tạo nhóm', '', function () { if (!ST.vt) return; popTao(); })));
     root.appendChild(h('div', { class: 'ql-hai' }, ST.ds, ST.ct));
@@ -328,7 +336,7 @@
       xoaCon(ST.ds);
       ST.vt.forEach(function (r) {
         var n = Object.keys(r.quyen || {}).filter(function (k) { return r.quyen[k] !== 'khong'; }).length;
-        ST.ds.appendChild(h('button', { type: 'button', class: 'ql-muc', 'aria-current': r.rid === sel ? 'true' : 'false', on: { click: function () { if (r.rid === sel) return; doiNhom(r.rid); } } },
+        ST.ds.appendChild(h('button', { type: 'button', class: 'ql-muc', 'data-doc': '', 'aria-current': r.rid === sel ? 'true' : 'false', on: { click: function () { if (r.rid === sel) return; doiNhom(r.rid); } } },
           h('b', { text: r.ten }), h('small', { text: r.mo_ta || 'Không có mô tả' }), h('small', { text: n + ' chức năng được cấp' + (r.tao_san ? ' · tạo sẵn' : '') })));
       });
     }
@@ -419,14 +427,14 @@
     }); }
     xoaCon(root); root.setAttribute('aria-busy', 'true'); ST.ds = h('div', { class: 'ql-ds' }); ST.ct = h('div', { 'aria-live': 'polite' }, h('p', { class: 'ql-ghi', text: 'Đang tải…' }));
     window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-    root.appendChild(dieuHuong('nhom-vai-tro'));
+    root.appendChild(dieuHuong('nhom-vai-tro', root));
     root.appendChild(h('div', { class: 'ql-dau' }, h('p', { class: 'ql-ghi', style: 'margin:0', text: 'Nhóm quyền: mỗi chức năng có mức Không truy cập, Chỉ xem hoặc Toàn quyền.' }), nutBtn('Nhóm mới', '', function () { if (!ST.vt) return; popMoi(); })));
     root.appendChild(h('div', { class: 'ql-hai' }, ST.ds, ST.ct));
     lai().then(function () { root.removeAttribute('aria-busy'); });
   }
 
   /* =====================================================================  TÀI KHOẢN + MFA  */
-  function khungMFA(r, tiep) {   /* r = {bi_mat, uri}; tiep() sau khi xác nhận thành công. Trả Node + hàm lấy mã */
+  function khungMFA(r, nutXN, loiNode) {   /* r = {bi_mat, uri}. Có nutXN (trang cài MFA bắt buộc): nút Xác nhận nằm NGAY dưới ô mã để bàn phím ảo không che (N3) */
     var qr = h('div', { class: 'ql-qr', role: 'img', 'aria-label': 'Mã QR để quét bằng ứng dụng xác thực' });
     try { if (typeof qrcode !== 'function') throw 0; var q = qrcode(0, 'M'); q.addData(r.uri); q.make(); var n = q.getModuleCount(), d = '', s = 'http://www.w3.org/2000/svg';
       for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
@@ -437,7 +445,7 @@
     var ma = o('text', 'ma', { inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code', class: 'ql-ma-so', id: id('ma'), pattern: '[0-9]{6}', placeholder: '000000' });
     return { node: h('div', {}, h('div', { class: 'ql-buoc' }, h('span', { class: 'stt', text: '1' }, ''), h('div', {}, h('h4', { text: 'Cài ứng dụng xác thực' }), h('p', { class: 'ql-ghi', text: 'Google Authenticator, Microsoft Authenticator, Aegis hoặc ứng dụng TOTP bất kỳ.' }))),
       h('div', { class: 'ql-buoc' }, h('span', { class: 'stt', text: '2' }), h('div', {}, h('h4', { text: 'Quét mã QR hoặc nhập khóa' }), qr, h('div', { class: 'ql-khoa' }, khoa, cp), h('p', { class: 'ql-ghi', text: 'Không quét được? Chọn “Nhập khóa thiết lập” trong ứng dụng rồi gõ khóa trên (mã 6 số, đổi mỗi 30 giây).' }))),
-      h('div', { class: 'ql-buoc' }, h('span', { class: 'stt', text: '3' }), h('div', {}, h('h4', { text: 'Nhập mã 6 số để xác nhận' }), truong('Mã xác nhận', ma, 'Nếu báo sai mà mã đúng: kiểm tra giờ trên máy Console (giờ lệch làm mã sai).')))), ma: ma };
+      h('div', { class: 'ql-buoc' }, h('span', { class: 'stt', text: '3' }), h('div', {}, h('h4', { text: 'Nhập mã 6 số để xác nhận' }), truong('Mã xác nhận', ma, nutXN ? '' : 'Nếu báo sai mà mã đúng: kiểm tra giờ trên máy Console (giờ lệch làm mã sai).'), nutXN ? h('div', { class: 'ql-xn-hang' }, nutXN) : null, loiNode || null, nutXN ? h('p', { class: 'ql-ghi', text: 'Nếu báo sai mà mã đúng: kiểm tra giờ trên máy Console (giờ lệch làm mã sai).' }) : null))), ma: ma };
   }
   function xacNhanMFA(ma) { if (!/^[0-9]{6}$/.test(ma.value.trim())) return Promise.resolve({ ok: false, loi: 'Mã gồm đúng 6 chữ số.', focus: ma }); return api('POST', TK + '/mfa/xac-nhan', { ma: ma.value.trim() }); }
 
@@ -445,7 +453,7 @@
     var T;
     function ve() {
       xoaCon(root);
-      root.appendChild(dieuHuong('tai-khoan', root.dataset.quanLy === '1'));
+      root.appendChild(dieuHuong('tai-khoan', root));
       var mfaTT = T.mfa.da_cai ? tag('Đã bật', 'xanh') : (T.mfa.bat_buoc ? tag('Bắt buộc, chưa cài', 'vang') : tag('Chưa bật', ''));
       root.appendChild(h('div', { class: 'card ql-the-tk' }, h('h3', { text: 'Thông tin' }), h('p', {}, 'Đăng nhập với tên ', h('b', { text: T.ten }), ' · ', T.loai === 'linux' ? 'tài khoản hệ điều hành' : 'tài khoản Local')));
       if (T.doi_mat_khau_duoc) {
@@ -488,12 +496,12 @@
         return;
       }
       if (!r.ok) return loiTrang(root, r.loi, function () { trangCaiMFA(root); });
-      var k = khungMFA(r), loi = h('div', { class: 'msg err', role: 'alert', hidden: true, style: 'margin:12px 0' }), nut = h('button', { type: 'submit', text: 'Xác nhận và tiếp tục' });
+      var loi = h('div', { class: 'msg err', role: 'alert', hidden: true, style: 'margin:12px 0' }), nut = h('button', { type: 'submit', text: 'Xác nhận và tiếp tục' }), k = khungMFA(r, nut, loi);
       var f = h('form', { novalidate: true, on: { submit: function (e) { e.preventDefault(); loi.hidden = true; nut.disabled = true;
-        xacNhanMFA(k.ma).then(function (x) { nut.disabled = false; if (!x.ok) { loi.textContent = x.loi; loi.hidden = false; k.ma.focus(); return; } location.href = root.dataset.tiep || '/'; }); } } }, k.node, loi, nut);
+        xacNhanMFA(k.ma).then(function (x) { nut.disabled = false; if (!x.ok) { loi.textContent = x.loi; loi.hidden = false; k.ma.focus(); return; } location.href = root.dataset.tiep || '/'; }); } } }, k.node);
       xoaCon(root).appendChild(h('div', { class: 'card ql-the-tk' },
         h('div', { class: 'msg info' }, 'Quản trị viên yêu cầu bật MFA cho tài khoản này. Hoàn tất 3 bước dưới đây để vào Console.'), f,
-        h('p', { class: 'ql-ghi', text: 'Tải lại trang sẽ phải nhập lại mã ghi danh và tạo khóa mới; khi đó hãy xóa mục cũ trong ứng dụng xác thực.' }), h('p', {}, h('a', { href: '/logout', text: 'Đăng xuất' }))));
+        h('p', { class: 'ql-ghi', text: 'Tải lại trang sẽ phải nhập lại mã ghi danh và tạo khóa mới; khi đó hãy xóa mục cũ trong ứng dụng xác thực.' }), h('p', {}, h('a', { href: '/logout', text: 'Đăng xuất' }))), h('div', { class: 'ql-vk-cho', 'aria-hidden': 'true' }));
     });
   }
 

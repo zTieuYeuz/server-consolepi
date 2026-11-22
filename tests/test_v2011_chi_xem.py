@@ -102,14 +102,72 @@ def test_nguoi_chi_xem_post_van_bi_chan_backend(app):
     assert c.post("/uem/trien-khai/chay", data={"hanh_dong": "cai"}, environ_overrides=ENV).status_code == 403
 
 
-def test_js_css_co_dinh_khong_dung_innerhtml_va_cu_phap_hop_le():
-    js = open(os.path.join(GOC, "src/consolesystem/assets/web/chi-xem.js"), encoding="utf-8").read()
-    assert "innerHTML" not in js and "eval(" not in js and "data-cho-phep" in js and "MutationObserver" in js
+def test_mot_co_che_duy_nhat_chi_xem():
+    """Hop nhat NV3 + NV6: MOT tep chi-xem.js (lop quyet dinh CS_QUYEN + lop truy cap data-muc/aria), MOT ham khoa()."""
+    ten = os.path.join(GOC, "src/consolesystem/assets/web/chi-xem.js")
+    js = open(ten, encoding="utf-8").read()
+    assert "innerHTML" not in js and "eval(" not in js and "CS_QUYEN" in js and "window.CSChiXem" in js and js.count("function khoa(") == 1
+    assert not os.path.exists(os.path.join(GOC, "src/consolesystem/assets/web/chi-xem-nv3.js"))
     try:
-        r = subprocess.run(["node", "--check", os.path.join(GOC, "src/consolesystem/assets/web/chi-xem.js")], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["node", "--check", ten], capture_output=True, text=True, timeout=30)
     except FileNotFoundError:
         pytest.skip("khong co node")
     assert r.returncode == 0, r.stderr
+
+
+TRANG_THU = """<!doctype html><html><body><div class="content">
+<form id="f1" method="post" action="/logs/xoa"><input id="i1" type="text"><button id="b1" type="submit">Gui</button><input type="hidden" name="h"></form>
+<form id="f2" method="get" action="/logs"><button id="b2">Loc</button></form>
+<form id="f3" method="post" action="/tai-khoan/api/mat-khau"><button id="b3" type="submit">Doi</button></form>
+<form id="f4" method="post" action="/uem/trien-khai/kho/luu"><button id="b4" type="submit">Luu</button></form>
+<form id="f5" method="post" action="/logs/xoa"><button id="b5" data-cho-phep type="submit">Tim</button></form>
+<form id="f6" method="post" action="/remote/bat"><button id="b6" type="submit">Bat</button></form>
+<form id="f7" method="post" action="/khong/khai"><button id="b7" type="submit">X</button></form>
+<button id="n1" type="button">&#128465; X&oacute;a m&aacute;y</button><button id="n2" type="button">L&agrave;m m&#7899;i</button>
+<button id="n3" type="button" onclick="fetch('/x',{method:'POST'})">Di</button><button id="n4" type="button" data-ghi>Tuy</button>
+<button id="n5" type="button" data-doc>X&oacute;a l&#7885;c</button></div></body></html>"""
+CS_QUYEN_THU = {"m": "xem", "t": [["/logs", 0, "p"], ["/uem", 1, "p"], ["/uem/trien-khai/kho", 0, "p"], ["/tai-khoan", 1, "p"], ["/remote/bat", 0, "e"], ["^/uem/may/[^/]+/tu-xa(/|$)", 0, "r"]]}
+
+
+def test_hanh_vi_trinh_duyet_that_mot_co_che():
+    """Chromium that (playwright o /opt/devtools): nut/bieu mau ghi bi khoa (aria-disabled, van Tab duoc), khong kich hoat, fetch ghi bi chan truoc khi gui."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        pytest.skip("khong co playwright")
+    if not os.path.exists("/usr/bin/chromium"):
+        pytest.skip("khong co chromium")
+    nap = {"gui": 0}
+    with sync_playwright() as p:
+        br = p.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+        pg = br.new_context().new_page()
+        loi = []
+        pg.on("pageerror", lambda e: loi.append(str(e)))
+
+        def phuc_vu(route):
+            if route.request.url.endswith("/logs") and route.request.method == "GET":
+                route.fulfill(status=200, content_type="text/html", body=TRANG_THU)
+            else:
+                nap["gui"] += 1
+                route.fulfill(status=200, content_type="application/json", body="{}")
+        pg.route("http://pi.test/**", phuc_vu)
+        pg.goto("http://pi.test/logs")
+        pg.evaluate("q => { window.CS_QUYEN = q; }", CS_QUYEN_THU)
+        js = open(os.path.join(GOC, "src/consolesystem/assets/web/chi-xem.js"), encoding="utf-8").read()
+        pg.add_script_tag(content=js)
+        pg.wait_for_timeout(200)
+        khoa = pg.evaluate("[...document.querySelectorAll('[data-cx]')].map(e => e.id)")
+        assert sorted(khoa) == ["b1", "b4", "b6", "b7", "i1", "n1", "n3", "n4"], khoa
+        assert pg.evaluate("document.getElementById('b1').getAttribute('aria-disabled')") == "true"
+        assert pg.evaluate("document.querySelector('.cx-banner') !== null")
+        pg.locator("#b1").click(force=True)
+        pg.locator("#n1").click(force=True)
+        assert nap["gui"] == 0                                                   # bieu mau/nut bi khoa khong gui gi
+        r = pg.evaluate("fetch('/logs/xoa', {method: 'POST'}).then(r => r.status)")
+        assert r == 403
+        assert pg.evaluate("fetch('/uem/may/1/x', {method: 'DELETE'}).then(r => r.status)") == 200
+        assert not loi, loi
+        br.close()
 
 
 # ------------------------------------------------------------------ (3) khong tai khoan thu trong ma nguon / ISO
@@ -129,11 +187,3 @@ def test_ma_nguon_va_iso_khong_tao_tai_khoan_thu():
                 except OSError:
                     pass
     assert not loi, loi
-
-
-def test_hanh_vi_js_voi_dom_gia():
-    try:
-        r = subprocess.run(["node", os.path.join(GOC, "tests/js/chi_xem_thu.js"), os.path.join(GOC, "src/consolesystem/assets/web/chi-xem.js")], capture_output=True, text=True, timeout=60)
-    except FileNotFoundError:
-        pytest.skip("khong co node")
-    assert r.returncode == 0 and "OK" in r.stdout, r.stdout + r.stderr

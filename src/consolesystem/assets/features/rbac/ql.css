@@ -146,3 +146,7 @@ dialog.ql-pop::backdrop { background:rgba(5,8,12,.62); }
   .ql-muc3 button { padding:0 4px; min-width:0; font-size:13px; text-align:center; } .ql-thanh-luu { padding:10px 12px; } .ql-thanh-luu .btn { flex:1 1 auto; }
 }
 @media (max-width:420px) { .ql-muc3 .l-dai { display:none; } .ql-muc3 .l-ngan { display:inline; } }
+
+/* 2.0.11 (N3): trang cài MFA bắt buộc - nút Xác nhận ngay dưới ô mã; chừa chỗ cho bàn phím ảo (#cpvk.on) để cuộn tới được */
+.ql-xn-hang { margin:12px 0 4px; } .ql-xn-hang button { min-height:48px; min-width:200px; }
+.ql-vk-cho { height:0; } body:has(#cpvk.on) .ql-vk-cho { height:min(42vh, 360px); }
