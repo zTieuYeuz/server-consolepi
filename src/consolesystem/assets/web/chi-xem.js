@@ -175,7 +175,7 @@
     try { DONG_TU = new RegExp('^(xóa|xoá|lưu|thêm|tạo|cài|gỡ|gửi|chạy|áp dụng|cập nhật|đổi|sửa|bật|tắt|khởi động|dừng|thu hồi|cấp|nhập|tải lên|ghi|triển khai|đặt lại|khôi phục|sao lưu|mở khóa|khóa|save|delete|remove|add|create|install|run|apply|update|upload|start|stop|restart)(?![\\p{L}])', 'iu'); } catch (e) { }
     function xuLyNut(b) {
       if (b.hasAttribute('data-cx') || b.matches('[data-doc], [data-cho-phep]') || b.closest('[data-doc], [data-cho-phep]')) return;
-      if (b.hasAttribute('data-ghi')) { khoa(b); return; }
+      if (b.hasAttribute('data-ghi')) { if (M && !b.closest('[data-muc]')) khoa(b); return; }   /* data-ghi chỉ có tác dụng khi mức hiệu lực của chức năng là 'xem' (trang M, hoặc vùng data-muc=xem do lớp NV6 lo); Toàn quyền/Không: không khóa */
       if (b.closest('form')) return;                                  /* nút trong form: do xuLyForm quyết định */
       if (!M || !b.closest('.content') || b.closest('nav, header, .dock, aside, .chips, .nav, .top') || b.matches('[aria-expanded], .ngr, .gh, .dep-tab, summary')) return;   /* chỉ vùng nội dung; menu/điều hướng/thu-mở KHÔNG BAO GIỜ bị khóa bằng suy đoán nhãn (QA N-B) */
       var oc = b.getAttribute('onclick') || '', txt = (b.textContent || b.value || b.getAttribute('aria-label') || '').trim();

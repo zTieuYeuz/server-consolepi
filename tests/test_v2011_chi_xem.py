@@ -196,3 +196,33 @@ def test_nut_mo_cmd_powershell_danh_dau_data_ghi_de_mo_ngay_khi_tai():
     from consolesystem.features.uem import uem_dieukhien as DK
     for loai in ("cmd", "powershell"):
         assert 'data-ghi data-tm="%s"' % loai in DK.TRANG_TERM
+
+
+@pytest.mark.parametrize("muc, ky_vong", [("xem", True), ("toan", False), ("khong", False)])
+def test_data_ghi_chi_khoa_khi_muc_xem_ba_muc_trinh_duyet_that(muc, ky_vong):
+    """QA 0e49369: data-ghi (nut Mo CMD/PowerShell) CHI khoa o muc Chi xem; Toan quyen khong bi khoa; Khong quyen: trang bi chan o may chu (o day: vung data-muc=khong bi vo hieu)."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        pytest.skip("khong co playwright")
+    if not os.path.exists("/usr/bin/chromium"):
+        pytest.skip("khong co chromium")
+    from consolesystem.features.uem import uem_dieukhien as DK
+    nut = re.search(r'<div class="tk-hang">(<button[^>]*data-tm="cmd".*?</button><button[^>]*data-tm="powershell".*?</button>)', DK.TRANG_TERM, re.S).group(1)
+    vung = ' data-muc="khong"' if muc == "khong" else ""
+    trang = '<!doctype html><html><body><div class="content"%s>%s</div></body></html>' % (vung, nut)
+    q = {"m": "xem" if muc == "xem" else "", "t": []}
+    js = open(os.path.join(GOC, "src/consolesystem/assets/web/chi-xem.js"), encoding="utf-8").read()
+    with sync_playwright() as p:
+        br = p.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+        pg = br.new_context().new_page()
+        pg.route("http://pi.test/**", lambda r: r.fulfill(status=200, content_type="text/html", body=trang))
+        pg.goto("http://pi.test/uem/may/1/cli")
+        pg.evaluate("q => { window.CS_QUYEN = q; }", q)
+        pg.add_script_tag(content=js)
+        pg.wait_for_timeout(200)
+        khoa = pg.evaluate("[...document.querySelectorAll('[data-tm]')].map(e => e.hasAttribute('data-cx'))")
+        inert = pg.evaluate("document.querySelector('.content').inert === true")
+        br.close()
+    assert khoa == [ky_vong, ky_vong]                       # xem: 2 nut bi khoa; toan: khong; khong: vung inert, nut khong bi 'khoa' kieu Chi xem
+    assert inert == (muc == "khong")
