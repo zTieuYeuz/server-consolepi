@@ -115,8 +115,10 @@
   }
   function me() { return api('GET', TK).then(function (r) { return r.ok ? r.ten : ''; }); }
   function loiTrang(root, msg, lai) { xoaCon(root).appendChild(h('div', { class: 'msg err', role: 'alert' }, h('b', { text: 'Không tải được dữ liệu. ' }), msg, ' ', nutBtn('Thử lại', 'gray small', lai))); }
-  function dieuHuong(act) {
-    var ds = [['users', 'Users', '/quan-ly-nguoi-dung/users'], ['nhom-nguoi-dung', 'User Groups', '/quan-ly-nguoi-dung/nhom-nguoi-dung'], ['nhom-vai-tro', 'Role Management', '/quan-ly-nguoi-dung/nhom-vai-tro']];
+  function dieuHuong(act, quanLy) {   /* 2.0.11: Tài khoản là tab của nhóm Quản lý người dùng; 3 tab quản lý chỉ hiện khi máy chủ báo người xem có quyền (data-quan-ly) */
+    var ds = [];
+    if (quanLy !== false) ds.push(['users', 'Users', '/quan-ly-nguoi-dung/users'], ['nhom-nguoi-dung', 'User Groups', '/quan-ly-nguoi-dung/nhom-nguoi-dung'], ['nhom-vai-tro', 'Role Management', '/quan-ly-nguoi-dung/nhom-vai-tro']);
+    ds.push(['tai-khoan', 'Tài khoản', '/tai-khoan']);
     return h('nav', { class: 'dep-tabs', 'aria-label': 'Quản lý người dùng' }, ds.map(function (x) { return h('a', { class: 'dep-tab' + (x[0] === act ? ' on' : ''), href: x[2], text: x[1], 'aria-current': x[0] === act ? 'page' : null }); }));
   }
   function tenHienThi(cn) { return cn.cha === 'ag' ? 'Cài phần mềm qua agent › ' + cn.ten : cn.ten; }
@@ -443,6 +445,7 @@
     var T;
     function ve() {
       xoaCon(root);
+      root.appendChild(dieuHuong('tai-khoan', root.dataset.quanLy === '1'));
       var mfaTT = T.mfa.da_cai ? tag('Đã bật', 'xanh') : (T.mfa.bat_buoc ? tag('Bắt buộc, chưa cài', 'vang') : tag('Chưa bật', ''));
       root.appendChild(h('div', { class: 'card ql-the-tk' }, h('h3', { text: 'Thông tin' }), h('p', {}, 'Đăng nhập với tên ', h('b', { text: T.ten }), ' · ', T.loai === 'linux' ? 'tài khoản hệ điều hành' : 'tài khoản Local')));
       if (T.doi_mat_khau_duoc) {

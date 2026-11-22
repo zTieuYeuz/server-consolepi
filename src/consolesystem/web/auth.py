@@ -552,6 +552,8 @@ def register_auth(app):
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.permanent_session_lifetime = __import__("datetime").timedelta(days=7)
+    from consolesystem.web import chi_xem as _chi_xem
+    _chi_xem.dang_ky(app)           # 2.0.11: nut/bieu mau ghi mo di khi nguoi dung chi co muc Chi xem (lop giao dien; backend van la chot chinh)
 
     @app.before_request
     def _require_login():

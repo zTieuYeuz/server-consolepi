@@ -1,0 +1,5 @@
+/* Che do Chi xem (2.0.11): nut/bieu mau ghi bi mo di va khong bam duoc. Gan boi web/chi_xem.py */
+.cs-chi-xem{opacity:.45 !important;filter:grayscale(.6);cursor:not-allowed !important}
+.cs-chi-xem-ghi{display:block;margin:0 0 10px;padding:6px 10px;border-radius:8px;font-size:.85em;background:rgba(148,163,184,.18);color:inherit;opacity:.9}
+.cs-chi-xem-ghi::before{content:"\1F512  "}
+#cs-chi-xem-toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:90vw;padding:8px 14px;border-radius:10px;background:#334155;color:#fff;font-size:.9em;z-index:99999;box-shadow:0 4px 14px rgba(0,0,0,.35)}

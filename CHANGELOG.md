@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.11 - (đang làm)
+
+- **"Tài khoản" nằm trong mục Quản lý người dùng:** là tab cuối của nhóm (cạnh Users, User Groups, Role Management) và không còn đứng riêng trong Cài đặt. Người dùng thường không có quyền quản lý vẫn thấy nhóm này, chỉ với tab Tài khoản (đổi mật khẩu, MFA của chính mình). Đường dẫn `/tai-khoan` giữ nguyên nên liên kết cũ vẫn dùng được.
+- **Người chỉ có mức "Chỉ xem" không còn thấy nút bấm được rồi mới bị từ chối:** ở mọi trang của chức năng ba mức (máy trạm, các tab cài phần mềm qua agent, nhật ký, cài đặt chung, quản trị UEM...), các biểu mẫu và nút dẫn tới thao tác ghi bị mờ đi, không bấm được và có chú thích "Chỉ xem". Đây chỉ là lớp giao diện dùng chung; máy chủ vẫn kiểm quyền từng yêu cầu như cũ.
+- Bản cài (ISO) không tạo tài khoản thử nào; có kiểm tra tự động trong mã nguồn.
+
 ## 2.0.10 - (đang làm)
 
 **Quản lý người dùng - thay đổi hành vi có chủ ý (đọc kỹ trước khi nâng cấp):**

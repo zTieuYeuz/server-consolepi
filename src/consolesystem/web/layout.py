@@ -96,16 +96,16 @@ NAV_ITEMS = [
         ("/commands", "Thư viện lệnh", "📚"),
     ]),
 
-    ("nhom", "Quản lý người dùng", "👥", [          # 2.0.10 (NV6): chỉ Super Admin thấy (lọc theo quyền thật trong _nav_cho)
+    ("nhom", "Quản lý người dùng", "👥", [          # 2.0.10 (NV6): 3 tab quản lý chỉ người có quyền thấy (lọc theo quyền thật trong _nav_cho)
         ("/quan-ly-nguoi-dung/users", "Users", "👤"),
         ("/quan-ly-nguoi-dung/nhom-nguoi-dung", "User Groups", "👥"),
         ("/quan-ly-nguoi-dung/nhom-vai-tro", "Role Management", "🛡"),
+        ("/tai-khoan", "Tài khoản", "👤"),               # 2.0.11: mọi người dùng thấy (đổi mật khẩu, MFA của chính mình); user không quản lý chỉ thấy tab này
     ]),
 
     ("nhom", "Cài đặt", "⚙️", [
         ("/settings", "Cài đặt chung", "⚙️"),
         ("/cap-nhat", "Cập nhật", "🔄"),
-        ("/tai-khoan", "Tài khoản", "👤"),               # mọi người dùng (đổi mật khẩu, MFA của chính mình)
         ("/logs", "Nhật ký", "📋"),
         ("/power", "Nguồn điện", "⚡"),
         ("/gopy", "Góp ý", "💬"),

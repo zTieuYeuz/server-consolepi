@@ -12,6 +12,16 @@ _DIR = "features/rbac/"
 MAU = {"users": "users.html", "nhom-nguoi-dung": "nhom-nguoi-dung.html", "nhom-vai-tro": "nhom-vai-tro.html", "tai-khoan": "tai-khoan.html", "cai-mfa": "cai-mfa.html"}
 
 
+def _duoc_quan_ly():
+    """Nguoi dang xem co mo duoc trang quan ly (users...) khong: JS chi hien 3 tab quan ly khi co (backend van la chot chinh)."""
+    try:
+        from consolesystem.core import phan_quyen as PQ
+        from consolesystem.web.auth import nguoi_cho_menu
+        return bool(PQ.quyet_dinh(nguoi_cho_menu() or PQ.NguCanh(), "GET", "/quan-ly-nguoi-dung/users")[0])
+    except Exception:
+        return False
+
+
 def trang(ten, tieu_de, active, subtitle=""):
     html = re.sub(r"<!--.*?-->", "", _taisan.doc(_DIR + MAU[ten]), flags=re.S)       # bo chu thich huong dan cua NV6 (khong gui ra trinh duyet)
     # bo cac chu thich HTML huong dan cua NV6 khoi ban gui di; the {{...}} duoc the bang noi dung (CSS/JS tinh, khong chua du lieu nguoi dung)
@@ -19,4 +29,5 @@ def trang(ten, tieu_de, active, subtitle=""):
     html = html.replace("{{QL_CSS}}", _taisan.doc(_DIR + "ql.css")).replace("{{QL_JS}}", _taisan.doc(_DIR + "ql.js"))
     if "{{QL_QR}}" in html:
         html = html.replace("{{QL_QR}}", _taisan.doc(_DIR + "qrcode.min.js"))
+    html = html.replace('id="ql-app"', 'id="ql-app" data-quan-ly="%s"' % ("1" if _duoc_quan_ly() else "0"), 1)
     return render_page(html, active=active, title=tieu_de, subtitle=subtitle)
