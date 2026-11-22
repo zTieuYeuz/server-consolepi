@@ -335,7 +335,7 @@ def doc_hethong(ban):
         return None
 
 
-MAU_TEN_DON_VI = re.compile(r"^[A-Za-z0-9@][A-Za-z0-9@._-]*$")      # NV8 C3: ten don vi tu manifest phai theo mau nay (khong "/", khong "..", khong khoang trang)
+MAU_TEN_DON_VI = re.compile(r"^[A-Za-z0-9@][A-Za-z0-9@._-]*$")      # rà soát bảo mật C3: ten don vi tu manifest phai theo mau nay (khong "/", khong "..", khong khoang trang)
 
 
 def ten_don_vi_hop_le(ten):

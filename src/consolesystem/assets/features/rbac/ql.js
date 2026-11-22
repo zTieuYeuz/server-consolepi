@@ -1,4 +1,4 @@
-/* Quản lý người dùng 2.0.10 - NV6. Giao diện thuần JS, KHÔNG innerHTML với dữ liệu ngoài: mọi chuỗi từ máy chủ (tên, mô tả, ghi chú)
+/* Quản lý người dùng 2.0.10 - giao diện. Giao diện thuần JS, KHÔNG innerHTML với dữ liệu ngoài: mọi chuỗi từ máy chủ (tên, mô tả, ghi chú)
    đi vào bằng textContent / thuộc tính DOM / dataset. Hợp đồng API: 2.0.10/API-QUAN-LY.md. Khởi động: <div id="ql-app" data-trang="users|nhom-nguoi-dung|nhom-vai-tro|tai-khoan|cai-mfa"> */
 (function () {
   'use strict';
@@ -123,7 +123,7 @@
       xoaCon(nav);
       tatCa.filter(function (x) { return quanLy || x[0] === 'tai-khoan'; }).forEach(function (x) { nav.appendChild(h('a', { class: 'dep-tab' + (x[0] === act ? ' on' : ''), href: x[2], text: x[1], 'aria-current': x[0] === act ? 'page' : null })); });
     }
-    var at = root && root.dataset.quanLy;      /* NV3 gắn data-quan-ly="1" (Super Admin) hoặc "0" lên #ql-app của trang Tài khoản */
+    var at = root && root.dataset.quanLy;      /* backend gắn data-quan-ly="1" (Super Admin) hoặc "0" lên #ql-app của trang Tài khoản */
     if (act !== 'tai-khoan' || at === '1') quanLyNho = true; else if (at === '0') quanLyNho = false;
     if (quanLyNho !== null) ve(quanLyNho);
     else { ve(false); api('GET', QL + 'danh-muc').then(function (r) { quanLyNho = !!r.ok; if (r.ok) { csrf = r.csrf || csrf; ve(true); } }); }   /* chưa có thuộc tính thì thăm dò (người thường nhận 403, không sao) */

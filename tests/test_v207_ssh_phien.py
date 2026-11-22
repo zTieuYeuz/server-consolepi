@@ -21,7 +21,7 @@ def test_moi_nguoi_mot_phien_rieng_ma_ngau_nhien(tmp_path, monkeypatch):
     assert SP.phien_cua("an") == (ma_a, tm_a)                                   # cung nguoi: cung phien
     xem = SP.ma_xem("an", "binh")
     assert xem.startswith("xem-") and xem != ma_a and SP.ma_xem("khongco", "binh") is None
-    xem2 = SP.ma_xem("an", "binh")                                              # NV8-04: moi lan xin cap ma MOI, thu hoi ma cu cua cung cap (chu, nguoi xem)
+    xem2 = SP.ma_xem("an", "binh")                                              # rà soát bảo mật-04: moi lan xin cap ma MOI, thu hoi ma cu cua cung cap (chu, nguoi xem)
     assert xem2 != xem and xem not in SP._doc()["phien"] and SP.ma_xem("an", "binh") != xem2
     assert (tmp_path / "ssh-phien.json").stat().st_mode & 0o777 == 0o600
 
@@ -72,7 +72,7 @@ def test_script_tra_ma_chi_nhan_ma_dung(tmp_path, monkeypatch):
 
 
 def test_ma_xem_ngan_han_gan_nguoi_xem_va_chu_phai_dang_chay(tmp_path, monkeypatch):
-    """NV8-04: ma xem het han sau HAN_MA_XEM, ghi ten nguoi xem, chu khong co phien dang chay thi khong cap, script tra tu choi ma het han."""
+    """rà soát bảo mật-04: ma xem het han sau HAN_MA_XEM, ghi ten nguoi xem, chu khong co phien dang chay thi khong cap, script tra tu choi ma het han."""
     SP = _sp(tmp_path, monkeypatch)
     ma, tm = SP.phien_cua("an")
     assert SP.ma_xem("an", "binh", dang_chay=lambda t: False) is None             # chu khong con phien tmux song

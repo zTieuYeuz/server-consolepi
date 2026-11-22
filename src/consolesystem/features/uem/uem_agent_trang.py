@@ -117,7 +117,7 @@ def khung_ket_noi():
     ips = " ".join(chip(i, "xanh") for i in _ips_lan()) or '<span class="tk-ghi">Không có địa chỉ mạng</span>'
     luachon = "".join(f'<label style="white-space:nowrap;"><input type="checkbox" value="{_esc(v)}"{" checked" if i < 2 and (cd["domain"] or i == 0) else ""}> {_esc(n)}</label>' for i, (n, v) in enumerate(UG.dia_chi_chon()))
     dis = "" if ok else " disabled"
-    ly_do = "" if ok else ' aria-describedby="kn-ly"'      # nut vo hieu: trinh doc man hinh doc luon ly do (NV6 diem 6)
+    ly_do = "" if ok else ' aria-describedby="kn-ly"'      # nut vo hieu: trinh doc man hinh doc luon ly do (giao diện diem 6)
     return f"""<div class="card" id="kn" style="margin-top:14px;"><h3>Kết nối của agent</h3>
       <div class="tk-hang" style="align-items:center;gap:10px;"><b style="min-width:150px;">IP LAN của server</b><span id="kn-ips">{ips}</span>
         <span class="tk-ghi" id="kn-doi"></span></div>

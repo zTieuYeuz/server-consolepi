@@ -141,7 +141,7 @@ def can_che_do_cu(argv):
 HOME_SSH = "/var/lib/console-ssh"
 RE_HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\-]{0,254}")
 RE_USER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-\\]{0,63}")
-# NV8 M-1: ssh chay duoi user khong dac quyen `console-ssh` (khong co khoa/known_hosts/agent cua root), khong doc ~/.ssh/config, tat escape `~C` (khong mo duoc -L/-R/-D),
+# rà soát bảo mật M-1: ssh chay duoi user khong dac quyen `console-ssh` (khong co khoa/known_hosts/agent cua root), khong doc ~/.ssh/config, tat escape `~C` (khong mo duoc -L/-R/-D),
 # khong chuyen tiep agent/X11/cong, khong chay lenh cuc bo. Bat buoc co ten dang nhap (khong tu thanh root@thiet-bi).
 CO_AN_TOAN = ["-F", "/dev/null", "-e", "none", "-o", "PermitLocalCommand=no", "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no", "-o", "ForwardX11=no",
               "-o", "PubkeyAuthentication=no", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30"]
@@ -163,7 +163,7 @@ def dia_chi_cua_may():
 
 
 def chon_dich(host, cua_may=None):
-    """NV8 N-1: phan giai DNS MOT lan, tu choi neu BAT KY dia chi nao la loopback/chua dinh tuyen/link-local/multicast/dia chi cua chinh Pi (khong cho phien thiet bi
+    """rà soát bảo mật N-1: phan giai DNS MOT lan, tu choi neu BAT KY dia chi nao la loopback/chua dinh tuyen/link-local/multicast/dia chi cua chinh Pi (khong cho phien thiet bi
     mang thanh cong go vao Flask :5000 va cac dich vu noi bo). Tra (ip, None) hoac (None, ly_do). Ket noi dung IP da kiem (chong DNS doi giua chung)."""
     import ipaddress
     try:

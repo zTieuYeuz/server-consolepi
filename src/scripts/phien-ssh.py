@@ -69,7 +69,7 @@ def main(argv):
         time.sleep(5)
         return 1
     if os.geteuid() == 0 and os.environ.get("CS_SSH_CHO_PHEP_ROOT") != "1":
-        # FAIL CLOSED (NV8-12): launcher khong bao gio chay bang root (phien-mo.sh ha quyen xuong console-ssh; neu khong ha duoc thi khong mo)
+        # FAIL CLOSED (rà soát bảo mật-12): launcher khong bao gio chay bang root (phien-mo.sh ha quyen xuong console-ssh; neu khong ha duoc thi khong mo)
         print("Tu choi: terminal SSH khong duoc chay bang root.")
         time.sleep(8)
         return 1

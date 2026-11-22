@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Liet ke moi route POST/PUT/PATCH/DELETE theo CHUC NANG phan quyen 2.0.10 (core/phan_quyen.py): bo route cong khai va route co dinh Super Admin.
-Moi dong = chuc nang (hoac dang-nhap) <tab> phuong thuc <tab> duong dan. NV4/CEO duyet file tests/hop-dong/route-ghi.txt;
+Moi dong = chuc nang (hoac dang-nhap) <tab> phuong thuc <tab> duong dan. kiểm thử/chủ dự án duyet file tests/hop-dong/route-ghi.txt;
 them route POST moi thi file doi -> test do -> phai co nguoi doc va duyet muc quyen. Dung: xuat-route-ghi.py [file-dau-ra]."""
 import os
 import re

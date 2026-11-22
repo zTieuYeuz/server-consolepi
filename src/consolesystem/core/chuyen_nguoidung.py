@@ -89,7 +89,7 @@ def _tao_kho_tu_rbac(du_lieu, tt, root):
             tt["user_moi"] += 1
         except ND.LoiNguoiDung as e:
             tt["bo_qua"].append([ten, str(e)])
-    # N1 (NV4): ten chi khac hoa/thuong ('qvh' va 'QVH') la MOT tai khoan trong kho moi (tim ten khong phan biet hoa thuong) -> KHONG gop im lang:
+    # N1 (kiểm thử): ten chi khac hoa/thuong ('qvh' va 'QVH') la MOT tai khoan trong kho moi (tim ten khong phan biet hoa thuong) -> KHONG gop im lang:
     # chon ban ghi co ten khop dung tai khoan Linux that, neu khong thi ban co vai tro CAO NHAT (khong ai mat quyen), roi GHI vao ket qua + nhat ky.
     muc = {v: i for i, v in enumerate(reversed(VAI_TRO_CU))}              # quan_tri 2 > van_hanh 1 > chi_xem 0
     nhom = {}
@@ -112,7 +112,7 @@ def _tao_kho_tu_rbac(du_lieu, tt, root):
                               nhom_vai_tro=[rid["vanhanh"]] if vt == "van_hanh" else [rid["chixem"]] if vt == "chi_xem" else [])
             da.add(ten.casefold())
             tt["user_moi"] += 1
-            if not ND._ten_linux_ton_tai(ten):                       # N2 (NV4): tai khoan da bi xoa khoi Linux khong duoc thanh nguoi dung HOAT DONG
+            if not ND._ten_linux_ton_tai(ten):                       # N2 (kiểm thử): tai khoan da bi xoa khoi Linux khong duoc thanh nguoi dung HOAT DONG
                 if vt != "quan_tri":                                  # Super Admin khong chan tu dong (khong bao gio lam mat Super Admin cuoi); van duoc liet ke de admin xu ly
                     ND.chan(uid)
                 tt["khong_con_linux"].append(str(ten)[:40])

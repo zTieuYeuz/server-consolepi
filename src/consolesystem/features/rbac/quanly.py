@@ -1,5 +1,5 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""QUAN LY NGUOI DUNG 2.0.10 (GD5): trang khung (giao dien NV6) + API JSON /quan-ly-nguoi-dung/api/* theo 2.0.10/API-QUAN-LY.md. CHI Super Admin (cong quyen core/phan_quyen
+"""QUAN LY NGUOI DUNG 2.0.10 (GD5): trang khung (giao dien giao diện) + API JSON /quan-ly-nguoi-dung/api/* theo 2.0.10/API-QUAN-LY.md. CHI Super Admin (cong quyen core/phan_quyen
 da chan nguoi khac; moi handler kiem lai). Moi POST: token CSRF; xoa user / dat lai MFA / cap-ha Super Admin / dat mat khau nguoi khac: nhap lai mat khau cua nguoi thao tac
 (`mat_khau_cua_toi`). Moi thay doi ghi nhat ky thao tac (ten nguoi lam + doi tuong, KHONG mat khau)."""
 import os
@@ -121,7 +121,7 @@ def _xoa_du_lieu_phien(uid):
 
 
 def register_quanly(app):
-    # ---- trang khung (giao dien NV6)
+    # ---- trang khung (giao dien giao diện)
     @app.route(R)
     def ql_goc():
         return redirect(R + "/users")
@@ -212,7 +212,7 @@ def register_quanly(app):
                 _xoa_du_lieu_phien(uid)
             elif hanh_dong == "dat-lai-mfa":
                 ND.dat_lai_mfa(uid)
-                PV.dong_tat_ca_cua(uid)                         # NV8 L-10: phien terminal dang chay cua ho cung bi dong
+                PV.dong_tat_ca_cua(uid)                         # rà soát bảo mật L-10: phien terminal dang chay cua ho cung bi dong
             elif hanh_dong == "cap-ma-ghi-danh":
                 ma, het = ND.cap_ma_ghi_danh(uid)
                 _ghi("Quản lý người dùng: cấp mã ghi danh MFA", ten)               # KHONG ghi ma vao nhat ky

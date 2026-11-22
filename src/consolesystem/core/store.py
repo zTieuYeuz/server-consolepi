@@ -55,7 +55,7 @@ HAN_TAM_MO_COI = 3600       # giay: tep tam cua lan ghi bi mat dien/kill giua ch
 
 
 def _don_tam_mo_coi(duong, thu_muc):
-    """N1 (NV8): lan ghi bi cat giua chung de lai `<ten>.XXXX.tmp`; don cac tep CU (> 1 gio, khong dang duoc ghi) cung tien to truoc khi ghi."""
+    """N1 (rà soát bảo mật): lan ghi bi cat giua chung de lai `<ten>.XXXX.tmp`; don cac tep CU (> 1 gio, khong dang duoc ghi) cung tien to truoc khi ghi."""
     tien_to = os.path.basename(duong) + "."
     gio = time.time()
     if gio - _LAN_DON.get(thu_muc, 0) < 300:                 # P6: moi thu muc toi da 1 lan don / 5 phut (khong scandir moi lan ghi)
@@ -74,7 +74,7 @@ def ghi_nguyen_tu(duong, noi_dung, mode=0o644):
     thu_muc = os.path.dirname(os.path.abspath(duong))
     os.makedirs(thu_muc, exist_ok=True)
     # Tep tam RIENG moi lan ghi (mkstemp: ten ngau nhien, O_EXCL, khong theo lien ket): hai luong ghi cung duong dan khong dung chung tep tam, va khong ghi
-    # xuyen qua lien ket/tep co san dat truoc ten co dinh `<duong>.tmp` (NV8 C1/C2). Quyen dat bang fchmod nen khong phu thuoc umask.
+    # xuyen qua lien ket/tep co san dat truoc ten co dinh `<duong>.tmp` (rà soát bảo mật C1/C2). Quyen dat bang fchmod nen khong phu thuoc umask.
     _don_tam_mo_coi(duong, thu_muc)
     fd, tam = tempfile.mkstemp(prefix=os.path.basename(duong) + ".", suffix=".tmp", dir=thu_muc)
     try:

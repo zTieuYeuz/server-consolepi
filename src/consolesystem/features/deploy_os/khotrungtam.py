@@ -694,7 +694,7 @@ LAN_THU_CUOI = {"luc": 0, "ok": False, "msg": ""}
 
 
 HOI_PHUC = {"luc": 0.0, "ok": None, "msg": "", "chan": False, "lan": []}     # tu hoi phuc khi kho tra 401/403 (xem tu_hoi_phuc_token)
-HOI_PHUC_FILE = os.path.join(os.path.dirname(FILE_KHO_TRUNGTAM), "kho-hoi-phuc.json")     # gioi han tan suat luu BEN qua khoi dong lai (NV8-05)
+HOI_PHUC_FILE = os.path.join(os.path.dirname(FILE_KHO_TRUNGTAM), "kho-hoi-phuc.json")     # gioi han tan suat luu BEN qua khoi dong lai (rà soát bảo mật-05)
 _HP_NAP = {"da": False}
 HOI_PHUC_CACH = 600           # toi thieu 10 phut giua hai lan
 HOI_PHUC_TOI_DA_NGAY = 6      # toi da 6 lan / 24 gio: khong lap vo han

@@ -96,7 +96,7 @@ NAV_ITEMS = [
         ("/commands", "Thư viện lệnh", "📚"),
     ]),
 
-    ("nhom", "Quản lý người dùng", "👥", [          # 2.0.10 (NV6): 3 tab quản lý chỉ người có quyền thấy (lọc theo quyền thật trong _nav_cho)
+    ("nhom", "Quản lý người dùng", "👥", [          # 2.0.10 : 3 tab quản lý chỉ người có quyền thấy (lọc theo quyền thật trong _nav_cho)
         ("/quan-ly-nguoi-dung/users", "Users", "👤"),
         ("/quan-ly-nguoi-dung/nhom-nguoi-dung", "User Groups", "👥"),
         ("/quan-ly-nguoi-dung/nhom-vai-tro", "Role Management", "🛡"),
@@ -949,7 +949,7 @@ import re as _re
 # false (chan hanh dong) va hien popup; bam dong y thi lap lai dung su kien goc (submit / click / change)
 # voi confirm tra true. Trang moi cu viet confirm('...') nhu thuong la tu duoc popup.
 #
-# BAN PHIM (NV6 10/11/2026 - loi that: popup mo la focus san o "Dong y" ke ca khi XOA, nen bam Enter theo
+# BAN PHIM (giao diện 10/11/2026 - loi that: popup mo la focus san o "Dong y" ke ca khi XOA, nen bam Enter theo
 # thoi quen la xoa luon; Tab lai thoat ra trang phia sau):
 #   - thao tac NGUY HIEM (xoa, go, reset, tat, dung, ket thuc, khoi dong lai, giam bao mat...): nut Dong y to do
 #     va focus dat san vao "Huy" -> Enter = Huy. Thao tac thuong: focus vao "Dong y" nhu cu.

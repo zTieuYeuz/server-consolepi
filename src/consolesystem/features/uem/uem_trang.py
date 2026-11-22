@@ -125,7 +125,7 @@ def chuyen(url, thong_bao, ok=True):
     return redirect(url)
 
 
-# Tieu de (h1) theo TUNG TRANG thay vi "Quan ly may tram" chung cho moi trang (NV6 diem 7: Agent, May tinh, Trien khai
+# Tieu de (h1) theo TUNG TRANG thay vi "Quan ly may tram" chung cho moi trang (giao diện diem 7: Agent, May tinh, Trien khai
 # deu cung mot h1 -> khong biet minh dang o dau). Ten lay dung nhan menu trai; "Quan ly may tram" lui xuong dong phu.
 _TIEU_DE_RIENG = {"tq": "Tổng quan máy trạm"}
 PHU_DE_UEM = "Quản lý máy trạm"
@@ -436,8 +436,8 @@ def trang_may():
 JS_MAY_B1 = r"""<script>
 /* chay SAU JS_BANG (trang(..., cuoi=JS_MAY_B1)): JS_BANG bat cac o loc luc khoi dong, di chuyen o loc truoc no la bo loc mat tac dung. Khong dung setTimeout: __csGen=0 giua luc tai trang huy timer. */
 (function(){ if(!document.querySelector('.uem-loc .uem-chon[data-k="nhom"]')) return;
-/* B1 - PHAN CHUNG cho ca 2 phuong an (trang /uem/may). NV6 10/11/2026.
-   Mau dung bang cach phu len trang that; khi lam that NV3 sinh thang HTML nay o uem_trang.trang_may().
+/* B1 - PHAN CHUNG cho ca 2 phuong an (trang /uem/may). giao diện 10/11/2026.
+   Mau dung bang cach phu len trang that; khi lam that backend sinh thang HTML nay o uem_trang.trang_may().
    - Nhan that cho 8 bo loc (truoc day chi co chu "Moi ..." trong o, trinh doc man hinh khong doc duoc).
    - Thao tac hang loat: chi hien o can cho viec dang chon (them vao nhom -> chi o Nhom;
      dat dia diem -> chi o Dia diem...), thay vi luc nao cung bay 6 o. */

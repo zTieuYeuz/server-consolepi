@@ -582,7 +582,7 @@ _CHU_MA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"        # bo ky tu de nham (0/O, 1/I
 
 
 def can_ma_ghi_danh(u):
-    """User bi ep MFA (chua cai) phai co MA GHI DANH do admin cap moi cai duoc Authenticator (NV8 T-2). Tai khoan goc khong can."""
+    """User bi ep MFA (chua cai) phai co MA GHI DANH do admin cap moi cai duoc Authenticator (rà soát bảo mật T-2). Tai khoan goc khong can."""
     return bool(can_cai_mfa(u) and not u.get("goc"))
 
 
@@ -660,7 +660,7 @@ def xac_nhan_cai_mfa(uid, ma, ip="", bay_gio=None):
             return
         u["mfa"].update(bi_mat=u["mfa"]["cho"], cho="", da_cai=True, buoc_cuoi=buoc)
         u["mfa"].pop("ghi_danh", None)
-        u["mfa"]["cai_luc"], u["mfa"]["cai_ip"] = int(bay_gio_t), str(ip or "")[:64]          # NV8 T-2: nguoi that thay "MFA vua thiet lap tu IP x"
+        u["mfa"]["cai_luc"], u["mfa"]["cai_ip"] = int(bay_gio_t), str(ip or "")[:64]          # rà soát bảo mật T-2: nguoi that thay "MFA vua thiet lap tu IP x"
         u["ver"] += 1
         ket["ok"] = True
     try:

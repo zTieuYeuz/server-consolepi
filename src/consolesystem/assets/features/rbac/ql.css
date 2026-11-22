@@ -1,4 +1,4 @@
-/* Quản lý người dùng 2.0.10 - NV6. Chỉ dùng token của BASE_CSS (sáng/tối tự theo body.nen-sang / nen-toi).
+/* Quản lý người dùng 2.0.10 - giao diện. Chỉ dùng token của BASE_CSS (sáng/tối tự theo body.nen-sang / nen-toi).
    Lớp tiền tố ql-. Nút dùng .btn/.gray/.red/.small của hệ chung. Popup = <dialog> (Esc, giữ focus, trả focus). */
 .ql-dau { display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:0 0 14px; }
 .ql-dau h2 { margin:0; font-size:20px; } .ql-dau .tk-ghi, .ql-dau p { margin:2px 0 0; }

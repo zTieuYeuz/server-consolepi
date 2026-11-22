@@ -125,7 +125,7 @@ class _LocTruyCap(_logging.Filter):
     _BI_MAT = _re.compile(r"(/tu-xa/vnc/|[?&](?:arg|xem|ma)=)([A-Za-z0-9_-]{6,})")
 
     def filter(self, record):
-        # Che token phien VNC / ma phien terminal trong nhat ky truy cap (NV8-06): /logs doc duoc boi nhieu vai tro
+        # Che token phien VNC / ma phien terminal trong nhat ky truy cap (rà soát bảo mật-06): /logs doc duoc boi nhieu vai tro
         try:
             msg = record.getMessage()
             if self._BI_MAT.search(msg):

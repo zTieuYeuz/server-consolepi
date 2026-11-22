@@ -254,7 +254,7 @@ def test_luu_kich_ban_tu_choi_buoc_thieu_quyen_va_an_tab(app):
     assert 'href="/uem/trien-khai/kich-ban"' in t and 'href="/uem/trien-khai/kho"' not in t and 'href="/uem/trien-khai/dot"' not in t
 
 
-# ---------------------------------------------------------------------------------- NV8 C-1, C-2, T-1, L-6
+# ---------------------------------------------------------------------------------- rà soát bảo mật C-1, C-2, T-1, L-6
 def _nc_vh_serial():
     return PQ.NguCanh(False, ND.quyen_mau("vanhanh"), {"thiet-bi-mang.serial": True})
 
@@ -316,7 +316,7 @@ def test_c2_lech_quyen_khong_chua_route_ha_tang():
     assert not [r for r in ds if r.startswith("POST ") and r.split(" ", 1)[1] in SIEU_HA_TANG]
 
 
-# ---------------------------------------------------------------------------------- NV8 M-1, L-10, banner T-2
+# ---------------------------------------------------------------------------------- rà soát bảo mật M-1, L-10, banner T-2
 def _nap_phien_chay(monkeypatch):
     import importlib.util
     sp = importlib.util.spec_from_file_location("phien_chay_t", os.path.join(GOC, "src", "scripts", "phien-chay.py"))
@@ -362,7 +362,7 @@ def test_t2_banner_ip_khi_chot_mfa(app):
     assert ND.doc()["nguoi_dung"][uid]["mfa"]["cai_ip"] == "9.9.9.9"
 
 
-# ---------------------------------------------------------------------------------- NV8 N-1: chan dich loopback/chinh Pi, telnet ha quyen
+# ---------------------------------------------------------------------------------- rà soát bảo mật N-1: chan dich loopback/chinh Pi, telnet ha quyen
 def test_n1_chon_dich_chan_loopback_chinh_pi_va_dia_chi_dac_biet(monkeypatch):
     import socket
     m = _nap_phien_chay(monkeypatch)

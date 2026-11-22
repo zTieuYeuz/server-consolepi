@@ -123,7 +123,7 @@ def test_chuan_may_khoa_dieu_khien():
 
 
 def test_shell_root_cua_pi_va_serial_chi_quan_tri(tmp_path, monkeypatch):
-    """LOI-011-F (CEO chot): terminal tai cho + console/serial + gui phim/thu vien lenh vao terminal cua Pi + cai goi tren Pi chi Quan tri; SSH/RDP/VNC toi may dich van cho Van hanh."""
+    """LOI-011-F (chủ dự án chot): terminal tai cho + console/serial + gui phim/thu vien lenh vao terminal cua Pi + cai goi tren Pi chi Quan tri; SSH/RDP/VNC toi may dich van cho Van hanh."""
     RB = _rb(tmp_path, monkeypatch)
     for uri in ("/term-ssh/", "/term-ssh/ws?arg=x", "/term-local/", "/term-local/ws", "/term-console/ttyUSB0/x", "/term-phien/?arg=local", "/term-phien/ws?arg=serial-ttyUSB0"):
         assert RB.muc_cong_vao(uri) == "quan_tri", uri
@@ -143,7 +143,7 @@ def test_shell_root_cua_pi_va_serial_chi_quan_tri(tmp_path, monkeypatch):
 
 def test_danh_sach_route_ghi_da_duoc_duyet():
     """Moi route POST/PUT/DELETE o muc ghi (Van hanh dung duoc) nam trong tests/hop-dong/route-ghi.txt. Them route moi -> file doi -> phai co nguoi duyet muc quyen
-    (NV4/CEO doc file nay), roi chay tools/xuat-route-ghi.py tests/hop-dong/route-ghi.txt de ghi nhan."""
+    (kiểm thử/chủ dự án doc file nay), roi chay tools/xuat-route-ghi.py tests/hop-dong/route-ghi.txt de ghi nhan."""
     ra = subprocess.run([sys.executable, os.path.join(GOC, "tools", "xuat-route-ghi.py")], cwd=GOC, capture_output=True, text=True, timeout=300)
     assert ra.returncode == 0, ra.stderr[-500:]
     mau = open(os.path.join(GOC, "tests", "hop-dong", "route-ghi.txt"), encoding="utf-8").read()
@@ -165,7 +165,7 @@ def test_lach_duong_dan_vao_cong_quan_tri_bi_chan(tmp_path, monkeypatch):
 
 
 def test_get_nhay_cam_khong_phai_muc_xem(tmp_path, monkeypatch):
-    """NV8-02: GET log terminal/serial, pcap, ban sao luu thiet bi, goi agent... = quan_tri; ghi hinh / tai tep tu may tram = it nhat van_hanh. Chi xem khong doc duoc."""
+    """rà soát bảo mật-02: GET log terminal/serial, pcap, ban sao luu thiet bi, goi agent... = quan_tri; ghi hinh / tai tep tu may tram = it nhat van_hanh. Chi xem khong doc duoc."""
     RB = _rb(tmp_path, monkeypatch)
     qt = ("/phien/api/local/log", "/phien/api/serial-ttyUSB0/log", "/phien/api/abc123/log", "/nettools/pcap", "/nettools/pcap/download/a/b.pcap",
           "/nettools/console-backup", "/nettools/console-backup/tai/sw1/run.cfg", "/nettools/tftp/tai/x.cfg", "/logs/tai", "/uem/quan-tri/agent/goi/g1/tai",
@@ -187,10 +187,10 @@ def test_nv8_phien_local_serial_moi_phuong_thuc_va_vnc_token(tmp_path, monkeypat
         for p in ("/phien/api/local/log", "/phien/api/local/bat-ky", "/phien/api/serial-ttyUSB0/x", "/phien/api/serial-ttyACM1/log"):
             assert RB.muc_can(m, p) == "quan_tri", (m, p)
             assert not RB.cho_phep("van_hanh", m, p)[0] and not RB.cho_phep("chi_xem", m, p)[0]
-    # NV8-06: trang VNC (chua token + PIN) it nhat Van hanh; Chi xem khong thay
+    # rà soát bảo mật-06: trang VNC (chua token + PIN) it nhat Van hanh; Chi xem khong thay
     assert RB.cho_phep("van_hanh", "GET", "/uem/may/m1/tu-xa/vnc/abc123def")[0]
     assert not RB.cho_phep("chi_xem", "GET", "/uem/may/m1/tu-xa/vnc/abc123def")[0]
-    # NV8-03: Chi xem khong mo VNC/CMD/PowerShell, khong lay mat khau RustDesk
+    # rà soát bảo mật-03: Chi xem khong mo VNC/CMD/PowerShell, khong lay mat khau RustDesk
     for p in ("/uem/may/m1/tu-xa/vnc/mo", "/rustdesk/api/xem-mat-khau", "/uem/may/m1/tu-xa/vnc/go"):
         assert not RB.cho_phep("chi_xem", "POST", p)[0], p
 

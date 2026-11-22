@@ -103,7 +103,7 @@ def test_nguoi_chi_xem_post_van_bi_chan_backend(app):
 
 
 def test_mot_co_che_duy_nhat_chi_xem():
-    """Hop nhat NV3 + NV6: MOT tep chi-xem.js (lop quyet dinh CS_QUYEN + lop truy cap data-muc/aria), MOT ham khoa()."""
+    """Hop nhat backend + giao diện: MOT tep chi-xem.js (lop quyet dinh CS_QUYEN + lop truy cap data-muc/aria), MOT ham khoa()."""
     ten = os.path.join(GOC, "src/consolesystem/assets/web/chi-xem.js")
     js = open(ten, encoding="utf-8").read()
     assert "innerHTML" not in js and "eval(" not in js and "CS_QUYEN" in js and "window.CSChiXem" in js and js.count("function khoa(") == 1

@@ -75,7 +75,7 @@ PHA_HUY_RE_PHU = (re.compile(r"^/phien/api/(local|serial-[^/]+)/"),)
 _PHA_HUY_RE = [_mau_ra_regex(m) for m in PHA_HUY] + list(PHA_HUY_RE_PHU)
 
 
-# GET KHONG dong nghia an toan: doc noi dung terminal/serial/log phien, ban chup goi tin, ban sao luu cau hinh thiet bi, goi agent, tai khoan trien khai... (LOI NV8-02)
+# GET KHONG dong nghia an toan: doc noi dung terminal/serial/log phien, ban chup goi tin, ban sao luu cau hinh thiet bi, goi agent, tai khoan trien khai... (LOI rà soát bảo mật-02)
 GET_QUAN_TRI = (
     "/phien/api/<ma>/log", "/nettools/pcap", "/nettools/pcap/download/<path:filename>", "/nettools/console-backup", "/nettools/console-backup/tai/<path:ten>",
     "/nettools/tftp/tai/<path:ten>", "/logs/tai", "/uem/quan-tri/agent/goi/<gid>/tai", "/deployos/trienkhai/may/taikhoan",
@@ -90,7 +90,7 @@ def la_pha_huy(path):
     return any(r.match(path) for r in _PHA_HUY_RE)
 
 
-# Cong vao nginx chi danh cho Quan tri (LOI-011-F, CEO chot 12/11): shell root cua chinh Pi (terminal tai cho) va cong console/serial. Cong phien SSH (?arg=<ma>) van
+# Cong vao nginx chi danh cho Quan tri (LOI-011-F, chủ dự án chot 12/11): shell root cua chinh Pi (terminal tai cho) va cong console/serial. Cong phien SSH (?arg=<ma>) van
 # cho Van hanh, TRU phien dac biet "local" (terminal may nay) va "serial-*" (cong serial).
 CONG_VAO_QUAN_TRI = ("/term-local", "/term-ssh", "/term-console")   # /term-ssh = ttyd SSH dung chung kieu cu (root, con chay, khong con trang dan toi): chi Quan tri (LOI-013)
 

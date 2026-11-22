@@ -93,7 +93,7 @@ def test_icon_va_nav_goc_khong_bi_doi(app):
     assert "/nettools" not in cx and "/uem/may" in cx and "/logs" in cx                                              # Chi xem 2.0.9: chi cac chuc nang 3 muc
 
 
-# ---------------------------------------------------------------- NV8 Q1: loi tra nhom khong lam hong trang; tinh 1 lan / request
+# ---------------------------------------------------------------- rà soát bảo mật Q1: loi tra nhom khong lam hong trang; tinh 1 lan / request
 def test_loi_tra_nhom_trang_van_200_va_an_muc(app, monkeypatch, tmp_path):
     import grp
 

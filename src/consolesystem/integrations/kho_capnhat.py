@@ -12,7 +12,7 @@ TIMEOUT = 20
 
 def _la_loi_token_cua_kho(r):
     """Chi 401/403 do KHO tra (JSON co truong loi noi ve token) moi kich hoat tu dang ky lai. 401/403 cua Cloudflare Access / proxy (HTML, het han dich vu...) KHONG
-    (NV8-05): neu khong Console se dang ky them 'may moi' moi 10 phut va lam rac danh sach thiet bi cua kho."""
+    (rà soát bảo mật-05): neu khong Console se dang ky them 'may moi' moi 10 phut va lam rac danh sach thiet bi cua kho."""
     try:
         j = r.json()
     except ValueError:

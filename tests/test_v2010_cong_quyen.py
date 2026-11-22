@@ -338,7 +338,7 @@ def test_trang_khung_co_meta_csrf_va_khong_chua_du_lieu_nguoi_dung(app, monkeypa
         r = sc.get(u, environ_overrides=ENV)
         h = r.get_data(as_text=True)
         assert r.status_code == 200 and 'name="csrf" content="%s"' % csrf_cua(sc) in h and 'data-trang="%s"' % trang in h, u
-        assert "G <b>x</b>" not in h and "mo ta <script>" not in h and "{{QL_" not in h and "{{CSRF" not in h and "NV3:" not in h, u      # khong the mau con sot, khong nhung du lieu
+        assert "G <b>x</b>" not in h and "mo ta <script>" not in h and "{{QL_" not in h and "{{CSRF" not in h and "backend:" not in h, u      # khong the mau con sot, khong nhung du lieu
 
 
 def test_danh_muc_day_du_va_khop_bang_quyen(app, monkeypatch):
@@ -518,7 +518,7 @@ def test_cong_auth_theo_quyen_va_phien(app):
     assert a(c, "/term-phien/") == 401                                                         # chan: terminal dang mo bi cat ngay o lan kiem tiep theo
 
 
-# ================================================================================================ NV8 T-2: ma ghi danh MFA do admin cap
+# ================================================================================================ rà soát bảo mật T-2: ma ghi danh MFA do admin cap
 def test_t2_user_bi_ep_mfa_phai_co_ma_ghi_danh_admin_cap(app):
     uid = tao("gd.a", [vh()], mfa=True)
     c = mo(app)

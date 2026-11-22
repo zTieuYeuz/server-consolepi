@@ -29,7 +29,7 @@
   --vien-ro:  #2A323E;
   --chu:      #E7EAF0;
   --chu-mo:   #98A1B0;
-  --chu-mo2:  #8690A1;   /* >= 5.2:1 tren moi nen toi (ca --the-noi); #7A8496 cu chi 4.49:1 tren --the-noi (NV6 10/11/2026) */
+  --chu-mo2:  #8690A1;   /* >= 5.2:1 tren moi nen toi (ca --the-noi); #7A8496 cu chi 4.49:1 tren --the-noi (giao diện 10/11/2026) */
   --nhan:     #6C9CFF;
   --nhan-dam: #8AB1FF;
   --nhan-mo:  rgba(108,156,255,.14);
@@ -595,9 +595,9 @@ body.cd-pc.thu-gon .side { width:72px; flex:0 0 72px; }
 /* chuyen trang khong tai lai ca trang (layout _NAV_JS) */
 .wrap .content.dang-tai { opacity:.55; pointer-events:none; transition:opacity .15s; }
 
-/* ===== B1 (NV6 10/11/2026, anh chon Mau A): LOI-002 tran ngang 375px + bang may thanh the tren dien thoai ===== */
+/* ===== B1 (giao diện 10/11/2026, anh chon Mau A): LOI-002 tran ngang 375px + bang may thanh the tren dien thoai ===== */
 /* B1 - PHAN CHUNG cho ca 2 phuong an (khong phai lua chon, la sua loi LOI-002).
-   NV6 10/11/2026. Ap vao cuoi layout.BASE_CSS.css khi anh chon xong.
+   giao diện 10/11/2026. Ap vao cuoi layout.BASE_CSS.css khi anh chon xong.
 
    1) Tran ngang 375px: o Che do cam ung, "body.cd-cu .top{flex-wrap:nowrap}" va
       "body.cd-cu .top .chips{flex-wrap:nowrap}" thang quy tac dien thoai -> 2 o trang thai

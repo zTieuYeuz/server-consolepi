@@ -1,5 +1,5 @@
-/* Chỉ xem (2.0.11, NV6): cơ chế DÙNG CHUNG cho mọi trang. Không cần sửa từng trang: NV3 chỉ gắn thuộc tính lên vùng chứa.
-   Hợp đồng thuộc tính (chốt với NV3 qua CEO):
+/* Chỉ xem (2.0.11, giao diện): cơ chế DÙNG CHUNG cho mọi trang. Không cần sửa từng trang: backend chỉ gắn thuộc tính lên vùng chứa.
+   Hợp đồng thuộc tính (chốt với backend qua chủ dự án):
      data-muc="xem"    trên một vùng (body, main, thẻ, panel tab): mọi nút/biểu mẫu/ô sửa trong vùng bị KHÓA (mờ, không kích hoạt được).
      data-muc="toan"   không làm gì (hoặc vùng con trong vùng "xem" để mở khóa riêng, vd một tab có Toàn quyền).
      data-muc="khong"  vùng bị vô hiệu (inert, mờ) kèm lời giải thích; máy chủ vẫn phải trả 403 cho đường dẫn tương ứng.
@@ -17,7 +17,7 @@
   if (window.CSChiXem) return;
   var CHU = 'Chỉ xem: bạn không có quyền thực hiện thao tác này.';
   var CHON = 'button, input:not([type=hidden]):not([type=search]), select, textarea, [role=button], [role=radio], [role=checkbox], [role=switch], [data-ghi]';
-  var AN_TOAN = '[data-doc], [data-cho-phep], [aria-expanded], .dep-tab, summary';   /* data-cho-phep = tên NV3 (web/chi_xem.py) cho cùng ý nghĩa với data-doc */
+  var AN_TOAN = '[data-doc], [data-cho-phep], [aria-expanded], .dep-tab, summary';   /* data-cho-phep = tên backend (web/chi_xem.py) cho cùng ý nghĩa với data-doc */
   var CHU_THICH_ID = 'cx-chu-thich', LIVE_ID = 'cx-live';
   var DEM = 0;
 
@@ -33,7 +33,7 @@
     var s = document.createElement('span'); s.id = CHU_THICH_ID; s.className = 'cx-chu-thich'; s.textContent = CHU; document.body.appendChild(s);
     var l = document.createElement('div'); l.id = LIVE_ID; l.className = 'cx-chu-thich'; l.setAttribute('aria-live', 'polite'); l.setAttribute('role', 'status'); document.body.appendChild(l);
   }
-  function khoa(e) {   /* cũng dùng để NÂNG CẤP phần tử mà lớp quyết định của NV3 (web/chi_xem.py) đã khóa bằng disabled */
+  function khoa(e) {   /* cũng dùng để NÂNG CẤP phần tử mà lớp quyết định của backend (web/chi_xem.py) đã khóa bằng disabled */
     if (e.hasAttribute('data-cx')) return;
     nenTang();
     e.setAttribute('data-cx', '1'); e.setAttribute('data-chi-xem', '1'); e.setAttribute('aria-disabled', 'true'); e.classList.add('cx-khoa');
@@ -43,7 +43,7 @@
     var tt = e.getAttribute('title'); e.setAttribute('data-cx-tt', tt == null ? '\u0000' : tt); if (!tt || tt === 'Chỉ xem') e.setAttribute('title', 'Chỉ xem'); else e.setAttribute('title', tt + ' - Chỉ xem');
     if ((e.tagName === 'INPUT' && /^(text|password|email|url|tel|number|date|time|datetime-local|month|week|search)$/i.test(e.type || 'text')) || e.tagName === 'TEXTAREA') { e.setAttribute('data-cx-ro', e.readOnly ? '1' : '0'); e.readOnly = true; }
     if (e.tabIndex < 0 && !e.hasAttribute('tabindex')) { e.setAttribute('tabindex', '0'); e.setAttribute('data-cx-ti', '1'); }   /* role=button thiếu tabindex: vẫn Tab tới được */
-    else if (e.getAttribute('tabindex') === '-1') { e.setAttribute('data-cx-ti0', '-1'); e.setAttribute('tabindex', '0'); }       /* NV3 đặt tabindex=-1 cho phần tử không có disabled */
+    else if (e.getAttribute('tabindex') === '-1') { e.setAttribute('data-cx-ti0', '-1'); e.setAttribute('tabindex', '0'); }       /* backend đặt tabindex=-1 cho phần tử không có disabled */
   }
   function mo(e) {
     if (!e.hasAttribute('data-cx')) return;
@@ -75,7 +75,7 @@
     [].forEach.call(v.querySelectorAll(CHON), function (e) { if (canKhoa(e)) khoa(e); else if (e.hasAttribute('data-cx')) mo(e); });
     if (v.matches(CHON)) { if (canKhoa(v)) khoa(v); else if (v.hasAttribute('data-cx')) mo(v); }
   }
-  function nangCap(n) {   /* phần tử đã được lớp quyết định của NV3 đánh dấu data-chi-xem nhưng chưa qua lớp truy cập này */
+  function nangCap(n) {   /* phần tử đã được lớp quyết định của backend đánh dấu data-chi-xem nhưng chưa qua lớp truy cập này */
     if (n.nodeType !== 1) return;
     if (n.hasAttribute('data-chi-xem') && !n.hasAttribute('data-cx')) khoa(n);
     [].forEach.call(n.querySelectorAll('[data-chi-xem]:not([data-cx])'), khoa);
@@ -103,7 +103,7 @@
     var t = ev.target; if (!t || !t.closest) return;
     var k = t.closest('[data-chi-xem]');
     if (!k && ev.type === 'submit') { var f = ev.target; if (f.matches && f.matches('form') && phamVi(f) === 'xem' && !f.closest('[data-doc]') && f.querySelector('[data-chi-xem]')) k = f; }
-    if (!k && ev.type === 'submit' && t.matches && t.matches('[data-cx-form]')) k = t;   /* form POST bị lớp quyết định khóa (xem khối NV3 bên dưới) */
+    if (!k && ev.type === 'submit' && t.matches && t.matches('[data-cx-form]')) k = t;   /* form POST bị lớp quyết định khóa (xem khối backend bên dưới) */
     if (!k && ev.type === 'click') { var lb = t.closest('label'); if (lb && lb.control && lb.control.hasAttribute('data-chi-xem')) k = lb.control; }   /* bấm nhãn của ô tick bị khóa */
     if (!k) return;
     if (ev.type === 'keydown') {
@@ -135,12 +135,12 @@
   }
 
   /* ======================================================================================================================================================
-     LỚP QUYẾT ĐỊNH (NV3, web/chi_xem.py): máy chủ gắn window.CS_QUYEN = {m:'xem'|'', t:[[tiền_tố|regex, 0|1, 'p'|'r'|'e'], ...]} (bảng đường dẫn GHI mà người này
+     LỚP QUYẾT ĐỊNH (backend, web/chi_xem.py): máy chủ gắn window.CS_QUYEN = {m:'xem'|'', t:[[tiền_tố|regex, 0|1, 'p'|'r'|'e'], ...]} (bảng đường dẫn GHI mà người này
      có/không có quyền, lấy từ core/phan_quyen). Lớp này chỉ QUYẾT ĐỊNH phần tử nào là thao tác ghi bị cấm, rồi gọi khoa() CỦA TỆP NÀY (một hàm khóa duy nhất):
        - form method=POST có action vào đường dẫn bị cấm (hoặc không khai báo mà trang ở mức "xem") -> khóa mọi ô/nút trong form, đánh data-cx-form;
        - trang ở mức "xem": nút ngoài form có data-ghi / onclick gọi fetch,post / nhãn bắt đầu bằng động từ ghi (Xóa, Lưu, Thêm...) -> khóa (ngoại lệ data-doc, data-cho-phep);
        - fetch/XHR ghi tới đường dẫn bị cấm: không gửi lên máy chủ, trả 403 giả + thông báo, đồng thời khóa nút vừa bấm (nút gắn bằng JS mà ta không nhận ra).
-     Trang nào dùng vùng data-muc (NV6) thì không cần lớp này. BACKEND vẫn là chốt chính. */
+     Trang nào dùng vùng data-muc  thì không cần lớp này. BACKEND vẫn là chốt chính. */
   var Q = window.CS_QUYEN;
   if (Q && !window.__csChiXemQD) (function () {
     window.__csChiXemQD = 1;
@@ -175,7 +175,7 @@
     try { DONG_TU = new RegExp('^(xóa|xoá|lưu|thêm|tạo|cài|gỡ|gửi|chạy|áp dụng|cập nhật|đổi|sửa|bật|tắt|khởi động|dừng|thu hồi|cấp|nhập|tải lên|ghi|triển khai|đặt lại|khôi phục|sao lưu|mở khóa|khóa|save|delete|remove|add|create|install|run|apply|update|upload|start|stop|restart)(?![\\p{L}])', 'iu'); } catch (e) { }
     function xuLyNut(b) {
       if (b.hasAttribute('data-cx') || b.matches('[data-doc], [data-cho-phep]') || b.closest('[data-doc], [data-cho-phep]')) return;
-      if (b.hasAttribute('data-ghi')) { if (M && !b.closest('[data-muc]')) khoa(b); return; }   /* data-ghi chỉ có tác dụng khi mức hiệu lực của chức năng là 'xem' (trang M, hoặc vùng data-muc=xem do lớp NV6 lo); Toàn quyền/Không: không khóa */
+      if (b.hasAttribute('data-ghi')) { if (M && !b.closest('[data-muc]')) khoa(b); return; }   /* data-ghi chỉ có tác dụng khi mức hiệu lực của chức năng là 'xem' (trang M, hoặc vùng data-muc=xem do lớp giao diện lo); Toàn quyền/Không: không khóa */
       if (b.closest('form')) return;                                  /* nút trong form: do xuLyForm quyết định */
       if (!M || !b.closest('.content') || b.closest('nav, header, .dock, aside, .chips, .nav, .top') || b.matches('[aria-expanded], .ngr, .gh, .dep-tab, summary')) return;   /* chỉ vùng nội dung; menu/điều hướng/thu-mở KHÔNG BAO GIỜ bị khóa bằng suy đoán nhãn (QA N-B) */
       var oc = b.getAttribute('onclick') || '', txt = (b.textContent || b.value || b.getAttribute('aria-label') || '').trim();

@@ -1,5 +1,5 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""Trang TAI KHOAN cua chinh minh (2.0.10 GD4, backend + khung don gian de NV6 thay giao dien): doi mat khau (chi user local), MFA TOTP (cai, xac nhan, doi).
+"""Trang TAI KHOAN cua chinh minh (2.0.10 GD4, backend + khung don gian de giao diện thay giao dien): doi mat khau (chi user local), MFA TOTP (cai, xac nhan, doi).
 API theo 2.0.10/API-QUAN-LY.md. Moi POST can token CSRF. Ban than moi user da dang nhap; khong can quyen chuc nang."""
 from flask import jsonify, request, session
 
@@ -44,7 +44,7 @@ def register_taikhoan(app):
 
     @app.route("/tai-khoan/cai-mfa")
     def tai_khoan_cai_mfa():
-        """Man hinh cai MFA BAT BUOC (giao dien NV6; QR dung qrcode-generator o trinh duyet)."""
+        """Man hinh cai MFA BAT BUOC (giao dien giao diện; QR dung qrcode-generator o trinh duyet)."""
         return KHUNG.trang("cai-mfa", "Cài xác thực hai bước", "/tai-khoan")
 
     @app.route("/tai-khoan/api")

@@ -105,7 +105,7 @@ def test_phien_ssh_tmux_that_khong_go_duoc_lenh_shell(tmp_path):
 
 @pytest.mark.skipif(os.geteuid() != 0, reason="chi y nghia khi chay bang root")
 def test_launcher_tu_choi_chay_bang_root(tmp_path):
-    """NV8-12: fail closed - launcher chay root (khong ha quyen duoc) thi tu choi, khong cho chay ssh."""
+    """rà soát bảo mật-12: fail closed - launcher chay root (khong ha quyen duoc) thi tu choi, khong cho chay ssh."""
     env = dict(os.environ, CS_SSH_YC=str(tmp_path), CS_SSH_HOME=str(tmp_path))
     env.pop("CS_SSH_CHO_PHEP_ROOT", None)
     (tmp_path / "ssh-ab.json").write_text(json.dumps({"host": "10.0.0.5", "user": "x", "port": 22}))
@@ -126,7 +126,7 @@ def test_phien_mo_sh_fail_closed_va_khop_chinh_xac():
 
 @pytest.mark.skipif(not shutil.which("tmux"), reason="khong co tmux")
 def test_tmux_khop_chinh_xac_khong_theo_tien_to(tmp_path):
-    """NV8-11: user 'admin' chua co phien khong the gui phim/xem man hinh/attach vao 'ssh-administrator'."""
+    """rà soát bảo mật-11: user 'admin' chua co phien khong the gui phim/xem man hinh/attach vao 'ssh-administrator'."""
     from consolesystem.core.tmuxten import chinh_xac
     env = dict(os.environ, TMUX_TMPDIR=str(tmp_path))
 

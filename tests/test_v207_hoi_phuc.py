@@ -72,7 +72,7 @@ def test_gioi_han_tan_suat_va_dung_khi_bi_chan(monkeypatch, tmp_path):
 
 
 def test_403_cua_cloudflare_khong_kich_hoat_tu_dang_ky(monkeypatch):
-    """NV8-05: chi 401/403 do KHO tra (JSON noi ve token) moi tu dang ky lai; 403 HTML cua Cloudflare Access / proxy thi khong."""
+    """rà soát bảo mật-05: chi 401/403 do KHO tra (JSON noi ve token) moi tu dang ky lai; 403 HTML cua Cloudflare Access / proxy thi khong."""
     from consolesystem.integrations import kho_capnhat as K
 
     class _H(_R):

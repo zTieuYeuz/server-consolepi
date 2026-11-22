@@ -73,7 +73,7 @@ def phien_cua(nguoi, gio=time.time, dang_chay=lambda t: True):
         return "ssh-" + ma, ten
 
 
-HAN_MA_XEM = 600          # ma xem terminal nguoi khac song 10 phut (NV8-04)
+HAN_MA_XEM = 600          # ma xem terminal nguoi khac song 10 phut (rà soát bảo mật-04)
 
 
 def ma_xem(chu, nguoi_xem="", gio=time.time, dang_chay=lambda t: True):

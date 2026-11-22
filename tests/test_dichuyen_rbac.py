@@ -253,7 +253,7 @@ def test_rbac_reset_giu_cach_goi_xoa_ca_hai_tep(tmp_path):
     assert os.path.exists(os.path.join(du, "phien.json"))                                           # khong dong toi du lieu khac
 
 
-# ---------------------------------------------------------------- NV4 N1 (trung ten hoa/thuong), N2 (khong con trong Linux)
+# ---------------------------------------------------------------- kiểm thử N1 (trung ten hoa/thuong), N2 (khong con trong Linux)
 def test_n1_trung_ten_hoa_thuong_khong_gop_im_lang_va_khong_mat_quyen(tmp_path, monkeypatch):
     monkeypatch.setattr(ND, "_ten_linux_ton_tai", lambda t: t in ("qvh", "Khac"))
     root, du = _dung(tmp_path, True, rbac={"nguoi_dung": {"qvh": {"vai_tro": "van_hanh"}, "QVH": {"vai_tro": "chi_xem"},

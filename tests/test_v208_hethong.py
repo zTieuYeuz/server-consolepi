@@ -178,7 +178,7 @@ def test_B2_khoi_dong_lai_theo_manifest_va_thieu_goi(tmp_path):
 
 
 def test_B2_ota_chay_ap_dung_cua_BAN_MOI_khong_phai_ma_2_0_7(tmp_path):
-    """Dieu kien CEO (1): nang cap OTA goi <ban moi>/scripts/console-system-apply.py va script dat <ban moi> dau sys.path -> import ap_dung CUA BAN MOI."""
+    """Dieu kien chủ dự án (1): nang cap OTA goi <ban moi>/scripts/console-system-apply.py va script dat <ban moi> dau sys.path -> import ap_dung CUA BAN MOI."""
     s = open(os.path.join(GOC, "src", "consolesystem", "features", "updates", "thuc_te.py"), encoding="utf-8").read()
     assert 'os.path.join(ban_dir, "scripts", "console-system-apply.py")' in s
     n = open(os.path.join(GOC, "src", "consolesystem", "core", "capnhat", "nangcap.py"), encoding="utf-8").read()
@@ -251,7 +251,7 @@ def test_R2_ap_dung_go_term_ssh_tu_manifest_that(tmp_path):
     assert (tmp_path / "bk/etc/systemd/system/console-system-term-ssh.service").read_text() == "cu"
 
 
-# ------------------------------------------------------------------------------- NV8 C3: loc ten don vi tu manifest
+# ------------------------------------------------------------------------------- rà soát bảo mật C3: loc ten don vi tu manifest
 def test_C3_ten_don_vi_khong_hop_le_bi_bo_qua_va_canh_bao(tmp_path):
     from consolesystem.core import phathanh as P
     xau = ["../../etc/passwd", "a b", "x/y", "-oops", "", "ok;rm", "a" * 200, 5, None]

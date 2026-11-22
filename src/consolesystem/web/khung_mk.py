@@ -2,7 +2,7 @@
 """Khung nhap MAT KHAU dung chung (2.0.7 cum 3): truoc day moi trang tu viet o nhap mat khau (do rong, nhan, nut hien/an khac nhau; RustDesk chung de
 dang chu). Thu tu cac o trong form remote: May -> Cong -> Tai khoan -> Mat khau. Gia tri DA LUU o may chu KHONG bao gio dua vao HTML (chi gioi thieu
 'da dat' qua placeholder); nut Hien/An chi doi kieu o cho chu nguoi dung vua go. Khong tu ghi nho trong trinh duyet (autocomplete=new-password).
-Ban va 05 (NV6): nhan GAN voi o (id/for; khong co nhan thay duoc thi aria-label), nut Hien/An la nut bieu tuong 44 px co ten doc man hinh doi theo trang thai
+Ban va 05 : nhan GAN voi o (id/for; khong co nhan thay duoc thi aria-label), nut Hien/An la nut bieu tuong 44 px co ten doc man hinh doi theo trang thai
 (khong dung aria-pressed), kich thuoc nam trong CSS: PC cao 42 px, cam ung (cd-cu hoac duoi 760 px) cao 50 px, o va nut cung chieu cao."""
 from html import escape as _e
 

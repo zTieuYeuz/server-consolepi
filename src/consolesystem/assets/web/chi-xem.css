@@ -1,4 +1,4 @@
-/* Chỉ xem (2.0.11, NV6): kiểu cho cơ chế chi-xem.js. Chỉ token BASE_CSS; sáng/tối tự theo. */
+/* Chỉ xem (2.0.11, giao diện): kiểu cho cơ chế chi-xem.js. Chỉ token BASE_CSS; sáng/tối tự theo. */
 .cx-chu-thich { position:absolute !important; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 .cx-khoa { opacity:.5 !important; cursor:not-allowed !important; filter:saturate(.6); }
 .cx-khoa:hover, .cx-khoa:active { transform:none !important; box-shadow:none !important; filter:saturate(.6) !important; }
