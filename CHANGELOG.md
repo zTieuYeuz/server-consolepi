@@ -1,31 +1,31 @@
 # Changelog
 
-## 2.0.11 - (đang làm)
+## 2.0.11 - 22/11/2026
 
 - **"Tài khoản" nằm trong mục Quản lý người dùng:** là tab cuối của nhóm (cạnh Users, User Groups, Role Management) và không còn đứng riêng trong Cài đặt. Người dùng thường không có quyền quản lý vẫn thấy nhóm này, chỉ với tab Tài khoản (đổi mật khẩu, MFA của chính mình). Đường dẫn `/tai-khoan` giữ nguyên nên liên kết cũ vẫn dùng được.
 - **Người chỉ có mức "Chỉ xem" không còn thấy nút bấm được rồi mới bị từ chối:** ở mọi trang của chức năng ba mức (máy trạm, các tab cài phần mềm qua agent, nhật ký, cài đặt chung, quản trị UEM...), các biểu mẫu và nút dẫn tới thao tác ghi bị mờ đi, không bấm được và có chú thích "Chỉ xem". Cơ chế dùng chung này cũng hỗ trợ trình đọc màn hình (nút vẫn dùng được phím Tab, đọc được lý do khóa). Đây chỉ là lớp giao diện; máy chủ vẫn kiểm quyền từng yêu cầu như cũ.
 - **Cài xác thực hai bước bắt buộc:** nút "Xác nhận và tiếp tục" nằm ngay dưới ô nhập mã, không còn bị bàn phím ảo che trên màn hình cảm ứng. Menu Quản lý người dùng có biểu tượng riêng cho User Groups.
 - Bản cài (ISO) không tạo tài khoản thử nào; có kiểm tra tự động trong mã nguồn.
 
-## 2.0.10 - (đang làm)
+## 2.0.10 - 21/11/2026
 
 **Quản lý người dùng - thay đổi hành vi có chủ ý (đọc kỹ trước khi nâng cấp):**
 
 - **Phân quyền mới:** ba vai cũ (Quản trị, Vận hành, Chỉ xem) được thay bằng người dùng, nhóm người dùng và nhóm quyền theo chức năng (menu **Quản lý người dùng**: Users, User Groups, Role Management). Tài khoản cũ được chuyển tự động: Quản trị thành Super Admin; Vận hành và Chỉ xem thành hai nhóm quyền tạo sẵn "Vận hành (2.0.9)" và "Chỉ xem (2.0.9)". Quyền hiệu lực là mức cao nhất trong mọi nhóm của người đó.
 - **Nhóm "Chỉ xem" cũ MẤT quyền xem trang của các chức năng chỉ có hai mức** (Cài Windows qua mạng, Cài phần mềm qua LAN, Công cụ mạng, Hỗ trợ từ xa, Thiết bị mạng, Kho lưu trữ, Cấu hình profile). Quản trị cấp lại bằng nhóm quyền mới nếu cần.
 - **Nhóm "Vận hành" cũ nay XÓA được dữ liệu của các chức năng mình dùng** (xóa máy, kịch bản, tài nguyên, lịch sử...) và dùng thêm 16 thao tác nhạy cảm trước đây chỉ quản trị (bắt gói và tải tệp bắt gói, sao lưu cấu hình thiết bị, tải tệp TFTP, tải nhật ký, tải gói agent, xem danh sách tài khoản triển khai, nhật ký phiên của chính mình...). Các thao tác hạ tầng của chính máy Console (bật/tắt PXE, TFTP, đường hầm Internet, WiFi AP, cài RustDesk, bật/tắt kiosk, xem mật khẩu terminal và AP, đổi tên) vẫn chỉ Super Admin. **Thư viện lệnh: gửi lệnh vào terminal của máy này (`/commands/send`) chỉ Super Admin** vì đó là shell root.
-- **Xác thực hai bước (MFA, TOTP):** người dùng cũ (không phải tài khoản gốc) bị bắt buộc cài MFA ở lần đăng nhập đầu sau nâng cấp, và **phải nhập "mã ghi danh" do Super Admin cấp** (nút trong cửa sổ Sửa user; mã 8 ký tự, dùng một lần, hết hạn sau 24 giờ). Sau nâng cấp, Super Admin cần cấp mã cho từng người. Tài khoản gốc (root, uid 1000, nhóm sudo) không bị bắt buộc. Mất thiết bị xác thực: Super Admin đặt lại MFA, hoặc chạy `sudo python3 /opt/console-pi/scripts/nguoidung-cuu-ho.py --tat-mfa <tên>` trên máy. Mất quyền hoàn toàn: `scripts/rbac-reset.py`.
+- **Xác thực hai bước (MFA, TOTP):** người dùng cũ (không phải tài khoản gốc) bị bắt buộc cài MFA ở lần đăng nhập đầu sau nâng cấp, và **phải nhập "mã ghi danh" do Super Admin cấp** (nút trong cửa sổ Sửa user; mã 8 ký tự, dùng một lần, hết hạn sau 24 giờ). Sau nâng cấp, Super Admin cần cấp mã cho từng người. Tài khoản gốc (root, uid 1000, nhóm sudo) không bị bắt buộc. Mất thiết bị xác thực: Super Admin đặt lại MFA, hoặc chạy `sudo python3 scripts/nguoidung-cuu-ho.py --tat-mfa <tên>` trong thư mục cài đặt của Console System. Mất quyền hoàn toàn: `sudo python3 scripts/rbac-reset.py` (cùng thư mục).
 - **Thiết bị mạng, phiên SSH/Telnet và mật khẩu thiết bị là RIÊNG từng người:** danh sách thiết bị cũ được sao chép một lần cho mọi người dùng cũ; **mật khẩu thiết bị đã lưu trước đây bị bỏ, phải nhập lại** (bản sao lưu tạo trước nâng cấp vẫn chứa mật khẩu cũ: xóa tay khi đã ổn định, nên đổi mật khẩu các thiết bị từng lưu). Mật khẩu mới được mã hóa trong kho. Cổng console (serial) cần quyền Thiết bị mạng kèm ô tick riêng, mặc định tắt. Terminal của máy này chỉ Super Admin. Mỗi người tối đa 8 phiên, tổng 24; phiên rảnh quá 8 giờ bị đóng; chặn, xóa người dùng hoặc đặt lại MFA/mật khẩu đóng luôn phiên của họ. Phiên SSH/Telnet chạy dưới tài khoản không đặc quyền, không kết nối được tới chính máy Console.
 - **Chuyển dữ liệu khi trùng tên hoặc tài khoản đã xóa:** hai bản ghi cũ chỉ khác hoa/thường được gộp có báo (giữ bản khớp tài khoản Linux thật, nếu không thì vai trò cao hơn; ghi trong nhật ký chuyển đổi, không ai mất quyền); người đã bị xóa khỏi hệ điều hành được chuyển sang trạng thái "chặn".
 - **Quản lý máy trạm:** các tab bị ẩn khi người dùng không có quyền; kịch bản chỉ chứa được bước thuộc tab mà người lưu có Toàn quyền; cấp mã cài và chứng chỉ agent cần quyền quản trị máy trạm.
 - **Hạ cấp về 2.0.9** = khôi phục bản sao lưu lúc nâng cấp: mọi thay đổi người dùng/nhóm/thiết bị làm sau nâng cấp bị mất.
 - **Chưa có trong bản này:** mã dự phòng MFA, đăng nhập Azure.
 
-## 2.0.9 - (đang làm)
+## 2.0.9 - 14/11/2026
 
 - Menu chính có thêm mục **Người dùng** (nhóm Cài đặt, ngay dưới Cập nhật) để vào trang gán vai trò; chỉ hiện cho tài khoản Quản trị (Vận hành, Chỉ xem và màn hình cục bộ trên Pi không thấy).
 
-## 2.0.8 - (đang làm)
+## 2.0.8 - 13/11/2026
 
 **Thay đổi hành vi có chủ ý (đọc trước khi nâng cấp):**
 
@@ -37,7 +37,7 @@
 - **Nâng cấp tại chỗ biết thêm/gỡ dịch vụ hệ thống** theo một danh sách chung với bộ cài; kiểm tra sức khỏe sau nâng cấp đi qua cả web server; thiếu gói hệ thống chỉ được cảnh báo.
 - **Sửa lỗi:** nhiều chỗ nhúng dữ liệu bên ngoài (tên file, tên WiFi, tên cổng...) vào trang hoặc lệnh xác nhận có thể chạy mã trong trình duyệt - đã sửa; lỗi tạm của cơ sở dữ liệu không còn làm mất danh sách; sao lưu cấu hình lấy đúng thư mục ở bố cục dữ liệu mới.
 
-## 2.0.7 - (đang làm)
+## 2.0.7 - 12/11/2026
 
 **Thay đổi hành vi có chủ ý - phân quyền theo vai trò (đọc kỹ trước khi nâng cấp):**
 
@@ -56,7 +56,7 @@
 - **Gán vai trò Quản trị cho tài khoản không thuộc sudo có hiệu lực thật** (trước đó vẫn bị 403 ở Cập nhật/Người dùng); người chưa gán vai trò vẫn tự Đăng xuất được; `/api/tiendo/data` (xem tiến trình cài) phải đăng nhập và có vai trò, chỉ các lệnh máy cài báo về mới công khai.
 - **Terminal SSH nhiều người:** khóa điều khiển so theo địa chỉ chuẩn hóa (localhost, 127.0.0.1, ::1 là một máy; thiếu cổng = 22). Trang Cập nhật nói rõ khi kho đã chặn máy.
 - Trang không thuộc nhóm nào đã khai báo mặc định bị từ chối. Các cổng cho máy khách không có phiên Console (khởi động PXE, báo tiến trình cài, tải gói triển khai, agent Windows, tài nguyên noVNC) giữ cách xác thực riêng, không đổi.
-- Gán sai vai trò, tự khóa mình: chạy `sudo python3 /opt/console-pi/scripts/rbac-reset.py` trên Pi để trả về mặc định. Cần quay lại chế độ chỉ ghi nhật ký (không chặn): đặt biến môi trường `CONSOLE_RBAC_GHI_NHAN=1` cho dịch vụ. Đăng nhập AD/LDAP để cho bản sau.
+- Gán sai vai trò, tự khóa mình: chạy `sudo python3 scripts/rbac-reset.py` trong thư mục cài đặt của Console System để trả về mặc định. Cần quay lại chế độ chỉ ghi nhật ký (không chặn): đặt biến môi trường `CONSOLE_RBAC_GHI_NHAN=1` cho dịch vụ. Đăng nhập AD/LDAP để cho bản sau.
 
 ## 2.0.6 - 12/11/2026
 
