@@ -116,7 +116,7 @@ def _nhan_du_lieu_buoc(d, buoc, form):
         if d["ten_may_che_do"] == "csv" and not d.get("ten_may_csv"):
             return "Chưa chọn file CSV danh sách máy. Bấm \"Tải file CSV mẫu\", điền serial và tên máy, rồi chọn file đó."
         # Linux: tai khoan thuong (username/password). Windows: KHONG tao user,
-        # chi dung Administrator co san (anh Thoai 04/10/2026) - mat khau o mk_admin.
+        # chi dung Administrator co san (quản trị viên 04/10/2026) - mat khau o mk_admin.
         if d.get("os_ho") == "linux":
             d["username"] = (form.get("username") or "").strip()
         else:
@@ -393,7 +393,7 @@ def _noi_dung_buoc(ma, d, buoc):
                 Vào <a href="/deployos/os">Tài nguyên máy &gt; Hệ điều hành</a>
                 để thêm trước.</div>""")
         else:
-            # Windows 11 tren may khong du chuan (anh Thoai 14/10/2026, muc 1): deploy.cmd
+            # Windows 11 tren may khong du chuan (quản trị viên 14/10/2026, muc 1): deploy.cmd
             # bung anh bang DISM, KHONG chay setup.exe -> khong co buoc kiem tra TPM/CPU/
             # Secure Boot/RAM nao. Ghi ro de ky su khong phai di tim cach "bypass".
             ghi_chu_w11 = ("" if not any("11" in (o.get("ten_hien_thi") or "") for o in ds_os) else
@@ -411,7 +411,7 @@ def _noi_dung_buoc(ma, d, buoc):
             muc_driver = ""
             for dr in ds_driver:
                 ch = " checked" if dr["id"] in da_chon_driver else ""
-                # Thu gon 1 dong/goi (anh Thoai 20/10/2026): ten + so file cung 1 dong.
+                # Thu gon 1 dong/goi (quản trị viên 20/10/2026): ten + so file cung 1 dong.
                 muc_driver += f"""
                     <label class="chon" style="margin-bottom:6px;padding:9px 14px;">
                       <input type="checkbox" name="driver_ids" value="{_esc(dr['id'])}"{ch}>
@@ -1012,7 +1012,7 @@ def _noi_dung_buoc(ma, d, buoc):
                     o_nd += o
                 else:
                     o_may += o
-            # Gap lai thanh 2 khoi bam-de-mo. LY DO THAT (anh Thoai:
+            # Gap lai thanh 2 khoi bam-de-mo. LY DO THAT (quản trị viên:
             # "nhieu cai no dai qua nguoi chon keo xuong duoi kha la
             # met"): 44 tuy chon + 30 ung dung go = hon 70 o tich xep
             # thang mot cot, phai keo man hinh rat lau moi qua duoc
@@ -1139,7 +1139,7 @@ def _ve_tongket(ma, d):
     lenh = (f"<pre style='margin:6px 0 0;'>{_esc(d['lenh_them'])}</pre>"
             if d["lenh_them"] else "<span style='color:#8b93a1;'>Không có</span>")
 
-    # LOI THAT DA GAP (anh Thoai: "xac nhan dung kich ban nay thi ngay
+    # LOI THAT DA GAP (quản trị viên: "xac nhan dung kich ban nay thi ngay
     # lap tuc no nhay sang phan tong ket lan nua la sao ta"): bam "Dung"
     # o 1 kich ban DA LUU se nap kich ban do vao trinh tu roi nhay thang
     # toi buoc 7 - nhung buoc 7 lai hien y HET nhu "Tong ket" cua trinh
@@ -1257,7 +1257,7 @@ def _ve_tongket(ma, d):
             mục còn thiếu ở trên phải làm xong trước. Lựa chọn của anh không
             mất: lưu lại thành kịch bản để dùng ngay khi đã đủ điều kiện.</div>""")
 
-    # LOI THAT DA GAP (anh Thoai: "em đem bật tắt pxe ra ngoài trang
+    # LOI THAT DA GAP (quản trị viên: "em đem bật tắt pxe ra ngoài trang
     # deployment os đi, để trong kịch bản đâu có ý nghĩa"): nut bat/tat
     # PXE TUNG nam o day (trong tung kich ban) - nhung PXE la TRANG THAI
     # HA TANG DUNG CHUNG (chi co 1 cong eth0, 1 dich vu dnsmasq-pxe cho
@@ -1269,7 +1269,7 @@ def _ve_tongket(ma, d):
 
     # Dang chay 1 kich ban DA LUU thi khong hien form luu nua - luu lai
     # chi tao ra 1 ban trung ten khac, gay roi danh sach kich ban.
-    # LOI THAT DA GAP (anh Thoai: "sua kich ban them phan mem va them
+    # LOI THAT DA GAP (quản trị viên: "sua kich ban them phan mem va them
     # option thi bam save lai lan dau thi co nhung qua trang khac quay
     # lai thi ko co"): o vong sua truoc, khi mo 1 kich ban DA LUU thi
     # form luu bi AN HAN di (voi ly do "luu lai se tao ban trung ten").
@@ -1501,7 +1501,7 @@ def register_kichban(app):
             huong = request.form.get("huong", "tiep")
             if huong == "lui":
                 return redirect(f"/deployos/wizard/{ma}/{max(BUOC_DAU, buoc - 1)}")
-            # Bam thang vao o buoc tren thanh tien do (anh Thoai 01/10/2026: "linh hoat
+            # Bam thang vao o buoc tren thanh tien do (quản trị viên 01/10/2026: "linh hoat
             # bam vao o muon toi"): LUON nhay, KHONG giu lai vi thieu du lieu - phan da
             # nhap van duoc ghi. Cho thieu/sai chi nhac o trang dich, va buoc Tong ket
             # chan luu cho toi khi sua xong (xem loi_bat_buoc).
@@ -1547,7 +1547,7 @@ def register_kichban(app):
                 '<a class="btn" href="/deployos/kichban">Về danh sách kịch bản</a></div>')
         return _trang(body, "Cài Windows qua mạng", "Kịch bản")
 
-    # 01/10/2026 (anh Thoai: "bo tham so cai dat tren Console Pi va ISO, chi giu tren
+    # 01/10/2026 (quản trị viên: "bo tham so cai dat tren Console Pi va ISO, chi giu tren
     # kho"): tab "Tham so cai dat" da bo. Bang tra tham so cai im lang gio chi quan ly
     # tren trang kho (muc "Tham so cai dat"); tham so cua TUNG phan mem van dat o
     # tab "Phan mem" hoac di kem luc tai tu kho. Link cu chuyen ve Tai nguyen.

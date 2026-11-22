@@ -27,7 +27,7 @@ if grep -l "%" config/package-lists/*.list.chroot 2>/dev/null | grep -q .; then
 fi
 
 # --- Nhung san firmware card mang Realtek vao BO CAI (initrd) ---
-# LOI THAT (22/09/2026, anh Thoai cai len mini PC that bang USB Rufus):
+# LOI THAT (22/09/2026, quản trị viên cai len mini PC that bang USB Rufus):
 # bo cai dung lai hoi "Load missing firmware from removable media?
 # rtl_nic/rtl8168h-2.fw" - bat cam USB/dia mem chua firmware. File do CO
 # SAN trong /firmware cua ISO, nhung bo cai chi tim o do dung MOT lan

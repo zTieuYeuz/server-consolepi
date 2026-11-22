@@ -88,7 +88,7 @@ def sinh_autounattend_xml(d, dia_chi_pi="192.168.98.1", duong_install=None):
            TU KET NOI UNC truc tiep (dung guest, khong mat khau).
 
            LOI KY THUAT DA GAP - vong 2 (kiem chung that bang cach go tay
-           qua Command Prompt that trong WinPE, anh Thoai truc tiep thu):
+           qua Command Prompt that trong WinPE, quản trị viên truc tiep thu):
            `net use //<pi>/deploy /user:guest ""` bao "completed
            successfully", nhung ngay sau do goi thang
            `setup.exe /unattend://<pi>/deploy/autounattend.xml` van bao

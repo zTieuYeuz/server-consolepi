@@ -1,6 +1,6 @@
 # Kế hoạch: PXE Boot + WinPE + Tự động cài Windows (kiểu MDT) trên Console Pi
 
-> Bản phác thảo ban đầu đã được anh Thoại đồng ý triển khai. Mục "Tiến độ
+> Bản phác thảo ban đầu đã được quản trị viên đồng ý triển khai. Mục "Tiến độ
 > thật" bên dưới ghi lại chính xác đã làm tới đâu, kiểm chứng được gì, và
 > đang thiếu gì - cập nhật theo từng phiên làm việc thật, không phải kế
 > hoạch tĩnh nữa.
@@ -13,7 +13,7 @@
   như dự đoán ban đầu. wimlib trên Linux đọc/tách/trích xuất được trực
   tiếp, đã kiểm chứng thật (xem `wiminfo`, `wimlib-imagex export`,
   `wimlib-imagex extract` chạy thành công trên chính Pi).
-- Tách `install.wim` (Windows 10 Pro, do anh Thoại chọn) từ `install.esd`
+- Tách `install.wim` (Windows 10 Pro, do quản trị viên chọn) từ `install.esd`
   gộp 7 phiên bản trong ISO - dùng `wimlib-imagex export ... 6
   --compress=LZX`.
 - Tải `iPXE` (gói apt `ipxe` có sẵn trong kho Debian, không cần internet
@@ -42,7 +42,7 @@
 
 **Lỗi thật đã gặp trong quá trình làm (ghi lại để không lặp lại):**
 - Đã LỠ XOÁ file ISO gốc trước khi kịp lấy file `BCD` (2 file nhỏ ở
-  `boot/bcd` và `efi/microsoft/boot/bcd`) - phải nhờ anh Thoại tải lại ISO
+  `boot/bcd` và `efi/microsoft/boot/bcd`) - phải nhờ quản trị viên tải lại ISO
   một lần nữa. Bài học: khi xử lý ISO nguồn, phải liệt kê ĐẦY ĐỦ mọi thứ
   cần trích trước khi xoá bản gốc, không xoá theo từng đợt.
 - Ban đầu đặt điều kiện hiện nút "Bật PXE" phụ thuộc vào việc file
@@ -52,7 +52,7 @@
   `pxe.trang_thai_chuan_bi()` là nguồn sự thật duy nhất.
 
 **Cập nhật 2026-09-08 (lần 2) - đã lấy đủ file BCD:**
-- Anh Thoại tải lại ISO, lần này đã lấy đủ `boot/bcd` (BIOS) và
+- Quản trị viên tải lại ISO, lần này đã lấy đủ `boot/bcd` (BIOS) và
   `efi/microsoft/boot/bcd` (UEFI) TRƯỚC khi xoá ISO - rút kinh nghiệm từ
   lần trước.
 - **Bảng "Sẵn sàng PXE" giờ đủ 4/4 điều kiện (`san_sang_bat() == True`
@@ -61,19 +61,19 @@
 - **CHƯA tự bấm "Bật PXE"**: việc này cắt DHCP trên chính cổng eth0 của
   Pi - cổng đang được dùng làm đường kết nối cho chính phiên làm việc này
   (192.0.2.14). Bấm nhầm sẽ tự ngắt kết nối giữa chừng. Đây là bước
-  anh Thoại cần tự làm cùng lúc cắm 1 máy PC thật vào Pi để thử.
+  quản trị viên cần tự làm cùng lúc cắm 1 máy PC thật vào Pi để thử.
 
 **Chưa kiểm chứng được (cần phần cứng thật, không giả lập được trên Pi):**
 - Toàn bộ chuỗi boot thật từ 1 máy PC/laptop thật qua PXE tới màn hình cài
   đặt Windows - CHƯA có máy thật nào để thử. Mọi thứ ở trên mới kiểm chứng
   được ở mức "đúng cơ chế, đúng cú pháp, đúng file" chứ chưa "đã tận mắt
-  thấy 1 máy boot thành công". Bước tiếp theo bắt buộc là anh Thoại thử
+  thấy 1 máy boot thành công". Bước tiếp theo bắt buộc là quản trị viên thử
   trên 1 máy thật (khuyến nghị máy test, không phải máy khách) sau khi có
   đủ file BCD.
 
 ## 1. Bối cảnh và mục tiêu
 
-Anh Thoại là kỹ thuật viên mạng đi hiện trường sửa switch/router. Nhu cầu
+Quản trị viên là kỹ thuật viên mạng đi hiện trường sửa switch/router. Nhu cầu
 mới: khi gặp 1 máy PC hỏng (Windows lỗi, cần cài lại), muốn cắm dây mạng
 vào Console Pi rồi **boot thẳng vào WinPE qua mạng**, tự động cài lại
 Windows + phần mềm cần thiết mà không cần mang theo USB cài đặt riêng hay
@@ -155,7 +155,7 @@ khách), kịch bản B để sau nếu thấy cần.
 
 ## 5. Tự động cài phần mềm sau khi cài Windows xong
 
-Theo đúng thống nhất với anh Thoại - **kết hợp cả 2 cách, chọn theo tình
+Theo đúng thống nhất với quản trị viên - **kết hợp cả 2 cách, chọn theo tình
 huống**:
 
 1. `unattend.xml` (đoạn `FirstLogonCommands`) chạy 1 script điều phối
@@ -170,7 +170,7 @@ huống**:
      hãng - mỗi phần mềm có cờ silent khác nhau, cần tra và ghi chú rõ
      trong danh sách).
 3. Danh sách phần mềm cấu hình dễ sửa (vd 1 file JSON/YAML đơn giản), để
-   anh Thoại tự thêm/bớt phần mềm mà không cần sửa script.
+   quản trị viên tự thêm/bớt phần mềm mà không cần sửa script.
 
 ## 6. Việc cần làm nếu quyết định triển khai (các giai đoạn)
 
@@ -198,11 +198,11 @@ tính năng khác của Console Pi:
    quản lý danh sách phần mềm - theo đúng khuôn mẫu các module khác trong
    `nettools`/`ui`.
 
-## 7. Rủi ro và giới hạn cần anh Thoại biết trước
+## 7. Rủi ro và giới hạn cần quản trị viên biết trước
 
 - **Bản quyền Windows**: `unattend.xml` cần product key hoặc máy phải kích
   hoạt bằng cách khác (KMS/số hoá quyền - digital license theo phần
-  cứng). Cần anh Thoại xác nhận cách anh đang có license Windows hợp lệ
+  cứng). Cần quản trị viên xác nhận cách anh đang có license Windows hợp lệ
   cho các máy sửa, vì đây là quyết định của anh chứ Console Pi không tự ý
   chọn giúp.
 - **Driver theo từng dòng máy**: nếu anh sửa nhiều loại máy khác nhau
@@ -218,7 +218,7 @@ tính năng khác của Console Pi:
   serial) trước khi chạy, tránh xoá nhầm ổ đang có dữ liệu quan trọng nếu
   máy có nhiều hơn 1 ổ cứng.
 
-## 8. Câu hỏi cần anh Thoại quyết định trước khi bắt đầu code
+## 8. Câu hỏi cần quản trị viên quyết định trước khi bắt đầu code
 
 1. Ưu tiên kịch bản mạng nào trước - A (cắm thẳng) hay B (qua switch
    công ty)?

@@ -3,7 +3,7 @@
 # Nguyen tac: du de lam VIEC MANG tren moi may, khong mot goi thua.
 # Khong co desktop, khong do hoa, khong am thanh.
 
-# --- Dong ho: tu dong bo gio qua mang (29/09/2026 - may that cua anh Thoai
+# --- Dong ho: tu dong bo gio qua mang (29/09/2026 - may that cua quản trị viên
 # lech 7 tieng vi BIOS de gio dia phuong, khong co NTP nen lech mai: log sai
 # gio, kho tu choi goi dang ky). Nho (~1 MB), khong nghe cong nao.
 systemd-timesyncd
@@ -131,7 +131,7 @@ keyboard-configuration
 
 # --- CAI GRUB LEN O CUNG: os-prober khong ai keo theo ---
 #
-# Ban i386 KHONG dinh loi "Install the GRUB boot loader" ma anh Thoai gap
+# Ban i386 KHONG dinh loi "Install the GRUB boot loader" ma quản trị viên gap
 # tren ban amd64, vi hai nguyen nhan ben do deu khong co o day:
 #   - khong co goi grub-efi nao de grub-installer phai go ra (ban amd64 ket
 #     o cho go goi duoc bao ve grub-efi-amd64-signed)
@@ -154,7 +154,7 @@ os-prober
 
 # --- GIAO DIEN TREN MAN HINH (kiosk) ---
 #
-# Anh Thoai yeu cau 20/09/2026: "thieu option cai khi co man hinh (vi du
+# Quản trị viên yeu cau 20/09/2026: "thieu option cai khi co man hinh (vi du
 # laptop)... giong nhu rasberry hien tai cua anh do co man hinh".
 #
 # cage = trinh quan ly cua so Wayland toi gian: no CHI chay dung mot ung
@@ -163,7 +163,7 @@ os-prober
 # khong phai cai ca mot bo desktop nang hang GB.
 #
 # Chromium la phan nang nhat (~374MB). Da can nhac tach thanh ISO rieng
-# nhung anh Thoai chon MOT ban duy nhat tu nhan man hinh - de nguoi dung
+# nhung quản trị viên chon MOT ban duy nhat tu nhan man hinh - de nguoi dung
 # khong phai chon nham ban luc tai ve.
 cage
 # LOI THAT (26/09/2026, test ban 32-bit): kiosk MAN HINH DEN. cage 0.1.4 cua

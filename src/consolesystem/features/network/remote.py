@@ -332,7 +332,7 @@ def register_remote(app):
             </div>
 
             <!-- Hop thoai xac nhan.
-                 VI SAO KHONG DUNG confirm() cua trinh duyet nua (anh Thoai
+                 VI SAO KHONG DUNG confirm() cua trinh duyet nua (quản trị viên
                  yeu cau 19/09/2026 "phai hoi xac nhan de dam bao chac an"):
                  tren man hinh cam ung, hop confirm() hien ra voi nut OK
                  nam ngay duoi ngon tay dang bam - rat de cham trung lan

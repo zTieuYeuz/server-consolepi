@@ -2,12 +2,12 @@
 """
 Console Pi - GOI DRIVER PHO BIEN cho anh boot (WinPE).
 
-VAN DE THAT (26/09/2026, may ao VMware cua anh Thoai + kiem tra boot.wim):
+VAN DE THAT (26/09/2026, may ao VMware cua quản trị viên + kiem tra boot.wim):
 WinPE cua Windows 10/11 KHONG co san driver cho nhieu loai card mang / bo
 dieu khien o dia pho bien - VMware VMXNET3/PVSCSI, Intel I225/I226 2.5G,
 Intel I219 doi 2020+, Intel RST VMD (laptop doi moi), virtio (KVM/Proxmox).
 May thieu driver -> khong co mang / khong thay o dia -> khong cai duoc.
-Anh Thoai: "khong co driver thi them vao di, thieu cai gi thi them vao".
+Quản trị viên: "khong co driver thi them vao di, thieu cai gi thi them vao".
 
 VI SAO KHONG NHET SAN VAO SAN PHAM: giay phep cua VMware/Intel khong cho
 phan phoi lai driver kem theo 1 san pham ban ra. Nhung CHINH cac goi do co
@@ -154,7 +154,7 @@ def _giai_nen_va_cai(g, f_tai, tam, da, tu_san=False):
 
 
 # ------------------------------------------------- goi NHUNG SAN trong ISO
-# 30/09/2026 (anh Thoai: "de san driver card mang, o cung trong ISO"). Chi nhung nhung
+# 30/09/2026 (quản trị viên: "de san driver card mang, o cung trong ISO"). Chi nhung nhung
 # goi giay phep CHO PHEP phan phoi lai: VirtIO cua Red Hat (BSD-3-Clause, ky WHQL).
 # Intel / VMware / Realtek KHONG nhung (giay phep khong cho kem san pham ban ra) - van
 # tai bang nut. File .cab nam o DIR_SAN do may build bo vao (iso/dung-cay-build.sh, da
@@ -259,7 +259,7 @@ def tai_goi(cac_ma):
 
 def tai_ngam():
     """
-    TU TAI cac goi driver pho bien CON THIEU ngay lan dau may co Internet (anh Thoai
+    TU TAI cac goi driver pho bien CON THIEU ngay lan dau may co Internet (quản trị viên
     30/09/2026: "nap het driver cua cac may cho anh"). 15 goi (card mang + o dia: Intel/Realtek/VMware/VirtIO, AMD RAID, MegaRAID, SmartPQI, Intel RST VMD), tong khoang 6 MB. May
     TU keo tu Microsoft Update Catalog (giong Windows Update) - Console System KHONG
     nhung file Intel/VMware/Realtek vao ISO (giay phep khong cho phan phoi lai); chi

@@ -64,12 +64,12 @@
   /* CSS dung !important cho cac thuoc tinh bo cuc.
      Ly do: mot so trang co san rule kieu `button { width:100% }` (vd trang
      dang nhap) se de len phim, lam ban phim bi keo gian het chieu ngang. */
-  /* LOI THAT DA GAP (anh Thoai bao ban phim "che hon nua man hinh", gui anh
+  /* LOI THAT DA GAP (quản trị viên bao ban phim "che hon nua man hinh", gui anh
      chup man hinh khung Console bi ban phim de kin): ban dau dung
      clamp(40px,7.5vh,58px) cho MOI phim - tren man 1280x800 that su cua
      RasPad (da do bang wlr-randr, khong doan) tong chieu cao ca khoi ban
      phim (4 hang chu + 1 hang dieu khien + thanh nhan + le) cong lai xap xi
-     396px, tuc GAN 50% chieu cao man hinh - dung y het loi anh Thoai ta.
+     396px, tuc GAN 50% chieu cao man hinh - dung y het loi quản trị viên ta.
      Tren trang Console, khung terminal da bi thu hep san
      (calc(100vh - 330px)) de danh cho ban phim, dan toi khi ban phim luon
      mo san (tmuxSession) thi phan con lai cua man hinh con qua it, cam giac
@@ -316,7 +316,7 @@
     }
   }
 
-  /* BAN PHIM CHE KHUNG TERMINAL (anh Thoai 21/10/2026: "no che khuat man hinh phia duoi, khong keo len duoc,
+  /* BAN PHIM CHE KHUNG TERMINAL (quản trị viên 21/10/2026: "no che khuat man hinh phia duoi, khong keo len duoc,
      khong thay minh go gi"): ban phim ao la lop noi (fixed) o day man hinh, khung terminal lai cao gan het man
      hinh nen dong dang go nam ngay duoi ban phim. Khi ban phim mo tren trang terminal: thu nho khung terminal
      (iframe, hoac .ph-khung cua trang Phien ket noi) de day khung nam tron tren ban phim, dua khung len dau
@@ -413,7 +413,7 @@
   });
 
   /* Trang "Phien ket noi" (phien.py) dat/doi data-tmux-session bang JS SAU khi trang da tai (moi lan mo hoac
-     chuyen tab phien) - doc mot lan luc khoi dong thi ban phim ao khong bao gio hien (anh Thoai bao 21/10/2026).
+     chuyen tab phien) - doc mot lan luc khoi dong thi ban phim ao khong bao gio hien (quản trị viên bao 21/10/2026).
      Nen theo doi thuoc tinh nay va cap nhat bat cu luc nao no doi. */
   function syncTmux() {
     var s = document.body.getAttribute("data-tmux-session") || null;
@@ -427,7 +427,7 @@
      (Su kien focusin khong di xuyen qua iframe nen khong the bat bang focusin.) Dong ban phim bang nut Dong
      roi cham lai terminal thi ban phim hien lai. */
   /* Cham lai ngay o/terminal DANG co tieu diem (vd vua bam Dong roi cham lai) thi trinh duyet khong ban them su kien
-     focus nao -> ban phim khong hien lai (anh Thoai 21/10/2026, lan 3). Bat truc tiep lan cham (pointerdown):
+     focus nao -> ban phim khong hien lai (quản trị viên 21/10/2026, lan 3). Bat truc tiep lan cham (pointerdown):
      (1) o nhap lieu trong trang; (2) ben trong khung terminal - khung ttyd cung goc (nginx) nen cha gan duoc
      nghe vao tai lieu cua iframe (cach phien.py da dung de xu ly chuot). */
   document.addEventListener("pointerdown", function (e) {

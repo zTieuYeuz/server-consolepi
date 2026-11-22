@@ -132,7 +132,7 @@
 /* ===================================================================
    HOP THOAI DUNG CHUNG (popup)
    ===================================================================
-   Anh Thoai yeu cau 19/09/2026: nhung khoi giai thich / bang tra cuu dai
+   Quản trị viên yeu cau 19/09/2026: nhung khoi giai thich / bang tra cuu dai
    khong nen trai thang ra trang (chan mat danh sach that, moi lan vao deu
    phai cuon qua), ma nen thanh 1 nut - bam moi hien, co nut Dong.
 

@@ -232,7 +232,7 @@ def dung_iso_tu_dong(d, dia_chi_pi="192.168.98.1"):
             "/BOOT/ETFSBOOT.COM;1", bootcatfile="/BOOT.CAT;1",
             joliet_bootcatfile="/boot.cat", udf_bootcatfile="/boot.cat",
             platform_id=0, media_name="noemul", boot_load_size=4)
-        # LOI THAT DA GAP (anh Thoai kiem chung that qua sanboot va tra
+        # LOI THAT DA GAP (quản trị viên kiem chung that qua sanboot va tra
         # ma loi iPXE 0x7f22208e tai ipxe.org/7f22208e): ban dau tro
         # entry El Torito UEFI THANG vao bootx64.efi - SAI. Firmware UEFI
         # khi boot tu quang dia (El Torito) mount ANH FAT nho

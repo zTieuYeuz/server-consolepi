@@ -21,7 +21,7 @@ from consolesystem.core.esc import esc_xml as _esc
 #                        ho so mac dinh (C:\Users\Default) o pass specialize,
 #                        TRUOC khi tao tai khoan nao -> tai khoan dau tien va
 #                        moi tai khoan tao sau deu nhan (xem _lenh_ho_so_mac_dinh).
-#                        Anh Thoai 03/10/2026: "ap dung cho nguoi dung dang
+#                        Quản trị viên 03/10/2026: "ap dung cho nguoi dung dang
 #                        nhap dau tien" phai ap dung duoc cho ca may.
 #   pha = "nguoi_dung"-> chay o lan dang nhap dau (can mang / can phien
 #                        Windows) nhung tac dung CAP MAY (.NET 3.5, loi tat
@@ -227,7 +227,7 @@ TUY_CHON_WINDOWS = [
      "nguoi_dung", [
          # CHAY O PHA NGUOI DUNG, KHONG PHAI PHA MAY - day la diem mau chot.
          #
-         # LOI THAT DA GAP (12/09/2026, anh Thoai chup man hinh): lenh nay
+         # LOI THAT DA GAP (12/09/2026, quản trị viên chup man hinh): lenh nay
          # truoc day chay o pha `specialize`. DISM di hoi Windows Update de
          # tai goi ve, mang cham -> dung im o "Enabling feature(s) 5.9%"
          # HANG GIO (CPU 2%, dia 0%, mang 0 Kbps). Vi specialize chay DONG
@@ -236,7 +236,7 @@ TUY_CHON_WINDOWS = [
          #
          # Hai thu da doi han tinh chat cua no:
          #   1. Chuyen sang pha nguoi_dung: luc do Windows da vao desktop,
-         #      mang that su hoat dong (day chinh la ly do anh Thoai muon
+         #      mang that su hoat dong (day chinh la ly do quản trị viên muon
          #      doi sang ban "online"), va treo cung khong chan viec boot.
          #   2. Chay trong tien-trinh.ps1 nen co GIOI HAN THOI GIAN va
          #      hien ro tren cua so tien trinh - qua gio thi bi dung va

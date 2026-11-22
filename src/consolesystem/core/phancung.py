@@ -284,7 +284,7 @@ def o_chon_cong(dang_chon="", chi_day=False):
     """
     Sinh cac the <option> cho o chon cong mang trong cac cong cu.
 
-    VI SAO CAN (anh Thoai 19/09/2026 - chuan bi ban cai chay tren may ban):
+    VI SAO CAN (quản trị viên 19/09/2026 - chuan bi ban cai chay tren may ban):
     9 cong cu mang deu liet ke CUNG hai dong "eth0" va "wlan0" trong o chon.
     Tren may khac hai ten do khong ton tai -> nguoi dung chi chon duoc cong
     khong co that, cong cu nao cung bao loi. Nay liet ke dung cac cong THAT

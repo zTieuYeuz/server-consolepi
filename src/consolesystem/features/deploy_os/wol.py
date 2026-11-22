@@ -2,7 +2,7 @@
 """
 Console System - BAT MAY TU XA (Wake-on-LAN) hang loat.
 
-VI SAO (anh Thoai 14/10/2026, muc 9): cai lai ca phong may (phong lab, phong ke toan...)
+VI SAO (quản trị viên 14/10/2026, muc 9): cai lai ca phong may (phong lab, phong ke toan...)
 thi phai di bat tung may. Nay chon may (lay san tu Lich su cai dat - MAC da biet) hoac dan
 danh sach MAC, bam 1 nut -> Pi gui "goi tin danh thuc" (magic packet) cho tat ca.
 

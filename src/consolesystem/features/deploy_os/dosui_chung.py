@@ -83,7 +83,7 @@ def register_chung(app):
         """
         Tu choi NGAY khi vua nhan header, TRUOC khi doc du lieu.
 
-        LOI THAT DA GAP (anh Thoai gap that): truoc day phep kiem tra dung
+        LOI THAT DA GAP (quản trị viên gap that): truoc day phep kiem tra dung
         luong nam o CUOI - sau khi da nhan het file. Anh tai 1 file 4.6GB
         mat ~20 phut, den luc xong moi bao "can 10.1GB nhung chi con 10GB"
         va vut het di. Cho kiem tra dung phai la NGAY DAU, luc chua ton mot

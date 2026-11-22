@@ -9,7 +9,7 @@
    phai do tim khap noi, sai mot cho la lech hang. Nay moi thu tro toi bo
    bien duoi day.
 
-   QUY UOC MAU (anh Thoai chon 19/09/2026 - "hien dai ky thuat"): mau phai
+   QUY UOC MAU (quản trị viên chon 19/09/2026 - "hien dai ky thuat"): mau phai
    CO Y NGHIA, khong dung de trang tri:
        cyan  = thao tac / duong dan / dang duoc chon
        xanh  = CHI danh cho trang thai TOT (dang chay, da bat, OK)
@@ -262,7 +262,7 @@ label { display:block; margin:13px 0 6px; font-size:13.5px; color:var(--chu-mo);
         font-weight:500; }
 
 /* ---- NUT ----
-   VI SAO CHIA 3 MUC RO RANG (anh Thoai: "khong roi mat, de lai cac nut va mo
+   VI SAO CHIA 3 MUC RO RANG (quản trị viên: "khong roi mat, de lai cac nut va mo
    cac nut 1 cach hop ly"): truoc day MOI nut deu la 1 khoi mau dac - tren
    trang co bang nhieu hang thi moi hang 2-3 khoi mau, ca man hinh thanh mot
    manh mau loang lo, nhin khong ra dau la viec chinh.
@@ -338,7 +338,7 @@ code { font-family:var(--mono); background:var(--code-nen);
    De o day (khung chung) thay vi trong rieng ui/deployos.py: trang "Tien
    trinh" (ui/tiendo.py) la mot trang RIENG nhung van thuoc muc Deployment
    OS - truoc day no khong lay duoc CSS nay nen KHONG CO thanh tab nao ca,
-   vao roi khong co duong quay lai (anh Thoai bao dung cho nay). */
+   vao roi khong co duong quay lai (quản trị viên bao dung cho nay). */
 .dep-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
 .dep-tabs.sub { margin-top:-4px; margin-bottom:18px; }
 .dep-tab { padding:10px 16px; min-height:44px; display:inline-flex;
@@ -352,7 +352,7 @@ code { font-family:var(--mono); background:var(--code-nen);
 .dep-tabs.sub .dep-tab { padding:8px 13px; min-height:38px; font-size:13px; }
 
 /* ---- Nut ve trang chu, noi o goc phai duoi ----
-   Anh Thoai yeu cau: "tat ca cac trang du co mo trang khac thi cung phai
+   Quản trị viên yeu cau: "tat ca cac trang du co mo trang khac thi cung phai
    co nut home de ve man hinh chinh, nhu 1 cai bong bong nho phia duoi goc".
 
    VI TRI PHAI TINH KY - CA HAI GOC DUOI DEU DA CO NUT:
@@ -361,7 +361,7 @@ code { font-family:var(--mono); background:var(--code-nen);
                        rong/cao clamp(46px,7vh,58px) - xem vkeyboard.js)
 
    LOI THAT DA GAP: ban dau dat o goc TRAI duoi thi no DE THANG LEN nut
-   "Dang xuat" (anh Thoai bao ngay khi vua nap len). Sua: xep nut Home
+   "Dang xuat" (quản trị viên bao ngay khi vua nap len). Sua: xep nut Home
    NAM TREN nut ban phim ao o goc phai, dung DUNG cong thuc chieu cao cua
    no - clamp(46px,7vh,58px) - de hai nut luon khit nhau o moi co man
    hinh, khong bao gio chong len nhau hay ho khe.
@@ -386,7 +386,7 @@ code { font-family:var(--mono); background:var(--code-nen);
 .big { font-size:19px; font-weight:650; color:var(--chu); }
 
 /* ---- Man hinh rong (PC): tang mat do thong tin ----
-   Anh Thoai dung CA man cam ung RasPad LAN trinh duyet PC. Tren PC man
+   Quản trị viên dung CA man cam ung RasPad LAN trinh duyet PC. Tren PC man
    rong, khoang cach thua cua thiet ke cho ngon tay lam trang trong hoac
    phai cuon nhieu vo ich - o day thu gon lai mot chut, nhung van giu nut
    >=40px de con cham tay duoc neu dung man cam ung do phan giai cao. */
@@ -417,7 +417,7 @@ code { font-family:var(--mono); background:var(--code-nen);
 }
 
 /* =====================================================================
-   GIAO DIEN 2 CHE DO (anh Thoai duyet 15/10/2026)
+   GIAO DIEN 2 CHE DO (quản trị viên duyet 15/10/2026)
    =====================================================================
    body.cd-pc : Che do PC   - thanh menu trai (thu gon duoc thanh day icon),
                               thanh tren co o tim Ctrl+K.

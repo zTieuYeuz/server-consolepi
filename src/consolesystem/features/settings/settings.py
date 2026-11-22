@@ -458,7 +458,7 @@ def _khoi_man_hinh():
     """
     Bat/tat giao dien hien thang tren man hinh cua chinh may nay (kiosk).
 
-    VI SAO CAN NUT NAY (anh Thoai 20/09/2026): ban cai x86 tu nhan man hinh
+    VI SAO CAN NUT NAY (quản trị viên 20/09/2026): ban cai x86 tu nhan man hinh
     luc khoi dong lan dau, nhung "tu nhan" khong bao gio dung 100%: may ao
     luon bao co man hinh du khong ai nhin, con may chu cam trong rack thi
     co the co cong VGA nhung khong ai cam day. Chromium ton ~300MB RAM -

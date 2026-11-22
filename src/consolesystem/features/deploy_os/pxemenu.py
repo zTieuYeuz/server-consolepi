@@ -2,12 +2,12 @@
 """
 Console Pi - MENU PXE: may khach boot qua mang thay menu de TU CHON kich ban.
 
-VI SAO (anh Thoai 24/09/2026, "Buoc A"): truoc day PXE chi phuc vu DUNG 1
+VI SAO (quản trị viên 24/09/2026, "Buoc A"): truoc day PXE chi phuc vu DUNG 1
 kich ban - kich ban vua bam "Dung" tren web. Muon cai may khac bang kich
 ban khac thi phai quay lai web bam "Dung" kich ban do (dung lai anh dia
 ~1 phut). Kieu MDT thi nguoc lai: ky thuat vien dung TAI MAY chon.
 
-MENU 2 TANG (anh Thoai 24/09/2026: "neu nhu la kich ban de lua chon thi co
+MENU 2 TANG (quản trị viên 24/09/2026: "neu nhu la kich ban de lua chon thi co
 1 cai a lua chon lam gi" - ban dau phai tick tung kich ban vao menu, tick
 1 cai thi menu chi co 1 muc, vo nghia):
   Menu chinh:  1. Install Windows  >  TAT CA kich ban Windows dang co
@@ -24,9 +24,9 @@ CACH LAM (tu 1.5.0 - wimboot, xem unattend: FILE NHUNG QUA WIMBOOT):
     dieu hanh. Chay tren BIOS, UEFI, UEFI + Secure Boot.
   - Truoc 1.5.0: moi kich ban 1 anh dia GPT+FAT32 ~500 MB (dung ~1 phut) +
     `sanboot` - chi chay UEFI tat Secure Boot (BIOS dung im o "Booting from
-    SAN device 0x80", loi that anh Thoai 25/09/2026). Anh cu tu xoa.
+    SAN device 0x80", loi that quản trị viên 25/09/2026). Anh cu tu xoa.
 
-CHI CON MENU (anh Thoai 25/09/2026: "co menu va khi nao client chon kich
+CHI CON MENU (quản trị viên 25/09/2026: "co menu va khi nao client chon kich
 ban thi moi bat dau boot, con phan 'dung' kia thi thoi"): bo nut "Dung"
 va anh dia chung windows-autounattend.img. Bat PXE = LUON la menu; che do
 mang (truc tiep / khong DHCP / co DHCP) chon 1 lan khi bat PXE, luu o
@@ -343,7 +343,7 @@ def sinh_script(goc):
             "item --gap -- Chon bang phim mui ten + Enter:",
             "item --gap -- ",
             f"item win 1. Install Windows > ({len(muc)} kich ban)",
-            # 02/10/2026 anh Thoai: "chi can 1 dong WinPE" - bo muc WinPE cuu ho (boot.wim
+            # 02/10/2026 quản trị viên: "chi can 1 dong WinPE" - bo muc WinPE cuu ho (boot.wim
             # cua bo cai), chi con WinPE anh tu them (tab WinPE / kho), ten "Boot WinPE".
             (f"item rieng 2. Boot WinPE > ({len(rieng)})" if rieng else
              "item --gap -- 2. Boot WinPE (chua co WinPE nao)"),

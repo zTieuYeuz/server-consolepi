@@ -1,6 +1,6 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
 """
-Console System - PHIEN KET NOI kieu MobaXterm (27/09/2026, anh Thoai: "lam lai
+Console System - PHIEN KET NOI kieu MobaXterm (27/09/2026, quản trị viên: "lam lai
 phan console ssh de nguoi ta de cau hinh hon, giong MobaXterm").
 
 Truoc day Console, SSH, Terminal la 3 trang rieng, moi trang 1 khung, SSH chi
@@ -182,7 +182,7 @@ def luu(chu, f):
     return True, "Đã lưu phiên.", ma
 
 
-# ---- NHOM PHIEN (19/10/2026, anh Thoai: "tao nhom truoc, luc tao phien thi xo xuong cac nhom de chon")
+# ---- NHOM PHIEN (19/10/2026, quản trị viên: "tao nhom truoc, luc tao phien thi xo xuong cac nhom de chon")
 # Danh sach nhom da tao luu trong data/phien/<chu>.json (khoa "nhom_ds") - nhom van ton tai khi chua co phien nao.
 # Phien chi luu TEN nhom (p["nhom"]); doi ten / xoa nhom cap nhat luon cac phien thuoc nhom do.
 NHOM_HE_THONG = {"máy này", "cổng console (tự nhận)", "đã lưu", "kết nối nhanh gần đây"}
@@ -265,7 +265,7 @@ def xoa(chu, ma):
 
 
 def ngat(chu, ma):
-    # Ke ca "Terminal may nay" (19/10/2026, anh Thoai: tat phien roi mo lai van ra man hinh cu). Phien thiet bi mang: chi dong phien CUA CHINH CHU.
+    # Ke ca "Terminal may nay" (19/10/2026, quản trị viên: tat phien roi mo lai van ra man hinh cu). Phien thiet bi mang: chi dong phien CUA CHINH CHU.
     if ma == "local" or ma.startswith("serial-"):
         subprocess.run(["tmux", "kill-session", "-t", _tx(ten_tmux(ma))], capture_output=True, timeout=5)
     else:

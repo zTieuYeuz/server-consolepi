@@ -11,7 +11,7 @@ Mục tiêu của bản này: **cài Windows qua mạng (PXE) chạy được tr
 | Console Pi thật | 192.0.2.14, chế độ "Mạng có sẵn DHCP" trên mạng công ty |
 | Máy chủ cài từ ISO | Máy ảo cài ISO 1.5.0 amd64 tự động, 2 card mạng, mạng lab riêng `brlab` (không đụng LAN thật) |
 | Máy khách | QEMU/KVM trên máy build: BIOS (SeaBIOS), UEFI (OVMF), UEFI + Secure Boot (OVMF nạp khoá Microsoft; WinPE đọc được `UEFISecureBootEnabled=1`) |
-| Hệ điều hành | Windows 10 Pro 22H2 (build 19045), Windows 11 Pro 24H2 (build 26100) — boot.wim/install.wim thật của anh Thoại |
+| Hệ điều hành | Windows 10 Pro 22H2 (build 19045), Windows 11 Pro 24H2 (build 26100) — boot.wim/install.wim thật của quản trị viên |
 | Kịch bản | Tạo **qua chính trình tạo trên web** (`iso/test/tao-kich-ban.py`). T1 Cơ bản. T2 Đầy đủ: 6 phân vùng, Administrator, tự đăng nhập, tiếng Việt, 2 phần mềm (cho máy / cho người dùng), ứng dụng thư mục, script .ps1 + .cmd, lệnh thêm, 7 tuỳ chọn, gỡ 2 app. T3 Win11: tuỳ chọn Win11, WinRAR, script, lệnh thêm |
 | Kiểm kết quả | Tắt máy đúng cách → mở ổ Windows → đọc `C:\ConsolePi\BAO-CAO-TONG-KET.txt`, `bao-cao-day-du.json` (cả mục chưa đạt), `tien-trinh.log` và các file dấu vết do script tạo |
 
@@ -42,7 +42,7 @@ Phủ đủ **3 kiểu máy × 3 chế độ mạng**. Máy cài sạch từ ISO
 
 | | Lỗi | Nguyên nhân thật | Sửa |
 |---|---|---|---|
-| — | Máy BIOS đứng im ở "Booting from SAN device 0x80" (anh Thoại gặp) | Ảnh đĩa GPT+FAT32 cũ không có mã boot BIOS | **Viết lại PXE:** iPXE + shim + wimboot **bản ký chính thức** kèm sẵn; bỏ ảnh 500 MB. Bật PXE mất 0,7 giây thay vì 3 phút |
+| — | Máy BIOS đứng im ở "Booting from SAN device 0x80" (quản trị viên gặp) | Ảnh đĩa GPT+FAT32 cũ không có mã boot BIOS | **Viết lại PXE:** iPXE + shim + wimboot **bản ký chính thức** kèm sẵn; bỏ ảnh 500 MB. Bật PXE mất 0,7 giây thay vì 3 phút |
 | — | UEFI: menu "Khởi động ổ cứng" rơi vào màn hình Setup của firmware | iPXE `exit` báo "thành công" nên firmware dừng lại | `exit 1` trên UEFI → firmware tự sang ổ cứng (đã xác nhận) |
 | A | Secure Boot: "Security Violation" | shim xin `snponly.efi` ở chế độ proxyDHCP; trên Pi file đó là bản Debian cũ không ký | Phát bản ký dưới cả 2 tên `snponly.efi` và `ipxe.efi` |
 | B | Máy cài từ ISO: WinPE `net use` báo **System error 1312** | ISO tạo nhầm tài khoản Samba `deploy` thay vì `consolepi-deploy` | Sửa ISO. Mỗi lần bật PXE tự đảm bảo tài khoản đúng, nên máy đã cài cũng tự khỏi |

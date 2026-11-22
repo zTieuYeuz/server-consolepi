@@ -2,7 +2,7 @@
 """
 Console System - LICH SU CAI DAT tung may (bien ban ban giao).
 
-VI SAO (anh Thoai 14/10/2026, muc 6 "lich su + bao cao tung may"): di cai hang loat cho
+VI SAO (quản trị viên 14/10/2026, muc 6 "lich su + bao cao tung may"): di cai hang loat cho
 cong ty thi can biet may nao (MAC, serial, hang, model) da cai luc nao, bang kich ban
 nao, thanh cong hay loi o buoc nao - va xuat ra CSV gui khach lam bien ban. Trang Tien
 trinh (ui/tiendo.py) chi giu 20 may gan nhat va chi bat dau tu luc Windows dang nhap

@@ -380,7 +380,7 @@ def dan_tung_dong_vao_tmux(session_name, text, tre_giay=0.25, toi_da_dong=120):
 
 
 # ---------------------------------------------------------------------------
-# GIAO DIEN THU VIEN LENH (lam lai 22/10/2026 theo yeu cau anh Thoai: "de nhin, de them, thuc te").
+# GIAO DIEN THU VIEN LENH (lam lai 22/10/2026 theo yeu cau quản trị viên: "de nhin, de them, thuc te").
 #
 # Truoc day: luoi the, moi the dai ca man hinh, nut xep chong len nhau, form them nam gap sau cung
 # danh sach. Nay: DANH SACH ben trai (tim + loc the) / CHI TIET ben phai (xem, sua, them ngay tai cho),

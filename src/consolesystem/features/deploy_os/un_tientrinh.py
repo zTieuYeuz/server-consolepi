@@ -46,7 +46,7 @@ def sinh_script_tien_trinh(d, dia_chi_pi):
     1. HIEN TIEN TRINH NGAY TREN MAY DICH. Nguoi dung dung ngay truoc may
        phai nhin thay dang cai cai gi, con bao nhieu cai nua. Cua so cmd
        cua FirstLogonCommand thi chu chay vut qua roi TU DONG DONG, khong
-       ai kip doc (anh Thoai da gap dung viec nay voi ca bao cao cuoi).
+       ai kip doc (quản trị viên da gap dung viec nay voi ca bao cao cuoi).
 
     2. BAO NGUOC VE PI de xem tu xa - xem ui/tiendo.py.
 
@@ -396,7 +396,7 @@ try {{
 
 # ------------------------------------------------- bao cao tong ket
 #
-# 1 CUA SO DUY NHAT moi luc (anh Thoai 08/10/2026): dang cai -> cua so tien trinh; cai xong -> cua so
+# 1 CUA SO DUY NHAT moi luc (quản trị viên 08/10/2026): dang cai -> cua so tien trinh; cai xong -> cua so
 # tien trinh TU DONG, chi con POPUP tong ket. Bao cao chay o TIEN TRINH RIENG, KHONG CO console
 # (conhost --headless), sau khi vong lap cac buoc da xong han.
 #

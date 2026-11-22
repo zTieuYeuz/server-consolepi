@@ -1,6 +1,6 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
 """
-Console Pi - tab GOP Y (26/09/2026, anh Thoai: "them 1 tab gop y ben trai,
+Console Pi - tab GOP Y (26/09/2026, quản trị viên: "them 1 tab gop y ben trai,
 sau khi ho gui thong tin va gop y no se sync len kho, toi se len do xem; gop
 y co the gui hinh va tai lieu. Dung de ai biet thong tin gi ket noi den kho,
 anh muon giu trang web do cho rieng minh").

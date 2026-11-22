@@ -2,7 +2,7 @@
 # Console Pi - GHI DE TOAN BO file goc cua goi Debian nginx
 # (/usr/lib/systemd/system/nginx.service), khong phai drop-in bo sung.
 #
-# LOI THAT DA GAP (anh Thoai bao thanh tien trinh kiosk dung im o 90% rat
+# LOI THAT DA GAP (quản trị viên bao thanh tien trinh kiosk dung im o 90% rat
 # lau sau khi da sua o ban 0.4.43): da kiem chung that qua journalctl 1
 # lan khoi dong that - Flask (dashboard) san sang chi sau ~2 GIAY, nhung
 # request /healthz DAU TIEN toi hon 2 PHUT sau do moi toi noi. Nguyen nhan:

@@ -342,7 +342,7 @@ def register_tiendo(app):
                          f'<td style="width:90px;color:{mau};">{ten_tt}</td>'
                          f'<td style="width:70px;color:#8b93a1;">{gio}</td></tr>')
 
-            # 03/10/2026 anh Thoai: "cac bang co the rut gon, mac dinh rut gon" - moi may
+            # 03/10/2026 quản trị viên: "cac bang co the rut gon, mac dinh rut gon" - moi may
             # la 1 <details> (dong san): dong tieu de + thanh tien do luon thay, bam de
             # xem tung buoc. Trang tu lam moi 3 giay nen JS ben duoi nho may nao dang MO.
             ra += f"""
@@ -378,7 +378,7 @@ def register_tiendo(app):
     def deployos_tiendo():
         # Thanh tab cua muc Deployment OS.
         #
-        # LOI THAT (anh Thoai bao 19/09/2026: "phan tien trinh nhan vo thi
+        # LOI THAT (quản trị viên bao 19/09/2026: "phan tien trinh nhan vo thi
         # khong co nut quay ve trang chu deployment os"): trang nay dung
         # render_page THANG chu khong qua _trang() cua ui/deployos.py, nen
         # no khong he co thanh tab - vao roi la cut duong, phai bam menu

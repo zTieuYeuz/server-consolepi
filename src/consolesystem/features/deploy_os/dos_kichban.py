@@ -197,7 +197,7 @@ def _cauhinh_mac_dinh(che_do):
         "ten_may_csv": {}, "ten_may_csv_ten": "",
         "ssh": False, "mui_gio": MUI_GIO[0],
         # Tai khoan Administrator co san cua Windows: MAC DINH TAT (dung
-        # dung cach Windows lam). Chi bat khi anh Thoai tich chon va dat
+        # dung cach Windows lam). Chi bat khi quản trị viên tich chon va dat
         # mat khau - tai khoan nay khong bi khoa man hinh dang nhap nhu
         # tai khoan thuong, nen bat ma de trong mat khau la rat nguy hiem.
         "bat_admin": False, "mk_admin": "",
@@ -336,7 +336,7 @@ def _khoi_go_app(d, esc):
     Khoi chon cac ung dung kem san can go (buoc 6).
 
     LAN DAU vao trinh tu thi tich san cac app duoc danh dau nen go trong
-    ui/unattend.py (APP_RAC) - de anh Thoai khong phai tich tay 22 o moi
+    ui/unattend.py (APP_RAC) - de quản trị viên khong phai tich tay 22 o moi
     lan tao kich ban. Nhung khi NAP LAI 1 kich ban da luu thi phai ton
     trong dung lua chon da luu, KE CA khi kich ban do co y khong go app
     nao: neu cu tich san theo mac dinh thi kich ban "giu nguyen may" se
@@ -382,7 +382,7 @@ def _dong_tongket_windows(d, esc):
     rong (khong hien dong trong gay hieu nham).
 
     Hien TEN DOC DUOC chu khong hien ma (vi-VN, 0409:00000409...) - bang
-    tong ket la de anh Thoai doi chieu truoc khi bam chay, doc ma so thi
+    tong ket la de quản trị viên doi chieu truoc khi bam chay, doc ma so thi
     khong doi chieu duoc gi.
     """
     if d.get("os_ho") == "linux":

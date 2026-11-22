@@ -123,7 +123,7 @@ def _ve_svg(iface, switch, hosts):
 
     # --- Cac host ---
     # Toi da MOI_HANG may/hang, tu xuong hang. Truoc day chia deu chieu ngang
-    # cho TAT CA may: mang 17 thiet bi (lab nha anh Thoai 26/09/2026) cho moi
+    # cho TAT CA may: mang 17 thiet bi (lab nha quản trị viên 26/09/2026) cho moi
     # may ~50 don vi trong khi o rong 116 -> cac o chong len nhau, khong doc
     # duoc. Moi hang co 1 thanh ngang (bus) noi vao truc doc tu switch.
     hien_thi = hosts[:SO_HOST_TOI_DA_TREN_HINH]

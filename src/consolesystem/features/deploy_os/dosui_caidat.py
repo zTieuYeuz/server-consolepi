@@ -22,7 +22,7 @@ from consolesystem.features.deploy_os.dosui_chung import (_msg, _tabs, _trang)  
 
 # ======================================= TAB "CAI DAT" cua Deployment OS
 #
-# LOI THAT DA GAP (anh Thoai: "nut pxe anh ma bam tat tu nhien dau mat
+# LOI THAT DA GAP (quản trị viên: "nut pxe anh ma bam tat tu nhien dau mat
 # tieu luon khong hien lai sao anh bat len duoc"): khoi dieu khien cu
 # CHI co nut "Tat PXE" khi dang bat, con khi da tat thi KHONG co nut
 # "Bat PXE" nao ca - chi hien 1 dong chu bao vao kich ban bam "Dung".
@@ -40,8 +40,7 @@ def _trang_caidat_pxe(msg="", ok=True):
         khach boot qua mang luon thay menu va TU CHON kich ban.
 
         LOI THAT (25/09/2026): trang nay TUNG khong hien flash() - bam Bat
-        PXE xong thong bao ket qua (thanh cong / loi gi) bi nuot mat, anh
-        Thoai khong biet PXE co bat duoc khong.
+        PXE xong thong bao ket qua (thanh cong / loi gi) bi nuot mat, quản trị viên khong biet PXE co bat duoc khong.
         """
     from ui import pxe as _pxe
     from ui import pxemenu as _pm

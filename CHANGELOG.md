@@ -144,7 +144,7 @@
 - Biểu tượng khay: Xem log, Chẩn đoán kết nối, Đồng bộ ngay.
 - Giới hạn đã biết: Windows 11 bật Smart App Control chặn agent chưa ký số; MSI chỉ x64; hàng đợi việc nằm trong RAM.
 
-**Bổ sung 23/10/2026 (theo góp ý của anh Thoại, thử trên Pi, máy .30 thật và máy Windows .33):**
+**Bổ sung 23/10/2026 (theo góp ý của quản trị viên, thử trên Pi, máy .30 thật và máy Windows .33):**
 - **Kho trung tâm:** ô tích ở mỗi dòng + ô "chọn tất cả đang hiện" (theo bộ lọc/tìm kiếm) + nút **Tải các mục đã tích**; đã có trên máy thì hỏi xác nhận tải lại (`deployos.py`, route `/deployos/kho/tai-nhieu`).
 - **Kho file:** tải lên có **thanh tiến độ** (phần trăm, MB, tốc độ, thời gian còn lại, nút Huỷ; sau 100% báo "đang ghi và tính SHA-256") (`storage.py`).
 - **Triển khai phần mềm:** nút **Làm mới** (tự làm mới 10 giây/lần); đổi tab "Chức năng khác" thành **Kiểm tra bảo mật**; bỏ mục "Tính năng lấy cảm hứng từ OpenUEM"; mỗi máy thử tối đa **3 lần, cách nhau 5 phút** (máy tắt, mất mạng hoặc cài lỗi), quá 3 lần là **Không thành công**; trạng thái chia 4 nhóm **Thành công / Đang chạy / Chờ thử lại / Không thành công**, kịch bản có cả máy thành công lẫn thất bại thì hiện cả hai.
@@ -184,7 +184,7 @@ Trang **Lịch sử** ghi sẵn tên máy ngay lúc máy chọn kịch bản. Đ
 - **Bấm vào terminal là gõ được ngay:** bản sửa chuột ban đầu làm con trỏ không nhận phím sau khi bấm (dấu nháy không sáng, phải bấm đúng vào dấu nháy). Đã trả tiêu điểm cho terminal sau mỗi lần bấm; thử trên Pi: bấm 1 lần rồi gõ lệnh chạy bình thường.
 - **Hết hiện hình cái kéo (Edge):** khi có vùng bôi đen, xterm.js đặt chữ đã chọn vào ô nhập ẩn của nó rồi chọn luôn ô đó, nên Edge tưởng đang chọn chữ trong ô nhập và hiện thanh công cụ nhỏ có nút Cắt (hình cái kéo) cạnh vệt bôi. Nay vô hiệu hoá việc chọn thật trong đúng ô ẩn đó; vệt bôi vẫn hiện, chép, gõ phím và dán vẫn như cũ. Đường chép dự phòng (trang mở bằng http thường) cũng không còn tạo ô nhập tạm.
 - **Tắt phiên là tắt hẳn:** trước đây bấm **×** trên tab chỉ đóng tab, phiên vẫn chạy ngầm nên mở lại thấy đúng màn hình cũ với mọi thứ đã hiện; riêng **Terminal máy này** thì Ngắt phiên cũng không tắt được. Nay **×** và **Ngắt phiên** đều kết thúc phiên (kể cả Terminal máy này), mở lại là phiên mới. Tải lại trang hoặc lỡ đóng trình duyệt vẫn giữ phiên như cũ. Đã thử trên Pi: tải lại trang vẫn còn nội dung, bấm × rồi mở lại là màn hình mới.
-- Đã thử thật trên Pi bằng chuột mô phỏng: bôi đen, clipboard đúng nội dung, vệt còn nguyên, không còn menu tmux, gõ phím sau khi bôi đen bình thường, cuộn bằng bánh xe (script `iso/test/thu-chuot-terminal.py`); anh Thoại đã thử bằng tay và xác nhận chạy tốt. Chưa đóng gói ISO.
+- Đã thử thật trên Pi bằng chuột mô phỏng: bôi đen, clipboard đúng nội dung, vệt còn nguyên, không còn menu tmux, gõ phím sau khi bôi đen bình thường, cuộn bằng bánh xe (script `iso/test/thu-chuot-terminal.py`); quản trị viên đã thử bằng tay và xác nhận chạy tốt. Chưa đóng gói ISO.
 
 **Kiểm tra và sửa hệ thống Nhật ký** (`ui/errlog.py`, `ui/logs.py`, `ui/auth.py`, `ui/power.py`, `ui/pxe.py`, `ui/gioithieu.py`, `app.py`, `config/logrotate-console-pi`, `tools/cap-nhat-pi.sh`). Kiểm thật trên Pi (nhiều tab, bộ lọc, tìm kiếm, tải về, tham số độc hại, ghi lỗi 500) và sửa các lỗi tìm được:
 
@@ -272,7 +272,7 @@ Lỗi thật tìm ra lúc quay video "cài Windows tự vào domain" (17/10/2026
 
 ## 1.8.8 - 16/10/2026
 
-Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). Mọi chức năng giữ nguyên.
+Giao diện mới hai chế độ (quản trị viên duyệt bản demo 15/10/2026). Mọi chức năng giữ nguyên.
 
 **Chế độ PC và Chế độ cảm ứng** (`ui/layout.py`, route `/giaodien`):
 - Cùng một trang HTML cho cả hai chế độ, lớp `cd-pc` / `cd-cu` trên `<body>` quyết định cách bày, nên sửa một chỗ là cả hai đều đúng.
@@ -294,7 +294,7 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
 
 ## 1.8.7 - 14/10/2026
 
-Đợt cải tiến cho dùng ngoài đời (anh Thoại duyệt các mục 1, 2, 5, 6, 8, 9).
+Đợt cải tiến cho dùng ngoài đời (quản trị viên duyệt các mục 1, 2, 5, 6, 8, 9).
 
 **1. Windows 11 trên máy không đủ chuẩn** (`ui/unattend.py`, `ui/deployos.py`):
 - Console System bung ảnh bằng DISM, không chạy setup.exe, nên không có bước kiểm tra TPM/CPU/Secure Boot/RAM: Windows 11 cài được trên máy không TPM 2.0, CPU đời cũ, máy BIOS/Legacy. Bước chọn hệ điều hành ghi rõ điều này (CPU vẫn phải có SSE4.2/POPCNT).
@@ -389,7 +389,7 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
 
 ## 1.8.0 (08/10/2026)
 
-- Tinh nang MOI: **Font chu** cho may Windows (anh Thoai 07/10/2026: cong ty co nhieu font rieng, can cai
+- Tinh nang MOI: **Font chu** cho may Windows (quản trị viên 07/10/2026: cong ty co nhieu font rieng, can cai
   san tren moi may). Tab Deployment OS -> Tai nguyen -> "Font chu": tao "bo font", tai len NHIEU file /
   ca THU MUC / file .zip trong 1 lan (trinh duyet gui tung file, co thanh tien trinh, keo tha duoc).
   Moi file duoc DOC THAT (ui/fontinfo.py, khong them goi he thong): file doi duoi, file hong, web font
@@ -402,7 +402,7 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
   Bo font da chon nhung bi xoa -> bao do tren man hinh kich ban + muc "LOI" trong bao cao cuoi cai (khong im lang).
   Bao cao cuoi cai co them muc kiem "Font" cho tung bo.
 - Font co hieu luc day du voi ung dung sau lan khoi dong lai / dang nhap lai dau tien.
-- Tinh nang MOI: **Do o dia** (anh Thoai 08/10/2026: ky su IT phai biet dung o truoc khi tao kich ban).
+- Tinh nang MOI: **Do o dia** (quản trị viên 08/10/2026: ky su IT phai biet dung o truoc khi tao kich ban).
   Menu PXE co muc "3. Do o dia": may boot WinPE (boot.wim cua he dieu hanh dau tien), nap driver o cung/mang
   (cpi-drivers.bin, nhu deploy.cmd), diskpart CHI LENH DOC (list disk / select / detail disk / list partition),
   hien GON 1 man hinh (chi tiet tung o + bang tom tat) va gui ve Console System qua share Samba RIENG
@@ -412,7 +412,7 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
   cua kich ban hien 3 lan do gan nhat voi nut "Dung o N" dien san so o. Console System giu 100 bao cao moi nhat,
   xoa file > 512 KB. install.sh / hook ISO / cap-nhat-pi.sh tao /var/lib/console-pi/o-dia (chu nobody) va cai
   smb.conf moi (kiem testparm, loi thi tra ban cu).
-- Cua so tien trinh tren Windows (anh Thoai 08/10/2026): CHI 1 cua so luc dang cai; cai xong cua so tien trinh TU
+- Cua so tien trinh tren Windows (quản trị viên 08/10/2026): CHI 1 cua so luc dang cai; cai xong cua so tien trinh TU
   DONG va chi con POPUP tong ket; KHONG con cua so PowerShell/console nao. FirstLogonCommands chay
   `conhost.exe --headless powershell ... tien-trinh.ps1` (khong qua cmd /c; Windows 11 khong mo Windows Terminal
   rong). Windows < 1809 (build 17763, khong co --headless, deu het ho tro): deploy.cmd doc CurrentBuildNumber cua anh
@@ -440,7 +440,7 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
 
 ## 1.7.7 (07/10/2026)
 
-- Go tinh nang "Cho AI / may khac truy cap" (anh Thoai 07/10/2026: khong can): bo the tren trang
+- Go tinh nang "Cho AI / may khac truy cap" (quản trị viên 07/10/2026: khong can): bo the tren trang
   Truy cap tu xa, ui/api.py (/ai, /api/system, /api/console), 2 route tao/thu hoi token, 2 cho
   cho token di qua trong auth.py, dong bao trong selftest.sh. cap-nhat-pi.sh don file api.py cu,
   khoa api_* trong config.json va log console-pi-api.log tren Pi.
@@ -461,7 +461,7 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
 ## 1.7.6 (04/10/2026)
 
 - deploy.cmd: sau dism in dong "Da bung xong anh he dieu hanh. Dang chuan bi buoc tiep theo..."
-  (truoc do man hinh dung im sau 100% nhu bi treo - anh Thoai 03/10/2026).
+  (truoc do man hinh dung im sau 100% nhu bi treo - quản trị viên 03/10/2026).
 - Tien trinh: moi lan bao buoc may khach gui kem ten buoc + ten kich ban + tong so buoc. Goi
   "batdau" co the mat (lan dang nhap dau mang chua san sang, han 4 giay) -> truoc do trang
   Tien trinh chi hien "Buoc 1, Buoc 2..." va kich ban "?".
@@ -477,7 +477,7 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
 - Kiosk: kiosk-helper giu 1 tab - tab moi (F1 tro giup Chrome, lien ket target=_blank) bi dong
   hoac mo trong tab chinh (co nut Home); chan F1/F3/F6/F7/F10/F12 tren moi trang.
 - Windows (buoc 3): KHONG tao user rieng nua - chi dung Administrator co san, luon mo, BAT BUOC
-  dat mat khau (anh Thoai 04/10/2026). unattend: bo LocalAccounts, giu AdministratorPassword + AutoLogon
+  dat mat khau (quản trị viên 04/10/2026). unattend: bo LocalAccounts, giu AdministratorPassword + AutoLogon
   Administrator; tai khoan SID -500 duoc doi ten ve "Administrator" neu image ngon ngu khac. Kich ban
   Linux khong doi.
 - Luon cai ban Windows Pro: deploy.cmd tu tim chi so anh co Edition ID "Professional" trong install.wim/
@@ -521,11 +521,11 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
 - PXE: file lon (boot.wim, WinPE...) do nginx gui thang tu dia (X-Accel-Redirect + sendfile,
   location /_tep_pxe/ internal) thay vi Flask doc file: lab 42 -> 80 MB/s.
 - Tai lieu: trang "Mien tru trach nhiem va loi cam on".
-- Deployment OS > Tai nguyen: tab "File boot" doi ten **WinPE** (anh Thoai 03/10/2026). Chi nhan va
+- Deployment OS > Tai nguyen: tab "File boot" doi ten **WinPE** (quản trị viên 03/10/2026). Chi nhan va
   hien file WinPE (.wim/.iso); file he thong cua PXE (iPXE, wimboot, BCD, autounattend...) tu quan
   ly nen an di. Trang Tien trinh: moi may la 1 khung **thu gon mac dinh** (dong tieu de + thanh
   tien do), bam de mo xem tung buoc; khung dang mo duoc giu khi bang tu lam moi.
-- Phan mem (anh Thoai 02/10/2026): MOI phan mem / ung dung nhieu file cai khi DANG NHAP LAN
+- Phan mem (quản trị viên 02/10/2026): MOI phan mem / ung dung nhieu file cai khi DANG NHAP LAN
   DAU - bo che do "Cai cho: May" (truoc dang nhap, quyen he thong, khong co bang tien trinh).
   Luc cai hien bang tien trinh tren may + trang Tien trinh cua Console System. Kich ban cu
   luu "may" tu chuyen sang cai khi dang nhap, khong can sua.
@@ -533,13 +533,13 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
   KHONG tu thoat (lab: TeamViewer_Setup /S khi da co nguoi dang nhap cai xong roi dung mai)
   -> coi la xong khi Windows da ghi nhan phan mem moi (khoa Uninstall) VA bo cai dung yen
   60 giay; dong bo cai, di tiep. Ma 3010 (can khoi dong lai) tinh la xong.
-- Menu PXE con 2 dong (anh Thoai 02/10/2026: "chi can 1 dong WinPE"): **1. Install Windows**,
+- Menu PXE con 2 dong (quản trị viên 02/10/2026: "chi can 1 dong WinPE"): **1. Install Windows**,
   **2. Boot WinPE** (WinPE tu them). Bo muc "Win PE - cuu ho" (boot.wim cua bo cai + cua so lenh)
   va file startnet.cmd/winpeshl.ini cua no.
 - Kho trung tam: loai muc moi **WinPE** (.wim/.iso). Trang Kho cua Console System bam "Tai ve"
   la file tu vao tab File boot va menu PXE "2. Boot WinPE" (.iso: tach .wim roi xoa ISO).
   Ten trong menu = o "Ten trong menu PXE" tren kho (trong thi dung Ten hien thi).
-- WinPE RIENG trong menu PXE (anh Thoai 01/10/2026): Sergei Strelec, Hiren's BootCD PE, ban
+- WinPE RIENG trong menu PXE (quản trị viên 01/10/2026): Sergei Strelec, Hiren's BootCD PE, ban
   tu build bang ADK... Tai file .wim (hoac .iso) len tab File boot -> khung "WinPE rieng trong
   menu PXE" -> "Dua vao menu PXE". May khach chon "2. Boot WinPE" -> boot NGUYEN BAN (wimboot
   + file .wim, khong chen winpeshl/startnet/driver). File .iso: tu tach sources/boot.wim, khong
@@ -547,10 +547,10 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
   Windows\Boot\PXE\bootmgr.exe, khong thi tu choi. URL phuc vu luon ket thuc "/boot.wim"
   (UEFI dat ten file theo cuoi URL - ".../Ten.wim" thi bootmgr bao 0xc000000f, lab da gap).
 - WinPE rut gon kieu WDS (chi co than WinPE, khong kem bootmgr/BCD/boot.sdi - vd W11x64.wim
-  NASIBOOT cua anh Thoai): tu muon bootmgr.exe + bootmgfw.efi (ky Microsoft) + BCD/boot.sdi
+  NASIBOOT cua quản trị viên): tu muon bootmgr.exe + bootmgfw.efi (ky Microsoft) + BCD/boot.sdi
   (EFI va PCAT) tu boot.wim cua bo Windows co build moi nhat trong Tai nguyen > He dieu hanh,
   giong WDS tu cap. Lab: W11x64.wim len desktop tren BIOS, UEFI va UEFI + Secure Boot.
-- May CHUA co bo Windows nao (anh Thoai 02/10/2026: tai NASIBOOT tu kho thi bao "can 1 bo
+- May CHUA co bo Windows nao (quản trị viên 02/10/2026: tai NASIBOOT tu kho thi bao "can 1 bo
   Windows san"): tu lay bootmgr/BCD/boot.sdi tu KHO TRUNG TAM - kho tach tu ISO Windows dang
   co tren kho (/api/bo-khoi-dong, kho-console-pi/src/bokhoidong.py). Khong nhung vao ISO
   Console System vi la file cua Microsoft (khong duoc phan phoi kem san pham).
@@ -561,7 +561,7 @@ Giao diện mới hai chế độ (anh Thoại duyệt bản demo 15/10/2026). M
 
 ## 1.7.4
 
-Anh Thoai 01/10/2026: "bo tham so cai dat tren Console Pi va file ISO, chi giu tren kho".
+Quản trị viên 01/10/2026: "bo tham so cai dat tren Console Pi va file ISO, chi giu tren kho".
 
 - BO tab Deployment OS -> Tai nguyen -> "Tham so cai dat" (bang tra, them/sua/xoa,
   nut "Cap nhat tu kho"), module ui/thamso.py, file du lieu tham-so-cai-dat.json,
@@ -596,7 +596,7 @@ Anh Thoai 01/10/2026: "bo tham so cai dat tren Console Pi va file ISO, chi giu t
 
 ## 1.7.3
 
-Yeu cau anh Thoai 30/09/2026 (4 muc, trang Deployment OS -> Kho trung tam):
+Yeu cau quản trị viên 30/09/2026 (4 muc, trang Deployment OS -> Kho trung tam):
 
 - HUY = XOA SACH. Bam Huy luc dang tai HOAC dang tach ISO: hien bang xac nhan
   ("Moi thu da tai va dang xu ly se bi XOA SACH"); dong y thi dung NGAY (ke ca
@@ -633,7 +633,7 @@ Yeu cau anh Thoai 30/09/2026 (4 muc, trang Deployment OS -> Kho trung tam):
 
 ## 1.7.1
 
-Loi that anh Thoai gap 29/09/2026: cai 1.7.0 len may that, vao Kho trung tam
+Loi that quản trị viên gap 29/09/2026: cai 1.7.0 len may that, vao Kho trung tam
 van thay o nhap ma - may khoi dong khi CHUA CO MANG, luong tu dang ky gian
 cach thu lai toi 30 phut, trang Kho khong thu ngay va khong noi ly do.
 
@@ -659,7 +659,7 @@ cach thu lai toi 30 phut, trang Kho khong thu ngay va khong noi ly do.
 
 ## 1.7.0
 
-Yeu cau cua anh Thoai 29/09/2026: "cu cho ket noi tu do, tren trang kho biet
+Yeu cau cua quản trị viên 29/09/2026: "cu cho ket noi tu do, tren trang kho biet
 may ten gi, IP WAN, seri... de loc ban hang hoac chan; gui thong tin thi ma
 hoa cang ky cang tot".
 
@@ -682,7 +682,7 @@ hoa cang ky cang tot".
 
 ## 1.6.0
 
-Yeu cau cua anh Thoai 27/09/2026 (6 muc: Nhat ky, Cai dat/tai lieu, WiFi,
+Yeu cau cua quản trị viên 27/09/2026 (6 muc: Nhat ky, Cai dat/tai lieu, WiFi,
 Phien ket noi, Deployment OS, ca nhan hoa).
 
 - NHAT KY: doi ten "Nhat ky loi" -> "Nhat ky", the co dau. Tab moi "Log toan
@@ -727,8 +727,7 @@ tab Log loc/tai ve; docs 30 trang, bo quet chan lo dat.
 
 ## 1.5.0
 
-**Cai Windows qua PXE chay duoc ca BIOS, UEFI va UEFI bat Secure Boot.** Anh
-Thoai 25/09/2026: "may do la bios, uefi hoac co secure thi sao, minh phai boot
+**Cai Windows qua PXE chay duoc ca BIOS, UEFI va UEFI bat Secure Boot.** Quản trị viên 25/09/2026: "may do la bios, uefi hoac co secure thi sao, minh phai boot
 duoc het chu". Ban 1.4.x chi chay UEFI tat Secure Boot (anh dia GPT+FAT32 +
 sanboot; iPXE cua Debian khong ky).
 
@@ -760,7 +759,7 @@ sanboot; iPXE cua Debian khong ky).
   gui trung. Dia chi noi nhan KHONG hien o giao dien/tai lieu/log; may khach
   khong can ket noi kho. Bo dia chi kho khoi o goi y cua trang Kho trung tam
   va bao cao kiem thu.
-- KHO TRUNG TAM (anh Thoai: "ket noi muot ma" + "them phan OS, nhieu khi ho
+- KHO TRUNG TAM (quản trị viên: "ket noi muot ma" + "them phan OS, nhieu khi ho
   muon tai OS xuong luon"): ket noi bang MA 6 KY TU (khong chep token 64 ky tu);
   tai o NEN co tien do, dut mang tai TIEP (HTTP Range), kiem SHA-256; muc HE
   DIEU HANH - tai ISO tu kho, Pi tu tach boot.wim/install.wim, san sang cai.
@@ -781,7 +780,7 @@ sanboot; iPXE cua Debian khong ky).
 - GOI DRIVER PHO BIEN (Drivers): WinPE Windows 10/11 thieu driver cho VMware
   VMXNET3/PVSCSI, Intel I225/I226 va I219 doi moi, Intel RST VMD, Realtek
   8125/8126, virtio (KVM/Proxmox) -> may do khong co mang / khong thay o dia
-  (may ao VMware cua anh Thoai 26/09/2026). Bam "Tai" -> Pi tu tai goi CHINH
+  (may ao VMware cua quản trị viên 26/09/2026). Bam "Tai" -> Pi tu tai goi CHINH
   THUC (Microsoft ky) tu Microsoft Update Catalog, kiem sha256, giai nen, danh
   dau nap vao anh boot + dung cho Windows sau cai. KHONG dong goi san driver
   cua hang (giay phep) - may cua nguoi dung tu tai nhu Windows Update. Danh
@@ -838,14 +837,14 @@ sanboot; iPXE cua Debian khong ky).
   boot", KHONG kem mat khau kho. Image 1 cua boot.wim bo cai khong boot rieng
   duoc ("SYSTEMROOT X:\$windows.~bt"). Kiem chung: may UEFI+Secure Boot vao
   WinPE, co mang.
-- May dich treo o buoc mang (may ao VMware card E1000 cua anh Thoai): wpeinit
+- May dich treo o buoc mang (may ao VMware card E1000 cua quản trị viên): wpeinit
   goi dong bo nen card nap driver cham/treo = ca script dung. Nay wpeinit chay o
   nen, cho mang ~5 phut; ghi canh bao card chua co driver luc giay 30, het gio
   moi ket luan va bao TEN card thieu driver (VMXNET3, I225/I226, virtio...).
   Card VMware E1000 (82545EM) - WinPE Win10/11 treo khi nap driver (loi cua
   VMware, lab QEMU cung chip thi chay, nap cham ~75s) - script nhan ra ngay tu
   dau va huong dan doi sang E1000E.
-- Khong thay o dia (may ao VMware Workstation cua anh Thoai: bo dieu khien LSI
+- Khong thay o dia (may ao VMware Workstation cua quản trị viên: bo dieu khien LSI
   Logic Parallel - WinPE Win10/11 khong co driver): truoc day diskpart hong
   nhung script van chay tiep, bao "Error: 3" o buoc bung anh. Nay kiem 'list
   disk' TRUOC khi chia (khong thay -> liet ke bo dieu khien o dia thieu driver
@@ -891,7 +890,7 @@ sanboot; iPXE cua Debian khong ky).
 ## 1.4.2
 
 **May khach BIOS/Legacy dung im sau "Booting from SAN device 0x80".** Loi that
-tren may VMware cua anh Thoai 25/09/2026 (Firmware = BIOS): chon kich ban, may
+tren may VMware cua quản trị viên 25/09/2026 (Firmware = BIOS): chon kich ban, may
 doc 3 khoi dau anh dia roi dung mai, khong bao loi. Nguyen nhan: anh cai
 Windows la GPT+FAT32 chi co duong boot UEFI (440 byte ma boot MBR toan 0).
 Sua: menu iPXE kiem tra `${platform}`; may khong phai UEFI -> hien huong dan
@@ -908,7 +907,7 @@ vi cach tinh doi.
 ## 1.4.1
 
 **Sua loi che do "mang co san DHCP": may khach bao "Nothing to boot", khong
-thay menu.** Loi that tren may VMware cua anh Thoai 25/09/2026.
+thay menu.** Loi that tren may VMware cua quản trị viên 25/09/2026.
 
 Nguyen nhan (tai hien trong phong thi nghiem: router DHCP + Pi proxyDHCP +
 may khach QEMU, bat goi tin 2 phia): iPXE hoi Pi qua cong 4011, Pi tra loi CO
@@ -927,7 +926,7 @@ chung) - phan UEFI dung chung dong dhcp-boot tag ipxe da sua.
 ## 1.4.0
 
 **Chi con menu PXE: bat PXE -> may khach tu chon kich ban. Bo nut "Dung".**
-Anh Thoai 25/09/2026: "co menu va khi nao client chon kich ban thi moi bat
+Quản trị viên 25/09/2026: "co menu va khi nao client chon kich ban thi moi bat
 dau boot, con phan 'dung' kia thi thoi".
 
 - Tab Cai dat -> Bat / Tat PXE la noi DUY NHAT bat PXE: chon che do mang
@@ -957,7 +956,7 @@ tat PXE; trinh tu buoc 1->2, 8->2, lui tu buoc dau; cac trang 200.
 ## 1.3.3
 
 **Sua loi "PXE cua Console Pi khong bat duoc" (bat menu PXE tren Pi).**
-Loi that tren Pi cua anh Thoai 24/09/2026:
+Loi that tren Pi cua quản trị viên 24/09/2026:
 
 - Bat menu thi "Bat PXE" dung them 1 anh dia cho moi kich ban Windows
   (~1-2 phut/cai tren Pi) -> trang quay lau, bam them lan nua -> 2 lan bat
@@ -981,7 +980,7 @@ Flask test client luu kich ban -> menu van cap nhat.
 ## 1.3.2
 
 **Menu PXE 2 tang: "1. Win PE" + "2. Install Windows" -> tat ca kich ban.**
-Anh Thoai: "neu nhu la kich ban de lua chon thi co 1 cai a lua chon lam gi" -
+Quản trị viên: "neu nhu la kich ban de lua chon thi co 1 cai a lua chon lam gi" -
 ban 1.3.0 bat phai tick tung kich ban vao menu, de ra menu chi co 1 muc.
 
 - Menu chinh: `1. Win PE` (dong chu, chua chon duoc - lam sau), `2. Install
@@ -1050,11 +1049,11 @@ OS + trinh tu sua kich ban 7 buoc deu 200, khong loi.
 
 ## 1.2.4
 
-**Kiosk hien hinh tren MOI loai may, ke ca may ao VMware.** Anh Thoai chay
+**Kiosk hien hinh tren MOI loai may, ke ca may ao VMware.** Quản trị viên chay
 ban ISO tren VMware: man hinh den. "lo nhu sau nay user chay tren may ao
 thi sao ... file nay phai chay duoc nhieu loai may cua nhieu hang khac nhau".
 
-Nguyen nhan THAT (SSH vao chinh may VMware cua anh Thoai, doc nhat ky): may
+Nguyen nhan THAT (SSH vao chinh may VMware cua quản trị viên, doc nhat ky): may
 ao khong co 3D -> cage bao "VMware: No 3D enabled ... Unable to create the
 wlroots renderer" roi TREO LUON, bo qua ca lenh dung - co che "loi 5 lan
 thi tra dong lenh" khong bao gio chay, man hinh den vinh vien.
@@ -1071,21 +1070,20 @@ thi tra dong lenh" khong bao gio chay, man hinh den vinh vien.
   dat) lam mat kiosk, rot ve dong lenh.
 - Tat hop thoai "Dich trang Vietnamese/English" cua Chromium tren kiosk.
 
-Kiem chung tren may VMware THAT cua anh Thoai (anh Thoai nhin man hinh xac
+Kiem chung tren may VMware THAT cua quản trị viên (quản trị viên nhin man hinh xac
 nhan hien dashboard): ve bang CPU hien sau 5-15 giay; ep ve bang GPU de
 cage treo that -> 90 giay sau tu doi CPU, hien dashboard, khong den man
 hinh; restart, Tat/Bat tren web, kiosk crash, khoi dong lai may - deu dung.
 
 ## 1.2.3
 
-**Cai xong la vao kiosk luon + tat kiosk khong con den man hinh.** Anh
-Thoai cai len mini PC Dell co cam man hinh: cai xong chi co dong lenh, phai
+**Cai xong la vao kiosk luon + tat kiosk khong con den man hinh.** Quản trị viên cai len mini PC Dell co cam man hinh: cai xong chi co dong lenh, phai
 go lenh moi hien giao dien; bam "Tat giao dien man hinh" tren web thi man
 hinh den thui, chi con con tro nhap nhay.
 
 - Truoc day kiosk chi bat neu luc khoi dong lan dau "thay man hinh", nhung
   luc do driver card man hinh (Intel) chua nap xong -> ket luan nham. Nay
-  may that cai xong la BAT KIOSK LUON (theo yeu cau anh Thoai); kiosk tu cho
+  may that cai xong la BAT KIOSK LUON (theo yeu cau quản trị viên); kiosk tu cho
   driver man hinh nap xong (toi da 60 giay). May ao van khong tu bat.
 - Tat kiosk (nut tren web hoac `systemctl stop/disable`) thi tu bat lai
   dong lenh dang nhap tren man hinh. Kiosk bi loi thi van tu chay lai nhu
@@ -1134,7 +1132,7 @@ sudo apt update
 ## 1.2.1
 
 **Cai Tailscale bao "VERSION_CODENAME: parameter not set" du may vao duoc
-internet - da sua.** Anh Thoai bam "Cai Tailscale" tren may cai tu ISO:
+internet - da sua.** Quản trị viên bam "Cai Tailscale" tren may cai tu ISO:
 `ping 8.8.8.8` van duoc nhung trang bao cai that bai. Nguyen nhan: luc doi
 ten he thong thanh "Console System", hook viet lai `/etc/os-release` bang
 tay va lam mat dong `VERSION_CODENAME` (trixie/bookworm) - script cai chinh
@@ -1154,8 +1152,7 @@ May DA CAI tu ban 1.2.0 tro ve truoc: xem lenh sua tay o muc 1.2.2.
 
 ## 1.2.0
 
-**Trinh cai dat do hoa (Calamares) + ban ISO ra dung duoc cho khach.** Anh
-Thoai: "co the lam giong nhu windows ma hinh dep... chu khong dung mac dinh
+**Trinh cai dat do hoa (Calamares) + ban ISO ra dung duoc cho khach.** Quản trị viên: "co the lam giong nhu windows ma hinh dep... chu khong dung mac dinh
 cua debian nua". Ban ISO 64-bit nay co them muc menu *CAI Console System -
 giao dien do hoa (khuyen dung)*: 5 buoc bam Tiep/Quay lai, co so do o dia
 truoc/sau, co trang gioi thieu chay trong luc chep file. Trinh cai chu cua
@@ -1232,8 +1229,7 @@ Kiem chung that tren ca hai ban (amd64 + i386), cai bang CA HAI trinh cai
 
 ## 1.1.5
 
-**Cai len mini PC that: hoi firmware + cai xong khong boot - da sua.** Anh
-Thoai ghi USB bang Rufus, cai len mini PC: trinh cai dung lai hoi "Load
+**Cai len mini PC that: hoi firmware + cai xong khong boot - da sua.** Quản trị viên ghi USB bang Rufus, cai len mini PC: trinh cai dung lai hoi "Load
 missing firmware from removable media? rtl_nic/rtl8168h-2.fw", va cai xong
 thi khong boot vao duoc.
 
@@ -1264,7 +1260,7 @@ Chua kiem chung duoc: card Realtek that (QEMU khong gia lap duoc r8168).
 
 ## 1.1.4
 
-**Cai xong khong dung duoc sudo - da sua.** Anh Thoai cai len VMware, dang
+**Cai xong khong dung duoc sudo - da sua.** Quản trị viên cai len VMware, dang
 nhap duoc nhung MOI lenh `sudo` deu bao "administrator is not in the
 sudoers file. This incident will be reported." - tai khoan tao luc cai
 khong duoc them vao nhom `sudo`.
@@ -1287,7 +1283,7 @@ dong binh thuong.
 
 ## 1.1.3
 
-**Cai xong tren may ao thi man hinh den thui - da sua.** Anh Thoai cai len
+**Cai xong tren may ao thi man hinh den thui - da sua.** Quản trị viên cai len
 VMware Workstation, xong khoi dong lai thi man hinh den hoan toan. Nguyen
 nhan: card do hoa ao luon bao man hinh "connected" nen lan khoi dong dau tu
 bat kiosk; kiosk chiem tty1, ma VMware chay tren Hyper-V khong co tang toc
@@ -1344,8 +1340,7 @@ Nen bo anh nen o menu UEFI, chi doi mau. Menu BIOS van co anh nen day du.
 Ban i386 khong bi anh huong: no chi dung syslinux, khong co duong UEFI.
 ## 1.1.1
 
-**Sua loi "Install the GRUB boot loader - Installation step failed"** - anh
-Thoai cai ban amd64 len may that (UEFI, khong cam mang, chia o kieu Guided)
+**Sua loi "Install the GRUB boot loader - Installation step failed"** - quản trị viên cai ban amd64 len may that (UEFI, khong cam mang, chia o kieu Guided)
 thi dung o buoc cuoi. Da TAI HIEN nguyen van trong may ao roi doc log that,
 tim ra HAI loi khac nhau chu khong phai mot.
 
@@ -1354,7 +1349,7 @@ goi". Dia ISO co chi muc apt day du va apt trong trinh cai dat chay binh
 thuong du khong mang - log co "Reading package lists... grub-common is
 already the newest version".
 
-**Loi 1 - may UEFI** (dung truong hop anh Thoai gap). Doc ma nguon
+**Loi 1 - may UEFI** (dung truong hop quản trị viên gap). Doc ma nguon
 `/usr/bin/grub-installer` lay tu chinh dia: dong 912 cho thay
 `grub-install` chi bo qua NVRAM khi duoc khai bao truoc, mac dinh la LUON
 ghi muc khoi dong vao NVRAM - viec do can `efibootmgr`. Ma `grub-efi-amd64`
@@ -1397,7 +1392,7 @@ kieu BIOS (isolinux). May boot UEFI van thay menu GRUB mac dinh cua Debian
 nhat.
 ## 1.1.0
 
-Bon viec anh Thoai giao 20/09/2026, roi mot vong tu kiem tra rieng phat hien
+Bon viec quản trị viên giao 20/09/2026, roi mot vong tu kiem tra rieng phat hien
 them 6 loi lam ban cai x86 khong dung duoc that su - tat ca deu bat duoc
 bang cach boot THAT trong QEMU roi goi vao dashboard ben trong, khong chi
 nhin "co file ISO hay khong".
@@ -1520,9 +1515,9 @@ BIOS tat di.
 
 ## 0.5.0
 
-Vong lam viec dem 18-19/09/2026 theo danh sach anh Thoai giao.
+Vong lam viec dem 18-19/09/2026 theo danh sach quản trị viên giao.
 
-**Giao dien lam lai toan bo** (anh Thoai chon tone "hien dai ky thuat"):
+**Giao dien lam lai toan bo** (quản trị viên chon tone "hien dai ky thuat"):
 chuyen tu xanh la sang nen toi + cyan, khai bao mot cho bang bien CSS.
 Mau gio CO Y NGHIA thay vi trang tri: cyan = thao tac/dang chon, xanh la
 = CHI danh cho trang thai tot, vang = canh bao, do = loi hoac hanh dong
@@ -1569,7 +1564,7 @@ bao tri dung luong/sao luu, va theo doi tien trinh cai dat.
 ## 0.4.52
 
 **Sua loi that su khien "Bat PXE" luon that bai** - nho thong bao loi
-that (0.4.51 moi sua xong) anh Thoai bam lai va thay ro:
+that (0.4.51 moi sua xong) quản trị viên bam lai va thay ro:
 `Failed to restart console-pi-pxe.service: Unit console-pi-pxe.service
 not found.`
 
@@ -1581,7 +1576,7 @@ thay vi that su goi `systemctl`.
 
 Sua: doi `DON_VI_SYSTEMD = "dnsmasq-pxe"` cho khop dung ten file.
 
-**Kiem chung that BANG DUNG THAO TAC anh Thoai lam** (khong chi doc
+**Kiem chung that BANG DUNG THAO TAC quản trị viên lam** (khong chi doc
 code): di het 7 buoc qua HTTP, bam nut "Bat PXE" that su - lan nay thay
 `systemctl status dnsmasq-pxe` bao `active (running)`, giao dien hien
 dung thong bao xanh "Da bat PXE...", va `eth0` giu nguyen IP
@@ -1590,7 +1585,7 @@ lai sau khi kiem chung xong. selftest.sh 36 dat, 4 luu y.
 
 ## 0.4.51
 
-**Sua loi "bam Bat PXE ma khong thay gi ca"** (anh Thoai bao thang sau khi
+**Sua loi "bam Bat PXE ma khong thay gi ca"** (quản trị viên bao thang sau khi
 bam nut). Kiem tra lai code (khong doan) phat hien 2 loi:
 
 1. Ca 3 route `/deployos/pxe/bat`, `/tat`, `/trich-bootmgr` VUT BO ket qua
@@ -1620,7 +1615,7 @@ voi 21+6 phep thu cu van dat. selftest.sh 36 dat, 4 luu y.
 ## 0.4.50
 
 **Sua loi nghiem trong: kieu boot "mang co DHCP" (proxyDHCP) dung SAI dia
-chi mang** - phat hien khi anh Thoai bao muon thu kieu nay truoc tien.
+chi mang** - phat hien khi quản trị viên bao muon thu kieu nay truoc tien.
 
 **Loi that (kiem chung bang code, khong doan)**: `ui/pxe.py` dung cung 1
 hang so `PI_IP` (192.168.98.1 - dia chi TINH Pi tu dat cho kieu truc_tiep/
@@ -1653,7 +1648,7 @@ cham trong qua trinh sua/test.
 
 **Da co du file BCD - PXE san sang bat that su (4/4 dieu kien)**.
 
-Anh Thoai tai lai ISO Windows 10 (lan truoc bi lo xoa som), lan nay lay
+Quản trị viên tai lai ISO Windows 10 (lan truoc bi lo xoa som), lan nay lay
 DAY DU 2 file `boot/bcd` (BIOS) va `efi/microsoft/boot/bcd` (UEFI) truoc
 khi xoa ISO. Da luu thanh `bcd-bios`/`bcd-uefi` trong thu muc boot.
 
@@ -1664,8 +1659,7 @@ lan dau tien. Di het 7 buoc qua HTTP that tren may song xac nhan nut
 36 dat, 4 luu y (khong doi).
 
 CHUA tu bam "Bat PXE": viec nay cat DHCP tren chinh cong eth0 dang la
-duong ket noi cua phien lam viec hien tai (192.0.2.14) - can anh
-Thoai tu bam cung luc cam 1 may PC that vao Pi de thu, khong the tu dong
+duong ket noi cua phien lam viec hien tai (192.0.2.14) - can quản trị viên tu bam cung luc cam 1 may PC that vao Pi de thu, khong the tu dong
 kiem chung buoc nay ma khong co phan cung that.
 
 ## 0.4.48
@@ -1699,7 +1693,7 @@ sang thanh THAT thay vi chi bao "giai doan ke tiep".
 
 **Loi that da gap (ghi lai de khong lap lai):**
 - Da LO XOA file ISO goc truoc khi kip lay file `BCD` (2 file nho o
-  `boot/bcd` va `efi/microsoft/boot/bcd`) - phai nho anh Thoai tai lai ISO.
+  `boot/bcd` va `efi/microsoft/boot/bcd`) - phai nho quản trị viên tai lai ISO.
   Bai hoc: xu ly ISO nguon phai liet ke DAY DU moi thu can trich TRUOC khi
   xoa ban goc, khong xoa theo tung dot.
 - Ban dau dat dieu kien hien nut "Bat PXE" phu thuoc viec file
@@ -1710,7 +1704,7 @@ sang thanh THAT thay vi chi bao "giai doan ke tiep".
   bang HTTP that: truoc khi sua trang bao 500/khong hien gi, sau khi sua
   hien dung bang trang thai + an dung nut khi chua du dieu kien.
 
-**Con thieu, chan viec bat PXE that**: file `BCD` (can ISO goc, anh Thoai
+**Con thieu, chan viec bat PXE that**: file `BCD` (can ISO goc, quản trị viên
 se tai lai 1 lan nua). **Chua kiem chung duoc** (can phan cung that,
 khong gia lap tren Pi): toan bo chuoi boot that tu 1 may PC qua PXE toi
 man hinh cai Windows - moi thu o tren moi kiem chung "dung co che, dung
@@ -1722,11 +1716,11 @@ khong lien quan, do CPU chay 100% luc nen 15GB du lieu tach WIM truoc do).
 
 ## 0.4.47
 
-**Thanh tien trinh khi tai file len + bo duoc 2 lan chep thua** (anh Thoai
+**Thanh tien trinh khi tai file len + bo duoc 2 lan chep thua** (quản trị viên
 bao: "task manager het bao dung luong ben tab network ma trang os van quay
 hoai luon, ko biet no toi dau").
 
-**Loi that da gap (chinh anh Thoai gap, 2 loi lien quan nhau):**
+**Loi that da gap (chinh quản trị viên gap, 2 loi lien quan nhau):**
 
 1. Tai 1 file 4.6GB mat ~20 phut, xong xuoi thi bi TU CHOI voi thong bao
    "can khoang 10.1 GB trong nhung chi con 10 GB" - thieu dung 0.1GB, va
@@ -1779,7 +1773,7 @@ khong con gi de mo rong them.
 ## 0.4.46
 
 **Sua loi khong tai len duoc file lon hon ~1.9GB** (phat hien khi chuan bi
-cho anh Thoai tai bo cai Windows ~5-6GB len qua tab Deployment OS).
+cho quản trị viên tai bo cai Windows ~5-6GB len qua tab Deployment OS).
 
 **Kiem chung that, khong doan**: tai thu 1 file 2.2GB thi nhan **HTTP 500**
 sau khi da gui xong 2.3GB (mat hon 2 phut roi moi bao hong). Vua theo doi
@@ -1816,7 +1810,7 @@ dung yen o 32M suot ca qua trinh (khong con an vao RAM).
 **Tab moi "Deployment OS"** - trien khai he dieu hanh qua mang cho may can
 cai lai (theo ke hoach o `docs/ke-hoach-pxe-winpe-tu-dong-cai-windows.md`).
 
-Cau truc dung nhu anh Thoai yeu cau:
+Cau truc dung nhu quản trị viên yeu cau:
 
 - **1. Boot OS**
   - **1.1 Tu lua chon**: trinh tu 7 buoc, moi buoc deu co nut *Tiep theo* va
@@ -1872,7 +1866,7 @@ khong lot ra ma nguon, va chan duong dan vuot thu muc.
 ## 0.4.44
 
 **Sua nguyen nhan THAT SU khien thanh tien trinh kiosk dung im o 90% rat
-lau** (anh Thoai bao lai sau ban 0.4.43: "van chua bam sat"). Da kiem
+lau** (quản trị viên bao lai sau ban 0.4.43: "van chua bam sat"). Da kiem
 chung that qua journalctl 1 lan khoi dong that (khong doan):
 
 - Flask (dashboard) that su san sang chi sau **~2 giay** ke tu luc
@@ -2017,7 +2011,7 @@ nhan ra MAC thuoc hang Raspberry Pi Foundation (khong phai sai mat khau).
 ## 0.4.39
 
 **Sua loi that: 2 lan chay wifi-fallback.sh chong lan nhau, lam log bao SAI
-"da co IP"** - phat hien khi doc `journalctl` giup anh Thoai luc dem may len
+"da co IP"** - phat hien khi doc `journalctl` giup quản trị viên luc dem may len
 cong ty khong vao duoc WiFi.
 
 Bang chung that trong log: dung luc mot lan chay dang trong vong lap CHO
@@ -2044,12 +2038,12 @@ mang "PHS-HO-GUEST" can dang nhap qua trang web (captive portal) hoac
 dang ky MAC truoc voi IT cong ty, hoac dung kieu xac thuc WPA2-Enterprise
 (can tai khoan rieng, khong phai 1 mat khau WiFi don gian) - ca hai kieu
 nay Console Pi hien CHUA ho tro duoc tu dong. Chua ket luan chac chan,
-dang cho them thong tin tu anh Thoai.
+dang cho them thong tin tu quản trị viên.
 
 ## 0.4.38
 
 **Tailscale: hien domain that + nut doi Auth key** (`ui/remote.py`) - phan
-hoi truc tiep sau khi anh Thoai ket noi Tailscale thanh cong lan dau.
+hoi truc tiep sau khi quản trị viên ket noi Tailscale thanh cong lan dau.
 
 - Khi da ket noi, khoi Tailscale gio hien **ten mien MagicDNS that**
   (vd `console-pi.tail3d2316.ts.net`) kem link bam vao duoc, giong cach
@@ -2095,7 +2089,7 @@ Cloudflare".
 
 ## 0.4.36
 
-**Loat yeu cau thuc te tu anh Thoai: TFTP tai duoc file, copy/dan trong
+**Loat yeu cau thuc te tu quản trị viên: TFTP tai duoc file, copy/dan trong
 Terminal/SSH, sao luu qua cap console, bo Pin, toi uu tablet.**
 
 **1. TFTP - tai file va copy dong lenh** (`nettools/tftp_server.py`):
@@ -2130,8 +2124,8 @@ Terminal/SSH, sao luu qua cap console, bo Pin, toi uu tablet.**
   luc do vo dung vi can duong mang). Bao thiet bi in `show running-config`
   ra man hinh roi hung lai thanh file, giong bat "session logging" trong
   PuTTY nhung tu dong. Them nut **🔌 Sao luu cau hinh** ngay tren trang
-  Console dang mo (theo de nghi cua anh Thoai, thay vi 1 trang tach roi).
-  - **LOI THAT DA GAP LUC TEST VOI SWITCH THAT** (anh Thoai gui anh chup man
+  Console dang mo (theo de nghi cua quản trị viên, thay vi 1 trang tach roi).
+  - **LOI THAT DA GAP LUC TEST VOI SWITCH THAT** (quản trị viên gui anh chup man
     hinh): thiet bi con o che do nguoi dung (dau nhac `Switch>`, CHUA go
     `enable`) nen `show running-config` bi tu choi - da them buoc kiem tra
     dau nhac HIEN TAI truoc khi go bat ky lenh nao, bao ro va dung lai neu
@@ -2192,7 +2186,7 @@ disconnected) - neu loa gan trong vo RasPad nhan am thanh qua chinh cap
 HDMI nay (kieu man hinh HDMI tich hop loa, kha bien voi thiet ke RasPad)
 thay vi giac 3.5mm nhu gia dinh ban dau, thi phai chinh ngo ra am thanh
 mac dinh sang HDMI moi nghe duoc. Da thu doi ngo ra mac dinh sang HDMI
-(`wpctl set-default`) va dang cho anh Thoai xac nhan co nghe duoc video
+(`wpctl set-default`) va dang cho quản trị viên xac nhan co nghe duoc video
 YouTube khong - CHUA ket luan, chua sua vinh vien vao code cho den khi co
 xac nhan that.
 
@@ -2312,7 +2306,7 @@ kiem tra that bang `speaker-test` va `pw-play`.
 ## 0.4.29
 
 **Dieu tra that: vi sao ban phim ao khong hien khi go vao trang YouTube
-that** (phan hoi tu anh Thoai sau khi dung nut "Mo YouTube" cua 0.4.28).
+that** (phan hoi tu quản trị viên sau khi dung nut "Mo YouTube" cua 0.4.28).
 
 - Da kiem chung THAT (khong doan): cai thu 2 ban phim ao he thong pho bien
   cho Linux/kiosk (`wvkbd`, `squeekboard`) va chay thu ngay tren phien man

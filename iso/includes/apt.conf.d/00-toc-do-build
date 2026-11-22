@@ -1,6 +1,6 @@
 // Console System - CHI dung khi DUNG ISO, khong lien quan gi den may da cai.
 //
-// LOI THAT (23/09/2026, anh Thoai hoi sao server build CPU chi chay
+// LOI THAT (23/09/2026, quản trị viên hoi sao server build CPU chi chay
 // 12-20%): do luong that tren may build cho thay dpkg khi cai goi trong
 // chroot GHI DIA THEO KIEU fsync tung file mot (de an toan khi mat dien
 // giua chung) - toc do do tren o dia ao chi ~12MB/s, trong khi mang toi

@@ -36,7 +36,7 @@ CO CHE PXE (da kiem chung tung phan qua man dnsmasq + wimlib, khong doan):
 QUAN TRONG - BCD CHUA CO: file `BCD` (lay tu goc ISO Windows, thu muc
 `boot/bcd` cho BIOS va `efi/microsoft/boot/bcd` cho UEFI) la 2 file NHO
 (vai chuc KB) nhung KHONG nam san trong boot.wim - phai lay tu chinh ISO
-goc. Da lo mat ban dau (xoa ISO truoc khi kip lay) - anh Thoai se tai lai
+goc. Da lo mat ban dau (xoa ISO truoc khi kip lay) - quản trị viên se tai lai
 ISO 1 lan nua, luc do them buoc lay 2 file nay truoc khi xoa. Khi chua co
 BCD, muc "San sang PXE" van bao ro con thieu, KHONG gia vo da xong.
 
@@ -257,7 +257,7 @@ def _dia_chi_pi_that(kieu_boot):
     Dia chi IP THAT cua Pi tren eth0 ma may dang boot se dung de goi TFTP/
     HTTP ve - KHONG duoc dung PI_IP (192.168.98.1) mot cach mu quang.
 
-    LOI THAT DA GAP (anh Thoai dinh test kieu "mang co DHCP" thi bat ra):
+    LOI THAT DA GAP (quản trị viên dinh test kieu "mang co DHCP" thi bat ra):
     PI_IP la dia chi TINH Pi TU DAT cho chinh no, chi dung khi Pi lam DHCP
     day du (kieu truc_tiep/mang_khong_dhcp). O kieu "mang co DHCP"
     (proxyDHCP), Pi KHONG tu dat IP - no giu nguyen IP THAT do DHCP cua
@@ -299,7 +299,7 @@ def _sinh_menu_ipxe(kieu_boot="truc_tiep"):
     """
     goc = f"http://{_dia_chi_pi_that(kieu_boot)}/deployos/pxeboot"
 
-    # LOI THAT DA GAP (anh Thoai kiem chung that qua nhieu vong boot may
+    # LOI THAT DA GAP (quản trị viên kiem chung that qua nhieu vong boot may
     # ao that, ca bang wimlib LAN bang DISM chinh chu Microsoft): moi
     # cach nhung autounattend.xml vao BEN TRONG boot.wim (wimlib update,
     # mount FUSE+commit, DISM mount+commit qua console that) DEU lam
@@ -317,7 +317,7 @@ def _sinh_menu_ipxe(kieu_boot="truc_tiep"):
     # SUA DUNG (lan 1): bo wimboot hoan toan cho Windows, dung `sanboot`
     # cua iPXE - trinh dien CA MOT anh ISO nhu 1 o dia quang that su cho
     # firmware, dung y het co che boot tu USB/DVD that (khop voi cach
-    # anh Thoai da tung lam thanh cong: "them file autounattend.xml vao
+    # quản trị viên da tung lam thanh cong: "them file autounattend.xml vao
     # file ISO la chay luon"). Windows Setup luc nay THAT SU quet duoc
     # goc cua o dia rieng (khong phai X:) va tu ap dung autounattend.xml.
     #
@@ -375,7 +375,7 @@ def _ghi_dnsmasq_conf(kieu_boot):
     """
     dia_chi_pi = _dia_chi_pi_that(kieu_boot)
 
-    # LOI THAT DA GAP (kiem chung bang tcpdump that trong luc anh Thoai
+    # LOI THAT DA GAP (kiem chung bang tcpdump that trong luc quản trị viên
     # dang cho): o che do proxyDHCP, dnsmasq KHONG dung dhcp-boot de quyet
     # dinh file boot - theo dung man dnsmasq: "--dhcp-range=...,proxy...
     # dnsmasq don gian cung cap thong tin trong --pxe-prompt va
@@ -427,14 +427,14 @@ dhcp-match=set:efi-x64,option:client-arch,9
 # 2 thu tu khai bao dhcp-boot (ipxe truoc, ipxe sau) - KHONG anh huong gi,
 # dnsmasq luon uu tien tag "efi-x64"/"bios" bat ke thu tu file, khien iPXE
 # TU TAI LAI CHINH NO mai mai (vong lap vo han - dung trieu chung "chay
-# xoay vong hoai" anh Thoai gap). Sua dung: dung `tag-if` de tao tag MOI
+# xoay vong hoai" quản trị viên gap). Sua dung: dung `tag-if` de tao tag MOI
 # (vd "efi-that") CHI bat khi la UEFI VA CHUA chay iPXE - tach biet han 2
 # truong hop thay vi de chung de tag cung khop 1 request.
 dhcp-userclass=set:ipxe,iPXE
 tag-if=set:bios-that,tag:bios,tag:!ipxe
 tag-if=set:efi-that,tag:efi-x64,tag:!ipxe
 #
-# LOI THAT (25/09/2026, anh Thoai che do "mang co DHCP" - proxyDHCP): iPXE
+# LOI THAT (25/09/2026, quản trị viên che do "mang co DHCP" - proxyDHCP): iPXE
 # bao "Nothing to boot" du Pi CO tra loi dung ten file. Bat goi tin trong
 # phong thi nghiem (router DHCP + Pi proxy + may khach QEMU): iPXE hoi Pi
 # qua cong 4011, Pi tra loi co ten file nhung next-server (siaddr) = 0.0.0.0
@@ -484,7 +484,7 @@ def _don_phien_smb_cu(dia_chi_may):
     ACK" (RFC 5961) thay vi SYN-ACK.
 
     Vi vay lan cai DAU tien sau khi Pi khoi dong thi chay ngon, cac lan
-    RESET may de cai lai thi hong - dung nhu hien tuong anh Thoai gap.
+    RESET may de cai lai thi hong - dung nhu hien tuong quản trị viên gap.
     (Go tay bang Shift+F10 lai duoc, vi luc do Windows cap cong nguon
     khac.)
 
@@ -523,10 +523,10 @@ def _bat_pxe_that(kieu_boot="truc_tiep"):
     # MOI TRUOC, roi moi lam nhung viec phu thuoc vao dia chi Pi.
     #
     # HAI LOI THAT DA GAP, ca hai deu tu cung mot goc "khong theo dung kich
-    # ban da chon" (18/09/2026, phat hien tai cho khi anh Thoai chay that):
+    # ban da chon" (18/09/2026, phat hien tai cho khi quản trị viên chay that):
     #
     # (a) Doi kieu boot ma KHONG doi gi ca: ham nay truoc day chi hoi "PXE
-    #     bat chua", bat roi la thoat som. Anh Thoai dang chay
+    #     bat chua", bat roi la thoat som. Quản trị viên dang chay
     #     "mang_co_dhcp" (proxyDHCP dai 192.0.2.0 cua cong ty), rut day
     #     cam thang sang may can cai roi bam "Dung" kich ban
     #     "mang_khong_dhcp" -> anh dia dung LAI DUNG, nhung dnsmasq VAN cau
@@ -537,7 +537,7 @@ def _bat_pxe_that(kieu_boot="truc_tiep"):
     #     -> treo vinh vien o "Start PXE over IPv4". Ham con bao "PXE van
     #     dang bat, khong can khoi dong lai" = nghe nhu moi thu on.
     #
-    # (b) Nang hon va am hon, dung o CHIEU NGUOC LAI (anh Thoai chi ra
+    # (b) Nang hon va am hon, dung o CHIEU NGUOC LAI (quản trị viên chi ra
     #     truoc khi no kip xay ra that): anh dia TUNG duoc dung TRUOC khi
     #     doi che do mang. Dia chi Pi nhet vao anh dia lay tu eth0 NGAY LUC
     #     DO - tuc la dia chi cua che do CU. Doi tu "mang_khong_dhcp" sang
@@ -638,7 +638,7 @@ def _bat_pxe_that(kieu_boot="truc_tiep"):
 
 # ---- KHOA: moi luc chi 1 viec bat/tat PXE / dung anh dia.
 #
-# LOI THAT (Pi, 24/09/2026 - anh Thoai: "pxe cua console pi sao ko bat
+# LOI THAT (Pi, 24/09/2026 - quản trị viên: "pxe cua console pi sao ko bat
 # duoc"): bat menu PXE thi "Bat PXE" phai dung them 1 anh dia cho MOI kich
 # ban Windows (~1-2 phut moi cai tren Pi) -> trang quay lau, bam them lan
 # nua -> 2 lan bat CHAY CHONG nhau: lan sau thay o dia dang bi lan truoc
@@ -922,7 +922,7 @@ def register_pxe(app):
         # Don phien SMB cu cua may sap boot - xem _don_phien_smb_cu().
         #
         # PHAI gan vao "menu.ipxe" chu KHONG duoc gan vao file anh dia.
-        # LOI THAT DA GAP (anh Thoai: boot toi "Booting from SAN device
+        # LOI THAT DA GAP (quản trị viên: boot toi "Booting from SAN device
         # 0x80" roi man hinh den thui): `sanboot` KHONG tai anh dia ve mot
         # lan - no phuc vu anh dia nhu 1 O DIA QUA MANG, doc tung khoi
         # theo yeu cau SUOT qua trinh boot, tuc la route nay bi goi RAT
@@ -1046,7 +1046,7 @@ def register_pxe(app):
 
     def _ve_lai(msg, ok):
         """
-        LOI THAT DA GAP (anh Thoai bam "Bat PXE" xong khong thay gi ca -
+        LOI THAT DA GAP (quản trị viên bam "Bat PXE" xong khong thay gi ca -
         khong biet thanh cong hay that bai): 3 route duoi day TRUOC KIA vut
         bo het ket qua (ok, msg) roi redirect thang ve "/deployos/kichban" -
         mat luon ca trinh tu dang lam (quay ve man hinh chon tu dau) LAN

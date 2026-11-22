@@ -16,7 +16,7 @@ def sinh_script_bao_cao(d):
 
     Hien bang cua so do hoa (WinForms) chu khong phai cua so cmd: cua so
     cmd cua FirstLogonCommands TU DONG DONG ngay khi lenh chay xong,
-    khong kip doc (anh Thoai da gap dung viec nay). Cua so nay dung yen
+    khong kip doc (quản trị viên da gap dung viec nay). Cua so nay dung yen
     cho toi khi bam Dong.
     """
     muc = _muc_kiem_tra(d)
@@ -181,7 +181,7 @@ foreach ($t in $thieu) {
 }
 $txt -join "`r`n" | Out-File -FilePath $OutFile -Encoding UTF8
 # Ban DAY DU (ca muc chua dat) cho ky thuat tra loi - cua so va file .txt chi
-# hien viec da xong theo yeu cau anh Thoai, nen muc hong khong duoc mat dau vet.
+# hien viec da xong theo yeu cau quản trị viên, nen muc hong khong duoc mat dau vet.
 try { $ketQua | ConvertTo-Json -Depth 3 |
       Out-File -FilePath (Join-Path $OutDir 'bao-cao-day-du.json') -Encoding UTF8 } catch { }
 
@@ -278,7 +278,7 @@ $xam  = [System.Drawing.Color]::FromArgb(130, 130, 140)
 
 # DO THEO 3 PHAN, PHAN "DA LAM" LEN DAU TIEN.
 #
-# LY DO THAT (anh Thoai: "anh muon bao cao la nhung gi no DA LAM chu
+# LY DO THAT (quản trị viên: "anh muon bao cao la nhung gi no DA LAM chu
 # khong phai show nhung cai con lai"): truoc day cac muc do theo NHOM
 # chuc nang, ma nhom dau tien lai la danh sach app go bo - neu go khong
 # duoc thi mo bao cao ra la thay kin mot man hinh chu do "chua dat",
@@ -305,9 +305,9 @@ function DoNhom($tieuDe, $mau, $cacMuc) {
 
 # CHI HIEN VIEC DA LAM XONG.
 #
-# LY DO THAT (anh Thoai: "anh chi can no xuat ra nhung gi no da lam
+# LY DO THAT (quản trị viên: "anh chi can no xuat ra nhung gi no da lam
 # thoi"): ban truoc do van con hien them nhom "CAN XEM LAI" va "KHONG
-# TU KIEM DUOC" ben duoi - dai va roi mat, trong khi dieu anh Thoai can
+# TU KIEM DUOC" ben duoi - dai va roi mat, trong khi dieu quản trị viên can
 # chi la xac nhan may da lam xong nhung gi. Bo han 2 nhom kia khoi cua
 # so va khoi file .txt (van con dem so trong dong tieu de neu co viec
 # chua xong, khong giau hoan toan - xem $lblTo.Text ben duoi).

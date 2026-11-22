@@ -341,7 +341,7 @@ try {
 
 # ------------------------------------------------- bao cao tong ket
 #
-# 1 CUA SO DUY NHAT moi luc (anh Thoai 08/10/2026): dang cai -> cua so tien trinh; cai xong -> cua so
+# 1 CUA SO DUY NHAT moi luc (quản trị viên 08/10/2026): dang cai -> cua so tien trinh; cai xong -> cua so
 # tien trinh TU DONG, chi con POPUP tong ket. Bao cao chay o TIEN TRINH RIENG, KHONG CO console
 # (conhost --headless), sau khi vong lap cac buoc da xong han.
 #

@@ -1,11 +1,11 @@
 # Bao cao kiem thu Console System 2.0.0 (25/10/2026) - CHUA phat hanh
 
-Ban dung de anh Thoai tu test tay. Chua len Drive/docs/GitHub.
+Ban dung de quản trị viên tu test tay. Chua len Drive/docs/GitHub.
 
 ## Ban dung (tren may build)
 - ISO amd64: `/build/console-system/live-image-amd64.hybrid.iso` (sha256 1ebf7def...a49b296), 1.424.670.720 byte. i386: BO (khong dung 2.0).
 - Anh Pi: `/build/pi/ConsoleSystem-2.0.0-raspberrypi.img.xz` (sha256 1b041946...3176baf), `xz -t` OK.
-- Nguon: nhanh `v2` repo `/root/repos-tu-pi/consolepi-toolkit` (VERSION 2.0.0).
+- Nguon: nhanh `v2` repo `~/repos-tu-pi/consolepi-toolkit` (VERSION 2.0.0).
 
 ## Ket qua
 | Hang muc | Ket qua |
@@ -22,7 +22,7 @@ Ban dung de anh Thoai tu test tay. Chua len Drive/docs/GitHub.
 
 ## Loi that tim ra khi kiem thu va DA SUA
 1. Script dung cay ISO nap `phathanh.py` sai cach sau khi tach goi (B2) -> build chet.
-2. `dung-anh-pi.sh` mac dinh lay cay MA CU `/root/consolepi-toolkit` (1.9.5) -> anh Pi dung tu ma cu; nay tro vao repo, xoa bi mat/PKI cua bo cuc moi.
+2. `dung-anh-pi.sh` mac dinh lay cay MA CU `~/consolepi-toolkit` (1.9.5) -> anh Pi dung tu ma cu; nay tro vao repo, xoa bi mat/PKI cua bo cuc moi.
 3. `tools/cai-agent-tls.sh`, `cai-vnc.sh` (644 trong repo) khong chay duoc trong ban phat hanh -> PKI/mTLS 8443 khong tao luc khoi dong dau tren ISO. Nay ban phat hanh dat quyen chay cho scripts/ va tools/cai-*.sh (+test).
 4. Dich vu `console-system-nang-cap-phuc-hoi` (phuc hoi sau mat dien) TAT tren may cai tu ISO; nay bat trong hook + bang kiem.
 5. Chuyen ten dich vu tren may cu: lan dau con dich vu bi dung khong chay lai -> sua + test.

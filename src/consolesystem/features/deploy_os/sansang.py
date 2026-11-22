@@ -2,7 +2,7 @@
 """
 Console System - KIEM TRA SAN SANG truoc khi cai qua mang (~5 giay).
 
-VI SAO (anh Thoai 14/10/2026, muc 5): ngoai doi phan lon lan cai hong la do MANG CUA KHACH
+VI SAO (quản trị viên 14/10/2026, muc 5): ngoai doi phan lon lan cai hong la do MANG CUA KHACH
 hoac thieu file, khong phai do Console System: day mang 100 Mbps, router khach cung phat
 DHCP khi Pi dang "tu cap IP", may domain ma DNS khong tro ve AD, dong ho Pi lech (Kerberos
 tu choi gia nhap domain), file Windows chep do dang... Moi loi do chi lo ra sau 10-30 phut

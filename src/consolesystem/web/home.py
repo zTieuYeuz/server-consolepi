@@ -180,7 +180,7 @@ def _hang_so(nhan, gia_tri, phu="", phan_tram=None, muc="ok", co_dem=None, ghi_c
     """
     1 dong cua khoi "Suc khoe thiet bi": nhan ben trai, so ben phai, thanh ben duoi.
     Thanh CO NEN (track): phan nen xam la 100% nen nhin vao biet ngay da dung bao nhieu tren tong - truoc day
-    thanh chi dai ra theo % khong co nen nen khong thay thang do (anh Thoai 22/10/2026: dung 17 GB ma nhin nhu 10 GB).
+    thanh chi dai ra theo % khong co nen nen khong thay thang do (quản trị viên 22/10/2026: dung 17 GB ma nhin nhu 10 GB).
     Mau thanh theo muc: ok (xanh) / warn (vang) / bad (do). chu_thich: dong chu nho duoi thanh (da dung / con trong).
     co_dem: (so, so_le) de JS dem tu 0 len luc moi vao trang.
     """

@@ -117,7 +117,7 @@ tat)
 ssh) $SSHC "$@" ;;
 
 cap-nhat)
-  # Day code MOI NHAT trong repo (/root/consolepi-toolkit tren may build) vao
+  # Day code MOI NHAT trong repo (~/consolepi-toolkit tren may build) vao
   # may chu - giong cap-nhat-pi.sh (ui, nettools, pxe-boot, scripts, app.py,
   # VERSION) - de test ban sua ma khong phai build lai ISO.
   rsync -a --delete --exclude=__pycache__ -e "${SSHC% -p 18022*} -p 18022" \

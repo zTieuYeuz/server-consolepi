@@ -26,7 +26,7 @@ def register_tiendo(app):
         Doc thang kich thuoc file <ten>.part dang duoc ghi. Nho vay thanh
         tien trinh bam theo tien do THAT tren dia, khong phai chi theo so
         byte trinh duyet da gui di (hai so nay lech nhau khi mang nhanh hon
-        the nho - dung tinh huong lam anh Thoai tuong may bi treo).
+        the nho - dung tinh huong lam quản trị viên tuong may bi treo).
         """
         loai = request.args.get("loai", "")
         ten = ten_an_toan(request.args.get("ten", ""))

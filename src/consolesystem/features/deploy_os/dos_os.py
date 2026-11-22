@@ -77,7 +77,7 @@ def chi_so_anh_pro(os_id):
     """
     Chi so cua phien ban **Windows Pro** trong install.wim/esd. ISO Windows chinh hang
     chua nhieu phien ban (Home, Home N, Pro, Education...) trong 1 file; deploy.cmd
-    truoc day luon bung chi so 1 nen co ISO ra Home thay vi Pro. Anh Thoai 04/10/2026:
+    truoc day luon bung chi so 1 nen co ISO ra Home thay vi Pro. Quản trị viên 04/10/2026:
     "tat ca cac ban Windows deu cai Pro" - nen tu tim ban Pro (Edition ID = Professional),
     khong tao lua chon. Khong co ban Pro nao (hoac wiminfo loi) thi giu chi so 1 nhu cu.
     """

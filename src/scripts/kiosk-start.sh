@@ -38,7 +38,7 @@ if [ -n "$ROTATE" ] && [ "$ROTATE" != "normal" ]; then
 fi
 # -------------------------------------------------------------------------
 
-# LOI THAT DA GAP (anh Thoai bao moi lan bat/khoi dong lai may deu thay
+# LOI THAT DA GAP (quản trị viên bao moi lan bat/khoi dong lai may deu thay
 # trang "127.0.0.1 khong ket noi duoc", phai doi roi tu bam Reload): truoc
 # day cho Chromium DUNG YEN trong shell (vong lap curl toi da 60 giay) roi
 # moi mo trinh duyet vao dung dashboard. Nhung luc moi khoi dong dia rat
@@ -103,7 +103,7 @@ fi
 # mat cua http/https (dashboard, YouTube, TikTok...), va trang file:// duy
 # nhat tung mo trong kiosk nay la kiosk-loading.html do chinh du an tao ra.
 # --- May ao / may khong co tang toc 3D: ve bang CPU ---------------------
-# LOI THAT (21/09 va 24/09/2026, anh Thoai chay ban ISO tren VMware
+# LOI THAT (21/09 va 24/09/2026, quản trị viên chay ban ISO tren VMware
 # Workstation nam tren Hyper-V - khong co 3D, vmware.log: "SVGA3dCaps:
 # Disabling 3d support"): kiosk MAN HINH DEN, khong hien gi. Chromium
 # dung GPU de ve, card do hoa ao khong co 3D thi khong ve ra duoc. Trinh

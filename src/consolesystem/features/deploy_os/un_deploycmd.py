@@ -241,7 +241,7 @@ def sinh_deploy_cmd(d, dia_chi_pi="192.168.98.1"):
       - va Samba tren Pi KHONG HE ghi nhan bat ky ket noi nao trong TAT
       CA cac lan thu, trong khi `net use` GO TAY voi CUNG dia chi + CUNG
       tai khoan, trong CUNG phien WinPE do, lai THANH CONG ngay lap tuc
-      (anh Thoai da kiem chung truc tiep). Nghia la co che tu ket noi SMB
+      (quản trị viên da kiem chung truc tiep). Nghia la co che tu ket noi SMB
       cua rieng Windows Setup (InstallFrom/Credentials) khong lam viec
       duoc voi Samba o day - va no nam trong ruot setup.exe, khong sua
       duoc tu ben ngoai.
@@ -320,7 +320,7 @@ def sinh_deploy_cmd(d, dia_chi_pi="192.168.98.1"):
         # Tiger Lake, Alder Lake, Raptor Lake, Meteor Lake) va toan bo
         # Intel I225/I226 2.5G thi KHONG CO. May HP/Dell/Lenovo doi moi
         # dung LAN Intel se khong co mang trong WinPE -> khong tai duoc
-        # install.wim -> dung hinh (dung hien tuong anh Thoai gap voi
+        # install.wim -> dung hinh (dung hien tuong quản trị viên gap voi
         # MDT). `drvload` la cong cu chinh chu cua WinPE de nap driver
         # luc dang chay - da kiem tra CO SAN trong boot.wim nay.
         # Neu khong danh dau goi driver nao "cho anh boot" thi thu muc
@@ -363,7 +363,7 @@ def sinh_deploy_cmd(d, dia_chi_pi="192.168.98.1"):
         # `wpeinit` goi dong bo. Nay chay wpeinit/InitializeNetwork O NEN
         # (start) - script van dem, van ping, van bao loi dung luc.
         # Card E1000 GIA LAP cua VMware (PCI 8086:100F, SUBSYS ..15AD): WinPE
-        # Windows 10/11 treo luc cai driver cho no (loi that may ao anh Thoai
+        # Windows 10/11 treo luc cai driver cho no (loi that may ao quản trị viên
         # 26/09/2026 - dung ca he thong o vong 19-20; dung loi Michael Niehaus
         # da ghi: oofhours.com 2020/12/30). Chip 2001, may that khong con - bao
         # ngay cach sua thay vi de nguoi dung ngoi doi.
@@ -471,7 +471,7 @@ def sinh_deploy_cmd(d, dia_chi_pi="192.168.98.1"):
         "",
         "echo  [3/6] Chia lai o dia - toan bo du lieu cu se mat...",
         # WinPE CO THAY o dia can cai khong? LOI THAT (VMware Workstation cua
-        # anh Thoai, 26/09/2026): bo dieu khien "LSI Logic Parallel" - WinPE
+        # quản trị viên, 26/09/2026): bo dieu khien "LSI Logic Parallel" - WinPE
         # Win10/11 KHONG co driver -> diskpart "The disk you specified is not
         # valid", script van chay tiep va bao "Error: 3" o buoc bung anh, rat
         # kho hieu. Nay kiem truoc, khong thay thi bao ro bo dieu khien nao.
@@ -620,7 +620,7 @@ def sinh_autounattend_goi_script(ten_script="deploy.cmd",
            - wpeinit + wpeutil InitializeNetwork da chay xong, da co IP
       2. NHUNG khi de setup.exe chay binh thuong roi bam Shift+F10 mo
          Command Prompt, thi CUNG lenh `net use` do lai THANH CONG ngay
-         (anh Thoai da lam that nhieu lan). Khac biet DUY NHAT giua 2
+         (quản trị viên da lam that nhieu lan). Khac biet DUY NHAT giua 2
          truong hop la: co setup.exe chay hay khong.
       => Ket luan: chinh setup.exe (moi truong Windows Setup) moi kich
          hoat day du bo SMB client trong anh boot.wim nay. Vay ta KHONG

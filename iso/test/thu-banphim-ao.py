@@ -1,5 +1,5 @@
 # Ban phim ao phai hien o trang Terminal/SSH (thuoc tinh data-tmux-session tren the <body> that) va o trang Phien ket noi
-# (thuoc tinh do JS dat SAU khi trang tai). Loi that 21/10/2026: anh Thoai cham vao Console/SSH tren man hinh cam ung khong thay ban phim.
+# (thuoc tinh do JS dat SAU khi trang tai). Loi that 21/10/2026: quản trị viên cham vao Console/SSH tren man hinh cam ung khong thay ban phim.
 import sys, time
 sys.path.insert(0, "/root/dev-giaodien")
 from cdp import Trinh
@@ -22,7 +22,7 @@ try:
        str(t.js("document.querySelector('[id*=vk]') && document.querySelector('[id*=vk]').outerHTML.slice(0,80)")))
     t.js("document.body.removeAttribute('data-tmux-session')"); time.sleep(0.6)
     kt("/phien: dong het phien -> ban phim an", not t.js("(function(){var k=document.querySelector('#cpvk'); return !!(k && k.classList.contains('on'))})()"))
-    # --- ban phim khong duoc che khung terminal; cham vao terminal thi hien lai (anh Thoai 21/10/2026, lan 2) ---
+    # --- ban phim khong duoc che khung terminal; cham vao terminal thi hien lai (quản trị viên 21/10/2026, lan 2) ---
     for cd in ("pc", "cu"):
         t.cookie("cs_che_do", cd)
         for duong in ("/terminal", "/ssh"):

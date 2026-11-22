@@ -233,7 +233,7 @@ def register_ungdung(app):
     def deployos_ungdung_len_file(ung_id):
         """
         Tai LE 1 file (khong can nen .zip) vao goc thu muc ung dung - GHI
-        DE neu trung ten. Sinh ra tu chinh su co that: anh Thoai can THAY
+        DE neu trung ten. Sinh ra tu chinh su co that: quản trị viên can THAY
         1 file cau hinh nho (vai KB) trong 1 ung dung da co san hang GB
         (Office 365) - truoc day CHI co duong tai .zip, buoc phai nen ca
         1 file nho thanh zip moi thay duoc, rat bat tien.

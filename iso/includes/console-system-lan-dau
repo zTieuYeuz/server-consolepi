@@ -47,7 +47,7 @@ touch "$DAU"
 
 # --- 7. MAN HINH: tu bat giao dien kiosk neu may CO man hinh that ---
 #
-# Anh Thoai yeu cau (20/09/2026): may co man hinh nhu laptop thi phai hien
+# Quản trị viên yeu cau (20/09/2026): may co man hinh nhu laptop thi phai hien
 # giao dien len ngay tren may do, giong con Pi RasPad dang chay.
 #
 # HAI VAN DE PHAI XU LY, ca hai deu chi lo ra tren may x86 chu khong phai
@@ -74,7 +74,7 @@ if [ -n "$_nd" ]; then
     _uid="$(id -u "$_nd" 2>/dev/null || echo 1000)"
 
     # --- Bao ho: tai khoan cai dat PHAI co quyen sudo ---
-    # LOI THAT DA GAP (22/09/2026, anh Thoai cai xong khong sudo duoc):
+    # LOI THAT DA GAP (22/09/2026, quản trị viên cai xong khong sudo duoc):
     # "administrator is not in the sudoers file". Nguyen nhan da xac dinh:
     # d-i chi tu them "sudo" vao nhom mac dinh cua tai khoan moi NEU goi
     # sudo da co san luc no hoi tao tai khoan - nhung goi sudo cua du an
@@ -131,7 +131,7 @@ if [ -n "$_nd" ]; then
         echo "StartLimitIntervalSec=300"
         echo "StartLimitBurst=5"
         echo "OnFailure=getty@tty1.service"
-        # LOI THAT (23/09/2026, anh Thoai bam "Tat giao dien man hinh" tren
+        # LOI THAT (23/09/2026, quản trị viên bam "Tat giao dien man hinh" tren
         # mini PC Dell): man hinh DEN THUI, chi con con tro nhap nhay, khong
         # quay ve dong lenh. Kiosk tat getty@tty1 luc chay (Conflicts) nhung
         # luc TAT kiosk thi khong ai bat lai getty. Sua: tat kiosk BINH
@@ -163,18 +163,18 @@ DROPIN
         echo "StartLimitIntervalSec=0"
     } > /etc/systemd/system/getty@tty1.service.d/20-khong-gioi-han.conf
 
-    # LOI THAT (23/09/2026, anh Thoai cai len mini PC Dell co cam man
+    # LOI THAT (23/09/2026, quản trị viên cai len mini PC Dell co cam man
     # hinh): cai xong KHONG vao kiosk, chi co dong lenh - bat tay bang
     # `systemctl start console-system-kiosk` thi hien binh thuong. Truoc day
     # chi bat kiosk khi luc nay doc /sys/class/drm/*/status thay
     # "connected", nhung script nay chay RAT SOM trong luc boot - driver man
     # hinh chua nap xong thi chua co gi de doc, ket luan nham "khong co man
     # hinh", ma script chi chay 1 lan nen khong bao gio bat lai.
-    # Anh Thoai chot: cai xong la BAT KIOSK LUON; may nao khong dung man
+    # Quản trị viên chot: cai xong la BAT KIOSK LUON; may nao khong dung man
     # hinh thi khong cam man hinh (kiosk chay khong ai nhin, vo hai).
     _co_man_hinh=1
 
-    # May ao CUNG bat kiosk (anh Thoai 24/09/2026: "lo nhu sau nay user
+    # May ao CUNG bat kiosk (quản trị viên 24/09/2026: "lo nhu sau nay user
     # chay tren may ao thi sao") - ve bang CPU, do console-system-kiosk-ve
     # tu nhan ra luc kiosk khoi dong. Ban 1.2.x truoc do bo qua may ao vi
     # VMware khong 3D lam man hinh den.

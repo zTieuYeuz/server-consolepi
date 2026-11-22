@@ -25,7 +25,7 @@ def ngu_canh_trienkhai():
         return False
 
 # "Tai nguyen may" (Kho luu tru): HDH, phan mem, ung dung, font, driver, script, WinPE, nhom tai nguyen.
-# Truoc la tab "Tai nguyen" lap lai o Deployment OS va Trien khai phan mem LAN; anh Thoai gom ve 1 muc (28/10/2026).
+# Truoc la tab "Tai nguyen" lap lai o Deployment OS va Trien khai phan mem LAN; quản trị viên gom ve 1 muc (28/10/2026).
 TAB_TAI_NGUYEN = [
     ("os", "Hệ điều hành", "/deployos/os"),
     ("apps", "Phần mềm", "/deployos/console/apps"),
@@ -75,7 +75,7 @@ def tabs_deployos(chinh, phu=""):
     """
     Thanh tab chinh + tab phu, dung chung cho moi trang cua muc nay.
 
-    CAU TRUC CU (anh Thoai chi ra la SAI): "Kich ban" nam AN duoi 2 noi
+    CAU TRUC CU (quản trị viên chi ra la SAI): "Kich ban" nam AN duoi 2 noi
     khac nhau ("Boot OS > Kich ban" VA "Console boot > 2.4 Kich ban")
     - kiem chung that: ca 2 cung doc/ghi CHUNG 1 du lieu
     (danh_sach_kichban()), chi la trung lap gay roi, khong phai hong du

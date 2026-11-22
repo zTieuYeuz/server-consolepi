@@ -87,7 +87,7 @@ def _lenh_tat_hoi_mang():
     """
     Tat bang hoi "Do you want to allow your PC to be discoverable by other PCs and
     devices on this network? Yes/No" (Network Location Wizard) hien o goc phai man hinh
-    lan dang nhap dau. Anh Thoai 04/10/2026: "van hien bang hoi yes no, dau phai silent".
+    lan dang nhap dau. Quản trị viên 04/10/2026: "van hien bang hoi yes no, dau phai silent".
     <NetworkLocation>Work</NetworkLocation> trong unattend khong chan duoc bang nay
     (SkipMachineOOBE). Khoa NewNetworkWindowOff la cach chinh thuc de tat no; mang se
     duoc dat sang Private bang buoc dau o phien dang nhap (xem _danh_sach_buoc_nguoi_dung).
@@ -127,7 +127,7 @@ def _khoi_runsync_specialize(d):
     </component>"""
 
 # Lenh mo tien-trinh.ps1 o lan dang nhap dau. KHONG qua `cmd /c` va KHONG de lo cua so console:
-# anh Thoai 08/10/2026 "chi hien bang popup, khong hien bang powershell dang sau". `-WindowStyle
+# quản trị viên 08/10/2026 "chi hien bang popup, khong hien bang powershell dang sau". `-WindowStyle
 # Hidden` khong du: Windows 11 (Windows Terminal la terminal mac dinh) van mo 1 cua so Terminal rong,
 # Windows 10 thi chop console. `conhost.exe --headless` chay powershell KHONG co cua so console nao
 # (co tu Windows 10 1809 / build 17763). Windows cu hon (deu het ho tro) khong hieu --headless ->
@@ -148,7 +148,7 @@ def _khoi_firstlogon(d, kieu_cu=False):
       1. Tuy chon Windows cap nguoi dung
       2. Phan mem chon "cai cho Nguoi dung"
       3. Script sau khi cai
-      4. "Lenh them" anh Thoai tu go o buoc 6
+      4. "Lenh them" quản trị viên tu go o buoc 6
     (Truoc day ca 4 nhom nay deu duoc LUU nhung KHONG he duoc dung -
     day la lan dau chung thuc su chay.)
     """
@@ -167,7 +167,7 @@ def _khoi_firstlogon(d, kieu_cu=False):
 
     # BAO CAO TONG KET: KHONG dat o day nua.
     #
-    # LOI THAT DA GAP (anh Thoai chup man hinh 13/09): bao-cao.ps1 tung la
+    # LOI THAT DA GAP (quản trị viên chup man hinh 13/09): bao-cao.ps1 tung la
     # mot SynchronousCommand RIENG dat ngay sau tien-trinh.ps1. Tren ly
     # thuyet Windows chay lan luot va cho tung cai xong han, nhung THUC TE
     # bang bao cao hien ra khi tien trinh moi chay toi buoc 6/11 - hai cua
@@ -204,7 +204,7 @@ def sinh_unattend_offline_xml(d, kieu_cu=False, ten_override=None):
     if ten_override:
         # 1.9.4: ten may dong (serial/CSV/ngau nhien/hoi) - deploy.cmd ghep ten that vao giua 2 nua file.
         ten_may = ten_override
-    # Khong tao user rieng: chi dung Administrator co san (anh Thoai 04/10/2026).
+    # Khong tao user rieng: chi dung Administrator co san (quản trị viên 04/10/2026).
     # Mat khau o mk_admin (bat buoc, xem thieu_gi); AutoLogon vao Administrator.
     username = "Administrator"
     password = d.get("mk_admin") or ""
@@ -220,7 +220,7 @@ def sinh_unattend_offline_xml(d, kieu_cu=False, ten_override=None):
     }
     tz_windows = BANG_TIMEZONE_WINDOWS.get(mui_gio, "SE Asia Standard Time")
 
-    # Key Windows anh Thoai tu nhap o buoc 3. De trong thi dung key KMS
+    # Key Windows quản trị viên tu nhap o buoc 3. De trong thi dung key KMS
     # client CONG KHAI chinh thuc cua Microsoft cho Windows 10/11 Pro
     # (khong phai key lau/crack) - cong khai tai learn.microsoft.com
     # "KMS client setup keys". May cai duoc nhung o trang thai CHUA kich

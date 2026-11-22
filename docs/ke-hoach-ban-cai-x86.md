@@ -1,7 +1,7 @@
 # Kế hoạch: đóng Console Pi thành bản cài Linux chạy trên laptop/máy bàn
 
 > Trạng thái: **bản kế hoạch, chưa bắt đầu code**. Viết đêm 19/09/2026 theo
-> yêu cầu của anh Thoại (mục 7): *"build nguyên hệ thống này thành 1 file os
+> yêu cầu của quản trị viên (mục 7): *"build nguyên hệ thống này thành 1 file os
 > linux để anh em system tải về rồi boot vào usb rồi cài lên laptop hay máy
 > bàn đều chạy được"*.
 

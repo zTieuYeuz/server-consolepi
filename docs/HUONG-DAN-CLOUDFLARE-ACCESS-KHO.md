@@ -76,7 +76,7 @@ Mỗi request của máy phải kèm một cặp mã (Client ID + Secret). Ai kh
 1. Vào **Zero Trust → Access → Service auth → Service Tokens → Create Service Token**. Đặt tên `console-system`, chọn thời hạn.
 2. Sao chép **Client ID** và **Client Secret**. Secret chỉ hiện một lần.
 3. **Anh tự đặt** cặp mã lên máy. Đừng gửi qua chat:
-   - Máy build (để mọi ISO sau có sẵn): SSH vào máy build, tạo file `/root/.config/zt/cf-access.json`, quyền 600:
+   - Máy build (để mọi ISO sau có sẵn): SSH vào máy build, tạo file `~/.config/zt/cf-access.json`, quyền 600:
      ```json
      {"client_id": "xxxx.access", "client_secret": "yyyy"}
      ```

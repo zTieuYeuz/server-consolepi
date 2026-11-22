@@ -68,7 +68,7 @@ def chuan_hoa_apps(apps):
     Dua danh sach phan mem cua kich ban ve dang chuan:
         [{"ten": "chrome.msi", "dich": "nguoi_dung"}, ...]
 
-    02/10/2026 anh Thoai: "tat ca phan mem khi dang nhap lan dau moi bat dau cai, bo
+    02/10/2026 quản trị viên: "tat ca phan mem khi dang nhap lan dau moi bat dau cai, bo
     che do cai theo may" - MOI phan mem cai o phien dang nhap dau (co bang tien trinh
     tren may + trang Tien trinh cua Console System, xem unattend.sinh_script_tien_trinh).
     Kich ban CU luu "may" (hoac dang chuoi ten file) van doc duoc, tu chuyen sang

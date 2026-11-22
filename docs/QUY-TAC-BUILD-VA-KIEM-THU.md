@@ -1,8 +1,8 @@
 # Quy tắc build và kiểm thử — Console Pi / Console System
 
-> **Bắt buộc áp dụng cho MỌI thay đổi**, từ nay cho đến khi anh Thoại yêu cầu
-> cập nhật. Tổng hợp từ các yêu cầu của anh Thoại và từ **lỗi thật đã gặp**
-> (ghi rõ ở từng mục). Chỉ sửa file này khi anh Thoại bảo.
+> **Bắt buộc áp dụng cho MỌI thay đổi**, từ nay cho đến khi quản trị viên yêu cầu
+> cập nhật. Tổng hợp từ các yêu cầu của quản trị viên và từ **lỗi thật đã gặp**
+> (ghi rõ ở từng mục). Chỉ sửa file này khi quản trị viên bảo.
 >
 > Phiên bản quy tắc: **2** — 25/09/2026 (thêm quy tắc 16: làm trên Console Pi trước).
 
@@ -31,22 +31,22 @@ Kiểm thử **kỹ từng chút một**, như chính mình là người mua kh�
 
 | # | Quy tắc | Lý do |
 |---|---|---|
-| 1 | **Không phá logic.** Sửa giao diện thì phải kiểm lại hành vi phía sau, không chỉ nhìn cho đẹp. | Yêu cầu của anh Thoại. |
+| 1 | **Không phá logic.** Sửa giao diện thì phải kiểm lại hành vi phía sau, không chỉ nhìn cho đẹp. | Yêu cầu của quản trị viên. |
 | 2 | **Test xong từng phần mới sang phần tiếp theo.** Không gộp nhiều thay đổi chưa kiểm rồi mới test một lần. | Để biết chính xác cái gì làm hỏng cái gì. |
-| 3 | **Sửa chỗ này không được làm hỏng chỗ kia.** Có nhiều chế độ/biến thể thì test **tất cả** (vd. PXE: cả 3 chế độ mạng × BIOS/UEFI). | Anh Thoại: "test cả 3 kiểu, đừng sửa cái này thì cái kia lại lỗi". |
-| 4 | **Trang nào cũng có nút Home**, kể cả trang mở từ trang khác. | Yêu cầu của anh Thoại. |
+| 3 | **Sửa chỗ này không được làm hỏng chỗ kia.** Có nhiều chế độ/biến thể thì test **tất cả** (vd. PXE: cả 3 chế độ mạng × BIOS/UEFI). | Quản trị viên: "test cả 3 kiểu, đừng sửa cái này thì cái kia lại lỗi". |
+| 4 | **Trang nào cũng có nút Home**, kể cả trang mở từ trang khác. | Yêu cầu của quản trị viên. |
 | 5 | **Bộ cài phát hành KHÔNG BAO GIỜ điền sẵn ổ đĩa / chia ổ** (preseed hay Calamares). Chỉ máy ảo test mới được tự động chia ổ, và tham số đó nằm ở dòng lệnh máy ảo, không nằm trong ISO. | Chọn nhầm ổ = mất dữ liệu khách. |
-| 6 | **ISO chỉ nằm trên máy build**, không đẩy lên GitHub. GitHub chỉ chứa mã nguồn. | Yêu cầu của anh Thoại. |
+| 6 | **ISO chỉ nằm trên máy build**, không đẩy lên GitHub. GitHub chỉ chứa mã nguồn. | Yêu cầu của quản trị viên. |
 | 7 | **Dịch vụ mạng không xác thực (DHCP, TFTP, Samba, phát WiFi, PXE) không bao giờ tự bật khi khởi động.** Chỉ bật khi người dùng bấm, có cảnh báo rõ. | ISO bản đầu boot lên là phát DHCP → sập mạng khách. |
 | 8 | **Bí mật sinh ở lần khởi động đầu của từng máy**, không nhúng trong ISO. | ISO là file công khai. |
 | 9 | **Không bịa dữ liệu** khi phần cứng không hỗ trợ — ghi rõ "không hỗ trợ / không phát hiện". | Nguyên tắc xuyên suốt dự án. |
 | 10 | **Trạng thái mạng tạm thời luôn được dọn** (khối `finally`, trả eth0 về NetworkManager khi lỗi). | Tránh Pi mất mạng sau một lần thử hỏng. |
 | 11 | **Ưu tiên không thêm gói hệ thống mới** nếu khả năng đã có sẵn. Thêm gói thì thêm vào **cả** `iso/danh-sach-goi.txt`, `iso/i386/danh-sach-goi.txt` và `install.sh` của Pi. | ISO từng thiếu `parted` → Deployment OS trên x86 chưa bao giờ dựng được ảnh. |
-| 12 | **Không đụng tới Pi đang chạy thật (192.0.2.14) khi test.** Test bằng dữ liệu tạm (`CONSOLE_PI_DATA=$(mktemp -d)`) và **lệnh hệ thống giả** (thay `_sh`), không bật PXE/DHCP ra mạng công ty. | Pi là máy production của anh Thoại. |
+| 12 | **Không đụng tới Pi đang chạy thật (192.0.2.14) khi test.** Test bằng dữ liệu tạm (`CONSOLE_PI_DATA=$(mktemp -d)`) và **lệnh hệ thống giả** (thay `_sh`), không bật PXE/DHCP ra mạng công ty. | Pi là máy production của quản trị viên. |
 | 13 | **Đăng nhập máy khác chỉ bằng khoá SSH**, không dùng mật khẩu anh gửi trong chat; nhắc anh đổi mật khẩu đã lộ. | An toàn. |
-| 14 | **Luôn trả lời anh Thoại bằng tiếng Việt.** | Yêu cầu của anh Thoại. |
+| 14 | **Luôn trả lời quản trị viên bằng tiếng Việt.** | Yêu cầu của quản trị viên. |
 | 15 | **Không nói "xong" khi chưa kiểm chứng.** Cái gì chưa test được thì nói rõ là chưa test và vì sao. | Báo cáo trung thực. |
-| 16 | **Mọi chức năng MỚI phải làm trên Console Pi TRƯỚC**: code trong repo → cập nhật lên Pi (`cap-nhat-pi.sh`) → anh Thoại dùng thử trên Pi đạt → **sau đó** mới đưa vào ISO (x86) và build. Không phát triển tính năng mới thẳng trên ISO/máy ảo. | Yêu cầu của anh Thoại (25/09/2026). Pi là sản phẩm gốc; ISO là bản chuyển sang x86 của chính code đó. |
+| 16 | **Mọi chức năng MỚI phải làm trên Console Pi TRƯỚC**: code trong repo → cập nhật lên Pi (`cap-nhat-pi.sh`) → quản trị viên dùng thử trên Pi đạt → **sau đó** mới đưa vào ISO (x86) và build. Không phát triển tính năng mới thẳng trên ISO/máy ảo. | Yêu cầu của quản trị viên (25/09/2026). Pi là sản phẩm gốc; ISO là bản chuyển sang x86 của chính code đó. |
 
 ---
 
@@ -56,7 +56,7 @@ Kiểm thử **kỹ từng chút một**, như chính mình là người mua kh�
 |---|---|---|
 | Console Pi thật (production) | 192.0.2.14 (`Server-console`) | Code chạy ở `/opt/console-pi`, dữ liệu `/var/lib/console-pi`. Không phá. |
 | Máy build | 192.0.2.37 (`build-os`, Debian 13, SSH alias `build-consolepi`) | Dựng lại 25/09/2026 sau khi máy cũ .19 bị xoá. |
-| Mã nguồn | `/home/administrator/consolepi-toolkit` trên Pi → GitHub `zTieuYeuz/server-consolepi` (nhánh `main`) | **Nguồn duy nhất.** Mọi thứ trên máy build sinh ra từ đây. |
+| Mã nguồn | `~/consolepi-toolkit` trên Pi → GitHub `zTieuYeuz/server-consolepi` (nhánh `main`) | **Nguồn duy nhất.** Mọi thứ trên máy build sinh ra từ đây. |
 | Cây build 64-bit | `/build/console-system` | Debian 13 trixie, Secure Boot, Calamares |
 | Cây build 32-bit | `/build/console-system-i386` | Debian 12 bookworm (Debian 13 đã bỏ 32-bit) |
 
@@ -83,9 +83,9 @@ systemctl disable --now dnsmasq     # BAT BUOC: khong de may build phat DHCP ra 
 ### 4.2. Đưa mã nguồn lên và dựng cây build
 ```bash
 # tren Pi
-rsync -a --delete --exclude=__pycache__ ~/consolepi-toolkit/ build-consolepi:/root/consolepi-toolkit/
+rsync -a --delete --exclude=__pycache__ ~/consolepi-toolkit/ build-consolepi:~/consolepi-toolkit/
 # tren may build
-bash /root/consolepi-toolkit/iso/dung-cay-build.sh          # ca 2 cay (hoac: amd64 | i386)
+bash ~/consolepi-toolkit/iso/dung-cay-build.sh          # ca 2 cay (hoac: amd64 | i386)
 ```
 
 ### 4.3. Build ISO
@@ -120,7 +120,7 @@ journalctl -u b-all | grep -E "XONG|THAT BAI|E:"
 ## 5. Quy trình 7 bước (bắt buộc cho mọi thay đổi ảnh hưởng ISO)
 
 0. **Chức năng mới: làm trên Console Pi trước** (quy tắc 16) — test tầng 1–2,
-   cập nhật lên Pi, anh Thoại dùng thử đạt trên Pi rồi mới vào bước 1.
+   cập nhật lên Pi, quản trị viên dùng thử đạt trên Pi rồi mới vào bước 1.
    (Riêng lỗi chỉ có ở bản x86 — kiosk trên PC, bộ cài, Secure Boot... — thì
    sửa và test thẳng trên ISO, nhưng code dùng chung vẫn phải chạy đúng trên Pi.)
 1. **Build** ISO gọn, nhẹ, tối ưu — chạy mượt trên máy nhỏ, cũ, laptop.
@@ -129,7 +129,7 @@ journalctl -u b-all | grep -E "XONG|THAT BAI|E:"
 4. Đạt rồi → **dùng thử MỌI chức năng**, đặt tiêu chuẩn phát hành khắt khe
    nhất, cái gì chưa đạt thì sửa.
 5. Có lỗi → **sửa trong mã nguồn (repo)**, quay lại bước 1.
-6. Đạt → đẩy **mã nguồn** lên GitHub (ISO ở lại máy build), gửi anh Thoại
+6. Đạt → đẩy **mã nguồn** lên GitHub (ISO ở lại máy build), gửi quản trị viên
    **đường dẫn ISO + SHA256** để anh test lần cuối.
 7. Cập nhật tài liệu: **trang console-docs** (repo `consolepi-docs` — hướng dẫn sử dụng +
    mục "Tài liệu kỹ thuật", đã lọc chi tiết nhạy cảm, ảnh chụp không lộ IP/kho),
@@ -138,7 +138,7 @@ journalctl -u b-all | grep -E "XONG|THAT BAI|E:"
    thêm link vào danh sách `MUC` trong file đó).
    **Mỗi bản ISO mới:** sửa `consolepi-docs/tai-ve.json` (phiên bản, ngày, dung lượng,
    SHA256 lấy từ `/build/V1/SHA256SUMS.txt`), viết mục mới ở `pages/thay-doi.md`, rồi
-   `python3 build.py`. Ô `link` để anh Thoại tự dán link tải (trống = nút Liên hệ).
+   `python3 build.py`. Ô `link` để quản trị viên tự dán link tải (trống = nút Liên hệ).
 
 Thay đổi chỉ ảnh hưởng Pi (không đụng ISO) vẫn làm bước 4–7, cộng thêm mục 7
 (cập nhật Pi) bên dưới.
@@ -190,7 +190,7 @@ Thay đổi chỉ ảnh hưởng Pi (không đụng ISO) vẫn làm bước 4–
 - **Deployment OS**: dựng ảnh thật từ `boot.wim` Windows thật, mở ảnh ra kiểm
   đúng tên máy/tài khoản của kịch bản.
 
-### Tầng 6 — Máy thật (anh Thoại)
+### Tầng 6 — Máy thật (quản trị viên)
 - Anh test trên máy thật (mini PC Dell, VMware...). Em chuẩn bị đường dẫn
   ISO + SHA256 và **hướng dẫn từng bước**, nói rõ phần nào em chưa test được.
 
@@ -219,7 +219,7 @@ Thay đổi chỉ ảnh hưởng Pi (không đụng ISO) vẫn làm bước 4–
 - **Commit** rõ ràng, có dòng Co-Authored-By; push lên `main` khi đạt.
 - Đồng bộ mã nguồn sang máy build (qua `rsync` + `dung-cay-build.sh`) để
   ISO lần sau có luôn.
-- **Báo cáo anh Thoại**: tiếng Việt, ngắn, có bảng kết quả; nói rõ lỗi đã
+- **Báo cáo quản trị viên**: tiếng Việt, ngắn, có bảng kết quả; nói rõ lỗi đã
   tìm ra, nguyên nhân thật, đã sửa gì, test gì, **chưa test gì**, anh cần làm gì.
 - Chờ lâu (build, cài thử): báo tiến độ, không im lặng.
 
@@ -232,7 +232,7 @@ Lịch sử:
 - v2 (25/09/2026): quy tắc 16 + bước 0 — chức năng mới làm trên Console Pi trước.
 
 
-Chỉ cập nhật khi anh Thoại yêu cầu. Khi cập nhật: tăng số phiên bản quy tắc
+Chỉ cập nhật khi quản trị viên yêu cầu. Khi cập nhật: tăng số phiên bản quy tắc
 ở đầu file, ghi ngày và thay đổi.
 
 ## Thu nhanh 1 phan mem cai im lang (khong cai lai Windows)

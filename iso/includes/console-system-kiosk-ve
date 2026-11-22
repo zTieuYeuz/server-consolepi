@@ -8,18 +8,18 @@
 #                                    va tha CANH GAC chay nen (xem canh_gac_nen)
 #   ExecStopPost=+ ... sau-khi-dung -> dem so lan kiosk THOAT LOI khi ve bang GPU
 #
-# VI SAO CAN (LOI THAT 24/09/2026, SSH vao chinh may VMware cua anh Thoai):
+# VI SAO CAN (LOI THAT 24/09/2026, SSH vao chinh may VMware cua quản trị viên):
 # VMware khong bat 3D -> cage bao "VMware: No 3D enabled ... Unable to create
 # the wlroots renderer" roi TREO LUON (khong thoat, ke ca khi bi SIGTERM) ->
 # man hinh den vinh vien, co che "loi 5 lan thi tra dong lenh" khong bao gio
 # chay vi cage khong he thoat. Ve bang CPU (WLR_RENDERER=pixman + Chromium
-# --disable-gpu) thi chinh may do hien dashboard sau 15 giay - anh Thoai da
+# --disable-gpu) thi chinh may do hien dashboard sau 15 giay - quản trị viên da
 # nhin man hinh xac nhan.
 #
 # Khong chi VMware: moi card KHONG ve 3D duoc deu co the treo y het - may ao
 # (VirtualBox, Hyper-V, Proxmox/QEMU), card quan tri cua may chu (ast cua
 # Dell iDRAC/Supermicro, mgag200 cua HP iLO), NVIDIA chay nouveau, may chi
-# co framebuffer (simpledrm). Anh Thoai: "file nay phai chay duoc nhieu loai
+# co framebuffer (simpledrm). Quản trị viên: "file nay phai chay duoc nhieu loai
 # may cua nhieu hang khac nhau". Nen:
 #   1. CHI dung GPU voi driver da biet ve 3D tot (Intel i915/xe, AMD
 #      amdgpu/radeon - firmware cua ca hai deu co san trong ISO). Gom LUON

@@ -70,7 +70,7 @@ Sinh boi `tools/tao-tai-lieu-module.py` tu docstring dau moi file. Kien truc va 
 | `dosui_ungdung.py` | 258 | Tach tu deployos.py (B4). |
 | `fontinfo.py` | 229 | Console Pi - Doc thong tin font (.ttf / .otf / .ttc / .otc) de quan ly "bo font |
 | `goidriver.py` | 310 | Console Pi - GOI DRIVER PHO BIEN cho anh boot (WinPE). |
-| `gopy.py` | 392 | Console Pi - tab GOP Y (26/09/2026, anh Thoai: "them 1 tab gop y ben trai, |
+| `gopy.py` | 392 | Console Pi - tab GOP Y (26/09/2026, quản trị viên: "them 1 tab gop y ben trai, |
 | `isotach.py` | 566 | Console Pi - Tu dong tach boot.wim / install.wim tu file ISO Windows. |
 | `khotrungtam.py` | 694 | Console Pi - ket noi toi "Kho luu tru trung tam" (kho-console-pi), du an |
 | `lichsu.py` | 391 | Console System - LICH SU CAI DAT tung may (bien ban ban giao). |
@@ -140,7 +140,7 @@ Sinh boi `tools/tao-tai-lieu-module.py` tu docstring dau moi file. Kien truc va 
 | File | Dong | Vai tro |
 |---|---:|---|
 | `commands.py` | 486 | Console Pi - Thu vien lenh (yeu cau so 6) |
-| `phien.py` | 481 | Console System - PHIEN KET NOI kieu MobaXterm (27/09/2026, anh Thoai: "lam lai |
+| `phien.py` | 481 | Console System - PHIEN KET NOI kieu MobaXterm (27/09/2026, quản trị viên: "lam lai |
 | `soanlenh.py` | 134 | Console Pi - Cac khoi dung chung quanh khung terminal (Terminal / SSH / |
 | `ssh.py` | 248 | Console Pi - Tab SSH |
 | `terminal.py` | 198 | Console Pi - Terminal local (yeu cau so 5) va SSH tuong tac (mot phan yeu cau 7) |

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Dung goi cap nhat (.cspkg) + danh muc da ky TU CAY NGUON HIEN TAI, khong dong vao VERSION/commit cua repo.
 #   tools/phat-hanh-2.0.sh --phien-ban 2.0.0 --so-phat-hanh 1 [--ban-truoc 1.9.5] [--kenh on-dinh] [--kien-truc amd64]
-#                          [--khoa /root/khoa-that] [--ra /root/phat-hanh-2.0] [--han-ngay 7] [--ghi-chu "..."]
+#                          [--khoa ~/khoa-that] [--ra ~/phat-hanh-2.0] [--han-ngay 7] [--ghi-chu "..."]
 # Hoi MAT KHAU khoa phat-hanh MOT LAN (o nhap an, khong hien, khong luu). Ket qua trong --ra:
 #   console-system-<ban>-<kt>.cspkg + .khoa-goi.json (BI MAT - chi dua cho kho) + danh-muc-<kenh>.json + tin-cay.json (neu co)
 set -euo pipefail

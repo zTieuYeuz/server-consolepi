@@ -58,7 +58,7 @@ except Exception as _loi:
 # ---------------------------------------------------------------------------
 # Bao tien do khoi dong THAT (khong phai doan theo thoi gian).
 #
-# LOI THAT DA GAP (anh Thoai bao thanh tien trinh cua man hinh cho kiosk
+# LOI THAT DA GAP (quản trị viên bao thanh tien trinh cua man hinh cho kiosk
 # "chay den 92% roi dung, bao lau hon binh thuong" - xem scripts/kiosk-loading.html):
 # ban dau thanh do CHI doan % theo THOI GIAN DA TROI QUA (khong biet gi ve
 # viec Flask thuc su dang lam gi), nen khi khoi dong cham hon binh thuong no

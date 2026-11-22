@@ -1,5 +1,5 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""Nhom phan mem phai chon duoc o Cai Windows qua mang va Cai phan mem qua Agent (anh Thoai 29/10/2026: 'chua thay nhom phan mem')."""
+"""Nhom phan mem phai chon duoc o Cai Windows qua mang va Cai phan mem qua Agent (quản trị viên 29/10/2026: 'chua thay nhom phan mem')."""
 import json
 import os
 import re

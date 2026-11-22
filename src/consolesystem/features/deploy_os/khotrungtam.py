@@ -16,7 +16,7 @@ that su la 1 du an Flask+SQLite rieng, o repo khac (kho-console-pi).
 Xac thuc: kho dung TOKEN rieng cho tung Pi, gui qua header X-Token - KHONG
 dung chung voi mat khau dang nhap trang web kho.
 
-26/09/2026 (anh Thoai: "ket noi voi Console Pi 1 cach muot ma" + "lam them
+26/09/2026 (quản trị viên: "ket noi voi Console Pi 1 cach muot ma" + "lam them
 phan OS, nhieu khi ho muon tai OS xuong luon"):
   - KET NOI BANG MA 6 KY TU (ghep_noi): trang kho tao ma, go ma o day, kho
     tra ve token. Khong con chep token 64 ky tu bang man hinh cam ung.
@@ -266,7 +266,7 @@ def tai_ve(cauhinh, muc_id, duong_dich, sha256="", bao_tien_do=None, dung=None,
     (neu kho da tinh) roi moi doi ten thanh file that.
     bao_tien_do(da, tong): goi dinh ky. dung(): tra True thi huy.
 
-    30/09/2026 (anh Thoai: "lam nhanh nhat co the"):
+    30/09/2026 (quản trị viên: "lam nhanh nhat co the"):
       - SHA-256 duoc BAM NGAY TRONG LUC TAI (moi khoi ghi ra dia cung dua vao
         bo bam) thay vi doc lai ca file 8 GB lan nua sau khi tai xong - truoc
         day buoc "Dang kiem tra SHA-256" ton them 1-3 phut (the nho Pi cham
@@ -422,7 +422,7 @@ def tai_nen(cauhinh, muc, duong_dich, sau_khi_xong=None, khi_huy=None, don_dep=N
     don_dep(): goi sau khi huy xong de xoa phan con lai rieng cua loai muc nay.
     Tra ve (ok, thong_bao) ngay lap tuc.
 
-    HUY = XOA SACH (anh Thoai 30/09/2026): file dang tai (.part), file da tai
+    HUY = XOA SACH (quản trị viên 30/09/2026): file dang tai (.part), file da tai
     xong do LAN NAY tao ra, va phan dang lam do deu bi xoa. File da co san
     tu truoc (vd "Tai lai") thi KHONG dung toi.
     """
@@ -484,7 +484,7 @@ def tai_nen(cauhinh, muc, duong_dich, sau_khi_xong=None, khi_huy=None, don_dep=N
 
 
 # ------------------------------------------------------- tu dang ky may
-# 29/09/2026 (anh Thoai: "cu cho ket noi tu do, nhung tren trang kho biet
+# 29/09/2026 (quản trị viên: "cu cho ket noi tu do, nhung tren trang kho biet
 # may ten gi, IP WAN, seri... de loc ban hang hoac chan; gui thong tin len
 # thi ma hoa cang ky cang tot"). Moi may khi co mang tu gui 1 goi thong tin
 # len kho mac dinh, nhan token ve - khong can go ma 6 ky tu. May da ket noi
@@ -633,7 +633,7 @@ def _lech_gio_voi_kho(url):
     """
     So giay can CONG vao dong ho may cho khop gio kho (lay tu header Date).
 
-    LOI THAT 29/09/2026: mini PC cua anh Thoai lech NHANH 7 TIENG (BIOS de
+    LOI THAT 29/09/2026: mini PC cua quản trị viên lech NHANH 7 TIENG (BIOS de
     gio Viet Nam, Linux hieu la gio quoc te; ISO luc do lai thieu NTP) -> kho
     tu choi moi goi dang ky vi "lech qua 5 phut" (chong phat lai). Dong goi
     theo gio cua kho thi dong ho may sai bao nhieu cung ket noi duoc; chong
@@ -781,6 +781,6 @@ def tu_dang_ky_nen():
         if ok or "bị chặn" in msg or "bản cũ" in msg:
             return
         # Toi da 2 phut/lan: cam day mang xong la ket noi gan nhu ngay (truoc
-        # day gian toi 30 phut - anh Thoai cai may that, cam mang roi van cho).
+        # day gian toi 30 phut - quản trị viên cai may that, cam mang roi van cho).
         time.sleep(cho)
         cho = min(cho * 2, 120)

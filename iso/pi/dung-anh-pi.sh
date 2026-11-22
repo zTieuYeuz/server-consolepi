@@ -5,7 +5,7 @@
 # chinh thuc + Console Pi cai san. Chay tren may build (x86, Debian 13):
 #     bash iso/pi/dung-anh-pi.sh            -> /build/pi/ConsoleSystem-<ban>-raspberrypi.img.xz
 #
-# VI SAO (anh Thoai 03/10/2026): khach muon "tai 1 file, ghi the, cam vao Pi la chay"
+# VI SAO (quản trị viên 03/10/2026): khach muon "tai 1 file, ghi the, cam vao Pi la chay"
 # nhu ban ISO. ISO x86 khong chay duoc tren Pi (chip ARM) nen can anh rieng.
 #
 # CACH LAM: mo anh Pi OS, chay install.sh TRONG chroot (qemu-user gia lap ARM) de cai

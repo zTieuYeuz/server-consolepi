@@ -2,7 +2,7 @@
 """
 Console Pi - DO O DIA cua may khach qua PXE (CHI DOC, KHONG xoa gi).
 
-VI SAO (anh Thoai 08/10/2026): kich ban cai Windows chon o dia theo SO (0, 1, 2...) ma
+VI SAO (quản trị viên 08/10/2026): kich ban cai Windows chon o dia theo SO (0, 1, 2...) ma
 ky su IT khong biet may do co may o, o nao la o nao -> chon nham o = mat du lieu khach.
 Menu PXE co muc "Do o dia": may boot WinPE, doc TAT CA o dia + phan vung, hien ngay
 tren man hinh may do VA gui ve Console System (trang Deployment OS -> O dia da do) de

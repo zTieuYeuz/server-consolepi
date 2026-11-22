@@ -62,11 +62,11 @@ BACKUP_DIR = _DD.DIR_BACKUPS
 # TRANG (khong co thi thiet bi dung lai o "--More--" va cho bam phim, ban
 # luu se cut giua chung).
 #
-# can_enable: LOI THAT DA GAP (anh Thoai bao chup khong ra, gui anh chup man
+# can_enable: LOI THAT DA GAP (quản trị viên bao chup khong ra, gui anh chup man
 # hinh) - Cisco/HP-Aruba yeu cau vao CHE DO DAC QUYEN (dau nhac "Switch#",
 # go lenh "enable") truoc khi "show running-config" hoat dong duoc. Neu con
 # o che do nguoi dung (dau nhac "Switch>") thi thiet bi tra loi "% Invalid
-# input detected" - dung nhu anh Thoai gap. Truoc day code khong kiem tra
+# input detected" - dung nhu quản trị viên gap. Truoc day code khong kiem tra
 # dieu nay, cu go lenh dai roi luu luon ca thong bao loi vao file.
 # Juniper/MikroTik KHONG co khai niem "che do dac quyen" rieng kieu nay -
 # dang nhap xong la du quyen xem cau hinh ngay, nen khong can kiem tra.
@@ -220,7 +220,7 @@ def chup_cau_hinh(dev, ho="cisco", ten_file=""):
 
     cau_hinh = HO_THIET_BI.get(ho) or HO_THIET_BI["cisco"]
 
-    # LOI THAT DA GAP (anh Thoai chup thu, thiet bi tra "% Invalid input
+    # LOI THAT DA GAP (quản trị viên chup thu, thiet bi tra "% Invalid input
     # detected" vi con dang o dau nhac "Switch>" - chua go "enable"). Kiem
     # tra dau nhac HIEN TAI truoc khi go bat ky lenh nao - neu thieu quyen
     # thi bao ro va DUNG LAI, khong go lenh se chac chan that bai.

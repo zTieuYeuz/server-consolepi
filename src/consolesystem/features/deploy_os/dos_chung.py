@@ -113,7 +113,7 @@ def _liet_ke(thu_muc, duoi_cho_phep):
 
 # ==================================================== ghi THANG ra dia dich
 #
-# LOI THAT DA GAP (anh Thoai bao: "task manager het bao dung luong ben tab
+# LOI THAT DA GAP (quản trị viên bao: "task manager het bao dung luong ben tab
 # network ma trang os van quay hoai"): mot file tai len phai di qua BA lan
 # chep tren the nho truoc khi xong:
 #   1. nginx nhan tu trinh duyet -> ghi ra /var/lib/nginx/body

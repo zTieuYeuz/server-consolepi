@@ -1,6 +1,6 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
 # Thu chuot trong terminal cua Phien ket noi tren Pi that (qua duong ham 18880): cuon, boi den, chep, chuot phai.
-# Dung: python3 thu-chuot-terminal.py [cong_debug]  (can /root/dev-giaodien/cdp.py)
+# Dung: python3 thu-chuot-terminal.py [cong_debug]  (can ~/dev-giaodien/cdp.py)
 import sys, time, json; sys.path.insert(0, "/root/dev-giaodien")
 from cdp import Trinh
 B = "http://127.0.0.1:18880"

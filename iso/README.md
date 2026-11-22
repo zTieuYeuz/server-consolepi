@@ -11,8 +11,8 @@ build mất khoảng **15 phút**.
 
 ```bash
 # may build Debian 13: xem goi can cai trong docs/QUY-TAC-BUILD-VA-KIEM-THU.md muc 4.1
-rsync -a --delete --exclude=__pycache__ ~/consolepi-toolkit/ build-consolepi:/root/consolepi-toolkit/
-bash /root/consolepi-toolkit/iso/dung-cay-build.sh      # dung ca 2 cay build tu repo
+rsync -a --delete --exclude=__pycache__ ~/consolepi-toolkit/ build-consolepi:~/consolepi-toolkit/
+bash ~/consolepi-toolkit/iso/dung-cay-build.sh      # dung ca 2 cay build tu repo
 /build/console-system/dung-iso.sh                        # ISO 64-bit
 /build/console-system-i386/dung-iso.sh                   # ISO 32-bit
 ```

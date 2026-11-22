@@ -41,7 +41,7 @@ from consolesystem.integrations import cloudflare as _CF
 # ---------------------------------------------------------------- thuong hieu
 #
 # Ten HIEN THI cho nguoi dung. Khai o day mot cho de doi ten la doi mot lan
-# (anh Thoai 19/09/2026: "chuyen thanh ten console system").
+# (quản trị viên 19/09/2026: "chuyen thanh ten console system").
 #
 # CO Y KHONG doi cac ten NOI BO: duong dan /opt/console-pi, ten dich vu
 # console-system-dashboard, ten kho ma nguon... Doi chung phai sua 15 file, 7
@@ -604,7 +604,7 @@ def _ds_tim_nhanh(nav=None, nc=None):
 
 def gan_phien_tmux(html, session):
     """Bao ban phim ao (vkeyboard.js) go phim vao phien tmux nao: them data-tmux-session vao the <body ...>.
-    LOI DA GAP (21/10/2026, anh Thoai: bam vao Console/SSH tren man hinh cam ung khong thay ban phim ao du da bat):
+    LOI DA GAP (21/10/2026, quản trị viên: bam vao Console/SSH tren man hinh cam ung khong thay ban phim ao du da bat):
     truoc day cac trang dung html.replace("<body>", ...) - tu khi giao dien moi co chu thich CSS chua chu "<body>"
     (khop dau tien) va the that mang class cd-*/nen-*, thuoc tinh KHONG bao gio vao the that, vkeyboard.js khong biet
     day la trang terminal."""
@@ -944,7 +944,7 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
 import re as _re
 
 
-# Moi hop xac nhan confirm() trong Console hien thanh POPUP GIUA MAN HINH (anh Thoai dan 28/10/2026:
+# Moi hop xac nhan confirm() trong Console hien thanh POPUP GIUA MAN HINH (quản trị viên dan 28/10/2026:
 # "cac bang xac nhan deu phai popup ra giua"). Khong sua tung trang: thay window.confirm - lan dau tra
 # false (chan hanh dong) va hien popup; bam dong y thi lap lai dung su kien goc (submit / click / change)
 # voi confirm tra true. Trang moi cu viet confirm('...') nhu thuong la tu duoc popup.
@@ -997,7 +997,7 @@ _XN_JS = """<div id="xn-nen" hidden style="position:fixed;inset:0;z-index:9000;b
 
 
 # ------------------------------------------------------------------ chuyen trang khong tai lai ca trang
-# Anh Thoai (28/10/2026): bam menu trai thi chi tai lai phan noi dung ben phai, khong nhay ca trang.
+# Quản trị viên (28/10/2026): bam menu trai thi chi tai lai phan noi dung ben phai, khong nhay ca trang.
 # Cach lam: chan click o menu trai -> fetch trang moi -> thay .content + CSS rieng cua trang + tieu de + muc sang,
 # chay lai script cua trang. Moi bo dem gio (setInterval/setTimeout) gan "the he" (__csGen): script trang tao luc
 # the he N; doi trang thi the he tang -> bo dem cu tu dung, khong de trang cu tiep tuc goi API ngam.
@@ -1108,7 +1108,7 @@ def _nut_quay_ve():
     """
     Nut "Quay lai Network Tools" cho cac trang cong cu.
 
-    LY DO THAT (anh Thoai 19/09/2026: "khi anh nhap vao 1 chuc nang nao do
+    LY DO THAT (quản trị viên 19/09/2026: "khi anh nhap vao 1 chuc nang nao do
     anh muon quay ve thi no thieu nut quay ve"): truoc day khung chung XOA
     dong quay lai cua tung trang di, voi ly do "da co thanh menu ben trai
     nen thua". Nhung thanh menu trai chi co muc "Công cụ mạng" chung -

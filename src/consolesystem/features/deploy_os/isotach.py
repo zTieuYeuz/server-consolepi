@@ -2,7 +2,7 @@
 """
 Console Pi - Tu dong tach boot.wim / install.wim tu file ISO Windows.
 
-VI SAO CO MUC NAY (anh Thoai yeu cau 19/09/2026): truoc day muon them 1 he
+VI SAO CO MUC NAY (quản trị viên yeu cau 19/09/2026): truoc day muon them 1 he
 dieu hanh thi phai TU tay mount ISO tren 1 may Windows khac, mo thu muc
 sources\\, chep rieng 2 file boot.wim va install.wim ra, roi tai len tung
 file mot. Ngoai hien truong khong phai luc nao cung co san may Windows de
@@ -20,8 +20,8 @@ VI SAO KHONG MOUNT: mount ISO can quyen root + thiet bi loop, va neu tien
 trinh chet giua chung thi ISO bi ket o trang thai da mount, lan sau khong
 xoa duoc file. 7z doc thang file, chet giua chung khong de lai gi.
 
-AN TOAN - KHONG BAO GIO XOA ISO TRUOC KHI KIEM CHUNG (anh Thoai dan ro:
-"nho tao file check day du truoc khi xoa"). File ISO la thu anh Thoai vua
+AN TOAN - KHONG BAO GIO XOA ISO TRUOC KHI KIEM CHUNG (quản trị viên dan ro:
+"nho tao file check day du truoc khi xoa"). File ISO la thu quản trị viên vua
 mat hang chuc phut tai len; xoa nham la mat trang. Vi vay truoc khi xoa,
 2 file vua tach ra phai qua DU BA phep kiem tra THAT:
 
@@ -220,7 +220,7 @@ def _co(n):
 def _uu_tien_cao():
     """
     Tien to lenh de tien trinh giai nen duoc uu tien o dia + CPU cao nhat co
-    the (anh Thoai 30/09/2026: "tan dung toi da suc manh cua may"). Chay duoi
+    the (quản trị viên 30/09/2026: "tan dung toi da suc manh cua may"). Chay duoi
     root nen nang duoc muc uu tien; khong co ionice/nice thi bo qua.
     """
     t = []
@@ -412,7 +412,7 @@ def _worker(os_id, duong_iso, xoa_iso_sau_khi_xong):
             return
         _xong_buoc("ok", f"cần {_co(can)}, còn {_co(trong)}")
 
-        # --- 3. Tach boot.wim VA install.wim SONG SONG (30/09/2026, anh Thoai:
+        # --- 3. Tach boot.wim VA install.wim SONG SONG (30/09/2026, quản trị viên:
         # "tan dung toi da suc manh cua may de lam nhanh nhat"): 2 tien trinh 7z
         # chay cung luc, uu tien o dia + CPU cao nhat. install.wim chiem ~93%
         # thoi gian nen loi thuc te nam o viec khong de o dia roi; boot.wim di

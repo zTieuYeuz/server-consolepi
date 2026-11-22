@@ -20,7 +20,7 @@ def _tom_tat_day_du(k, esc):
     Bang tom tat DAY DU cua 1 kich ban - hien trong hop thoai khi bam nut
     "Tóm tắt" o danh sach.
 
-    VI SAO TACH RA (anh Thoai: "phan tom tat khong can dai du vay dau"):
+    VI SAO TACH RA (quản trị viên: "phan tom tat khong can dai du vay dau"):
     truoc day toan bo noi dung nay bi nhoi vao 1 o cua bang danh sach, lam
     moi hang cao nghen ngang, nhin ca danh sach rat kho. Nay o do chi con
     2 dong (cat bang CSS), muon xem het thi bam nut - khong mat thong tin
@@ -124,7 +124,7 @@ def _mo_ta_ngan(k):
     """
     Tom tat cho bang danh sach kich ban.
 
-    LY DO PHAI GHI DAY DU (anh Thoai: "nhieu khi sau nay sao anh biet
+    LY DO PHAI GHI DAY DU (quản trị viên: "nhieu khi sau nay sao anh biet
     duoc kich ban do da co nhung cai gi option gi"): truoc day dong nay
     chi ghi OS + ten may + so luong phan mem/script, nen nhin vao danh
     sach khong the biet kich ban do cai PHAN MEM NAO, bat TUY CHON gi,

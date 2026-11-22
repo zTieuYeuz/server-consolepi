@@ -984,14 +984,14 @@ def client_via_wlan():
 
 
 # --------------------------------------------------- Gia MAC WiFi (phu)
-# LY DO THAT: anh Thoai dem may len cong ty, WiFi khach TU CHOI lien ket
+# LY DO THAT: quản trị viên dem may len cong ty, WiFi khach TU CHOI lien ket
 # ngay tu buoc dau (khong phai sai mat khau - xem wifi-fallback.sh). Da
 # kiem tra MAC that cua wlan0 (e4:5f:01:...) va xac nhan day la ma hang
 # (OUI) dang ky rieng cho Raspberry Pi Foundation - bat ky he thong mang
 # nao cung "doc" duoc day la mot Raspberry Pi chi tu MAC, va nhieu cong ty
 # chu dong chan cac thiet bi dang bo mach nhung/IoT tren WiFi khach vi ly
 # do bao mat. Doi MAC (gia dang mot thiet bi thong thuong) la cach vuot
-# qua kieu chan theo hang nay - CHI dung khi chinh chu (anh Thoai) xac
+# qua kieu chan theo hang nay - CHI dung khi chinh chu (quản trị viên) xac
 # nhan cong ty khong cam viec nay, KHONG tu y bat mac dinh.
 MAC_SPOOF_FLAG = _DD.FILE_MAC_SPOOF
 
@@ -1126,7 +1126,7 @@ def _wifi_page(msg="", ok=True):
     last_html = (f'<div class="msg {"err" if state == "failed" else "ok"}">{_esc(last)}</div>'
                  if last else "")
 
-    # Ten + mat khau WiFi Pi tu phat (26/09/2026, anh Thoai): mat khau sinh
+    # Ten + mat khau WiFi Pi tu phat (26/09/2026, quản trị viên): mat khau sinh
     # ngau nhien rieng tung may luc cai nhung truoc day KHONG hien o dau -
     # nguoi dung khong IT khong biet go lenh de xem. Hien o day (trang da
     # qua dang nhap), an sau nut bam de khong lo khi dang chieu man hinh.

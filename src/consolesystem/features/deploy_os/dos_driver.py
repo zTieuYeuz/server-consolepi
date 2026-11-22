@@ -55,7 +55,7 @@ def dat_driver_cho_boot(driver_id, bat):
     r"""
     Danh dau 1 goi driver la "nap vao anh boot (WinPE)" hay khong.
 
-    VAN DE THAT (anh Thoai da gap voi MDT: "boot vao may nhung no
+    VAN DE THAT (quản trị viên da gap voi MDT: "boot vao may nhung no
     khong nhan vi file boot MDT khong co driver card mang cua may
     do") - va da KIEM CHUNG lai tren chinh boot.wim cua Console Pi
     bang cach trich cac file .inf trong DriverStore ra doc ma phan
@@ -99,7 +99,7 @@ def dat_driver_cho_boot(driver_id, bat):
 
 def dat_model_driver(driver_id, chuoi):
     """
-    Gan goi driver voi DONG MAY (anh Thoai 14/10/2026, muc 8 "goi driver theo hang may").
+    Gan goi driver voi DONG MAY (quản trị viên 14/10/2026, muc 8 "goi driver theo hang may").
 
     Di cai cho cong ty thi moi dong may (Dell Latitude 5420, HP EliteBook 840 G8...) can 1
     bo driver rieng cua hang. Truoc day phai tick goi driver vao TUNG kich ban - 1 kich ban

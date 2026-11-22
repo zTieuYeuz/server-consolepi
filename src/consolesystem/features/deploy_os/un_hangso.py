@@ -91,7 +91,7 @@ def _khoi_dia_windows(d):
 
     if d.get("o_dia_che_do") != "chia_tay":
         # Tu dong: dung dung bo mac dinh da hien trong buoc 4 cua wizard
-        # LOI THAT DA GAP (anh Thoai kiem chung that: boot that bai rat
+        # LOI THAT DA GAP (quản trị viên kiem chung that: boot that bai rat
         # nhanh - duoi 2 phut tu luc tai xong boot.wim toi luc quay lai loi
         # 0xc000000f, qua nhanh de la mot lan ap anh Windows that su (4.4GB
         # thuong mat vai phut), va Samba khong he ghi nhan bat ky ket noi
@@ -196,7 +196,7 @@ def _khoi_dia_windows(d):
 # =====================================================================
 # Anh dia GPT+FAT32 cu (1 file ~500 MB moi kich ban, dung ~1 phut) chi boot
 # duoc tren UEFI TAT Secure Boot: may BIOS dung im o "Booting from SAN
-# device 0x80" (440 byte ma boot MBR toan 0 - loi that anh Thoai 25/09/2026),
+# device 0x80" (440 byte ma boot MBR toan 0 - loi that quản trị viên 25/09/2026),
 # may bat Secure Boot tu choi iPXE khong ky. Nay: iPXE ban KY chinh thuc +
 # wimboot (Microsoft ky) nap boot.wim GOC (khong sua 1 byte) + cac file
 # nhung duoi day. Chay duoc BIOS, UEFI, UEFI + Secure Boot (kiem chung that

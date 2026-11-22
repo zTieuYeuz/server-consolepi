@@ -2,7 +2,7 @@
 """
 Console Pi - Bao tri: don dung luong va sao luu cau hinh.
 
-VI SAO CO MUC NAY (anh Thoai yeu cau 19/09/2026 "them cong cu giup console
+VI SAO CO MUC NAY (quản trị viên yeu cau 19/09/2026 "them cong cu giup console
 pi ngay cang tot hon" - hai cong cu duoi day chon theo dung nhung gi da that
 su xay ra trong luc dung, khong phai doan):
 
@@ -13,7 +13,7 @@ su xay ra trong luc dung, khong phai doan):
    Nay nhin mot cai la thay, va don duoc ba thu rac AN TOAN ngay tren giao
    dien.
 
-2. SAO LUU CAU HINH. Toan bo cong suc cau hinh cua anh Thoai (kich ban cai
+2. SAO LUU CAU HINH. Toan bo cong suc cau hinh cua quản trị viên (kich ban cai
    dat, bang tra tham so, thu vien lenh thiet bi mang, ket noi kho trung
    tam) chi nam trong vai file JSON ~20KB tren MOT the nho - the nho la
    thu hong vat trong may Pi. Mat the la mat sach, phai dung lai tu dau.
@@ -258,7 +258,7 @@ def _duong_an_toan(ten_trong_goi):
     Day la cho de dinh loi "zip slip": mot file .tar.gz doc hai co the chua
     duong dan kieu "../../etc/passwd" hoac duong dan tuyet doi, giai nen
     thang la ghi de file he thong. Ban sao luu co the den tu bat ky dau
-    (anh Thoai cat o USB, gui qua mang...) nen phai coi nhu khong tin duoc.
+    (quản trị viên cat o USB, gui qua mang...) nen phai coi nhu khong tin duoc.
     """
     if ten_trong_goi.startswith("/") or ".." in ten_trong_goi.split("/"):
         return None

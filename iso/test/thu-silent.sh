@@ -146,7 +146,7 @@ for g in d.get("go") or []:
     print(f"  GO: {g['lenh']}  => {g['ket_luan']} (ma {g['ma_thoat']}, {g['giay']} giay) {g.get('ghi_chu') or ''}")
 if d.get("sau_go"):
     print("  sau go: " + ("SACH" if d["sau_go"]["sach"] else f"CON LAI {d['sau_go']['muc_go_cai_con_lai']} {d['sau_go']['thu_muc_con_lai']}"))
-# BANG CHUNG DA CAI THAT (anh Thoai 04/10/2026: "chay xong ma khong cai gi thi chet" - phan mem se ban):
+# BANG CHUNG DA CAI THAT (quản trị viên 04/10/2026: "chay xong ma khong cai gi thi chet" - phan mem se ban):
 # ma thoat 0 khong du. Phai co it nhat 1: muc go cai dat MOI trong registry, thu muc moi co chua
 # chuong trinh (.exe/.dll that, khong chi thu muc rong), hoac loi tat moi tro toi file con ton tai.
 import os

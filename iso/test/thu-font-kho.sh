@@ -1,6 +1,6 @@
 #!/bin/bash
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-# THU THAT 50 ho font cua KHO (zip trong /root/claude-demo/font-out) cai bang cai-font.ps1 tren may mau Windows 10 (/build/test/vang - xem thu-silent.sh tao-vang).
+# THU THAT 50 ho font cua KHO (zip trong ~/claude-demo/font-out) cai bang cai-font.ps1 tren may mau Windows 10 (/build/test/vang - xem thu-silent.sh tao-vang).
 #   thu-font.sh [so_font = 12]
 # Dung 1 bo font thu tu font co san tren may build (+ 1 file .ttc, 1 file ten tieng Viet, 1 file TRUNG TEN
 # arial.ttf noi dung khac), chep vao o phu qcow2 NHU deploy.cmd lam, bat may, chay cai-font.ps1 bang SYSTEM

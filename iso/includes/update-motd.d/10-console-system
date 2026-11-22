@@ -3,7 +3,7 @@
 # "mo trinh duyet vao dia chi nao". Man hinh chu nay chi hien khi kiosk
 # dang tat/loi (hoac tren may ao) - luc do moi thao tac qua web tu may khac.
 #
-# LOI THAT DA GAP (20/09/2026, anh Thoai boot thu tren may that): man hinh
+# LOI THAT DA GAP (20/09/2026, quản trị viên boot thu tren may that): man hinh
 # bao "ens33: chua co dia chi IP" nhung ngay sau do go `ip a` thi thay IP
 # co that (192.168.93.128, thue tu DHCP). Khong phai loi doc sai - script
 # nay CHI chay DUNG MOT LAN dung luc tu dang nhap, ma tu dang nhap lai xay

@@ -195,7 +195,7 @@ def _dong_canh_bao_dich_vu(dv, so_dong=400):
 
 
 # ---------------------------------------------------------------------------
-# GIAO DIEN NHAT KY (lam lai 22/10/2026, anh Thoai: "de nhin, de tim kiem").
+# GIAO DIEN NHAT KY (lam lai 22/10/2026, quản trị viên: "de nhin, de tim kiem").
 # Truoc day: 4 khoi chu tho (<pre>) dai hang nghin dong, khong phan biet loi / canh bao / binh thuong, tim phai
 # bam Loc va tai lai trang. Nay MOT bo xem chung cho ca 4 tab:
 #   - moi su kien mot hang: gio | muc (cham mau) | nguon (the nho) | noi dung; traceback gap lai thanh "Chi tiet";

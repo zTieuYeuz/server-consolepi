@@ -114,7 +114,7 @@ def _muc_kiem_tra(d):
     Dung danh sach cac muc CAN KIEM TRA cho dung kich ban nay.
 
     DIEM MAU CHOT: chi kiem nhung gi kich ban THUC SU YEU CAU. Bao cao cu
-    quet het 28 tuy chon roi bao "HONG" cho nhung muc anh Thoai khong he
+    quet het 28 tuy chon roi bao "HONG" cho nhung muc quản trị viên khong he
     chon la bao cao vo dung - nguoi doc phai tu nho minh da chon gi de
     biet dong nao dang thuc su la loi.
     """
@@ -180,7 +180,7 @@ def _muc_kiem_tra(d):
         """)
 
     # --- Nhung app PHAI GIU LAI: go nham chung la loi nghiem trong, phai
-    #     bao cao du anh Thoai khong he yeu cau kiem.
+    #     bao cao du quản trị viên khong he yeu cau kiem.
     for ma_app, ten_app in (("Microsoft.WindowsStore", "Microsoft Store"),
                             ("Microsoft.WindowsCalculator", "Máy tính (Calculator)")):
         them("Phải giữ lại", ten_app, loai="ps", ma=f"""

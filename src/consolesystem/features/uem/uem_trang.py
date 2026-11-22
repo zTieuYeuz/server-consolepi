@@ -595,7 +595,7 @@ TAB_MAY = [("tq", "Tổng quan"), ("phan-cung", "Phần cứng"), ("he-dieu-hanh
            ("ghi-chu", "Ghi chú"), ("metadata", "Thông tin thêm"), ("quan-ly", "Quản lý")]
 
 
-# Tab chi tiet may gom theo chuc nang (anh Thoai 28/10/2026: 22 tab tren 1 hang qua roi).
+# Tab chi tiet may gom theo chuc nang (quản trị viên 28/10/2026: 22 tab tren 1 hang qua roi).
 # Hang tren la nhom, bam nhom thi hien hang tab con cua nhom do.
 NHOM_TAB_MAY = [
     ("Tổng quan", ["tq", "ghi-chu", "metadata"]),

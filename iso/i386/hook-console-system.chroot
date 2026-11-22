@@ -75,7 +75,7 @@ done
 # --- 2b. TAT cac dich vu MANG tu bat theo goi ---
 #
 # LOI THAT BAT DUOC KHI KIEM TRA RUOT ISO (19/09/2026, truoc khi giao cho
-# anh Thoai): tren Debian, cai goi la goi TU BAT dich vu. Ket qua la anh
+# quản trị viên): tren Debian, cai goi la goi TU BAT dich vu. Ket qua la anh
 # dia vua dung xong co san dnsmasq (DHCP server), hostapd (phat WiFi),
 # tftpd-hpa va samba deu o trang thai enabled - tuc la may cai tu ISO nay
 # BOOT LEN LA PHAT DHCP RA MANG. Cam vao mang cong ty la thanh DHCP lau,
@@ -148,7 +148,7 @@ echo "[console-system] xong"
 # nao. Doi ten cho dep ma lam hong viec cai goi thi khong dang. Chi doi
 # NAME/PRETTY_NAME la thu nguoi dung NHIN THAY.
 #
-# LOI THAT (23/09/2026, anh Thoai bam "Cai Tailscale" tren may cai tu ISO,
+# LOI THAT (23/09/2026, quản trị viên bam "Cai Tailscale" tren may cai tu ISO,
 # ping 8.8.8.8 van duoc ma bao "sh: 76: VERSION_CODENAME: parameter not
 # set"): ban cu VIET LAI file nay bang tay va lam MAT dong VERSION_CODENAME
 # (trixie/bookworm) - script cai chinh thuc cua Tailscale (va nhieu script

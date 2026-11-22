@@ -1,6 +1,6 @@
 #!/bin/sh
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-# Thu gon he thong - anh Thoai yeu cau "gon nhe toi uu".
+# Thu gon he thong - quản trị viên yeu cau "gon nhe toi uu".
 # CHI bo nhung thu KHONG anh huong chuc nang:
 #   - tai lieu goi (/usr/share/doc)  : doc tren mang duoc, may nay khong can
 #   - trang man                      : giu lai, ky su mang can tra lenh offline

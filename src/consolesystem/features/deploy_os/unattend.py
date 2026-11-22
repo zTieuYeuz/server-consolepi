@@ -3,10 +3,10 @@
 Console Pi - Tu dong hoa Windows Setup (autounattend.xml) cho Deployment OS
 
 Tiep noi ui/pxe.py: sau khi boot qua PXE vao duoc man hinh "Windows Setup"
-that (da kiem chung that - anh Thoai xac nhan bang anh chup man hinh), muc
+that (da kiem chung that - quản trị viên xac nhan bang anh chup man hinh), muc
 nay lam cho Windows Setup TU CHAY het cac buoc (chon ngon ngu, chia o dia,
 dat ten may, tao tai khoan, mui gio, bo qua OOBE) THEO DUNG cac lua chon
-anh Thoai da chon o 7 buoc cua wizard - khong con phai bam Next thu cong.
+quản trị viên da chon o 7 buoc cua wizard - khong con phai bam Next thu cong.
 
 CO CHE (dung tai lieu unattend.xml chinh thuc cua Microsoft, khong doan):
 Windows Setup tu dong quet moi O DIA RIENG (kho ca dia cung/USB/dia mem ao)

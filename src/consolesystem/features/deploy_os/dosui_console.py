@@ -54,7 +54,7 @@ def _khoi_tai_len(hanh_dong, nhan, duoi, ghi_chu="", loai=""):
     """
         Khung tai len co THANH TIEN TRINH that.
 
-        LOI THAT DA GAP (anh Thoai bao: "task manager het bao dung luong ben
+        LOI THAT DA GAP (quản trị viên bao: "task manager het bao dung luong ben
         tab network ma trang os van quay hoai luon, ko biet no toi dau"):
         truoc day day chi la 1 form thuong - bam xong la trang dung yen quay
         vong tron hang chuc phut, khong biet dang o dau, con bao lau, hay da
@@ -128,7 +128,7 @@ def _bang_file(ds, duong_xoa, duong_tai):
 def _trang_file_boot(msg="", ok=True):
     _don_file_do_dang(BOOT_DIR)
     # Chi hien file WinPE (.wim/.iso); file he thong cua PXE (iPXE, wimboot, BCD,
-    # autounattend...) tu quan ly, an di (anh Thoai 03/10/2026).
+    # autounattend...) tu quan ly, an di (quản trị viên 03/10/2026).
     ds = _liet_ke(BOOT_DIR, EXT_WINPE)
     ghi_chu = """
         <p style="color:#8b93a1;font-size:13px;margin:0 0 11px;">
@@ -205,7 +205,7 @@ def _trang_apps(msg="", ok=True):
           <code>/quiet</code>...). File .msi thì không bắt buộc - mặc định
           dùng <code>/qn /norestart</code>.</p>
 
-        <!-- Goi y tham so: bang toi tu ve (datalist cua trinh duyet hien hop trang, khong doi mau duoc - anh Thoai che 28/10/2026) -->
+        <!-- Goi y tham so: bang toi tu ve (datalist cua trinh duyet hien hop trang, khong doi mau duoc - quản trị viên che 28/10/2026) -->
         <div id="goiy-thamso" hidden style="position:absolute;z-index:50;width:520px;max-width:92vw;max-height:320px;overflow-y:auto;overflow-x:hidden;
              background:#141A23;border:1px solid #2B3746;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.45);">
           <table style="margin:0;width:100%;min-width:0;table-layout:fixed;">""" + "".join(
@@ -240,7 +240,7 @@ def _trang_apps(msg="", ok=True):
              trinh duyet: tu co lop phu mo, bam Esc la dong, khong can thu
              vien ngoai - Pi mang di hien truong co the khong co mang).
              Truoc day bang nay trai thang ra trang, chiem gan nua man hinh
-             va day danh sach phan mem that xuong duoi - anh Thoai phai cuon
+             va day danh sach phan mem that xuong duoi - quản trị viên phai cuon
              qua no moi lan vao trang du chi thinh thoang can tra. -->
         <dialog id="hop-tra-cuu" style="border:1px solid #2B3746;border-radius:12px;
                 background:#141A23;color:#E3E8EF;padding:0;max-width:760px;width:94vw;">

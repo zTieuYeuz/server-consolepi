@@ -3,7 +3,7 @@
 # Nguyen tac: du de lam VIEC MANG tren moi may, khong mot goi thua.
 # Khong co desktop, khong do hoa, khong am thanh.
 
-# --- Dong ho: tu dong bo gio qua mang (29/09/2026 - may that cua anh Thoai
+# --- Dong ho: tu dong bo gio qua mang (29/09/2026 - may that cua quản trị viên
 # lech 7 tieng vi BIOS de gio dia phuong, khong co NTP nen lech mai: log sai
 # gio, kho tu choi goi dang ky). Nho (~1 MB), khong nghe cong nao.
 systemd-timesyncd
@@ -93,7 +93,7 @@ firmware-carl9170
 # --- FIRMWARE DO HOA: can cho che do kiosk tren may CO man hinh ---
 #
 # Truoc day co chu thich "may nay khong co desktop nen khong dung firmware
-# do hoa". Chu thich do DA HET DUNG tu khi them che do kiosk (anh Thoai yeu
+# do hoa". Chu thich do DA HET DUNG tu khi them che do kiosk (quản trị viên yeu
 # cau 20/09/2026: laptop co man hinh thi phai hien giao dien ngay tren may).
 #
 # Debian 13 tach i915 RA KHOI firmware-misc-nonfree sang goi rieng
@@ -147,7 +147,7 @@ mokutil
 
 # --- CAI GRUB LEN O CUNG: 2 goi khong ai keo theo ho ---
 #
-# LOI THAT (20/09/2026, anh Thoai cai len may that, may UEFI khong co mang):
+# LOI THAT (20/09/2026, quản trị viên cai len may that, may UEFI khong co mang):
 #     [!!] Install the GRUB boot loader - Installation step failed
 #
 # Doc thang ma nguon /usr/bin/grub-installer lay tu chinh dia ISO
@@ -205,7 +205,7 @@ keyboard-configuration
 
 # --- GIAO DIEN TREN MAN HINH (kiosk) ---
 #
-# Anh Thoai yeu cau 20/09/2026: "thieu option cai khi co man hinh (vi du
+# Quản trị viên yeu cau 20/09/2026: "thieu option cai khi co man hinh (vi du
 # laptop)... giong nhu rasberry hien tai cua anh do co man hinh".
 #
 # cage = trinh quan ly cua so Wayland toi gian: no CHI chay dung mot ung
@@ -214,7 +214,7 @@ keyboard-configuration
 # khong phai cai ca mot bo desktop nang hang GB.
 #
 # Chromium la phan nang nhat (~374MB). Da can nhac tach thanh ISO rieng
-# nhung anh Thoai chon MOT ban duy nhat tu nhan man hinh - de nguoi dung
+# nhung quản trị viên chon MOT ban duy nhat tu nhan man hinh - de nguoi dung
 # khong phai chon nham ban luc tai ve.
 cage
 chromium
@@ -241,7 +241,7 @@ wireplumber
 microcom
 
 # --- TRINH CAI DAT DO HOA (Calamares) ---
-# Anh Thoai yeu cau 22/09/2026: trinh cai dep kieu Windows thay cho man hinh
+# Quản trị viên yeu cau 22/09/2026: trinh cai dep kieu Windows thay cho man hinh
 # xanh cua Debian. Chi dung trong phien USB (muc boot "CAI ... giao dien do
 # hoa"); cai xong se tu go calamares + Qt khoi may (xem
 # iso/calamares/modules/packages.conf) nen may da cai khong nang them.

@@ -390,7 +390,7 @@ def run_once():
 
 
 # ---------------------------------------------------------------------------
-# GIU KIOSK CHI CO 1 TAB. LOI THAT 03/10/2026 (anh Thoai): bam nham F1/F2 tren
+# GIU KIOSK CHI CO 1 TAB. LOI THAT 03/10/2026 (quản trị viên): bam nham F1/F2 tren
 # ban phim -> Chromium mo trang tro giup Google Chrome o TAB MOI, che kin man
 # hinh, tab moi KHONG co nut "Ve Dashboard" (nut chi tiem vao tab dau) va
 # kiosk khong co thanh tab de quay lai -> ket cung. Cac lien ket target=_blank

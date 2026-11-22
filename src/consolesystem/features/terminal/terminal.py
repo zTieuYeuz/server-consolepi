@@ -74,7 +74,7 @@ def send_keys(session_name, keys):
     dung boi ban phim ao (vkeyboard.js) khi trang la Console/Terminal/SSH
     (khung terminal khong phai o nhap <input> nen khong the go thang vao).
 
-    LOI THAT DA GAP (anh Thoai bao "go hoai khong an vao terminal", chup man
+    LOI THAT DA GAP (quản trị viên bao "go hoai khong an vao terminal", chup man
     hinh ban phim qua lon che mat man hinh): ham nay duoc GOI o /api/send-keys
     (ui/terminal.py) nhung CHUA TUNG DUOC DINH NGHIA O DAU CA trong toan bo
     ma nguon - moi lan bam phim ao deu goi ham khong ton tai, Flask nem

@@ -1,5 +1,5 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-# Thu tren Pi that: bam 1 lan vao terminal cua Phien ket noi roi go duoc ngay (can /root/dev-giaodien/cdp.py). Dung: python3 thu-focus-terminal.py <cong_debug>
+# Thu tren Pi that: bam 1 lan vao terminal cua Phien ket noi roi go duoc ngay (can ~/dev-giaodien/cdp.py). Dung: python3 thu-focus-terminal.py <cong_debug>
 import sys, time; sys.path.insert(0, "/root/dev-giaodien")
 from cdp import Trinh
 B="http://127.0.0.1:18880"

@@ -71,7 +71,7 @@ dung_cay() {   # $1 = amd64 | i386
         install -m 600 /root/.config/zt/cf-access.json "$R/var/lib/console-system/secrets/cf-access.json"
     fi
 
-    # --- 1c. Driver VirtIO NHUNG SAN (30/09/2026, anh Thoai: "de san driver card mang, o cung").
+    # --- 1c. Driver VirtIO NHUNG SAN (30/09/2026, quản trị viên: "de san driver card mang, o cung").
     # Chi nhung goi giay phep cho phep phan phoi lai (VirtIO cua Red Hat, BSD-3-Clause). Lay tu
     # Microsoft Update Catalog theo url + sha256 trong src/ui/goi-driver.json (KHONG co file
     # nhi phan nao trong repo). Intel / VMware / Realtek khong nhung (giay phep khong cho).

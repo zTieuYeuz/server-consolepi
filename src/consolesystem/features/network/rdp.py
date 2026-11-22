@@ -5,7 +5,7 @@ Remote Desktop (RDP) ngay trong trinh duyet, qua guacd (Apache Guacamole) chay b
   trinh duyet (guacamole-common-js) --WebSocket /uem-vnc-ws/<ma>--> Console System --TCP 127.0.0.1:4822--> guacd --RDP 3389--> may Windows
   * guacd chi nghe 127.0.0.1 (khong lo ra mang). Duong WebSocket dung chung cau noi da co (core/ws_cau): phai dang nhap moi vao duoc.
   * Mat khau RDP chi nam trong bo nho cua phien (khong ghi dia), ma phien chi dung de mo ket noi trong 2 phut.
-  * Anh Thoai chon Docker guacd (28/10/2026) vi Debian 13 khong con goi guacd; can Internet luc cai lan dau.
+  * Quản trị viên chon Docker guacd (28/10/2026) vi Debian 13 khong con goi guacd; can Internet luc cai lan dau.
 """
 from consolesystem.web.khung_mk import o_mat_khau
 import base64

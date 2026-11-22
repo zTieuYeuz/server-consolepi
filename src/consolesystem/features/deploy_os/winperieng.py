@@ -3,7 +3,7 @@
 Console Pi - WINPE RIENG trong menu PXE (Sergei Strelec, Hiren's BootCD PE, ban
 tu build bang Windows ADK...).
 
-VI SAO (anh Thoai 01/10/2026: "loai 2 em nha"): muc WinPE cuu ho cu chi dung
+VI SAO (quản trị viên 01/10/2026: "loai 2 em nha"): muc WinPE cuu ho cu chi dung
 boot.wim CUA BO CAI WINDOWS va THAY man hinh khoi dong bang cua so lenh cua Console
 System. WinPE rieng thi phai boot NGUYEN BAN - giu giao dien, cong cu cua no.
 
@@ -42,7 +42,7 @@ from consolesystem.core import duongdan as _DD
 FILE_DS = os.path.join(_d.DEPLOY_DIR, "winpe-rieng.json")
 # bootmgr MUON cho WinPE rut gon (xem _bao_dam_bootmgr) - ngoai BOOT_DIR de khong hien o tab WinPE
 DIR_BOOTMGR = os.path.join(_d.DEPLOY_DIR, "winpe-bootmgr")
-# WDS tu cap ca bo nay cho WinPE; W11x64.wim cua anh Thoai thieu het (lab 01/10/2026: thieu
+# WDS tu cap ca bo nay cho WinPE; W11x64.wim cua quản trị viên thieu het (lab 01/10/2026: thieu
 # bootmgr -> tu choi; them bootmgr -> UEFI bao "\\EFI\\Microsoft\\Boot\\BCD 0xc000000f").
 # EFI/ va PCAT/ = BCD + boot.sdi cua dia cai Windows (Windows\\Boot\\DVD\\...) cho UEFI / BIOS.
 # Thu muc Apps cua WinPE kieu USB cuu ho, phuc vu QUA MANG (share [deploy] cua Samba)
@@ -109,7 +109,7 @@ def kiem_wim(p):
     hoac chi 1 image) va image do co winload (la anh boot Windows that).
 
     can_muon=True: image KHONG kem bootmgr (Windows\\Boot\\PXE\\bootmgr.exe /
-    Windows\\Boot\\EFI\\bootmgfw.efi) - WinPE rut gon kieu WDS (anh Thoai 01/10/2026,
+    Windows\\Boot\\EFI\\bootmgfw.efi) - WinPE rut gon kieu WDS (quản trị viên 01/10/2026,
     W11x64.wim: "trong WDS chi can quang file nay vo la boot"). WDS tu cap bootmgr cua no;
     o day muon bootmgr cua 1 bo Windows da co (xem _bao_dam_bootmgr).
     """
@@ -195,7 +195,7 @@ def _bao_dam_bootmgr(build_pe=0):
             os.replace(tam, DIR_BOOTMGR)
             return True, ""
         shutil.rmtree(tam, ignore_errors=True)
-    # 2. May chua co bo Windows nao (anh Thoai 02/10/2026: "tai NASIBOOT ve thi bao phai co
+    # 2. May chua co bo Windows nao (quản trị viên 02/10/2026: "tai NASIBOOT ve thi bao phai co
     #    1 Windows san") -> lay tu KHO TRUNG TAM (kho tu tach tu ISO Windows tren kho).
     #    Khong nhung san vao ISO: file cua Microsoft, khong duoc phan phoi kem san pham.
     loi_kho = "máy chưa kết nối kho trung tâm"
