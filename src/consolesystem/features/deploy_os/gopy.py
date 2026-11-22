@@ -13,13 +13,13 @@ CACH LAM:
   - Gui toi CONG CHI GHI cua kho (/api/gop-y): nhan vao, khong tra ve gi.
     May cua khach KHONG can ket noi kho, khong co token, khong xem duoc gi.
 
-BAO MAT (theo yeu cau anh Thoai):
-  - Dia chi kho va khoa gui KHONG hien o bat ky dau tren giao dien, trang
-    tai lieu, thong bao loi hay log - nguoi dung chi thay "gui toi nha phat
-    trien". Trong ma nguon chung duoc che (XOR + base64) de khong lo khi
-    tim chuoi (grep, strings). NOI THAT: che khong phai ma hoa - nguoi co
-    ma nguon va quyet tam van giai duoc; lop bao ve that la kho chi nhan
-    gop y, moi thu khac can dang nhap/token (xem gopy.py ben kho).
+BAO MAT:
+  - Dia chi nhan va khoa gui KHONG nam trong ma nguon: doc tu tep cau hinh
+    ngoai kho ma `gopy-dich.json` ({"url": ..., "khoa": ...}) trong thu muc du
+    lieu cua may. Chua co tep thi tinh nang Gop y TAT gon gang (bao "chua cau
+    hinh", khong loi). Dia chi va khoa khong hien tren giao dien, tai lieu,
+    thong bao loi hay nhat ky. Lop bao ve that la may chu nhan chi nhan gop y,
+    moi thu khac can dang nhap/token.
   - Thong tin may gui kem CHI khi nguoi dung de tick: ten may, phien ban,
     loai thiet bi - KHONG gui IP noi bo, MAC, mat khau, cau hinh.
 """
@@ -27,7 +27,6 @@ BAO MAT (theo yeu cau anh Thoai):
 from consolesystem.core.nhatky import bo_qua as _bo_qua
 import sys as _sys
 _sys.modules["ui.gopy"] = _sys.modules[__name__]   # B2: ten cu tro toi chinh module nay ngay tu dau (vong import)
-import base64
 import json
 import os
 import platform
@@ -41,10 +40,6 @@ from ui.duongdan import THU_MUC_DU_LIEU
 from ui import duongdan as _DD
 
 THU_MUC = os.path.join(THU_MUC_DU_LIEU, "gopy")
-
-_K = b"ConsoleSystem-gopy"
-_DICH = "KxsaAxxWSnwSGxtIDkIJHB8VJkEGHAIJSCAcAQIAHwMOC14PLUAPAwZDAjwJXg0="
-_KHOA = "LlorQV02EBY7KRUECBQUJQISBwEZHzY1DxxJOkwPNHI3GhM+GRspLAoYNA=="
 
 LOAI = [("gopy", "Góp ý"), ("loi", "Báo lỗi"), ("tinhnang", "Đề xuất tính năng"),
         ("khac", "Khác")]
@@ -61,22 +56,23 @@ _khoa_gui = threading.Lock()
 _su_kien = threading.Event()
 
 
-def _mo(s):
-    b = base64.b64decode(s)
-    return bytes(c ^ _K[i % len(_K)] for i, c in enumerate(b)).decode()
-
-
 def _dich():
-    """Dia chi nhan gop y. Cho phep doi (vd kho chuyen may) bang file cau
-    hinh rieng tren may - khong hien tren giao dien."""
+    """(url, khoa) tu gopy-dich.json ngoai kho ma, hoac None neu chua cau hinh (tinh nang Gop y tat)."""
     try:
         with open(os.path.join(THU_MUC_DU_LIEU, "gopy-dich.json"), encoding="utf-8") as f:
             d = json.load(f)
-            if d.get("url") and d.get("khoa"):
-                return d["url"], d["khoa"]
+        if isinstance(d, dict) and isinstance(d.get("url"), str) and isinstance(d.get("khoa"), str) and d["url"] and d["khoa"]:
+            return d["url"], d["khoa"]
     except (OSError, ValueError):
         pass
-    return _mo(_DICH), _mo(_KHOA)
+    return None
+
+
+def da_cau_hinh():
+    return _dich() is not None
+
+
+CHUA_CAU_HINH = "Tính năng Góp ý chưa được cấu hình trên máy này."
 
 
 def thong_tin_may():
@@ -119,6 +115,8 @@ def _ten_tep_an_toan(ten):
 
 def luu(form, files):
     """Luu 1 gop y vao hop thu di. Tra (ok, thong_bao)."""
+    if not da_cau_hinh():
+        return False, CHUA_CAU_HINH
     noi_dung = (form.get("noi_dung") or "").strip()
     if not noi_dung:
         return False, "Chưa viết nội dung góp ý."
@@ -197,7 +195,10 @@ def _cf_access():
 def _gui_1(d):
     """Gui 1 gop y. Tra (ok, loi_de_ghi_log). KHONG dua dia chi vao loi."""
     import requests
-    url, khoa = _dich()
+    dich = _dich()
+    if dich is None:
+        return False, "chua-cau-hinh"
+    url, khoa = dich
     thu_muc = os.path.join(THU_MUC, d["ma_gui"])
     mo = []
     try:
@@ -226,6 +227,8 @@ def _gui_1(d):
 
 def gui_cac_gop_y_cho():
     """Gui tat ca gop y dang cho. Goi tu luong nen."""
+    if not da_cau_hinh():
+        return                          # chua cau hinh: khong thu gui, khong ghi loi
     with _khoa_gui:
         for d in danh_sach(gioi_han=1000):
             if d.get("trang_thai") == "da_gui":
@@ -278,6 +281,8 @@ def register_gopy(app):
     bat_luong_gui()
 
     def _trang(msg="", ok=True):
+        if not da_cau_hinh() and not msg:
+            msg, ok = CHUA_CAU_HINH, False
         tuy_chon = "".join(f'<option value="{k}">{_esc(n)}</option>' for k, n in LOAI)
         ls = danh_sach()
         hang = ""
