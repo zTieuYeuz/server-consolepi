@@ -47,6 +47,16 @@
     setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, loi ? 6000 : 3200);
   }
 
+  /* ---------- ban phim ao kiosk trong popup (2.0.11, cach cua NV6 moPop) ----------
+     showModal() lam moi thu ngoai <dialog> "inert": ban phim ao #cpvk + nut #cpvktoggle (gan o body) khong bam duoc, bam vao lai thanh bam nen -> popup dong.
+     Mo popup: chuyen 2 phan tu nay VAO popup dang mo; dong: tra ve popup con mo ben duoi (neu co) hoac body. */
+  var VK_ID = ['cpvk', 'cpvktoggle'];
+  function vkVao(d) { VK_ID.forEach(function (i) { var e = document.getElementById(i); if (e && e.parentNode !== d) d.appendChild(e); }); }
+  function vkTra(d) {
+    var con = [].filter.call(document.querySelectorAll('dialog.ql-pop[open]'), function (x) { return x !== d; }).pop();
+    VK_ID.forEach(function (i) { var e = document.getElementById(i); if (e && e.parentNode === d) (con || document.body).appendChild(e); });
+  }
+
   /* ---------- popup (<dialog>) ----------
      opts: {tieude, mota, than: Node, nut: 'Lưu', nguy: bool, rong: bool, huy: 'Hủy', gui: async () => {ok, loi}, xong: fn, khongNut: bool} */
   function popup(o) {
@@ -69,9 +79,9 @@
       h('div', { class: 'ql-pop-than' }, o.than, loi),
       h('div', { class: 'ql-pop-chan' }, o.khongNut ? h('button', { type: 'button', class: 'gray', text: 'Đóng', on: { click: function () { d.close(); } } }) : [huy, ok]));
     d.appendChild(f);
-    d.addEventListener('close', function () { if (d.parentNode) d.parentNode.removeChild(d); if (o.dong) o.dong(); });
+    d.addEventListener('close', function () { vkTra(d); if (d.parentNode) d.parentNode.removeChild(d); if (o.dong) o.dong(); });
     d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
-    document.body.appendChild(d); d.showModal();
+    document.body.appendChild(d); d.showModal(); vkVao(d);
     /* thao tác phá hủy: focus vào Hủy (sổ tay phong cách mục 6); còn lại vào ô nhập đầu tiên */
     var dau = o.nguy ? huy : (d.querySelector('input:not([type=hidden]):not([disabled]), select, textarea') || ok);
     dau.focus(); return d;
