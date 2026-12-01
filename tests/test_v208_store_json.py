@@ -64,7 +64,8 @@ def test_cac_noi_ghi_da_chuyen_van_ghi_dung(tmp_path, monkeypatch):
     assert json.load(open(R.FILE)) == {"nguoi_dung": {"a": {"vai_tro": "van_hanh"}}}
 
     P = _mo("consolesystem.features.terminal.phien")
-    monkeypatch.setattr(P, "THU_MUC_PHIEN", str(tmp_path / "p" / "phien"))
+    KP = _mo("consolesystem.core.kho_phien")
+    monkeypatch.setattr(KP, "THU_MUC", str(tmp_path / "p" / "phien"))
     P._ghi("chu123", {"phien": [{"ma": "x"}]})
     f_phien = P._file_chu("chu123")
     cases.append((f_phien, 0o600))

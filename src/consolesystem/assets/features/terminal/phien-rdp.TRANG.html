@@ -1,0 +1,151 @@
+<!-- 2.0.11 B2 — NV6. Ghép vào phien.TRANG.html:
+     (1) đặt khối "pt-tabs" lên ĐẦU trang;
+     (2) bọc toàn bộ nội dung cũ (từ .ph-nhanh tới hết hộp md-phien) trong <div id="pt-term" role="tabpanel" aria-labelledby="pt-t-term">;
+     (3) đặt <div id="pt-rdp"> (dưới) ngay sau.
+     Icon [[i:...]] do _icon_hoa() thay như trang cũ. Không có mật khẩu nào trong HTML. -->
+<div class="dep-tabs pt-tabs" role="tablist" aria-label="Loại phiên">
+  <button type="button" class="dep-tab on" role="tab" id="pt-t-term" aria-controls="pt-term" aria-selected="true">[[i:term]] <span class="l-dai">Terminal (SSH, Telnet, Serial)</span><span class="l-ngan">Terminal</span></button>
+  <button type="button" class="dep-tab" role="tab" id="pt-t-rdp" aria-controls="pt-rdp" aria-selected="false" tabindex="-1">[[i:pc]] Remote Desktop</button>
+</div>
+
+<!-- @@PT_TERM@@ : nội dung trang Phiên cũ nằm ở đây, bọc trong #pt-term -->
+
+<div id="pt-rdp" role="tabpanel" aria-labelledby="pt-t-rdp" hidden>
+  <div class="rd-dau">
+    <span class="tieude">Remote Desktop</span>
+    <span class="rd-tt cho" id="rd-tt" role="status"><i></i><span>Đang kiểm tra guacd...</span></span>
+    <button type="button" class="small" id="rd-cai" hidden>Cài / bật guacd</button>
+    <span class="gian"></span>
+    <button type="button" id="rd-moi">[[i:plus]] Máy mới</button>
+    <button type="button" class="gray" id="rd-nhap">[[i:doc]] Nhập CSV</button>
+    <a class="btn gray" id="rd-xuat" href="/phien/api/csv/xuat" download title="Tải danh sách máy đã lưu (RDP, SSH, Telnet) về dạng CSV. File không có mật khẩu.">[[i:save]] Xuất CSV</a>
+    <button type="button" class="gray" id="rd-nhom" title="Tạo, đổi tên hoặc xóa nhóm (dùng chung với phiên SSH)">[[i:list]] Nhóm</button>
+    <a class="btn gray" id="rd-cu" href="/remote-desktop" title="Kết nối nhanh 1 máy không lưu, cài / bật guacd">[[i:go]] Kết nối nhanh</a>
+  </div>
+  <p class="rd-canh" id="rd-canh" role="alert" hidden>Cảnh báo: guacd đang chạy bằng user mặc định của image (uid 1000, có thể trùng tài khoản người thật trên Console). Bấm "Cài / bật guacd" để chạy lại bằng user hệ thống riêng; nếu vẫn hiện cảnh báo này, xem log cài ở trang Kết nối nhanh và ghi chú phát hành 2.0.11.</p>
+  <div id="rd-bao" class="msg warn" role="status" aria-live="polite" hidden></div>
+
+  <div class="rd-the">
+    <div class="rd-tim">
+      <label for="rd-loc" class="rd-an">Tìm máy</label>
+      <input type="search" id="rd-loc" placeholder="Tìm theo tên, IP, tài khoản, nhóm..." autocomplete="off" aria-describedby="rd-dem">
+      <span class="dem" id="rd-dem" aria-live="polite"></span>
+    </div>
+    <div class="rd-ds" id="rd-ds"></div>
+  </div>
+  <p class="hint" style="margin-top:10px;">Bấm vào một máy để mở ngay trong tab mới. Mật khẩu đã lưu được mã hóa trên Console, chỉ tài khoản của bạn dùng được và không bao giờ hiện lại.</p>
+</div>
+
+<!-- Popup: thêm / sửa máy -->
+<dialog class="rd-pop" id="rd-pop-may" aria-labelledby="rd-may-tieude">
+  <form method="dialog" id="rd-f" autocomplete="off" novalidate>
+    <h2 id="rd-may-tieude">Máy Remote Desktop mới</h2>
+    <p class="mota">Lưu để lần sau bấm một lần là mở. Máy Windows cần bật Remote Desktop.</p>
+    <input type="hidden" name="ma">
+    <div class="hai">
+      <div><label for="rd-f-ten">Tên gợi nhớ</label><input type="text" id="rd-f-ten" name="ten" maxlength="60" aria-describedby="rd-f-ten-gy">
+        <p class="gy" id="rd-f-ten-gy">Để trống thì dùng địa chỉ máy.</p></div>
+      <div><label for="rd-f-nhom">Nhóm</label><select id="rd-f-nhom" name="nhom"></select></div>
+    </div>
+    <div class="hai">
+      <div><label for="rd-f-host">Địa chỉ IP hoặc tên máy <span aria-hidden="true">*</span></label>
+        <input type="text" id="rd-f-host" name="host" required autocapitalize="off" spellcheck="false" inputmode="url"></div>
+      <div class="cong"><label for="rd-f-port">Cổng</label><input type="text" id="rd-f-port" name="port" value="3389" inputmode="numeric" maxlength="5"></div>
+    </div>
+    <p class="gy canh" id="rd-f-dich-gy" role="status" hidden>Đổi địa chỉ, cổng, tài khoản, domain hoặc hạ mức bảo mật thì mật khẩu đã lưu sẽ bị bỏ (tránh gửi mật khẩu tới máy khác).</p>
+    <div class="hai">
+      <div><label for="rd-f-user">Tài khoản</label><input type="text" id="rd-f-user" name="user" autocapitalize="off" spellcheck="false" aria-describedby="rd-f-user-gy">
+        <p class="gy" id="rd-f-user-gy">VD: Administrator, hoặc ten@congty.local</p></div>
+      <div><label for="rd-f-domain">Domain (nếu có)</label><input type="text" id="rd-f-domain" name="domain" autocapitalize="off" spellcheck="false"></div>
+    </div>
+    <label for="rd-f-sec">Bảo mật</label>
+    <select id="rd-f-sec" name="security">
+      <option value="any">Tự chọn (nên dùng)</option><option value="nla">NLA</option><option value="tls">TLS</option><option value="rdp">RDP cũ</option>
+    </select>
+
+    <fieldset class="rd-mk-khung">
+      <legend>Mật khẩu</legend>
+      <div class="tt"><span class="rd-mk" id="rd-f-mk-tt">Chưa lưu mật khẩu</span></div>
+      <label for="rd-f-mk" id="rd-f-mk-nhan">Mật khẩu (tùy chọn)</label>
+      <input id="rd-f-mk" name="mk" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="rd-f-mk-gy">
+      <p class="gy" id="rd-f-mk-gy">Để trống thì mỗi lần mở Console sẽ hỏi. Nhập thì lưu mã hóa, không hiện lại.</p>
+      <label class="tich" id="rd-f-xoa-dong" hidden><input type="checkbox" id="rd-f-xoa" name="xoa_mk"> Xóa mật khẩu đã lưu</label>
+    </fieldset>
+
+    <label for="rd-f-ghichu">Ghi chú</label><input type="text" id="rd-f-ghichu" name="ghi_chu" maxlength="200">
+    <div class="msg err" id="rd-f-loi" role="alert" hidden></div>
+    <div class="nut">
+      <button type="submit" value="luu-mo" id="rd-f-luu-mo">Lưu và mở</button>
+      <button type="submit" value="luu" class="gray">Lưu</button>
+      <button type="button" class="gray" data-dong>Hủy</button>
+      <button type="button" class="red phai" id="rd-f-xoa-may" hidden>Xóa máy</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Popup: hỏi mật khẩu khi máy chưa lưu mật khẩu -->
+<dialog class="rd-pop" id="rd-pop-hoi" aria-labelledby="rd-hoi-tieude">
+  <form method="dialog" id="rd-h" autocomplete="off">
+    <h2 id="rd-hoi-tieude">Mở máy</h2>
+    <p class="mota" id="rd-hoi-mota"></p>
+    <label for="rd-h-mk" id="rd-h-nhan">Mật khẩu</label>
+    <input id="rd-h-mk" name="mk" type="password" autocomplete="off" spellcheck="false" aria-describedby="rd-h-gy">
+    <p class="gy" id="rd-h-gy">Chỉ dùng cho lần kết nối này.</p>
+    <label class="tich"><input type="checkbox" name="luu"> Lưu mật khẩu này cho lần sau (mã hóa trên Console)</label>
+    <div class="msg err" id="rd-h-loi" role="alert" hidden></div>
+    <div class="nut"><button type="submit" value="mo">[[i:go]] Kết nối</button><button type="button" class="gray" data-dong>Hủy</button></div>
+  </form>
+</dialog>
+
+<!-- Popup: xác nhận xóa máy -->
+<dialog class="rd-pop" id="rd-pop-xoa" aria-labelledby="rd-xoa-tieude" style="width:min(440px,94vw)">
+  <div class="than">
+    <h2 id="rd-xoa-tieude">Xóa máy?</h2>
+    <p class="mota" id="rd-xoa-mota"></p>
+    <div class="nut"><button type="button" class="gray" data-dong id="rd-xoa-huy">Hủy</button><button type="button" class="red" id="rd-xoa-ok">Xóa máy</button></div>
+  </div>
+</dialog>
+
+<!-- Popup: nhập CSV (2 bước: chọn file -> xem trước -> nhập) -->
+<dialog class="rd-pop rong" id="rd-pop-csv" aria-labelledby="rd-csv-tieude">
+  <div class="than">
+    <h2 id="rd-csv-tieude">Nhập danh sách máy từ CSV</h2>
+    <div id="rd-csv-b1">
+      <p class="mota">File UTF-8, tối đa 1 MB / 2000 dòng. Dòng đầu là tên cột:</p>
+      <div class="rd-cot">ten,nhom,loai,host,port,user,domain,security,ghi_chu,mat_khau</div>
+      <p class="gy">Bắt buộc: <b>host</b>. Cột <b>loai</b>: <code>rdp</code>, <code>ssh</code> hoặc <code>telnet</code> (để trống = rdp). Cột <b>mat_khau</b> tùy chọn. File xuất từ nút "Xuất CSV" nhập lại được ngay. <a href="#" id="rd-csv-mau">Tải file mẫu</a> (chỉ có dòng tên cột).</p>
+      <label class="rd-tha" id="rd-tha">
+        <input type="file" id="rd-csv-file" accept=".csv,text/csv">
+        [[i:doc:to]]<br><b>Chọn file CSV</b> hoặc kéo thả vào đây
+      </label>
+      <div class="msg warn" style="margin-top:12px;">Nếu file có cột mật khẩu: hãy xóa file CSV có mật khẩu trên máy bạn sau khi nhập.</div>
+    </div>
+    <div id="rd-csv-b2" hidden>
+      <p class="mota" id="rd-csv-ten"></p>
+      <div class="rd-tong" role="group" aria-label="Lọc dòng theo kết quả" id="rd-csv-loc"></div>
+      <div class="rd-bang" tabindex="0" role="region" aria-label="Kết quả kiểm từng dòng"><table>
+        <thead><tr><th scope="col">Dòng</th><th scope="col">Kết quả</th><th scope="col">Tên</th><th scope="col">Máy</th><th scope="col">Loại</th><th scope="col">Mật khẩu</th><th scope="col">Xử lý</th></tr></thead>
+        <tbody id="rd-csv-tb"></tbody></table></div>
+      <fieldset class="rd-chon-trung" id="rd-csv-trung" style="border:0;padding:0;">
+        <legend class="hint" style="padding:0;margin-bottom:6px;">Dòng trùng (cùng loại, địa chỉ máy và tài khoản với máy đã lưu):</legend>
+        <label><input type="radio" name="trung" value="bo_qua" checked> Bỏ qua, giữ máy đã lưu</label>
+        <label><input type="radio" name="trung" value="ghi_de"> Ghi đè bằng dòng trong file</label>
+      </fieldset>
+      <div class="msg warn" id="rd-csv-nhac2" hidden></div>
+    </div>
+    <div id="rd-csv-b3" hidden>
+      <div class="msg ok" id="rd-csv-kq" role="status"></div>
+      <div class="msg warn" id="rd-csv-nhac">Hãy xóa file CSV có mật khẩu trên máy bạn sau khi nhập.</div>
+    </div>
+    <div class="msg err" id="rd-csv-loi" role="alert" hidden></div>
+    <div class="nut">
+      <button type="button" id="rd-csv-ok" hidden>Nhập</button>
+      <button type="button" class="gray" id="rd-csv-lai" hidden>Chọn file khác</button>
+      <button type="button" class="gray" data-dong id="rd-csv-dong">Hủy</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Icon dùng lại trong JS (clone từ template, không dựng chuỗi HTML) -->
+<template id="rd-ic-go">[[i:go]]</template>
+<template id="rd-ic-pc-to">[[i:pc:to]]</template>

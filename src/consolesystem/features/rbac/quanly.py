@@ -37,7 +37,9 @@ HIEN_THI = {
     "cai-dat-chung": ("Cài đặt chung", "Khác", None, ""),
 }
 HIEN_THI_TUY_CHON = {"thiet-bi-mang.serial": ("Gồm cổng console (serial)", "thiet-bi-mang",
-                                              "Nhiều thiết bị mạng không có mật khẩu console: cổng serial tương đương quyền quản trị thiết bị đó.")}
+                                              "Nhiều thiết bị mạng không có mật khẩu console: cổng serial tương đương quyền quản trị thiết bị đó."),
+                     "thiet-bi-mang.remote-file": ("Truyền file qua Remote Desktop", "thiet-bi-mang",
+                                                   "File đi hai chiều giữa máy người dùng và máy remote: có thể mang mã độc. Mọi file được ghi nhật ký (tên, cỡ, SHA-256).")}
 CO_DINH_SUPER_ADMIN = ["Cập nhật", "Sao lưu / khôi phục", "Nguồn điện", "Terminal máy này", "Quản lý người dùng"]
 
 

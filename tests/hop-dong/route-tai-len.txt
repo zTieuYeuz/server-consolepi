@@ -11,6 +11,7 @@ POST /deployos/ungdung/<ung_id>/len-file
 POST /deployos/wizard/<ma>/<int:buoc>
 POST /gopy
 POST /nettools/ifthen/import
+POST /phien/api/csv/nhap
 POST /settings/nap-sao-luu
 POST /storage/len
 POST /uem/may/<mid>/duyet-file/tai-len

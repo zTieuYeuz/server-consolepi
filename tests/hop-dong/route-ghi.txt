@@ -201,6 +201,7 @@ thiet-bi-mang	POST	/phien/api/<ma>/dan
 thiet-bi-mang	POST	/phien/api/<ma>/mk
 thiet-bi-mang	POST	/phien/api/<ma>/mo
 thiet-bi-mang	POST	/phien/api/<ma>/ngat
+thiet-bi-mang	POST	/phien/api/csv/nhap
 thiet-bi-mang	POST	/phien/api/dang-mo/<ve>/dong
 thiet-bi-mang	POST	/phien/api/dang-mo/<ve>/xem
 thiet-bi-mang	POST	/phien/api/luu
@@ -211,6 +212,7 @@ thiet-bi-mang	POST	/phien/api/nhom/xoa
 thiet-bi-mang	POST	/phien/api/xoa
 thiet-bi-mang	POST	/remote-desktop/cai
 thiet-bi-mang	POST	/remote-desktop/ket-noi
+thiet-bi-mang	POST	/remote-desktop/phien/<ma>/mo
 thiet-bi-mang	POST	/ssh/connect
 thiet-bi-mang	POST	/ssh/nhuong
 thiet-bi-mang	POST	/ssh/paste

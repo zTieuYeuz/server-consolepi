@@ -26,3 +26,7 @@ samba-deploy.key
 tham-so-cai-dat.json
 .coverage
 .ruff_cache/
+
+# Do thi graphify (AST ~10 MB, tao lai duoc bang `graphify update .`) - khong commit, khong dong goi (NV8 R-6)
+graphify-out/
+src/graphify-out/

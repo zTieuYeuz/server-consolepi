@@ -66,7 +66,7 @@ NAV_ITEMS = [
     ("nhom", "Thiết bị mạng", "🔌", [
         ("/phien", "Phiên kết nối", "🗂️"),
         ("/console", "Console Serial", "🖥️"),
-        ("/remote-desktop", "Remote Desktop", "🖥️"),
+        ("/phien?tab=rdp", "Remote Desktop", "🖥️"),        # anh Thoai chot 01/12: tab RDP trong trang Phien; /remote-desktop (ket noi nhanh, cai guacd) van giu
     ]),
 
     # Quan ly may tram (kieu OpenUEM): kiem ke, bao mat, trien khai WinGet, profiles
@@ -122,7 +122,7 @@ def _nav_cho(nc):
 
     def thay(href):
         try:
-            return PQ.quyet_dinh(nc, "GET", href)[0]
+            return PQ.quyet_dinh(nc, "GET", href.split("?", 1)[0])[0]           # muc co tham so (vd /phien?tab=rdp): quyen theo duong dan
         except Exception:
             return False
     kq = []
@@ -478,7 +478,7 @@ _SVG = {
 ICON_MUC = {
     "/": "home", "nhom:Kết nối vào Console": "radar", "/wifi": "wifi", "/bluetooth": "bt",
     "/remote": "globe", "nhom:Thiết bị mạng": "plug", "nhom:Công cụ hệ thống": "net", "/phien": "list",
-    "/console": "term", "/terminal": "kbd", "/ssh": "key", "/direct": "link", "/remote-desktop": "pc", "/deployos/trienkhai": "send", "nhom:Quản lý máy trạm": "pc", "/uem": "home", "/uem/may": "pc", "/uem/phan-mem": "box",
+    "/console": "term", "/terminal": "kbd", "/ssh": "key", "/direct": "link", "/remote-desktop": "pc", "/phien?tab=rdp": "pc", "/deployos/trienkhai": "send", "nhom:Quản lý máy trạm": "pc", "/uem": "home", "/uem/may": "pc", "/uem/phan-mem": "box",
     "/uem/bao-mat": "key", "/uem/trien-khai": "send", "/uem/profiles": "list", "/uem/bao-cao": "doc", "/uem/quan-tri": "set", "/kho-trung-tam": "box",
     "/nettools": "net", "/deployos": "disk", "nhom:Kho lưu trữ": "box",
     "/storage": "save", "/tai-nguyen": "box", "/commands": "book", "/logs": "log", "/power": "pow",
@@ -666,6 +666,8 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
         """'/' chi sang khi khop tuyet doi; cac muc khac sang khi la tien to."""
         if href == "/deployos" and active.startswith("/deployos/trienkhai"):
             return False                      # dang o Trien khai phan mem: khong sang them muc Deployment OS
+        if "?" in active or "?" in href:                              # trang co tab (vd /phien?tab=rdp): chi sang dung muc
+            return active == href
         return (active == href) if href in ("/", "/uem") else active.startswith(href)
 
     def _ve_muc(href, label, icon):

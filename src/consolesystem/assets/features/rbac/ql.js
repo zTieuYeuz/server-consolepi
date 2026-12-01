@@ -259,7 +259,7 @@
           nhom[g].forEach(function (cn) {
             var q = (r.quyen || {})[cn.id] || {}, m = r.super_admin ? 'toan' : (q.muc || 'khong');
             ul.appendChild(h('li', {}, h('span', {}, tenHienThi(cn), q.nguon && !r.super_admin ? h('small', { text: 'Từ nhóm: ' + q.nguon }) : null), tag(MUC[m], m === 'toan' ? 'nhan' : (m === 'xem' ? 'xanh' : ''))));
-            (cn.id === 'thiet-bi-mang' && (r.tuy_chon || {})['thiet-bi-mang.serial'] != null) ? ul.appendChild(h('li', {}, h('span', {}, 'Gồm cổng console (serial)'), tag(r.tuy_chon['thiet-bi-mang.serial'] || r.super_admin ? 'Có' : 'Không', r.tuy_chon['thiet-bi-mang.serial'] ? 'nhan' : ''))) : null;
+            (ST.dm.tuy_chon || []).filter(function (t) { return t.thuoc === cn.id && (r.tuy_chon || {})[t.id] != null; }).forEach(function (t) { ul.appendChild(h('li', {}, h('span', {}, t.ten), tag(r.tuy_chon[t.id] || r.super_admin ? 'Có' : 'Không', r.tuy_chon[t.id] ? 'nhan' : ''))); });
           });
         });
         than.appendChild(ul);

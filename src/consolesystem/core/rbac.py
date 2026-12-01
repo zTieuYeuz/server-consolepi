@@ -81,7 +81,8 @@ GET_QUAN_TRI = (
     "/nettools/tftp/tai/<path:ten>", "/logs/tai", "/uem/quan-tri/agent/goi/<gid>/tai", "/deployos/trienkhai/may/taikhoan",
 )
 # GET chi cho Van hanh tro len (Chi xem khong): ban ghi man hinh, tai tep tu may tram
-GET_GHI = ("/uem/may/<mid>/tu-xa/vnc/<tok>", "/rustdesk/ghi-hinh/<mid>/<ten>", "/uem/may/<mid>/duyet-file/tai", "/rustdesk/api/lich-su")
+GET_GHI = ("/uem/may/<mid>/tu-xa/vnc/<tok>", "/rustdesk/ghi-hinh/<mid>/<ten>", "/uem/may/<mid>/duyet-file/tai", "/rustdesk/api/lich-su",
+           "/phien/api/csv/xuat")          # 2.0.11: tai danh sach may (dia chi, tai khoan) ve may nguoi dung
 _GET_QT_RE = [_mau_ra_regex(m) for m in GET_QUAN_TRI]
 _GET_GHI_RE = [_mau_ra_regex(m) for m in GET_GHI]
 

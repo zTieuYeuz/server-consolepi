@@ -14,6 +14,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(GOC, "src"))
 
 from consolesystem.core import chongdoan as CD  # noqa: E402
+from consolesystem.core import kho_phien as KP  # noqa: E402
 from consolesystem.core import nguoidung as ND  # noqa: E402
 from consolesystem.core import phan_quyen as PQ  # noqa: E402
 from consolesystem.core import phien_co_chu as PV  # noqa: E402
@@ -44,7 +45,7 @@ def kho(tmp_path, monkeypatch):
     CD.xoa_het()
     from consolesystem.features.terminal import phien as PH
     from consolesystem.web import auth
-    monkeypatch.setattr(PH, "THU_MUC_PHIEN", str(tmp_path / "data" / "phien"))
+    monkeypatch.setattr(KP, "THU_MUC", str(tmp_path / "data" / "phien"))
     monkeypatch.setattr(PV, "_file", lambda: str(tmp_path / "data" / "phien-dang-mo.json"))
     monkeypatch.setattr(PV, "tmux_song", lambda ten: True)
     monkeypatch.setattr(PV, "tmux_giet", lambda ten: dong.append(ten))

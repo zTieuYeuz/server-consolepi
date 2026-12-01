@@ -36,4 +36,11 @@ def bo_qua(loi, ghi_chu="", moi_giay=600):
         return
     _lan_cuoi[khoa] = bay_gio
     ten = (f.f_globals.get("__name__") or "?").rsplit(".", 1)[-1]
-    lay("bo-qua").warning("%s:%d (%s) bo qua loi %s: %s %s", ten, f.f_lineno, f.f_code.co_name, type(loi).__name__, loi, ghi_chu)
+    import subprocess
+    if isinstance(loi, subprocess.SubprocessError):
+        # NV8 (2.0.11): str(TimeoutExpired/CalledProcessError) chua TOAN BO argv (co the co mat khau) -> chi ghi ten chuong trinh
+        lenh = getattr(loi, "cmd", None)
+        mo_ta = "lenh %s (da an doi so)" % ((lenh[0] if isinstance(lenh, (list, tuple)) and lenh else str(lenh or "?").split(" ")[0])[:40])
+    else:
+        mo_ta = loi
+    lay("bo-qua").warning("%s:%d (%s) bo qua loi %s: %s %s", ten, f.f_lineno, f.f_code.co_name, type(loi).__name__, mo_ta, ghi_chu)

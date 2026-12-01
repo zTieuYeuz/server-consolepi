@@ -33,7 +33,7 @@ CHUC_NANG = {
     "thiet-bi-mang": 2, "may-tram": 3, "ag-winget": 3, "ag-kho": 3, "ag-kichban": 3, "ag-dot": 3, "ag-lichsu": 3, "ho-tro-tu-xa": 2, "cau-hinh-profile": 2,
     "uem-quan-tri": 2, "cong-cu-mang": 2, "cai-windows": 2, "cai-phan-mem-lan": 2, "kho-luu-tru": 2, "ket-noi-console": 2, "nhat-ky": 3, "cai-dat-chung": 3,
 }
-TUY_CHON = ("thiet-bi-mang.serial",)       # o tick trong nhom vai tro (mac dinh TAT): "Gom cong console (serial)"
+TUY_CHON = ("thiet-bi-mang.serial", "thiet-bi-mang.remote-file")       # o tick trong nhom vai tro (mac dinh TAT): "Gom cong console (serial)"
 LOAI = ("local", "linux", "azure")
 MAU_TEN = re.compile(r"[a-z0-9._@-]{3,64}")                      # tai khoan local (do Console tao)
 MAU_TEN_LINUX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.@-]{0,63}")   # ten tai khoan he dieu hanh (PAM): giu nguyen hoa/thuong, 1-64 ky tu (vd "pi")

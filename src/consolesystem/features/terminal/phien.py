@@ -21,13 +21,12 @@ BAO MAT:
     kieu "-oProxyCommand=..."), chay bang danh sach doi so, khong qua shell.
   - 2.0.10: danh sach thiet bi + mat khau RIENG TUNG USER (data/phien/<chu>.json, 0600; mat khau ma hoa AES-GCM, core/mat_khau_thiet_bi.py); phien dang mo co CHU
     (ve ngau nhien, tmux p-<chu8>-<ma>, core/phien_co_chu.py). Mat khau chi luu khi nguoi dung tich "Luu mat khau", khong bao gio tra ve trinh duyet
-    (API chi tra "co_mat_khau"). Go mat khau = tmux send-keys -l khi thay dau nhac.
+    (API chi tra "co_mat_khau"). Go mat khau = tmux load-buffer (stdin) + paste-buffer -d khi thay dau nhac (go_mk.py).
 """
 from consolesystem.core import taisan as _taisan
 from consolesystem.core.tmuxten import chinh_xac as _tx
 import sys as _sys
 _sys.modules["ui.phien"] = _sys.modules[__name__]   # B2: ten cu tro toi chinh module nay ngay tu dau (vong import)
-import json
 import os
 import re
 import secrets
@@ -36,43 +35,28 @@ import time
 
 from flask import Response, jsonify, request
 
+from consolesystem.core import kho_phien as KP
 from consolesystem.core import mat_khau_thiet_bi as MKTB
 from consolesystem.core import phien_co_chu as PV
-from ui.duongdan import THU_MUC_DU_LIEU
 from ui.layout import render_page
 
-THU_MUC_PHIEN = os.path.join(THU_MUC_DU_LIEU, "phien")      # data/phien/<chu>.json (2.0.10)
 MAU_HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\-]{0,254}")
 MAU_USER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-\\]{0,63}")
+# RDP (2.0.11 phieu NV7): ten dang nhap Windows co the la UPN "user@domain", "DOMAIN\\user" hoac co dau cach/chu co dau; di vao guacd bang
+# tham so do dai (khong qua shell) nhung van chan ky tu dieu khien, < > " ; va ky tu dau la dau gach (chen co lenh).
+MAU_USER_RDP = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9.\-]{0,62}\\)?[^\W_](?:[\w .\-]{0,62}[\w.\-])?(?:@[A-Za-z0-9][A-Za-z0-9.\-]{0,252})?")
+MAU_DOMAIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9.\-]{0,252}")
+BAO_MAT_RDP = ("any", "nla", "tls", "rdp")
 MAU_MA = re.compile(r"[a-z0-9][a-zA-Z0-9-]{0,47}")   # chu hoa: serial-ttyUSB0
 BAUD = (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 _DAU_NHAC_MK = re.compile(r"(password|passphrase|mat khau|mật khẩu)[^:]*:\s*$", re.I)
 
 
 # ------------------------------------------------------------------ du lieu
-def _file_chu(chu):
-    if not PV.chu_hop_le(chu):
-        raise ValueError("chu phien khong hop le")
-    return os.path.join(THU_MUC_PHIEN, chu + ".json")
-
-
-def _doc(chu):
-    try:
-        with open(_file_chu(chu), encoding="utf-8") as f:
-            d = json.load(f)
-            if isinstance(d.get("phien"), list):
-                return d
-    except (OSError, ValueError):
-        pass
-    return {"phien": []}
-
-
-def _ghi(chu, d):
-    from consolesystem.core.store import ghi_json
-    f = _file_chu(chu)
-    os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
-    os.chmod(os.path.dirname(f), 0o700)
-    ghi_json(f, d, mode=0o600, ensure_ascii=False, indent=1)
+# Kho data/phien/<chu>.json nam o core/kho_phien.py (dung chung voi trang Remote Desktop); ten cu giu lai cho ma/test dang goi.
+_file_chu = KP.file_chu
+_doc = KP.doc
+_ghi = KP.ghi
 
 
 def _cong_serial():
@@ -99,21 +83,18 @@ def ten_tmux(ma, chu=None):
     return PV.ten_tmux(chu, ma)
 
 
-def _cong_khai(p):
-    """Ban an toan de gui ra trinh duyet - KHONG kem mat khau."""
-    d = {k: p.get(k, "") for k in ("ma", "ten", "loai", "host", "port", "user", "cong",
-                                   "baud", "nhom", "ghi_chu")}
-    d["co_mat_khau"] = bool(p.get("mk"))
-    return d
+_cong_khai = KP.cong_khai
 
 
 def kiem_tra(f):
     """Chuan hoa + kiem tra 1 phien tu form. Tra (loi, phien)."""
     loai = f.get("loai", "ssh")
-    if loai not in ("ssh", "telnet", "serial"):
+    if loai not in ("ssh", "telnet", "serial", "rdp"):
         return "Loại phiên không hợp lệ.", None
     p = {"loai": loai, "ten": (f.get("ten") or "").strip()[:60],
          "nhom": _chuan_nhom(f.get("nhom")), "ghi_chu": (f.get("ghi_chu") or "").strip()[:200]}
+    if loai == "rdp":
+        return _kiem_tra_rdp(f, p)
     if loai in ("ssh", "telnet"):
         host = (f.get("host") or "").strip()
         if not MAU_HOST.fullmatch(host):
@@ -144,25 +125,109 @@ def kiem_tra(f):
     return None, p
 
 
+def _kiem_tra_rdp(f, p):
+    host = (f.get("host") or "").strip()
+    if not MAU_HOST.fullmatch(host):
+        return "Địa chỉ không hợp lệ (bắt đầu bằng chữ/số; chỉ gồm chữ, số, . - _ :).", None
+    try:
+        cong = int(f.get("port") or 3389)
+    except (TypeError, ValueError):
+        return "Cổng phải là số.", None
+    if not 1 <= cong <= 65535:
+        return "Cổng phải trong khoảng 1-65535.", None
+    import unicodedata
+    user = unicodedata.normalize("NFC", str(f.get("user") or "")).strip()       # ten co dau go dang to hop (NFD) -> dang dung san
+    if user and not MAU_USER_RDP.fullmatch(user):
+        return "Tên đăng nhập không hợp lệ (dạng ten, ten@domain hoặc DOMAIN\\ten).", None
+    domain = str(f.get("domain") or "").strip()
+    if domain and not MAU_DOMAIN.fullmatch(domain):
+        return "Domain chỉ gồm chữ, số, dấu chấm và gạch ngang.", None
+    bm = str(f.get("security") or "any").strip()
+    if bm not in BAO_MAT_RDP:
+        return "Chế độ bảo mật không hợp lệ.", None
+    p.update(host=host, port=cong, user=user, domain=domain, security=bm)
+    p["ten"] = p["ten"] or (f"{user}@{host}" if user else host)
+    return None, p
+
+
+# Do manh che do bao mat RDP: doi sang che do YEU hon = coi nhu doi dich (bo mat khau da luu, NV8 L-3). "any" de guacd thuong luong (co the xuong "rdp").
+_MUC_BAO_MAT = {"rdp": 0, "any": 1, "tls": 2, "nla": 3}
+
+
+def _doi_dich(cu, p):
+    """True khi ban ghi moi `p` khong con la cung dich/cung muc an toan voi `cu` -> mat khau da luu KHONG duoc dung tiep."""
+    if any(str(cu.get(k, "")) != str(p.get(k, "")) for k in ("loai", "host", "port", "user", "cong", "domain")):
+        return True
+    if p.get("loai") == "rdp":
+        return _MUC_BAO_MAT.get(p.get("security") or "any", 1) < _MUC_BAO_MAT.get(cu.get("security") or "any", 1)
+    return False
+
+
+def _ma_moi(p, da_dung=()):
+    """Ma phien moi tu ten (bo dau, a-z0-9-) + 8 ky tu hex ngau nhien, LAP toi khi khong trung `da_dung` (NV8 T-3: truoc chi 4 hex, khong kiem trung
+    -> nhap CSV nhieu dong cung ten ghi de im lang ca phien SSH da luu)."""
+    import unicodedata
+    khong_dau = unicodedata.normalize("NFD", p["ten"].replace("đ", "d").replace("Đ", "D"))
+    khong_dau = "".join(c for c in khong_dau if unicodedata.category(c) != "Mn")
+    goc = re.sub(r"[^a-z0-9]+", "-", khong_dau.lower()).strip("-")[:30] or p["loai"]
+    while True:
+        ma = f"{goc}-{secrets.token_hex(4)}"
+        if ma not in da_dung:
+            return ma
+
+
+def _bo_sung_rdp(d, f):
+    """Phien RDP: (1) sua tu form chua co o Domain/Bao mat (thieu khoa) -> giu gia tri cu, khong lam mat mat khau;
+    (2) luu khong kem ma (trang Remote Desktop) ma da co may cung host+user -> cap nhat ban ghi do, khong tao ban trung."""
+    f = dict(f)
+    ma = (f.get("ma") or "").strip()
+    if not ma:
+        host, user = str(f.get("host") or "").strip().lower(), str(f.get("user") or "").strip().lower()
+        cu = next((x for x in d["phien"] if x.get("loai") == "rdp" and not x.get("tam")
+                   and str(x.get("host", "")).lower() == host and str(x.get("user", "")).lower() == user), None)
+        if cu:
+            f["ma"] = cu["ma"]
+            f["host"], f["user"] = cu.get("host", ""), cu.get("user", "")     # cung may (khac hoa/thuong): giu cach viet cu, khong lam mat mat khau
+            f.setdefault("ten", cu.get("ten", ""))
+            f["ten"] = f["ten"] or cu.get("ten", "")
+            f.setdefault("nhom", cu.get("nhom", ""))
+    else:
+        cu = next((x for x in d["phien"] if x.get("ma") == ma and x.get("loai") == "rdp"), None)
+    if cu:
+        for k in ("domain", "security", "ghi_chu"):
+            if k not in f:
+                f[k] = cu.get(k, "")
+    return f
+
+
+_LOI_MK_XUONG_DONG = ("Mật khẩu có ký tự xuống dòng (Enter): không lưu được vì khi tự gõ, phần sau dấu xuống dòng sẽ bị gõ như LỆNH "
+                      "trên thiết bị. Nhập lại mật khẩu trên một dòng.")
+
+
+def _mk_xuong_dong(mk):
+    from consolesystem.features.terminal.go_mk import co_xuong_dong
+    return co_xuong_dong(str(mk or ""))
+
+
 def luu(chu, f):
+    d = _doc(chu)
+    if f.get("loai") == "rdp":
+        f = _bo_sung_rdp(d, f)
     loi, p = kiem_tra(f)
     if loi:
         return False, loi, None
-    d = _doc(chu)
+    if f.get("loai") in ("ssh", "telnet") and f.get("luu_mat_khau") and _mk_xuong_dong(f.get("mat_khau")):
+        return False, _LOI_MK_XUONG_DONG, None
     ma = (f.get("ma") or "").strip()
     cu = next((x for x in d["phien"] if x.get("ma") == ma), None) if ma else None
     if cu:
         mk = cu.get("mk", "")
-        doi_dich = any(str(cu.get(k, "")) != str(p.get(k, "")) for k in ("loai", "host", "port", "user", "cong"))
+        doi_dich = _doi_dich(cu, p)
         cu.clear(); cu.update(p); cu["ma"] = ma
         if doi_dich:
             mk = ""                     # doi host/cong/loai/user = mat khau cu KHONG con hop le: bat buoc nhap lai (tranh gui mat khau toi may khac)
     else:
-        import unicodedata
-        khong_dau = unicodedata.normalize("NFD", p["ten"].replace("đ", "d").replace("Đ", "D"))
-        khong_dau = "".join(c for c in khong_dau if unicodedata.category(c) != "Mn")
-        goc = re.sub(r"[^a-z0-9]+", "-", khong_dau.lower()).strip("-")[:30] or p["loai"]
-        ma = f"{goc}-{secrets.token_hex(2)}"
+        ma = _ma_moi(p, {x.get("ma") for x in d["phien"]})
         mk = ""
         cu = dict(p, ma=ma, tao_luc=time.time())
         d["phien"].append(cu)
@@ -321,13 +386,152 @@ def go_mat_khau(chu, ma, mk=None, cho_giay=15):
     tmux = ten_tmux(ma, chu)
     het = time.time() + cho_giay
     while time.time() < het:
-        dong = [l.rstrip() for l in _man_hinh(tmux).splitlines() if l.strip()]
+        try:
+            dong = [l.rstrip() for l in _man_hinh(tmux).splitlines() if l.strip()]
+        except (subprocess.SubprocessError, OSError):
+            return False, "Không đọc được màn hình phiên (tmux không phản hồi)."
         if dong and _DAU_NHAC_MK.search(dong[-1]):
-            subprocess.run(["tmux", "send-keys", "-t", _tx(tmux), "-l", mk], capture_output=True, timeout=5)
-            subprocess.run(["tmux", "send-keys", "-t", _tx(tmux), "Enter"], capture_output=True, timeout=5)
-            return True, "Đã gõ mật khẩu."
+            from consolesystem.features.terminal.go_mk import go_vao_tmux
+            ok, loi = go_vao_tmux(tmux, mk)                  # NV8 Trung: mat khau qua stdin (load-buffer), khong qua argv
+            return (True, "Đã gõ mật khẩu.") if ok else (False, loi)
         time.sleep(0.4)
     return False, "Không thấy dấu nhắc mật khẩu trên màn hình phiên này."
+
+
+# ---- XUAT / NHAP CSV (2.0.11 phieu NV7 B3). Xuat KHONG co mat khau; nhap: 1 MB, 2000 dong, xem truoc tung dong roi moi ghi, mat khau ma hoa ngay
+# luc doc (file CSV goc khong luu tren Pi: trinh duyet gui lai cung file khi bam "Nhap").
+COT_CSV = ("ten", "nhom", "loai", "host", "port", "user", "domain", "security", "ghi_chu")
+CSV_TOI_DA_BYTE = 1024 * 1024
+CSV_TOI_DA_DONG = 2000
+_DAU_CONG_THUC = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _o_an_toan(v):
+    """Chan chen cong thuc khi mo bang Excel/LibreOffice: o bat dau bang = + - @ Tab CR -> them ' o dau."""
+    v = "" if v is None else str(v)
+    return "'" + v if v.startswith(_DAU_CONG_THUC) else v
+
+
+def xuat_csv(chu):
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\r\n")
+    w.writerow(COT_CSV)
+    for p in _doc(chu)["phien"]:
+        if p.get("tam") or p.get("loai") not in ("ssh", "telnet", "rdp"):
+            continue
+        w.writerow([_o_an_toan(p.get(k, "")) for k in COT_CSV])
+    return "﻿" + buf.getvalue()          # BOM: Excel tren Windows doc dung tieng Viet
+
+
+def _bo_dau_nhay(v):
+    """Nguoc cua _o_an_toan (de xuat roi nhap lai khong doi du lieu)."""
+    return v[1:] if len(v) > 1 and v[0] == "'" and v[1] in "=+-@\t\r" else v
+
+
+def nhap_csv(chu, du_lieu, ghi=False, trung="bo_qua"):
+    """Doc CSV (bytes). Tra (loi_toan_file, ket_qua_tung_dong, so_da_ghi). ghi=False: chi xem truoc, khong dong vao kho.
+    trung: 'bo_qua' | 'ghi_de' cho dong trung (loai, host, user) voi phien da luu. Mat khau (cot mat_khau, tuy chon) ma hoa NGAY khi doc dong."""
+    import csv
+    import io
+    if trung not in ("bo_qua", "ghi_de"):
+        return "Chọn cách xử lý dòng trùng không hợp lệ.", [], 0
+    if len(du_lieu or b"") > CSV_TOI_DA_BYTE:
+        return "File quá 1 MB.", [], 0
+    try:
+        txt = (du_lieu or b"").decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return "File phải là CSV mã UTF-8.", [], 0
+    if "\x00" in txt:
+        return "File không phải CSV văn bản.", [], 0
+    try:
+        return _nhap_csv_doc(chu, csv.DictReader(io.StringIO(txt, newline="")), ghi, trung)
+    except csv.Error:
+        return "File CSV hỏng (ô quá dài hoặc dấu ngoặc kép không đóng).", [], 0
+
+
+def _nhap_csv_doc(chu, doc, ghi, trung):
+    cot = [c.strip().lower() for c in (doc.fieldnames or [])]
+    if "host" not in cot:
+        return "Thiếu dòng tiêu đề hoặc cột host (cột: %s, mat_khau tùy chọn)." % ",".join(COT_CSV), [], 0
+    doc.fieldnames = cot
+    d = _doc(chu)
+    da_co = {(x.get("loai"), str(x.get("host", "")).lower(), str(x.get("user", "")).lower()): x
+             for x in d["phien"] if not x.get("tam")}
+    ra, ghi_ds, thay = [], [], set()
+    ma_dung = {x.get("ma") for x in d["phien"]}                 # ma da co + ma se ghi trong file nay: khong cap trung
+    for i, dong in enumerate(doc, start=2):
+        if i - 1 > CSV_TOI_DA_DONG:
+            return "File quá %d dòng dữ liệu." % CSV_TOI_DA_DONG, [], 0
+        f = {k: _bo_dau_nhay(str(v or "").strip()) for k, v in dong.items() if k}
+        if not any(f.values()):
+            continue
+        mk = f.pop("mat_khau", "")
+        f["loai"] = (f.get("loai") or "rdp").lower()
+        kq = {"dong": i, "ten": f.get("ten", "")[:60], "loai": f["loai"][:10], "host": f.get("host", "")[:80], "user": f.get("user", "")[:64],
+              "co_mat_khau": bool(mk)}
+        if f["loai"] not in ("ssh", "telnet", "rdp"):
+            loi, p = "Loại chỉ được ssh, telnet hoặc rdp.", None
+        elif f["loai"] in ("ssh", "telnet") and _mk_xuong_dong(mk):
+            loi, p = _LOI_MK_XUONG_DONG, None
+        elif None in dong:
+            loi, p = "Dòng có nhiều cột hơn tiêu đề.", None
+        else:
+            loi, p = kiem_tra(f)
+        if loi:
+            kq.update(trang_thai="loi", loi=loi)
+            ra.append(kq)
+            continue
+        khoa = (p["loai"], str(p.get("host", "")).lower(), str(p.get("user", "")).lower())
+        if khoa in thay:
+            kq.update(trang_thai="loi", loi="Trùng với một dòng phía trên trong file.")
+            ra.append(kq)
+            continue
+        thay.add(khoa)
+        cu = da_co.get(khoa)
+        kq.update(ten=p["ten"], trang_thai=("trung" if cu else "hop_le"))
+        if cu and trung == "bo_qua":
+            kq["xu_ly"] = "bỏ qua"
+        elif cu:
+            # NV4 L1: cot VANG trong file = giu gia tri cu (chi o co mat moi ghi de); host/user giu cach viet cu (khop khong phan biet hoa/thuong)
+            vang = [k for k in COT_CSV if k not in cot]
+            f2 = dict(f, host=cu.get("host", ""), user=cu.get("user", ""), **{k: cu.get(k, "") for k in vang})
+            loi2, p2 = kiem_tra(f2)
+            if loi2:
+                kq.update(trang_thai="loi", loi=loi2)
+                ra.append(kq)
+                continue
+            p = p2
+            kq.update(ten=p["ten"], xu_ly="ghi đè", giu_cot=[k for k in vang if k not in ("loai", "host", "user")])
+            ghi_ds.append((p, cu["ma"], MKTB.ma_hoa(chu, cu["ma"], mk) if mk else None))
+        else:
+            kq["xu_ly"] = "thêm mới"
+            ma = _ma_moi(p, ma_dung)
+            ma_dung.add(ma)
+            ghi_ds.append((p, ma, MKTB.ma_hoa(chu, ma, mk) if mk else None))
+        mk = ""
+        ra.append(kq)
+    if not ghi:
+        return None, ra, 0
+    for p, ma, goi in ghi_ds:
+        cu = next((x for x in d["phien"] if x.get("ma") == ma), None)
+        if cu:
+            giu = cu.get("mk", "")
+            doi_dich = _doi_dich(cu, p)
+            tao = cu.get("tao_luc", time.time())
+            cu.clear(); cu.update(p); cu.update(ma=ma, tao_luc=tao)
+            if goi or (giu and not doi_dich):
+                cu["mk"] = goi or giu
+        else:
+            cu = dict(p, ma=ma, tao_luc=time.time())
+            if goi:
+                cu["mk"] = goi
+            d["phien"].append(cu)
+    if ghi_ds:
+        d["nhom_ds"] = _nhom_ds(d)
+        _ghi(chu, d)
+    return None, ra, len(ghi_ds)
 
 
 # ------------------------------------------------------------------ giao dien
@@ -335,6 +539,13 @@ TRANG = _taisan.doc("features/terminal/phien.TRANG.html")
 
 
 JS = _taisan.doc("features/terminal/phien.JS.html")
+
+# 2.0.11 B2 (NV6): tab "Remote Desktop" trong trang Phien - thanh tab + #pt-rdp (HTML), CSS va JS rieng. Noi dung trang cu boc trong #pt-term.
+_RDP_HTML_DAU, _RDP_HTML_CUOI = re.sub(r"\A\s*<!--.*?-->\s*", "", _taisan.doc("features/terminal/phien-rdp.TRANG.html"), flags=re.S).split("<!-- @@PT_TERM@@", 1)
+_RDP_HTML_CUOI = _RDP_HTML_CUOI.split("-->", 1)[1]
+TRANG_DAY_DU = (_RDP_HTML_DAU + '<div id="pt-term" role="tabpanel" aria-labelledby="pt-t-term">' + TRANG + "</div>" + _RDP_HTML_CUOI
+                + "<style>" + _taisan.doc("features/terminal/phien-rdp.css") + "</style>")
+JS_RDP = "<script>" + _taisan.doc("features/terminal/phien-rdp.js").replace("</script", "<\\/script") + "</script>"
 
 
 CSS_GON = """
@@ -396,7 +607,8 @@ def register_phien(app):
         # Trang terminal: bo thanh trang thai + tieu de lon cua khung chung de
         # khung terminal duoc cao toi da (yeu cau 27/09/2026 - phan tren chiem
         # gan 1/3 man hinh cam ung). Tieu de thu nho nam cung hang Ket noi nhanh.
-        return render_page(_icon_hoa(TRANG) + JS, active="/phien", title="Phiên kết nối", extra_css=CSS_GON)
+        hien = "/phien?tab=rdp" if request.args.get("tab") == "rdp" else "/phien"     # menu "Remote Desktop" sang khi vao tab RDP
+        return render_page(_icon_hoa(TRANG_DAY_DU) + JS + JS_RDP, active=hien, title="Phiên kết nối", extra_css=CSS_GON)
 
     @app.route("/phien/api/ds")
     def phien_api_ds():
@@ -500,6 +712,41 @@ def register_phien(app):
             tap.append({"ten": t.get("name", ""), "mo_ta": t.get("desc", ""), "lenh": lenh, "the": the})
         return jsonify({"tap": tap})
 
+    # ---- 2.0.11 phieu NV7 B3: xuat / nhap CSV danh sach may (kho rieng cua nguoi goi)
+    @app.route("/phien/api/csv/xuat")
+    def phien_api_csv_xuat():
+        n, chu = _nguoi()
+        if not chu:
+            return _loi_json("Không xác định được tài khoản.", 403)
+        _ghi_nhat_ky(n, "Phiên kết nối: xuất CSV danh sách máy", "")
+        ten = "phien-da-luu-%s.csv" % time.strftime("%Y%m%d-%H%M")
+        return Response(xuat_csv(chu), mimetype="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="%s"' % ten, "X-Content-Type-Options": "nosniff"})
+
+    @app.route("/phien/api/csv/nhap", methods=["POST"])
+    def phien_api_csv_nhap():
+        n, chu = _nguoi()
+        if not chu:
+            return _loi_json("Không xác định được tài khoản.", 403)
+        if (request.content_length or 0) > CSV_TOI_DA_BYTE + 64 * 1024:
+            return jsonify({"ok": False, "loi": "File quá 1 MB.", "dong": [], "so_da_ghi": 0})
+        import io
+        request._get_file_stream = lambda *a, **k: io.BytesIO()    # NV8 L-4: phan tep giu trong RAM (werkzeug mac dinh tran ra dia khi > 500 KB)
+        tep = request.files.get("tep")
+        if tep is None:
+            return _loi_json("Chưa chọn file CSV.")
+        du_lieu = tep.stream.read(CSV_TOI_DA_BYTE + 1)          # doc trong RAM, KHONG luu file len dia
+        ghi = request.form.get("che_do") == "ghi"
+        loi, ds, so = nhap_csv(chu, du_lieu, ghi=ghi, trung=request.form.get("trung", "bo_qua"))
+        du_lieu = b""
+        if loi:
+            return jsonify({"ok": False, "loi": loi, "dong": [], "so_da_ghi": 0})
+        if ghi:
+            _ghi_nhat_ky(n, "Phiên kết nối: nhập CSV %d máy" % so, "")
+        dem = {k: sum(1 for x in ds if x["trang_thai"] == k) for k in ("hop_le", "trung", "loi")}
+        nhac = "Hãy xóa file CSV có mật khẩu trên máy bạn sau khi nhập." if any(x["co_mat_khau"] for x in ds) else ""
+        return jsonify({"ok": True, "dong": ds, "dem": dem, "so_da_ghi": so, "nhac": nhac})
+
     def _ma_hop_le(ma):
         return MAU_MA.fullmatch(ma or "") is not None
 
@@ -520,6 +767,8 @@ def register_phien(app):
                 return _loi_json("Cổng serial cần quyền \"Gồm cổng console (serial)\".", 403)
             return jsonify({"ok": True, "arg": ma, "tmux": ten_tmux(ma)})
         p = next((x for x in _doc(chu)["phien"] if x.get("ma") == ma), None)
+        if p and p.get("loai") == "rdp":
+            return _loi_json("Phiên Remote Desktop: mở từ trang Remote Desktop.", 400)
         if not p or p.get("loai") not in ("ssh", "telnet"):
             return _loi_json("Không có thiết bị này trong danh sách của bạn.", 404)
         try:

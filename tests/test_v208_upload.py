@@ -9,7 +9,7 @@ NG = open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8"
 SO_MB = {"m": 1, "g": 1024}
 
 # Gioi han toi thieu moi route tai len can (MB): route nao khong liet ke thi can >= 16 (mac dinh) ... nhung la anh OS/ISO/phan mem thi 8 GB
-CAN_MB = {"/settings/nap-sao-luu": 64, "/uem/may/<mid>/duyet-file/tai-len": 200, "/gopy": 64, "/nettools/ifthen/import": 1,
+CAN_MB = {"/settings/nap-sao-luu": 64, "/uem/may/<mid>/duyet-file/tai-len": 200, "/gopy": 64, "/nettools/ifthen/import": 1, "/phien/api/csv/nhap": 1,
           "/deployos/wizard/<ma>/<int:buoc>": 4}
 ANH_LON = ("/storage/len", "/deployos/console/", "/deployos/os/", "/deployos/drivers/", "/deployos/ungdung/", "/deployos/font/")
 
