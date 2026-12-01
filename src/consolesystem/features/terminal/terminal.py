@@ -82,10 +82,10 @@ def send_keys(session_name, keys):
     nen nguoi dung khong thay bao gi ca, chi thay go khong an. Day la loi co
     san tu truoc, khong phai do thay doi gan day.
 
-    KHONG dung `-l` (literal) cho phim dac biet - can de tmux hieu la LENH
-    (vd "Enter" = nhan phim Enter that). Co dung `-l` cho ky tu thuong -
-    tranh tmux hieu nham mot so ky tu (vi du ';') thanh cu phap rieng cua
-    no thay vi ky tu can go.
+    Phim dac biet (Enter, Tab...) gui bang send-keys de tmux hieu la LENH.
+    Ky tu thuong: 2.0.11 dan qua buffer nap tu stdin (go_mk.dan_nguyen_van),
+    KHONG con `send-keys -l <chu>` - chu go co the la mat khau (lo qua argv),
+    va buffer cung khong bi tmux hieu ';' thanh dau tach lenh.
     """
     session_name = (session_name or "").strip()
     if not session_name:
@@ -95,26 +95,19 @@ def send_keys(session_name, keys):
     if not tmux_session_exists(session_name):
         return False, f"Chưa có phiên terminal '{session_name}'."
 
-    cmd = ["tmux", "send-keys", "-t", _tx(session_name)]
     if keys not in _PHIM_DAC_BIET:
-        cmd.append("-l")
-        # LOI THAT DA GAP: go dau ";" qua ban phim ao thi khong ra gi ca -
-        # tmux dung ";" DUNG THAN NO (ke ca sau -l) de TACH NHIEU LENH tmux
-        # trong 1 lan goi (vd `tmux new-window \; split-window`), nen mot
-        # doi so dung la ";" bi hieu thanh dau tach lenh rong thay vi ky tu
-        # can go. Phai thoat thanh "\;" de tmux hieu la ky tu that (da kiem
-        # chung: khong thoat thi man hinh khong nhan duoc gi, co thoat thi
-        # dung dau ";" hien ra).
-        if keys == ";":
-            keys = "\\;"
-    cmd.append(keys)
+        # NV8 (2.0.11): chu go tu ban phim ao co the la MAT KHAU -> khong dat vao argv `send-keys -l` (ps, TimeoutExpired).
+        # Dan qua buffer nap tu stdin (go_mk). Buffer cung giai quyet luon loi ";" cu (tmux hieu ";" la dau tach lenh).
+        from consolesystem.features.terminal.go_mk import dan_nguyen_van
+        ok, loi = dan_nguyen_van(session_name, keys)
+        return (True, "ok") if ok else (False, loi)
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+        r = subprocess.run(["tmux", "send-keys", "-t", _tx(session_name), keys], capture_output=True, text=True, timeout=5)
         if r.returncode != 0:
-            return False, (r.stderr or "Gửi phím thất bại.").strip()
+            return False, "Gửi phím thất bại."
         return True, "ok"
-    except Exception as e:
-        return False, str(e)
+    except (subprocess.SubprocessError, OSError):
+        return False, "Gửi phím thất bại (tmux không phản hồi)."   # khong tra str(e) len giao dien
 
 
 def _terminal_body(kind, base_path, session_name, service_name, warn_html):

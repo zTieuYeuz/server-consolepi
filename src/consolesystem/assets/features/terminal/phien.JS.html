@@ -11,11 +11,12 @@
   }
   function tenTmux(ma){ return ma==='local' ? 'consolepi-local' :
     (ma.indexOf('serial-')===0 ? 'console-'+ma.slice(7) : 'phien-'+ma); }
-  var NHAN = {ssh:'SSH', telnet:'TEL', serial:'COM', local:'&gt;_'};
+  var NHAN = {ssh:'SSH', telnet:'TEL', serial:'COM', local:'&gt;_', rdp:'RDP'};   /* 2.0.11: may RDP luu chung kho */
+  window.CSPhienTaiLai = function(){ return taiDs(); };   /* tab Remote Desktop goi sau khi luu/xoa/nhap CSV de danh sach ben trai cap nhat */
   function moTa(p){
     if (p.loai==='serial') return p.cong + (p.baud ? ' · '+p.baud : '');
     if (p.loai==='local') return 'Dòng lệnh của máy này';
-    return (p.user ? p.user+'@' : '') + p.host + (p.port && String(p.port)!==(p.loai==='ssh'?'22':'23') ? ':'+p.port : '');
+    return (p.user ? p.user+'@' : '') + p.host + (p.port && String(p.port)!==({ssh:'22', telnet:'23', rdp:'3389'}[p.loai]||'') ? ':'+p.port : '');
   }
   function veDs(){
     var q = ($('o-loc').value||'').toLowerCase(), h = '';
@@ -245,9 +246,13 @@
     var xt = e.target.closest('[data-xoa-tam]');
     if (xt){ e.stopPropagation(); var mt = xt.dataset.xoaTam;
       api('/phien/api/xoa', {ma:mt}).then(function(){ dongTab(mt); taiDs(); }); return; }
-    var s = e.target.closest('[data-sua]'); if (s){ e.stopPropagation(); moForm(DS.filter(function(p){return p.ma===s.dataset.sua;})[0]); return; }
+    var s = e.target.closest('[data-sua]'); if (s){ e.stopPropagation(); var ps = DS.filter(function(p){return p.ma===s.dataset.sua;})[0];
+      if (ps && ps.loai==='rdp' && window.CSRdp){ CSRdp.sua(ps); return; }   /* RDP: form rieng co Domain / Bao mat */
+      moForm(ps); return; }
     var m = e.target.closest('[data-ma]'); if (!m) return;
-    var p = DS.filter(function(x){ return x.ma===m.dataset.ma; })[0]; if (p) moTab(p, true);
+    var p = DS.filter(function(x){ return x.ma===m.dataset.ma; })[0];
+    if (p && p.loai==='rdp'){ if (window.CSRdp) CSRdp.mo(p); return; }   /* RDP mo o tab trinh duyet moi qua /remote-desktop/phien/<ma>/mo, khong mo tab terminal */
+    if (p) moTab(p, true);
   });
   $('tabs').addEventListener('click', function(e){
     var x = e.target.closest('[data-dong]'); if (x){ e.stopPropagation(); tatPhien(x.dataset.dong); return; }

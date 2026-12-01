@@ -42,7 +42,7 @@ DICH_VU_CAN_THEO_DOI = [
 ]
 
 
-def ghi_loi(nguon, thong_diep, ngoai_le=None):
+def ghi_loi(nguon, thong_diep, ngoai_le=None, an_thong_diep=False):
     """
     Ghi 1 dong loi vao nhat ky tap trung.
 
@@ -50,12 +50,18 @@ def ghi_loi(nguon, thong_diep, ngoai_le=None):
     thong_diep : mo ta ngan gon, de doc luot qua
     ngoai_le   : doi tuong Exception (neu co) - se ghi kem traceback day du
                  de con dieu tra sau, khong chi 1 dong mo ta suong
+    an_thong_diep : True = chi ghi cac khung traceback + ten loai loi, KHONG ghi str(ngoai_le)
+                 (vd TimeoutExpired/CalledProcessError: str() chua toan bo argv, co the co mat khau - NV8 2.0.11)
     """
     dong = f"{time.strftime('%Y-%m-%d %H:%M:%S')} | [{nguon}] {thong_diep}"
     if ngoai_le is not None:
         try:
-            dong += "\n" + "".join(traceback.format_exception(
-                type(ngoai_le), ngoai_le, ngoai_le.__traceback__))
+            if an_thong_diep:
+                dong += "\nTraceback (most recent call last):\n" + "".join(traceback.format_tb(ngoai_le.__traceback__)) + \
+                    type(ngoai_le).__name__ + ": (da an noi dung)"
+            else:
+                dong += "\n" + "".join(traceback.format_exception(
+                    type(ngoai_le), ngoai_le, ngoai_le.__traceback__))
         except Exception:
             pass  # noqa: S110  (cong cu doc lap/ghi loi: khong the goi lai chinh no)
     try:

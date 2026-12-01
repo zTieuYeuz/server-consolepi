@@ -1,0 +1,58 @@
+/* 2.0.11 B6 — truyền file trên trang xem RDP. Trang xem là trang tối riêng (không dùng khung chung), nên màu viết thẳng
+   theo bảng màu sẵn có của XEM (#141a23, #2b3746, #e3e8ef...). Tương phản đã đo, xem README. */
+#thanh.giu{transform:translate(-50%,0);}
+#thanh button:focus-visible,#tep-khung button:focus-visible,#tep-khung a:focus-visible,#tep-khung summary:focus-visible{outline:2px solid #7fb0ff;outline-offset:2px;}
+#b-tep{font-weight:600;}
+.tep-an{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+/* bottom 84px: chừa nút bàn phím ảo #cpvktoggle (góc phải dưới, ~58px) của Console */
+#tep-khung{position:fixed;right:12px;bottom:84px;z-index:6;width:min(380px,calc(100vw - 24px));max-height:min(calc(100vh - 140px),560px);display:flex;flex-direction:column;
+  background:rgba(20,26,35,.97);border:1px solid #33404f;border-radius:12px;color:#e3e8ef;font-size:13.5px;box-shadow:0 12px 36px rgba(0,0,0,.55);}
+#tep-khung[hidden],#tep-tha[hidden]{display:none;}
+#tep-khung header{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid #2b3746;}
+#tep-khung h2{font-size:15px;margin:0;flex:1;}
+#tep-dem{color:#b4c0cf;font-size:12.5px;}
+#tep-khung button,#tep-khung .tep-luu{background:#222b38;color:#e3e8ef;border:1px solid #3d4b5c;border-radius:8px;padding:7px 12px;cursor:pointer;
+  font:inherit;font-size:13px;min-height:36px;text-decoration:none;display:inline-flex;align-items:center;}
+#tep-khung button:hover,#tep-khung .tep-luu:hover{background:#2d3949;}
+#tep-an{min-width:36px;justify-content:center;padding:4px 8px;}
+#tep-hd{padding:8px 14px 4px;color:#c9d3df;font-size:12.5px;line-height:1.5;}
+#tep-hd summary{cursor:pointer;color:#e3e8ef;font-weight:600;font-size:13px;margin-bottom:4px;padding:4px 0;}
+#tep-hd ol{margin:4px 0 4px;padding-left:18px;}
+#tep-hd code{background:#0f141b;border:1px solid #2b3746;border-radius:4px;padding:0 4px;font-size:12px;}
+.tep-tat{margin:10px 14px;padding:10px 12px;border-radius:8px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#f6dc9a;line-height:1.5;}
+#tep-ds{list-style:none;margin:0;padding:4px 8px;overflow:auto;flex:1;}
+#tep-ds:empty{display:none;}
+.tep-muc{display:flex;gap:10px;padding:9px 6px;border-bottom:1px solid #222b38;}
+.tep-muc:last-child{border-bottom:0;}
+.tep-ic{width:26px;height:26px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:700;background:#1d3557;color:#9cc2ff;}
+.tep-muc.ve .tep-ic{background:#173d2a;color:#8fe0b0;}
+.tep-than{flex:1;min-width:0;}
+.tep-than b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tep-thanh{height:6px;border-radius:99px;background:#2b3746;margin:6px 0 5px;overflow:hidden;position:relative;}
+.tep-thanh i{display:block;height:100%;width:0;background:#6c9cff;border-radius:99px;transition:width .2s;}
+.tep-muc.ve .tep-thanh i{background:#4ade80;}
+.tep-thanh.vo-dinh i{width:35%;animation:tep-chay 1.2s linear infinite;}
+@keyframes tep-chay{from{transform:translateX(-100%);}to{transform:translateX(300%);}}
+@media (prefers-reduced-motion:reduce){.tep-thanh.vo-dinh i{animation:none;width:100%;opacity:.5;}}
+.tep-muc.ok .tep-thanh i{background:#4ade80;}
+.tep-muc.loi .tep-thanh i{background:#f87171;width:100%;}
+.tep-duoi{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.tep-tt{flex:1;min-width:0;color:#b4c0cf;font-size:12.5px;}
+.tep-muc.ok .tep-tt{color:#8fe0b0;}
+.tep-muc.loi .tep-tt{color:#ffb4b4;}
+#tep-khung .tep-luu{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600;}
+#tep-khung .tep-luu:hover{background:#1d4ed8;}
+.tep-chan{padding:8px 14px 12px;border-top:1px solid #2b3746;}
+#tep-tha{position:fixed;inset:0;z-index:7;background:rgba(10,20,40,.72);display:flex;align-items:center;justify-content:center;pointer-events:none;}
+#tep-tha div{border:3px dashed #7fb0ff;border-radius:18px;padding:34px 40px;text-align:center;color:#fff;background:rgba(20,26,35,.8);}
+#tep-tha b{display:block;font-size:22px;margin-bottom:6px;}
+#tep-tha span{color:#d6e2f0;}
+@media (min-width:601px){ body:has(#tep-khung:not([hidden])) #tb{padding-right:420px;} }   /* thông báo ngắt phiên không nằm dưới bảng */
+@media (max-width:600px){
+  #tep-khung{right:8px;left:8px;bottom:80px;width:auto;max-height:55vh;}
+  body:has(#tep-khung:not([hidden])) #tb{align-items:flex-start;padding-top:70px;}
+  #thanh{max-width:100vw;flex-wrap:wrap;justify-content:center;}
+}
+#thanh:focus-within{transform:translate(-50%,0);}
+#tep-khung button:disabled{opacity:.55;cursor:not-allowed;}
+.tep-nut{display:inline-flex;gap:6px;flex-wrap:wrap;}   /* NV6 01/12: 'Lưu về máy…' và 'Bỏ qua' không dính nhau */

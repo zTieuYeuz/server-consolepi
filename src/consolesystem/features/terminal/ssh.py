@@ -17,8 +17,11 @@ TU DIEN MAT KHAU - vi sao KHONG dung sshpass:
   - Cach dung o day: go lenh ssh vao terminal, roi DOI cho toi khi dong cuoi
     cua man hinh dung la dau nhac mat khau, moi go mat khau vao. Dau nhac
     mat khau khong hien lai ky tu nen mat khau khong bao gio hien tren man
-    hinh, khong vao `ps`, khong vao lich su lenh. Da kiem chung that bang
+    hinh, khong vao lich su lenh. Da kiem chung that bang
     tmux capture-pane truoc khi viet ham nay.
+  - 2.0.11 (NV8): truoc day go bang `tmux send-keys -l <mk>` -> mat khau VAN
+    nam trong argv cua tien trinh tmux (ps) va trong TimeoutExpired. Nay
+    go qua stdin: load-buffer - / paste-buffer -d (go_mk.py).
   - Neu qua 12 giay khong thay dau nhac (thiet bi cham, dung khoa, khong ket
     noi duoc...) thi BAO THAT la khong thay, khong im lang coi nhu xong.
 """
@@ -175,15 +178,11 @@ def start_ssh_in_tmux(host, user, port=22, password="", nguoi=""):
                       f"nhắc mật khẩu - có thể thiết bị phản hồi chậm, đang dùng khóa (key), "
                       f"hoặc không kết nối được. Xem khung terminal bên dưới, nhập tay nếu cần.")
 
-    try:
-        # -l = gui NGUYEN VAN. Thieu -l thi tmux dich cac chuoi trung ten phim
-        # (vi du mat khau chua "Enter", "Space") thanh phim bam thay vi ky tu.
-        subprocess.run(["tmux", "send-keys", "-l", "-t", _tx(PHIEN_TMUX), password],
-                       capture_output=True, timeout=5)
-        subprocess.run(["tmux", "send-keys", "-t", _tx(PHIEN_TMUX), "Enter"],
-                       capture_output=True, timeout=5)
-    except Exception as e:
-        return False, f"Lỗi khi gửi mật khẩu: {e}"
+    # NV8 Trung (2.0.11): mat khau qua STDIN (tmux load-buffer), khong qua argv; loi -> cau chung, khong kem e/argv.
+    from consolesystem.features.terminal.go_mk import go_vao_tmux
+    ok, loi = go_vao_tmux(PHIEN_TMUX, password)
+    if not ok:
+        return False, loi
 
     return True, (f"Đã kết nối tới {host} và tự điền mật khẩu. "
                   f"Xem kết quả trong khung terminal bên dưới.")

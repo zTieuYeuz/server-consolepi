@@ -368,7 +368,7 @@ def test_vong_doi_user_qua_api(app, monkeypatch):
                  "mfa_bat_buoc": True, "mfa_da_cai": False, "dang_nhap_cuoi": 0, "can_ma_ghi_danh": True, "ma_ghi_danh_con_han": False}
     assert "mat_khau" not in json.dumps(ds) and "scrypt" not in json.dumps(ds) and '"ver"' not in json.dumps(ds)
     q = sc.get(R + "/api/users/%s/quyen" % uid, environ_overrides=ENV).get_json()
-    assert q["ok"] and q["quyen"]["may-tram"] == {"muc": "toan", "nguon": ND.TEN_VH} and q["tuy_chon"] == {"thiet-bi-mang.serial": False} and not q["super_admin"]
+    assert q["ok"] and q["quyen"]["may-tram"] == {"muc": "toan", "nguon": ND.TEN_VH} and q["tuy_chon"] == {"thiet-bi-mang.serial": False, "thiet-bi-mang.remote-file": False} and not q["super_admin"]
     assert goi("/api/users/%s/sua" % uid, {"ten": "long.vd2", "mfa_bat_buoc": False}).get_json()["ok"]
     assert ND.doc()["nguoi_dung"][uid]["ten"] == "long.vd2"
     assert goi("/api/users/%s/chan" % uid).get_json()["ok"] and ND.doc()["nguoi_dung"][uid]["trang_thai"] == "chan"

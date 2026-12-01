@@ -434,7 +434,7 @@ def _xu_ly(cs):
         duong, hdr, key = r
         tok = duong.rsplit("/", 1)[1].split("?", 1)[0]
         ngoai = _WS.lay(tok)
-        if ngoai:                                   # phien cua tinh nang khac (vd Remote Desktop) dung chung cau noi nay
+        if ngoai and duong.startswith("/uem-vnc-ws/"):     # NV8 T-1: ma phien tinh nang khac CHI nhan o duong trinh duyet (co /_auth), khong o /uem-agent-ws/ (mTLS)                                   # phien cua tinh nang khac (vd Remote Desktop) dung chung cau noi nay
             _WS.bo(tok)                             # ma phien chi dung 1 lan
             tok = None
             ngoai(cs, hdr, key, _doc_khung, _khung)
@@ -582,6 +582,8 @@ def khoi_dong_bridge():
         s.bind(("127.0.0.1", CONG_WS))
         s.close()
     except OSError:
+        with _KHOA:
+            _BRIDGE_CHAY = False        # 2.0.11 (NV6): ha co de lan goi sau thu lai (truoc day cong ban luc dau = cau WS khong bao gio mo)
         return False                    # cong dang duoc tien trinh khac giu (vd: may thu chay song song)
     threading.Thread(target=_lang_nghe, daemon=True, name="uem-vnc-bridge").start()
     threading.Thread(target=_canh_gac, daemon=True, name="uem-vnc-gac").start()

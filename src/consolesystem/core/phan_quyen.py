@@ -12,6 +12,7 @@ from consolesystem.core import rbac as RB
 SUPER = "super"           # co dinh, khong giao duoc
 DANG_NHAP = "dang-nhap"   # moi user da dang nhap, khong can quyen chuc nang
 SERIAL = "thiet-bi-mang.serial"    # tuy_chon trong nhom vai tro (mac dinh TAT)
+REMOTE_FILE = "thiet-bi-mang.remote-file"    # 2.0.11: truyen file qua Remote Desktop (mac dinh TAT; Super Admin luon co). Kiem o features/network/rdp_tep.py
 
 # tien to -> chuc nang | SUPER | DANG_NHAP. Tien to DAI NHAT thang (cung quy tac RB._khop: khop nguyen doan hoac dau '-').
 TIEN_TO = {
@@ -210,6 +211,15 @@ def quyet_dinh_uri(nc, uri):
         if ok and loai == "serial" and not nc.super_admin and not nc.tuy_chon.get(SERIAL):
             return False, "thieu-tuy-chon:" + SERIAL
         return ok, ly
+    if RB._khop(duong, "/uem-vnc-ws"):
+        # 2.0.11 (NV4 thu that): cong WS dung chung VNC cua UEM ('ho-tro-tu-xa') va Remote Desktop. Ma RDP dang ky kem chuc nang 'thiet-bi-mang'
+        # -> kiem DUNG chuc nang do (khong noi quyen ho-tro-tu-xa cho nhom remote, khong bat nguoi dung RDP phai co quyen UEM).
+        from consolesystem.core import ws_cau as _ws
+        cn = _ws.chuc_nang_cua(duong.rstrip("/").rsplit("/", 1)[-1])
+        if cn:
+            if nc.super_admin:
+                return True, ""
+            return (True, "") if ND.THU_TU.get(nc.quyen.get(cn, "khong"), 0) >= ND.THU_TU["toan"] else (False, "thieu-quyen:%s" % cn)
     return quyet_dinh(nc, "GET", duong)
 
 

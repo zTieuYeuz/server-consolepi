@@ -226,6 +226,8 @@
 /phien/api/<ma>/mk	POST	phien_api_mk
 /phien/api/<ma>/mo	POST	phien_api_mo
 /phien/api/<ma>/ngat	POST	phien_api_ngat
+/phien/api/csv/nhap	POST	phien_api_csv_nhap
+/phien/api/csv/xuat	GET	phien_api_csv_xuat
 /phien/api/dang-mo	GET	phien_api_dang_mo
 /phien/api/dang-mo/<ve>/dong	POST	phien_api_dang_mo_dong
 /phien/api/dang-mo/<ve>/xem	POST	phien_api_dang_mo_xem
@@ -256,6 +258,8 @@
 /remote-desktop	GET	rdp_trang
 /remote-desktop/cai	POST	rdp_cai
 /remote-desktop/ket-noi	POST	rdp_ket_noi
+/remote-desktop/phien	GET	rdp_phien_ds
+/remote-desktop/phien/<ma>/mo	POST	rdp_phien_mo
 /remote-desktop/trang-thai	GET	rdp_trang_thai
 /remote-desktop/xem	GET	rdp_xem
 /remote/bat	POST	remote_on

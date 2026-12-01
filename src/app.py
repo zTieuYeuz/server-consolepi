@@ -251,7 +251,14 @@ def _ghi_loi_toan_cuc(e):
         return e.get_response()
     try:
         from ui.errlog import ghi_loi
-        ghi_loi(request.path, f"{type(e).__name__}: {e}", ngoai_le=e)
+        import subprocess as _sp
+        if isinstance(e, _sp.SubprocessError):
+            # NV8 (2.0.11): str(TimeoutExpired/CalledProcessError) chua TOAN BO argv (co the co mat khau) -> chi ghi ten chuong trinh
+            lenh = getattr(e, "cmd", None)
+            ct = (lenh[0] if isinstance(lenh, (list, tuple)) and lenh else str(lenh or "?").split(" ")[0])[:40]
+            ghi_loi(request.path, f"{type(e).__name__}: lenh {ct} (da an doi so)", ngoai_le=e, an_thong_diep=True)
+        else:
+            ghi_loi(request.path, f"{type(e).__name__}: {e}", ngoai_le=e)
     except Exception as _loi:
         _bo_qua(_loi)
     return InternalServerError().get_response()

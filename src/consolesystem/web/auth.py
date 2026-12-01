@@ -284,6 +284,13 @@ def _ve_phien_hop_le(n, uri):
     from consolesystem.core import phan_quyen as _pq
     from consolesystem.core import phien_co_chu as _pv
     duong, query, _lat = _pq.RB.chuan_uri(uri)
+    if _pq.RB._khop(duong, "/uem-vnc-ws"):
+        # 2.0.11 NV8 T-1: ma phien Remote Desktop (dang ky o core/ws_cau kem chu) chi dung duoc boi CHINH nguoi tao. Ma VNC cu (khong dang ky) giu co che cu.
+        from consolesystem.core import ws_cau as _ws
+        chu_tok = _ws.chu_cua(duong.rstrip("/").rsplit("/", 1)[-1])
+        if chu_tok is not None and chu_tok != chu_phien(n):
+            return False, "ma-rdp-khong-thuoc-nguoi-vao"
+        return True, ""
     if not _pq.RB._khop(duong, "/term-phien"):
         return True, ""
     args = parse_qs(query, keep_blank_values=True).get("arg", [])
