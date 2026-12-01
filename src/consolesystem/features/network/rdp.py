@@ -103,7 +103,7 @@ if id -u {user_rieng} >/dev/null 2>&1; then
   if chay --user "$GU:$GG" -e HOME=/tmp --security-opt no-new-privileges && cho_cong; then
     echo "XONG: guacd dang chay (127.0.0.1:4822) bang user rieng {user_rieng} ($GU:$GG), khong cap-drop"; exit 0; fi
 fi
-echo "CANH BAO - LUI VE (a): guacd khong chay duoc bang user rieng {user_rieng}; chay bang user mac dinh cua image (uid 1000, co the trung tai khoan nguoi that tren Pi). Xem ghi chu phat hanh 2.0.11."
+echo "CANH BAO - LUI VE (a): guacd khong chay duoc bang user rieng {user_rieng}; chay bang user mac dinh cua image (uid 1000, co the trung tai khoan nguoi that tren Pi). Xem ghi chu phat hanh 2.0.12."
 # NV8 R-1: duong lui CHI doi user - van giu --cap-drop ALL va no-new-privileges (hai co nay khong phu thuoc uid)
 if chay --cap-drop ALL --security-opt no-new-privileges && cho_cong; then echo "XONG: guacd dang chay (127.0.0.1:4822) bang user mac dinh cua image (LUI VE)"; exit 0; fi
 echo "LOI: guacd chua mo cong 4822"; exit 1
@@ -401,7 +401,7 @@ function tt(){fetch('/remote-desktop/trang-thai').then(function(r){return r.json
  var e=$('rdp-tt'); e.className='rdp-tt'+(d.guacd?' ok':''); e.querySelector('span').textContent=d.guacd?'guacd đang kết nối được':(d.dang_cai?'Đang cài guacd...':'guacd chưa chạy');
  $('rdp-hop').hidden=!!d.guacd; $('rdp-cho').hidden=!!d.guacd; $('rdp-cai').disabled=!!d.dang_cai;
  if(!d.guacd&&d.log){$('rdp-log').hidden=false;$('rdp-log').textContent=d.log;$('rdp-log').scrollTop=1e9;}
- if(d.guacd_user_rieng===false){$('rdp-hop').hidden=false; $('rdp-cho').hidden=false; $('rdp-cho').querySelector('p').textContent='Cảnh báo: guacd đang chạy bằng user mặc định của image (uid 1000, có thể trùng tài khoản người thật trên Console). Bấm "Cài / bật guacd" để chạy lại bằng user hệ thống riêng; nếu vẫn hiện cảnh báo này, xem log bên dưới và ghi chú phát hành 2.0.11.';}
+ if(d.guacd_user_rieng===false){$('rdp-hop').hidden=false; $('rdp-cho').hidden=false; $('rdp-cho').querySelector('p').textContent='Cảnh báo: guacd đang chạy bằng user mặc định của image (uid 1000, có thể trùng tài khoản người thật trên Console). Bấm "Cài / bật guacd" để chạy lại bằng user hệ thống riêng; nếu vẫn hiện cảnh báo này, xem log bên dưới và ghi chú phát hành 2.0.12.';}
  if(d.dang_cai)setTimeout(tt,3000);});}
 $('rdp-cai').onclick=function(){if(!confirm('Cài Docker (nếu chưa có) và chạy guacd trên Console System? Cần Internet, mất vài phút.'))return;
  fetch('/remote-desktop/cai',{method:'POST'}).then(function(){setTimeout(tt,800);});};

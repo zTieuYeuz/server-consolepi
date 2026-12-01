@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.0.12 - 01/12/2026
+
+- **Remote Desktop trong trang Phiên kết nối:** menu "Remote Desktop" nay mở tab Remote Desktop của trang Phiên (`/phien?tab=rdp`).
+  - Tab có danh sách máy đã lưu, nhóm, tìm kiếm, mở bằng một cú bấm.
+  - Máy và mật khẩu RDP được lưu riêng từng người dùng. Mật khẩu mã hóa trên Console và không bao giờ hiện lại.
+  - Nhập/xuất danh sách máy (RDP, SSH, Telnet) bằng CSV. File xuất không có mật khẩu.
+  - Trang cũ `/remote-desktop` vẫn còn (nút "Kết nối nhanh"), dùng để kết nối nhanh 1 máy và bấm "Cài / bật guacd".
+- **Truyền file hai chiều qua Remote Desktop:** ổ ảo "Console" hiện trong This PC của máy Windows.
+  - Gửi lên: nút "Gửi file" hoặc kéo thả. Lấy về: chép file vào `Console\Download` trên máy remote.
+  - Cần quyền mới "Truyền file qua Remote Desktop" (thuộc Thiết bị mạng). Quyền này **tắt mặc định**; Super Admin luôn có.
+  - Mỗi file được ghi nhật ký: ai, máy, hướng, tên, cỡ, SHA-256.
+  - Tên file độc bị chặn hoặc đổi sang tên an toàn. File lấy về luôn tải dạng tệp nhị phân.
+  - Console từ chối nhận khi đĩa còn dưới 10% trống. File tạm bị xóa khi ngắt kết nối, hoặc khi trình duyệt mất kết nối khoảng 30 giây.
+  - **Giới hạn: qua HTTP, mỗi file lấy về tối đa 500 MB**, vì trình duyệt phải giữ cả file trong bộ nhớ.
+    - File lớn hơn: nén hoặc chia nhỏ trên máy remote.
+    - Màn hình kiosk của Console, và Chrome/Edge khi Console có HTTPS, sẽ ghi thẳng ra đĩa và không bị giới hạn này.
+- **guacd chạy bằng user hệ thống riêng `cs-guacd`** (`--cap-drop ALL`, `no-new-privileges`). **Sau khi nâng cấp, quản trị viên cần bấm "Cài / bật guacd" một lần** để có ổ truyền file.
+  - Nếu guacd không chạy được bằng user riêng, Console tự lùi về user mặc định của image (uid 1000; vẫn giữ `--cap-drop ALL` và `no-new-privileges`).
+  - Khi lùi, Console ghi nhật ký thao tác và hiện cảnh báo vàng trên trang.
+- **Bảo mật phiên RDP:** mã phiên chỉ dùng được bởi chính người tạo, sống 120 giây và dùng 1 lần. Kết nối RDP đòi quyền Thiết bị mạng (không còn đòi Hỗ trợ từ xa).
+- **Bàn phím ảo kiosk gõ được vào popup Quản lý người dùng** (thêm/sửa user).
+- **Mật khẩu thiết bị không còn nằm trên dòng lệnh tiến trình:** áp dụng khi tự điền mật khẩu SSH/Telnet và khi gõ bằng bàn phím ảo.
+  - Lỗi khi gõ chỉ hiện câu chung. Nhật ký `/logs` không ghi dòng lệnh đầy đủ của lệnh lỗi.
+  - Mật khẩu SSH/Telnet chứa ký tự xuống dòng bị từ chối khi lưu hoặc nhập CSV.
+
 ## 2.0.11 - 22/11/2026
 
 - **"Tài khoản" nằm trong mục Quản lý người dùng:** là tab cuối của nhóm (cạnh Users, User Groups, Role Management) và không còn đứng riêng trong Cài đặt. Người dùng thường không có quyền quản lý vẫn thấy nhóm này, chỉ với tab Tài khoản (đổi mật khẩu, MFA của chính mình). Đường dẫn `/tai-khoan` giữ nguyên nên liên kết cũ vẫn dùng được.

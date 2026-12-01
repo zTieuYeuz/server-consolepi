@@ -110,7 +110,7 @@ def guacd_user_rieng():
 
 
 def co_mount():
-    """Container guacd da gan THU_MUC chua (may cai guacd truoc 2.0.11 phai bam "Cai / bat guacd" lai). Nho 60 s."""
+    """Container guacd da gan THU_MUC chua (may cai guacd truoc 2.0.12 phai bam "Cai / bat guacd" lai). Nho 60 s."""
     luc, kq = _CACHE["mount"]
     if time.time() - luc > 60:
         ra = _docker("inspect", "-f", "{{range .Mounts}}{{.Destination}} {{end}}", TEN_CONTAINER)
