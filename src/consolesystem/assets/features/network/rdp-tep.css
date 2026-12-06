@@ -55,4 +55,4 @@
 }
 #thanh:focus-within{transform:translate(-50%,0);}
 #tep-khung button:disabled{opacity:.55;cursor:not-allowed;}
-.tep-nut{display:inline-flex;gap:6px;flex-wrap:wrap;}   /* NV6 01/12: 'Lưu về máy…' và 'Bỏ qua' không dính nhau */
+.tep-nut{display:inline-flex;gap:6px;flex-wrap:wrap;}   /* 01/12: 'Lưu về máy…' và 'Bỏ qua' không dính nhau */

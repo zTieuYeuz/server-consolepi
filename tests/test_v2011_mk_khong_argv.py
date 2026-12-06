@@ -1,4 +1,4 @@
-"""2.0.11 NV8 (Trung, anh Thoai duyet 01/12): mat khau thiet bi KHONG duoc nam trong argv (ps / /proc/<pid>/cmdline), trong thong bao tra ve,
+"""2.0.11 (01/12): mat khau thiet bi KHONG duoc nam trong argv (ps / /proc/<pid>/cmdline), trong thong bao tra ve,
 hay trong nhat ky /logs - ke ca khi tmux treo (TimeoutExpired) hoac loi. Go mat khau = `tmux load-buffer -` (stdin) + `paste-buffer -d`."""
 import os
 import subprocess
@@ -133,7 +133,7 @@ def test_tmux_that_mat_khau_toi_noi_va_buffer_bi_xoa(tmp_path):
     assert "cs-mk-" not in bufs, bufs
 
 
-# ---------------------------------------------------------------------------------- NV8 soat gop go_mk (anh duyet 01/12): 3 sua cung ho
+# ---------------------------------------------------------------------------------- soat gop go_mk (duyet 01/12): 3 sua cung ho
 @pytest.mark.parametrize("treo", [False, True])
 def test_send_keys_ban_phim_ao_khong_qua_argv(monkeypatch, treo):
     """(1) /api/send-keys: chuoi go (-l) di qua go_mk (stdin), khong nam trong argv; loi -> cau chung, khong str(e)."""

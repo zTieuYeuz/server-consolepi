@@ -1,5 +1,5 @@
 """2.0.11: (1) 'Tai khoan' la tab cua nhom 'Quan ly nguoi dung'; (2) che do Chi xem tren giao dien (web/chi_xem.py): trang gan du lieu quyen + JS/CSS chung de MO di nut/bieu mau ghi;
-(3) ma nguon/ISO khong tao tai khoan thu (ceo-test...)."""
+(3) ma nguon/ISO khong tao tai khoan thu."""
 import json
 import os
 import re

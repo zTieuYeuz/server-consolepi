@@ -47,7 +47,7 @@
     setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, loi ? 6000 : 3200);
   }
 
-  /* ---------- ban phim ao kiosk trong popup (2.0.11, cach cua NV6 moPop) ----------
+  /* ---------- ban phim ao kiosk trong popup (2.0.11, cach cua moPop) ----------
      showModal() lam moi thu ngoai <dialog> "inert": ban phim ao #cpvk + nut #cpvktoggle (gan o body) khong bam duoc, bam vao lai thanh bam nen -> popup dong.
      Mo popup: chuyen 2 phan tu nay VAO popup dang mo; dong: tra ve popup con mo ben duoi (neu co) hoac body. */
   var VK_ID = ['cpvk', 'cpvktoggle'];

@@ -51,7 +51,7 @@ def ghi_loi(nguon, thong_diep, ngoai_le=None, an_thong_diep=False):
     ngoai_le   : doi tuong Exception (neu co) - se ghi kem traceback day du
                  de con dieu tra sau, khong chi 1 dong mo ta suong
     an_thong_diep : True = chi ghi cac khung traceback + ten loai loi, KHONG ghi str(ngoai_le)
-                 (vd TimeoutExpired/CalledProcessError: str() chua toan bo argv, co the co mat khau - NV8 2.0.11)
+                 (vd TimeoutExpired/CalledProcessError: str() chua toan bo argv, co the co mat khau - 2.0.11)
     """
     dong = f"{time.strftime('%Y-%m-%d %H:%M:%S')} | [{nguon}] {thong_diep}"
     if ngoai_le is not None:

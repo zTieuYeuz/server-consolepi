@@ -66,7 +66,7 @@ NAV_ITEMS = [
     ("nhom", "Thiết bị mạng", "🔌", [
         ("/phien", "Phiên kết nối", "🗂️"),
         ("/console", "Console Serial", "🖥️"),
-        ("/phien?tab=rdp", "Remote Desktop", "🖥️"),        # anh Thoai chot 01/12: tab RDP trong trang Phien; /remote-desktop (ket noi nhanh, cai guacd) van giu
+        ("/phien?tab=rdp", "Remote Desktop", "🖥️"),        # chot 01/12: tab RDP trong trang Phien; /remote-desktop (ket noi nhanh, cai guacd) van giu
     ]),
 
     # Quan ly may tram (kieu OpenUEM): kiem ke, bao mat, trien khai WinGet, profiles

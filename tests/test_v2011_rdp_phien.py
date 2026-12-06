@@ -1,4 +1,4 @@
-"""2.0.11 phieu NV7 B1: kho phien RDP (loai "rdp" trong data/phien/<chu>.json), mo 1 cu nhap tu phien da luu (giai ma o may chu, mat khau khong ra trinh duyet),
+"""2.0.11 B1: kho phien RDP (loai "rdp" trong data/phien/<chu>.json), mo 1 cu nhap tu phien da luu (giai ma o may chu, mat khau khong ra trinh duyet),
 bo danh sach "Gan day" trong localStorage cua trang Remote Desktop."""
 import json
 import os
@@ -255,7 +255,7 @@ def test_trang_khong_con_localstorage(app):
     assert "/remote-desktop/phien" in t
 
 
-# ---------------------------------------------------------------------------------- sau ra soat ma (truoc khi giao NV4)
+# ---------------------------------------------------------------------------------- sau ra soat ma (truoc khi giao ban thu)
 def test_sua_tu_form_khong_co_truong_rdp_khong_mat_domain_va_mat_khau(app, tmp_path):
     """Form trang Phien (chua co o Domain/Bao mat) gui loai rdp khong kem domain/security: GIU gia tri cu, khong xoa mat khau."""
     a, ua = dn(app, "anh.a", [vh()])
@@ -281,7 +281,7 @@ def test_ten_dang_nhap_dang_nfd_duoc_chuan_hoa():
     assert loi is None and p["user"] == "Nguyễn Văn A"
 
 
-# ---------------------------------------------------------------------------------- giao dien NV6 (tab Remote Desktop trong trang Phien)
+# ---------------------------------------------------------------------------------- giao dien (tab Remote Desktop trong trang Phien)
 def test_trang_phien_co_tab_rdp_va_khong_lo_mat_khau(app):
     a, _ = dn(app, "anh.a", [vh()])
     luu_rdp(a)
@@ -332,7 +332,7 @@ def test_trang_phien_trinh_duyet_that(app):
 
 
 def test_L3_ha_cap_bao_mat_bo_mat_khau_nang_cap_giu(app, tmp_path):
-    """NV8 L-3: doi security sang che do YEU hon (nla -> tls/any/rdp) thi bo mat khau da luu; manh hon hoac giu nguyen thi giu."""
+    """L-3: doi security sang che do YEU hon (nla -> tls/any/rdp) thi bo mat khau da luu; manh hon hoac giu nguyen thi giu."""
     a, ua = dn(app, "anh.a", [vh()])
     co = {"loai": "rdp", "ten": "PC", "host": "10.0.0.33", "port": 3389, "user": "ketoan", "domain": "CONGTY"}
     ma = luu_rdp(a, security="tls")
@@ -342,7 +342,7 @@ def test_L3_ha_cap_bao_mat_bo_mat_khau_nang_cap_giu(app, tmp_path):
     assert "mk" not in doc_kho(tmp_path, ua)["phien"][0]
 
 
-# ---------------------------------------------------------------------------------- anh Thoai chot 01/12: menu "Remote Desktop" -> /phien?tab=rdp
+# ---------------------------------------------------------------------------------- chot 01/12: menu "Remote Desktop" -> /phien?tab=rdp
 def test_menu_remote_desktop_tro_tab_rdp():
     from consolesystem.web import layout as L
     ds = [c for m in L.NAV_ITEMS if m[0] == "nhom" for c in m[3]]
@@ -409,7 +409,7 @@ def test_vao_tu_menu_mo_dung_tab_rdp(app):
     assert not loi, loi
 
 
-# ---------------------------------------------------------------------------------- NV8 R-2: tab RDP (menu tro toi) hien canh bao duong lui uid 1000 + nut "Cai / bat guacd"
+# ---------------------------------------------------------------------------------- R-2: tab RDP (menu tro toi) hien canh bao duong lui uid 1000 + nut "Cai / bat guacd"
 @pytest.mark.parametrize("user_rieng", [False, True])
 def test_R2_tab_rdp_canh_bao_lui_ve_user_mac_dinh(app, user_rieng):
     try:

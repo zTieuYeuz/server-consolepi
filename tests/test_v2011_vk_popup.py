@@ -1,5 +1,5 @@
-"""2.0.11 (anh Thoai 01/12, NV6 tai hien anh 16): ban phim ao kiosk (#cpvk) KHONG go duoc vao popup Quan ly nguoi dung (<dialog> mo bang showModal() lam
-body "inert" -> ban phim gan o body khong bam duoc). Sua theo moPop cua NV6: mo popup thi chuyen #cpvk/#cpvktoggle vao trong popup, dong thi tra ve."""
+"""2.0.11 (01/12, tai hien anh 16): ban phim ao kiosk (#cpvk) KHONG go duoc vao popup Quan ly nguoi dung (<dialog> mo bang showModal() lam
+body "inert" -> ban phim gan o body khong bam duoc). Sua theo moPop: mo popup thi chuyen #cpvk/#cpvktoggle vao trong popup, dong thi tra ve."""
 import os
 import sys
 

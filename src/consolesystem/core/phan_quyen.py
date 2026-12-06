@@ -212,7 +212,7 @@ def quyet_dinh_uri(nc, uri):
             return False, "thieu-tuy-chon:" + SERIAL
         return ok, ly
     if RB._khop(duong, "/uem-vnc-ws"):
-        # 2.0.11 (NV4 thu that): cong WS dung chung VNC cua UEM ('ho-tro-tu-xa') va Remote Desktop. Ma RDP dang ky kem chuc nang 'thiet-bi-mang'
+        # 2.0.11 (thu that): cong WS dung chung VNC cua UEM ('ho-tro-tu-xa') va Remote Desktop. Ma RDP dang ky kem chuc nang 'thiet-bi-mang'
         # -> kiem DUNG chuc nang do (khong noi quyen ho-tro-tu-xa cho nhom remote, khong bat nguoi dung RDP phai co quyen UEM).
         from consolesystem.core import ws_cau as _ws
         cn = _ws.chuc_nang_cua(duong.rstrip("/").rsplit("/", 1)[-1])

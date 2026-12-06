@@ -1,4 +1,4 @@
-"""2.0.11 phieu NV7 B5: truyen file qua o dia ao (drive) cua guacd. Khong gioi han co file; chan khi dia Console con < 10%; quyen
+"""2.0.11 B5: truyen file qua o dia ao (drive) cua guacd. Khong gioi han co file; chan khi dia Console con < 10%; quyen
 'thiet-bi-mang.remote-file' tat mac dinh (Super Admin luon co); nhat ky (ai, may, huong, ten da loc, co, SHA-256); thu muc tam theo phien, xoa 3 duong
 (dong phien, 10 phut, khoi dong); chan path traversal."""
 import base64
@@ -338,7 +338,7 @@ def test_don_tep_le_va_thu_muc_chu_rong():
     assert os.listdir(RT.THU_MUC) == []
 
 
-# ---------------------------------------------------------------------------------- NV8 T-1: tok RDP gan nguoi tao
+# ---------------------------------------------------------------------------------- T-1: tok RDP gan nguoi tao
 def test_T1_ws_cau_luu_chu_tok():
     from consolesystem.core import ws_cau as WS
     WS.dang_ky("tok-thu-1", lambda *a: None, giay=60, chu="uidA")
@@ -395,7 +395,7 @@ def test_T1_trang_xem_khong_lo_tok(app):
     assert "history.replaceState" in t
 
 
-# ---------------------------------------------------------------------------------- NV8 Thap
+# ---------------------------------------------------------------------------------- Thap
 def test_L1_chan_ky_tu_dinh_dang_unicode():
     assert RT.ten_hop_le("\u202egpj.exe") is False and RT.ten_hop_le("a\u200bb.txt") is False
     assert RT.ten_hop_le("Báo cáo tháng 11.xlsx") is True
@@ -422,7 +422,7 @@ def test_L5_guacd_bao_loi_ghi_thi_nhat_ky_loi():
 
 
 def test_cau_ws_cong_ban_luc_dau_van_thu_lai(monkeypatch):
-    """NV6: khoi_dong_bridge dat co TRUOC khi bind -> cong 8895 ban lan dau thi cau WS khong bao gio mo lai."""
+    """khoi_dong_bridge dat co TRUOC khi bind -> cong 8895 ban lan dau thi cau WS khong bao gio mo lai."""
     from consolesystem.features.uem import uem_vnc as V
     monkeypatch.setattr(V, "_BRIDGE_CHAY", False)
     lan = {"n": 0}
@@ -448,7 +448,7 @@ def test_cau_ws_cong_ban_luc_dau_van_thu_lai(monkeypatch):
     assert V.khoi_dong_bridge() is True and "uem-vnc-bridge" in chay
 
 
-# ---------------------------------------------------------------------------------- B6 (NV6): tep_ma + trang xem
+# ---------------------------------------------------------------------------------- B6: tep_ma + trang xem
 def test_B6_tep_ma(app, monkeypatch):
     s, _ = dn(app, "sa.root", [], super_admin=True)
     assert pj(s, "/remote-desktop/ket-noi", {"host": "10.0.0.34"}).get_json()["tep_ma"] == ""          # co o ao
@@ -470,9 +470,9 @@ def test_B6_trang_xem_nhung_tai_san_va_doc_tep_truoc_khi_xoa_url(app):
     assert len(re.findall(r"<script[ >]", t)) == len(re.findall(r"</script>", t))                     # tai san nhung khong lam vo the script
 
 
-# ---------------------------------------------------------------------------------- NV4 (guacd that): chieu tai ve can ack mo dau
+# ---------------------------------------------------------------------------------- (guacd that): chieu tai ve can ack mo dau
 def test_tai_ve_trinh_duyet_that_guacd_gia_cho_ack(app):
-    """guacd 1.5.5 CHO ack mo dau cua trinh duyet roi moi day blob (NV4 tim ra: rdp-tep.js khong gui ack -> ket 'Dang nhan 0 B').
+    """guacd 1.5.5 CHO ack mo dau cua trinh duyet roi moi day blob (tim ra: rdp-tep.js khong gui ack -> ket 'Dang nhan 0 B').
     Chromium that + trang xem that + guacd gia qua WebSocket: chi gui blob khi da nhan ack,<idx>,...,0."""
     try:
         from playwright.sync_api import sync_playwright
@@ -518,7 +518,7 @@ def test_tai_ve_trinh_duyet_that_guacd_gia_cho_ack(app):
     assert not loi, loi
 
 
-# ---------------------------------------------------------------------------------- NV4: quyen cong /uem-vnc-ws theo LOAI ma
+# ---------------------------------------------------------------------------------- quyen cong /uem-vnc-ws theo LOAI ma
 def test_quyen_cong_ws_tok_rdp_theo_thiet_bi_mang_vnc_theo_ho_tro_tu_xa():
     from consolesystem.core import ws_cau as WS
     chi_rdp = PQ.NguCanh(False, {"thiet-bi-mang": "toan"}, {"thiet-bi-mang.remote-file": True})
@@ -541,7 +541,7 @@ def test_trang_xem_bao_ly_do_khi_bi_tu_choi(app):
     assert "Không mở được kết nối" in t and "hết hạn" in t
 
 
-# ---------------------------------------------------------------------------------- NV4 01/12: L-C, L-E, Thap 2 (trinh duyet that + guacd gia cho ack)
+# ---------------------------------------------------------------------------------- 01/12: L-C, L-E, Thap 2 (trinh duyet that + guacd gia cho ack)
 def _chay_tai_ve(app, ten_file, du_lieu, init_js="", goc="http://pi.test", hanh_dong=None, mime="application/octet-stream"):
     """Mo trang xem that trong Chromium, guacd gia day 1 file chieu ve (chi gui khuc khi da nhan ack). Tra (noi dung body, trang thai, ket qua JS)."""
     from playwright.sync_api import sync_playwright
@@ -605,7 +605,7 @@ def test_LC_ten_ve_loc_ky_tu_an_va_khong_lay_focus(app):
 
 @pytest.mark.skipif(not _co_chromium(), reason="khong co playwright/chromium")
 def test_R4_blob_chieu_ve_luon_la_octet_stream(app):
-    """NV8 R-4: guacd/may remote dat mime text/html -> Blob van la application/octet-stream (mo tab moi khong chay HTML duoi origin Console)."""
+    """R-4: guacd/may remote dat mime text/html -> Blob van la application/octet-stream (mo tab moi khong chay HTML duoi origin Console)."""
     ghi_kieu = ("window.__kieu=[]; (function(){var B=window.Blob; window.Blob=function(p,o){window.__kieu.push(o&&o.type); return new B(p,o);};"
                 " window.Blob.prototype=B.prototype;})();")
     body, tt, kq, _ = _chay_tai_ve(app, "trang.html", b"<script>alert(1)</script>", init_js=ghi_kieu, mime="text/html")
@@ -648,7 +648,7 @@ def test_LC_cau_noi_doi_ten_file_ve_truoc_khi_toi_trinh_duyet():
     assert ghi[0]["ten"] == "\\u202egpj.exe"                               # nhat ky: ten goc da escape, doc la biet
 
 
-# ---------------------------------------------------------------------------------- NV4 L-D: trinh duyet treo / rot mang -> cau noi phai dong, xoa file tam
+# ---------------------------------------------------------------------------------- L-D: trinh duyet treo / rot mang -> cau noi phai dong, xoa file tam
 def _chay_cau_noi_treo(monkeypatch, kieu):
     import threading
     p = RT.tao_thu_muc("u1")
@@ -733,7 +733,7 @@ def test_LD_socket_trinh_duyet_co_han():
     assert hen and hen[-1] == RDP.HAN_WS_TRINH_DUYET and 10 <= RDP.HAN_WS_TRINH_DUYET <= 120
 
 
-# ---------------------------------------------------------------------------------- NV4 Thap 1, 3
+# ---------------------------------------------------------------------------------- Thap 1, 3
 def test_thap1_cai_guacd_xong_xoa_cache_mount(monkeypatch):
     RT._CACHE["mount"] = (__import__("time").time(), False)
     RT._CACHE["uid"] = (1, 1)
@@ -770,7 +770,7 @@ def test_thap3_chi_ghi_xong_khi_guacd_xac_nhan_end():
     assert ghi[-1]["ten"] == "cho.txt" and ghi[-1]["trang_thai"] == "xong (guacd chưa xác nhận)"
 
 
-# ---------------------------------------------------------------------------------- T-2 (anh Thoai chot (b)): guacd chay bang user he thong rieng, co duong lui (a)
+# ---------------------------------------------------------------------------------- T-2 (chot (b)): guacd chay bang user he thong rieng, co duong lui (a)
 def _script(**kw):
     d = dict(ten="cs-guacd", anh="guacamole/guacd:1.5.5", thu=RT.THU_MUC, user_rieng=RDP.USER_GUACD, cho=30, cong=4822)
     d.update(kw)
@@ -797,7 +797,7 @@ def _cong_trong():
 
 def _chay_script_gia(tmp_path, mo_khi, song=True):
     """Chay that script cai bang bash voi docker/id/useradd/systemctl GIA. `mo_khi(args)` -> True thi docker gia mo cong (guacd 'chay duoc').
-    song=False: cong mo nhung KHONG tra loi bat tay (giong docker-proxy khi guacd trong container da chet, NV8 R-3)."""
+    song=False: cong mo nhung KHONG tra loi bat tay (giong docker-proxy khi guacd trong container da chet, R-3)."""
     import subprocess
     import textwrap
     bin_ = tmp_path / "bin"
@@ -856,7 +856,7 @@ def test_T2_lui_ve_user_mac_dinh_khi_user_rieng_khong_chay(tmp_path):
     assert r.returncode == 0 and "LUI VE" in r.stdout and "user mac dinh cua image" in r.stdout, r.stdout + r.stderr
     assert nhat.count("run -d") == 3                                     # rieng+cap-drop, rieng, mac dinh
     lui = [d for d in nhat.splitlines() if d.startswith("run -d")][-1]
-    assert "--user" not in lui and "--cap-drop ALL" in lui and "no-new-privileges" in lui, lui   # NV8 R-1: duong lui CHI doi user
+    assert "--user" not in lui and "--cap-drop ALL" in lui and "no-new-privileges" in lui, lui   # R-1: duong lui CHI doi user
 
 
 def test_R3_cong_mo_nhung_guacd_khong_bat_tay_thi_khong_bao_xong(tmp_path):
@@ -887,7 +887,7 @@ def test_R1_cai_guacd_lui_ve_thi_ghi_nhat_ky_thao_tac(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("cau_hinh, rieng", [
-    ("guacd", False),            # NV4 guacd that: image 1.5.5 khai san USER guacd -> duong lui (a) co Config.User = "guacd"
+    ("guacd", False),            # guacd that: image 1.5.5 khai san USER guacd -> duong lui (a) co Config.User = "guacd"
     ("1000:1000", False), ("1000", False), ("", False),
     ("996:986", True), ("996", True),                 # dung uid(:gid) cua user he thong cs-guacd
     ("996:0", False), ("0:986", False),
@@ -915,7 +915,7 @@ def test_T2_route_trang_thai_bao_lui_khi_config_user_la_guacd(monkeypatch):
     assert RDP.trang_thai()["guacd_user_rieng"] is False
 
 
-# ---------------------------------------------------------------------------------- NV8 R-5: get bi chan -> KHONG tra ack (bao CEO/NV8)
+# ---------------------------------------------------------------------------------- R-5: get bi chan -> KHONG tra ack 
 def test_R5_get_bi_chan_khong_tra_ack_theo_chi_so_object():
     """guacamole-common-1.5.0: `get` mang chi so OBJECT (requestObjectInputStream), con `ack` tu may chu tra vao bang LUONG GUI LEN (v[t]) va
     status >= 256 thi giai phong luong do. Hai day so deu bat dau tu 0 -> ack 768 cho `get` bi chan se huy nham file dang gui len cung chi so.
@@ -927,7 +927,7 @@ def test_R5_get_bi_chan_khong_tra_ack_theo_chi_so_object():
     assert td.tu_web(["get", "0", "Download/a.txt"]) == (True, [])
 
 
-# ---------------------------------------------------------------------------------- NV8 R-6: do thi graphify (~10 MB) khong duoc commit/dong goi lan
+# ---------------------------------------------------------------------------------- R-6: do thi graphify (~10 MB) khong duoc commit/dong goi lan
 def test_R6_gitignore_bo_graphify_out():
     import subprocess
     goc = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))

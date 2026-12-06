@@ -1,5 +1,5 @@
-/* 2.0.11 B6 — Truyền file trên trang xem Remote Desktop (/remote-desktop/xem). NV6.
-   Lên: Guacamole client.createFileStream + BlobWriter (tiến trình theo ack). Về: client.onfile + đọc từng khúc, ack từng blob (NV3 01/12: ghi đĩa khi có File System Access API, còn lại giới hạn RAM).
+/* 2.0.11 B6 — Truyền file trên trang xem Remote Desktop (/remote-desktop/xem).
+   Lên: Guacamole client.createFileStream + BlobWriter (tiến trình theo ack). Về: client.onfile + đọc từng khúc, ack từng blob (01/12: ghi đĩa khi có File System Access API, còn lại giới hạn RAM).
    Gọi: CSRdpTep.gan(client, {ten:'<tên máy>', tep:'1'|'cai'|'day'|'loi'|''}). '' = không có quyền remote-file: không hiện gì.
    Dữ liệu ngoài (tên file, thông báo guacd) chỉ đi qua textContent. Máy chủ vẫn là nơi chặn thật (ack 768/771/513). */
 (function(){
@@ -29,10 +29,10 @@
   /* Ky tu dinh dang Unicode (Cf: U+200B-U+200F dao chieu/zero-width, U+202A-U+202E, U+2060-U+206F, U+FEFF, U+061C, U+00AD) - gia duoi file ("<U+202E>gpj.exe" hien "exe.jpg"). */
   var CF = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/;
   var CF_G = new RegExp(CF.source, 'g');
-  /* Ten file tu may remote (chieu ve): hien va luu bang ten DA LOC (NV4 L-C). May chu cung loc truoc khi gui ve. */
+  /* Ten file tu may remote (chieu ve): hien va luu bang ten DA LOC (L-C). May chu cung loc truoc khi gui ve. */
   function tenAnToan(t){ t = String(t || '').replace(CF_G, '_').replace(/[\/\\:\u0000-\u001f\u007f]/g, '_').trim().slice(0, 200);
     return (!t || t === '.' || t === '..') ? 'file' : t; }
-  var GIOI_HAN_RAM = window.CS_TEP_GIOI_HAN_RAM || 500 * 1024 * 1024;    /* tai ve khi trinh duyet khong ghi thang ra dia duoc (NV4 L-E: 1 GB lam Chromium phinh ~3,4 GB) */
+  var GIOI_HAN_RAM = window.CS_TEP_GIOI_HAN_RAM || 500 * 1024 * 1024;    /* tai ve khi trinh duyet khong ghi thang ra dia duoc (L-E: 1 GB lam Chromium phinh ~3,4 GB) */
   var GHI_DIA = typeof window.showSaveFilePicker === 'function' && window.isSecureContext;
   function noi(t){ var n = $('tep-noi'); n.textContent = ''; setTimeout(function(){ n.textContent = t; }, 30); }   /* đọc cho trình đọc màn hình */
 
@@ -88,15 +88,15 @@
       h('div', {cls:'tep-than'}, [h('b', {title:ten, text:ten}), thanh, h('div', {cls:'tep-duoi'}, [tt, nut])])]);
     $('tep-ds').insertBefore(li, $('tep-ds').firstChild);
     var x = {li:li, thanh:thanh, tt:tt, nut:nut, ten:ten, tong:tong, dang:true, huong:huong};
-    if (DS.length === 0 && $('tep-hd')) $('tep-hd').open = false;   /* NV6 01/12: có file đầu tiên thì thu gọn Cách dùng, để dòng file không bị đẩy khuất (màn hẹp) */
-    DS.push(x); demLai(); moKhung(true, huong === 've');    /* file VE tu may remote: mo bang nhung KHONG lay focus (NV4 Thap 2: nguoi dang go mat phim) */
+    if (DS.length === 0 && $('tep-hd')) $('tep-hd').open = false;   /* 01/12: có file đầu tiên thì thu gọn Cách dùng, để dòng file không bị đẩy khuất (màn hẹp) */
+    DS.push(x); demLai(); moKhung(true, huong === 've');    /* file VE tu may remote: mo bang nhung KHONG lay focus (Thap 2: nguoi dang go mat phim) */
     return x;
   }
   function tienDo(x, da){
     if (x.tong){ var p = Math.min(100, Math.round(da * 100 / x.tong)); x.thanh.firstChild.style.width = p + '%'; x.thanh.setAttribute('aria-valuenow', String(p));
       x.tt.textContent = (x.huong === 'len' ? 'Đang gửi ' : 'Đang nhận ') + p + '% · ' + co(da) + ' / ' + co(x.tong); }
     else { x.thanh.classList.add('vo-dinh'); x.thanh.removeAttribute('aria-valuenow');
-      x.tt.textContent = 'Đang nhận · ' + co(da) + (GHI_DIA ? '' : ' (tối đa ' + co(GIOI_HAN_RAM) + ')'); }   /* NV6 01/12: người dùng LAN thấy giới hạn ngay khi nhận, không đợi tới lúc vượt */
+      x.tt.textContent = 'Đang nhận · ' + co(da) + (GHI_DIA ? '' : ' (tối đa ' + co(GIOI_HAN_RAM) + ')'); }   /* 01/12: người dùng LAN thấy giới hạn ngay khi nhận, không đợi tới lúc vượt */
   }
   function xong(x, loai, chu){
     x.dang = false; x.li.classList.add(loai); x.tt.textContent = chu; x.thanh.classList.remove('vo-dinh');
@@ -124,7 +124,7 @@
   }
 
   /* ---------- nhận về (máy remote chép vào Console\Download) ----------
-     guacd 1.5.5 chi day blob sau ack MO DAU va cho ack tung blob (NV4 thu that). Hai cach:
+     guacd 1.5.5 chi day blob sau ack MO DAU va cho ack tung blob (thu that). Hai cach:
      (a) trinh duyet ghi thang ra dia (File System Access API, can HTTPS/localhost): hoi noi luu truoc, ack sau moi lan ghi xong -> khong giu file trong RAM;
      (b) con lai: giu tung khuc trong bo nho, toi da GIOI_HAN_RAM; vuot thi dung luong (ack loi) va bao ro. */
   function b64(d){ var s = atob(d), n = s.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = s.charCodeAt(i); return u; }
@@ -165,7 +165,7 @@
     };
     stream.onend = function(){
       if (dung) return;
-      var url = URL.createObjectURL(new Blob(khuc, {type: 'application/octet-stream'})); khuc = [];   /* NV8 R-4: khong dung mime cua may remote (text/html mo tab moi se chay duoi origin Console) */
+      var url = URL.createObjectURL(new Blob(khuc, {type: 'application/octet-stream'})); khuc = [];   /* R-4: khong dung mime cua may remote (text/html mo tab moi se chay duoi origin Console) */
       xong(x, 'ok', 'Nhận xong · ' + co(da));
       var a = h('a', {href:url, download:ten, cls:'tep-luu', text:'Lưu về máy'});
       a.addEventListener('click', function(){ setTimeout(function(){ a.textContent = 'Lưu lại'; x.tt.textContent = 'Đã lưu về máy · ' + co(da); }, 50); });

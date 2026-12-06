@@ -33,7 +33,7 @@ TEN_CONTAINER = "cs-guacd"
 LOG_CAI = "/var/log/console-system-guacd.log"
 _CAI = {"dang": False}
 _JS = _taisan.doc("vendor/guacamole-common-1.5.0.min.js")
-_TEP_JS = _taisan.doc("features/network/rdp-tep.js")      # 2.0.11 B6 (NV6): gui/nhan file tren trang xem
+_TEP_JS = _taisan.doc("features/network/rdp-tep.js")      # 2.0.11 B6: gui/nhan file tren trang xem
 _TEP_CSS = _taisan.doc("features/network/rdp-tep.css")
 _MAU_MA = re.compile(r"[a-z0-9][a-zA-Z0-9-]{0,47}")          # ma phien da luu (giong features/terminal/phien.MAU_MA)
 
@@ -87,10 +87,10 @@ systemctl enable --now docker
 docker rm -f {ten} >/dev/null 2>&1 || true
 # 2.0.11: o dia ao truyen file - thu muc tam theo phien, gan vao container o CUNG duong dan (drive-path giong nhau ben trong va ngoai)
 mkdir -p {thu} && chmod 0711 {thu}
-# 2.0.11 T-2 (anh Thoai chot 01/12): guacd chay bang USER HE THONG RIENG - khong trung tai khoan nguoi that tren Pi (uid 1000 = administrator, user kiosk).
+# 2.0.11 T-2 (chot 01/12): guacd chay bang USER HE THONG RIENG - khong trung tai khoan nguoi that tren Pi (uid 1000 = administrator, user kiosk).
 # Thu muc phien chown theo uid nay (Console doc bang docker exec id). Khong chay duoc -> LUI VE user mac dinh cua image (uid 1000), ghi ro trong log.
 if ! id -u {user_rieng} >/dev/null 2>&1; then useradd --system --no-create-home --shell /usr/sbin/nologin {user_rieng} || true; fi
-# NV8 R-3: cong mo chua du (docker-proxy nhan ket noi ca khi guacd trong container da chet) -> bat tay "select" va doi guacd tra "args".
+# R-3: cong mo chua du (docker-proxy nhan ket noi ca khi guacd trong container da chet) -> bat tay "select" va doi guacd tra "args".
 bat_tay() {{ ( exec 3<>/dev/tcp/127.0.0.1/{cong} || exit 1; printf '6.select,3.rdp;' >&3; IFS= read -r -t 5 -d ';' r <&3; case "$r" in 4.args,*) exit 0;; esac; exit 1 ) 2>/dev/null; }}
 cho_cong() {{ for i in $(seq 1 {cho}); do bat_tay && return 0; sleep 1; done; return 1; }}
 chay() {{ docker rm -f {ten} >/dev/null 2>&1 || true; docker run -d --name {ten} --restart unless-stopped -p 127.0.0.1:4822:4822 -v {thu}:{thu} "$@" {anh}; }}
@@ -104,7 +104,7 @@ if id -u {user_rieng} >/dev/null 2>&1; then
     echo "XONG: guacd dang chay (127.0.0.1:4822) bang user rieng {user_rieng} ($GU:$GG), khong cap-drop"; exit 0; fi
 fi
 echo "CANH BAO - LUI VE (a): guacd khong chay duoc bang user rieng {user_rieng}; chay bang user mac dinh cua image (uid 1000, co the trung tai khoan nguoi that tren Pi). Xem ghi chu phat hanh 2.0.12."
-# NV8 R-1: duong lui CHI doi user - van giu --cap-drop ALL va no-new-privileges (hai co nay khong phu thuoc uid)
+# R-1: duong lui CHI doi user - van giu --cap-drop ALL va no-new-privileges (hai co nay khong phu thuoc uid)
 if chay --cap-drop ALL --security-opt no-new-privileges && cho_cong; then echo "XONG: guacd dang chay (127.0.0.1:4822) bang user mac dinh cua image (LUI VE)"; exit 0; fi
 echo "LOI: guacd chua mo cong 4822"; exit 1
 """
@@ -112,7 +112,7 @@ USER_GUACD = RT.USER_RIENG       # user he thong rieng cho container guacd (T-2)
 
 
 def cai_guacd(n=None):
-    """Cai Docker (neu chua co) + chay container guacd, chay nen, ghi log. Lui ve user mac dinh cua image -> ghi nhat ky thao tac (NV8 R-1)."""
+    """Cai Docker (neu chua co) + chay container guacd, chay nen, ghi log. Lui ve user mac dinh cua image -> ghi nhat ky thao tac (R-1)."""
     if _CAI["dang"]:
         return False
 
@@ -129,7 +129,7 @@ def cai_guacd(n=None):
             _bo_qua(e)
         finally:
             _CAI["dang"] = False
-            RT.xoa_cache_guacd()                           # container moi: doc lai mount + uid ngay (NV4 Thap 1)
+            RT.xoa_cache_guacd()                           # container moi: doc lai mount + uid ngay (Thap 1)
     threading.Thread(target=viec, daemon=True, name="cai-guacd").start()
     return True
 
@@ -219,7 +219,7 @@ def _bat_tay_guacd(s, ts):
     return lenh[1] if len(lenh) > 1 else "", d
 
 
-# NV4 L-D (01/12): socket phia trinh duyet KHONG duoc treo vo han. Trinh duyet song luon gui ping/sync (guacamole-common-js ~0,5 s);
+# L-D (01/12): socket phia trinh duyet KHONG duoc treo vo han. Trinh duyet song luon gui ping/sync (guacamole-common-js ~0,5 s);
 # trinh duyet treo/rot mang -> recv het han hoac sendall ket (khong ai doc) het han -> cau noi dong -> finally xoa file tam cua phien.
 HAN_WS_TRINH_DUYET = 30
 
@@ -351,7 +351,7 @@ def mo_phien(host, port, user, mk, domain, security, w, h, dpi, drive=None, theo
           "w": max(640, min(3840, int(w or 1280))), "h": max(480, min(2160, int(h or 720))), "dpi": max(72, min(192, int(dpi or 96))),
           "drive": drive, "theo_doi": theo_doi}
     tok = secrets.token_urlsafe(24)
-    WS.dang_ky(tok, _xu_ly_ws(ts), giay=120, chu=chu, chuc_nang="thiet-bi-mang")   # NV8 T-1: ma gan nguoi tao; quyen = Thiet bi mang (khong phai UEM)
+    WS.dang_ky(tok, _xu_ly_ws(ts), giay=120, chu=chu, chuc_nang="thiet-bi-mang")   # T-1: ma gan nguoi tao; quyen = Thiet bi mang (khong phai UEM)
     return tok, ""
 
 
@@ -473,7 +473,7 @@ def _mo_kem_tep(n, chu, host, *ts):
         tok, tb = None, "Thông số không hợp lệ."
     if not tok:
         RT.xoa_thu_muc(drive)
-    # tep_ma (NV6 B6): ly do tat truyen file -> trang xem hien huong dan co dinh (khong dua chu tu do len URL). "" = khong quyen remote-file
+    # tep_ma (B6): ly do tat truyen file -> trang xem hien huong dan co dinh (khong dua chu tu do len URL). "" = khong quyen remote-file
     tep_ma = "" if (drive or not tep_tb or not tok) else ("day" if tep_tb.startswith(RT.TB_DAY_DIA) else ("cai" if "Cài / bật guacd" in tep_tb else "loi"))
     return {"tok": tok, "tb": tb, "tep": bool(tok and drive), "tep_tb": tep_tb, "tep_ma": tep_ma}
 
@@ -502,7 +502,7 @@ def register_rdp(app):
         return jsonify(_mo_kem_tep(n, chu, str(j.get("host", "")).strip(), j.get("port"), str(j.get("user", "")), str(j.get("mk", "")),
                                    str(j.get("domain", "")), str(j.get("security", "any")), j.get("w"), j.get("h"), j.get("dpi")))
 
-    # ---- 2.0.11 phieu NV7 B1: phien RDP da luu (kho rieng tung user, features/terminal/phien.py). Mat khau giai ma O MAY CHU, khong bao gio ra trinh duyet.
+    # ---- 2.0.11 B1: phien RDP da luu (kho rieng tung user, features/terminal/phien.py). Mat khau giai ma O MAY CHU, khong bao gio ra trinh duyet.
     @app.route("/remote-desktop/phien")
     def rdp_phien_ds():
         n, chu = _nguoi()
@@ -535,4 +535,4 @@ def register_rdp(app):
         ten = _esc((request.args.get("ten") or "Remote Desktop")[:80])
         html = (XEM.replace("__TEN__", ten).replace("__TEP_CSS__", _TEP_CSS.replace("</style", "<\\/style"))
                 .replace("__TEP_JS__", _TEP_JS.replace("</script", "<\\/script")).replace("__JS__", _JS.replace("</script", "<\\/script")))
-        return Response(html, mimetype="text/html", headers={"Referrer-Policy": "no-referrer"})   # NV8 T-1: ma phien tren URL khong lot qua Referer
+        return Response(html, mimetype="text/html", headers={"Referrer-Policy": "no-referrer"})   # T-1: ma phien tren URL khong lot qua Referer

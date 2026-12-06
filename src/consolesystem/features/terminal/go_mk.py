@@ -1,4 +1,4 @@
-"""2.0.11 (NV8 Trung, anh Thoai duyet 01/12): go mat khau thiet bi vao 1 phien tmux MA KHONG de mat khau trong argv.
+"""2.0.11 (01/12): go mat khau thiet bi vao 1 phien tmux MA KHONG de mat khau trong argv.
 
 `tmux send-keys -l <mk>` dat mat khau tren dong lenh: ai doc duoc /proc/<pid>/cmdline (ps) deu thay, va khi tmux treo thi
 subprocess.TimeoutExpired mang TOAN BO argv trong thong diep -> lot vao cau bao loi va nhat ky /logs.
@@ -17,7 +17,7 @@ LOI_XUONG_DONG = ("Mật khẩu có ký tự xuống dòng (Enter). Không gõ t
 
 
 def co_xuong_dong(mk):
-    """paste-buffer doi LF -> CR: mat khau co CR/LF thi phan sau bi go nhu lenh tren thiet bi -> khong cho luu/go (NV8 soat gop)."""
+    """paste-buffer doi LF -> CR: mat khau co CR/LF thi phan sau bi go nhu lenh tren thiet bi -> khong cho luu/go (soat gop)."""
     return "\r" in (mk or "") or "\n" in (mk or "")
 
 

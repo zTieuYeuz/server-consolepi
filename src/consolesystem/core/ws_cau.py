@@ -13,7 +13,7 @@ _KHOI_DONG = []        # ham bat cau noi (uem_vnc dang ky luc nap module)
 
 
 def dang_ky(tok, ham, giay=600, chu=None, chuc_nang=None):
-    """Ma phien chi dung de MO ket noi trong `giay` giay; ket noi da mo thi khong bi cat. `chu` (2.0.11, NV8 T-1): id chu phien cua nguoi tao -
+    """Ma phien chi dung de MO ket noi trong `giay` giay; ket noi da mo thi khong bi cat. `chu` (2.0.11, T-1): id chu phien cua nguoi tao -
     cong /_auth chi cho DUNG nguoi do dung ma (web/auth._ve_phien_hop_le), lo ma khong con la lo phien. `chuc_nang`: chuc nang phan quyen cua ma nay
     (vd Remote Desktop = 'thiet-bi-mang'); core/phan_quyen.quyet_dinh_uri kiem chuc nang nay thay cho chuc nang mac dinh cua duong /uem-vnc-ws."""
     with _KHOA:

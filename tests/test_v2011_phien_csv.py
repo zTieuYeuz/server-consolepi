@@ -1,4 +1,4 @@
-"""2.0.11 phieu NV7 B3: xuat CSV phien da luu (KHONG mat khau, chong chen cong thuc) / nhap CSV (1 MB, 2000 dong, xem truoc tung dong, ma hoa mat khau ngay)."""
+"""2.0.11 B3: xuat CSV phien da luu (KHONG mat khau, chong chen cong thuc) / nhap CSV (1 MB, 2000 dong, xem truoc tung dong, ma hoa mat khau ngay)."""
 import csv
 import io
 import json
@@ -109,7 +109,7 @@ def test_ghi_de_trung_giu_ma_va_mat_khau_neu_khong_doi_dich(app, tmp_path):
     d = kho_cua(tmp_path, ua)["phien"]
     assert len(d) == 1 and d[0]["ma"] == ma_cu and d[0]["ten"] == "Ten moi" and d[0]["security"] == "nla" and "mk" in d[0]
     nhap(a, TIEU_DE + "Ten moi,,rdp,10.0.0.33,3389,ketoan,CONGTY,tls,,\r\n", "ghi", "ghi_de")
-    assert "mk" not in kho_cua(tmp_path, ua)["phien"][0]                     # NV8 L-3: ha cap bao mat -> bo mat khau
+    assert "mk" not in kho_cua(tmp_path, ua)["phien"][0]                     # L-3: ha cap bao mat -> bo mat khau
     nhap(a, TIEU_DE + "Ten moi,,rdp,10.0.0.33,3389,ketoan,CONGTY,nla,,mk-lai\r\n", "ghi", "ghi_de")
     nhap(a, TIEU_DE + "Ten moi,,rdp,10.0.0.33,3389,ketoan,KHAC,nla,,\r\n", "ghi", "ghi_de")
     assert "mk" not in kho_cua(tmp_path, ua)["phien"][0]                     # doi domain: mat khau cu khong con dung
@@ -164,7 +164,7 @@ def test_o_qua_dai_khong_gay_loi_500(app):
 
 
 def test_ghi_de_thieu_cot_giu_gia_tri_cu_L1(app, tmp_path):
-    """NV4 L1: ghi de bang CSV chi co cot host,user -> cot VANG giu nguyen (ten, domain, security, ghi_chu, mat khau); o CO MAT ma rong moi la xoa."""
+    """L1: ghi de bang CSV chi co cot host,user -> cot VANG giu nguyen (ten, domain, security, ghi_chu, mat khau); o CO MAT ma rong moi la xoa."""
     a, ua = dn(app, "anh.a", [vh()])
     nhap(a, "ten,host,user,domain,security,ghi_chu,mat_khau\r\nGoc,10.3.3.3,ketoan,CONGTY,nla,giu ghi chu,mk-goc-1\r\n", "ghi")
     ma = kho_cua(tmp_path, ua)["phien"][0]["ma"]
@@ -182,9 +182,9 @@ def test_ghi_de_thieu_cot_giu_gia_tri_cu_L1(app, tmp_path):
     assert p["domain"] == "" and "mk" not in p
 
 
-# ---------------------------------------------------------------------------------- NV8 (30/11)
+# ---------------------------------------------------------------------------------- (30/11)
 def test_T3_ma_moi_khong_trung_nhap_2000_dong_cung_ten(app, tmp_path):
-    """NV8 T-3: 2000 dong cung ten 'PC' (host khac nhau) -> du 2000 ban ghi, ma khong trung, ma moi 8 hex."""
+    """T-3: 2000 dong cung ten 'PC' (host khac nhau) -> du 2000 ban ghi, ma khong trung, ma moi 8 hex."""
     a, ua = dn(app, "anh.a", [vh()])
     du = TIEU_DE + "".join("PC,,rdp,10.2.%d.%d,,u,,,,\r\n" % (i // 250, i % 250) for i in range(2000))
     j = nhap(a, du, "ghi").get_json()
@@ -213,7 +213,7 @@ def test_T3_luu_khong_ghi_de_phien_ssh_khi_trung_ma(app, tmp_path, monkeypatch):
 
 
 def test_L4_csv_doc_trong_ram_khong_ghi_tam_ra_dia(app, monkeypatch):
-    """NV8 L-4: file ~900 KB khong duoc werkzeug ghi tam ra dia (SpooledTemporaryFile tran > 500 KB)."""
+    """L-4: file ~900 KB khong duoc werkzeug ghi tam ra dia (SpooledTemporaryFile tran > 500 KB)."""
     import werkzeug.formparser as FP
 
     class Cam:

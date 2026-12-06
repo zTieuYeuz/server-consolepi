@@ -42,7 +42,7 @@ from ui.layout import render_page
 
 MAU_HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\-]{0,254}")
 MAU_USER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-\\]{0,63}")
-# RDP (2.0.11 phieu NV7): ten dang nhap Windows co the la UPN "user@domain", "DOMAIN\\user" hoac co dau cach/chu co dau; di vao guacd bang
+# RDP (2.0.11): ten dang nhap Windows co the la UPN "user@domain", "DOMAIN\\user" hoac co dau cach/chu co dau; di vao guacd bang
 # tham so do dai (khong qua shell) nhung van chan ky tu dieu khien, < > " ; va ky tu dau la dau gach (chen co lenh).
 MAU_USER_RDP = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9.\-]{0,62}\\)?[^\W_](?:[\w .\-]{0,62}[\w.\-])?(?:@[A-Za-z0-9][A-Za-z0-9.\-]{0,252})?")
 MAU_DOMAIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9.\-]{0,252}")
@@ -150,7 +150,7 @@ def _kiem_tra_rdp(f, p):
     return None, p
 
 
-# Do manh che do bao mat RDP: doi sang che do YEU hon = coi nhu doi dich (bo mat khau da luu, NV8 L-3). "any" de guacd thuong luong (co the xuong "rdp").
+# Do manh che do bao mat RDP: doi sang che do YEU hon = coi nhu doi dich (bo mat khau da luu, L-3). "any" de guacd thuong luong (co the xuong "rdp").
 _MUC_BAO_MAT = {"rdp": 0, "any": 1, "tls": 2, "nla": 3}
 
 
@@ -164,7 +164,7 @@ def _doi_dich(cu, p):
 
 
 def _ma_moi(p, da_dung=()):
-    """Ma phien moi tu ten (bo dau, a-z0-9-) + 8 ky tu hex ngau nhien, LAP toi khi khong trung `da_dung` (NV8 T-3: truoc chi 4 hex, khong kiem trung
+    """Ma phien moi tu ten (bo dau, a-z0-9-) + 8 ky tu hex ngau nhien, LAP toi khi khong trung `da_dung` (T-3: truoc chi 4 hex, khong kiem trung
     -> nhap CSV nhieu dong cung ten ghi de im lang ca phien SSH da luu)."""
     import unicodedata
     khong_dau = unicodedata.normalize("NFD", p["ten"].replace("đ", "d").replace("Đ", "D"))
@@ -392,13 +392,13 @@ def go_mat_khau(chu, ma, mk=None, cho_giay=15):
             return False, "Không đọc được màn hình phiên (tmux không phản hồi)."
         if dong and _DAU_NHAC_MK.search(dong[-1]):
             from consolesystem.features.terminal.go_mk import go_vao_tmux
-            ok, loi = go_vao_tmux(tmux, mk)                  # NV8 Trung: mat khau qua stdin (load-buffer), khong qua argv
+            ok, loi = go_vao_tmux(tmux, mk)                  # mat khau qua stdin (load-buffer), khong qua argv
             return (True, "Đã gõ mật khẩu.") if ok else (False, loi)
         time.sleep(0.4)
     return False, "Không thấy dấu nhắc mật khẩu trên màn hình phiên này."
 
 
-# ---- XUAT / NHAP CSV (2.0.11 phieu NV7 B3). Xuat KHONG co mat khau; nhap: 1 MB, 2000 dong, xem truoc tung dong roi moi ghi, mat khau ma hoa ngay
+# ---- XUAT / NHAP CSV (2.0.11 B3). Xuat KHONG co mat khau; nhap: 1 MB, 2000 dong, xem truoc tung dong roi moi ghi, mat khau ma hoa ngay
 # luc doc (file CSV goc khong luu tren Pi: trinh duyet gui lai cung file khi bam "Nhap").
 COT_CSV = ("ten", "nhom", "loai", "host", "port", "user", "domain", "security", "ghi_chu")
 CSV_TOI_DA_BYTE = 1024 * 1024
@@ -494,7 +494,7 @@ def _nhap_csv_doc(chu, doc, ghi, trung):
         if cu and trung == "bo_qua":
             kq["xu_ly"] = "bỏ qua"
         elif cu:
-            # NV4 L1: cot VANG trong file = giu gia tri cu (chi o co mat moi ghi de); host/user giu cach viet cu (khop khong phan biet hoa/thuong)
+            # L1: cot VANG trong file = giu gia tri cu (chi o co mat moi ghi de); host/user giu cach viet cu (khop khong phan biet hoa/thuong)
             vang = [k for k in COT_CSV if k not in cot]
             f2 = dict(f, host=cu.get("host", ""), user=cu.get("user", ""), **{k: cu.get(k, "") for k in vang})
             loi2, p2 = kiem_tra(f2)
@@ -540,7 +540,7 @@ TRANG = _taisan.doc("features/terminal/phien.TRANG.html")
 
 JS = _taisan.doc("features/terminal/phien.JS.html")
 
-# 2.0.11 B2 (NV6): tab "Remote Desktop" trong trang Phien - thanh tab + #pt-rdp (HTML), CSS va JS rieng. Noi dung trang cu boc trong #pt-term.
+# 2.0.11 B2: tab "Remote Desktop" trong trang Phien - thanh tab + #pt-rdp (HTML), CSS va JS rieng. Noi dung trang cu boc trong #pt-term.
 _RDP_HTML_DAU, _RDP_HTML_CUOI = re.sub(r"\A\s*<!--.*?-->\s*", "", _taisan.doc("features/terminal/phien-rdp.TRANG.html"), flags=re.S).split("<!-- @@PT_TERM@@", 1)
 _RDP_HTML_CUOI = _RDP_HTML_CUOI.split("-->", 1)[1]
 TRANG_DAY_DU = (_RDP_HTML_DAU + '<div id="pt-term" role="tabpanel" aria-labelledby="pt-t-term">' + TRANG + "</div>" + _RDP_HTML_CUOI
@@ -712,7 +712,7 @@ def register_phien(app):
             tap.append({"ten": t.get("name", ""), "mo_ta": t.get("desc", ""), "lenh": lenh, "the": the})
         return jsonify({"tap": tap})
 
-    # ---- 2.0.11 phieu NV7 B3: xuat / nhap CSV danh sach may (kho rieng cua nguoi goi)
+    # ---- 2.0.11 B3: xuat / nhap CSV danh sach may (kho rieng cua nguoi goi)
     @app.route("/phien/api/csv/xuat")
     def phien_api_csv_xuat():
         n, chu = _nguoi()
@@ -731,7 +731,7 @@ def register_phien(app):
         if (request.content_length or 0) > CSV_TOI_DA_BYTE + 64 * 1024:
             return jsonify({"ok": False, "loi": "File quá 1 MB.", "dong": [], "so_da_ghi": 0})
         import io
-        request._get_file_stream = lambda *a, **k: io.BytesIO()    # NV8 L-4: phan tep giu trong RAM (werkzeug mac dinh tran ra dia khi > 500 KB)
+        request._get_file_stream = lambda *a, **k: io.BytesIO()    # L-4: phan tep giu trong RAM (werkzeug mac dinh tran ra dia khi > 500 KB)
         tep = request.files.get("tep")
         if tep is None:
             return _loi_json("Chưa chọn file CSV.")

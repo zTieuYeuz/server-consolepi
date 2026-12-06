@@ -1,5 +1,5 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""TRUYEN FILE Remote Desktop qua O DIA AO cua guacd (2.0.11 phieu NV7 B5, anh Thoai duyet 30/11).
+"""TRUYEN FILE Remote Desktop qua O DIA AO cua guacd (2.0.11 B5, duyet 30/11).
 
   May Windows thay o "Console" trong This PC. Len: trinh duyet gui file (lenh Guacamole `file`/`put`) -> guacd ghi vao o ao -> nguoi o may remote lay.
   Ve: tren may remote chep file vao thu muc `Download` cua o ao -> guacd day ve trinh duyet (lenh `file`) roi TU XOA khoi o ao.
@@ -73,7 +73,7 @@ def _uid_guacd():
 
 
 def xoa_cache_guacd():
-    """Sau khi cai/tao lai container guacd: bo nho tam mount + uid cu khong con dung (NV4 Thap 1: con 60 s bao tep_ma=cai)."""
+    """Sau khi cai/tao lai container guacd: bo nho tam mount + uid cu khong con dung (Thap 1: con 60 s bao tep_ma=cai)."""
     _CACHE["mount"] = (0.0, False)
     _CACHE["uid"] = None
 
@@ -98,7 +98,7 @@ def _uid_user_rieng():
 
 def guacd_user_rieng():
     """True CHI KHI container guacd chay dung bang uid(:gid) cua cs-guacd. Moi truong hop khac = duong lui (a): False.
-    NV4 guacd that: image 1.5.5 khai san `USER guacd` -> duong lui co Config.User = 'guacd' (khong rong), truoc day bi coi nham la user rieng.
+    guacd that: image 1.5.5 khai san `USER guacd` -> duong lui co Config.User = 'guacd' (khong rong), truoc day bi coi nham la user rieng.
     None = khong doc duoc docker."""
     u = user_guacd()
     if u is None:
@@ -268,7 +268,7 @@ def chuan_bi(nc, chu):
 
 # ------------------------------------------------------------------ theo doi luong file tren cau noi WebSocket
 def ten_hien(ten):
-    """Ten file de ghi nhat ky: ky tu khong in duoc / dinh dang (Cf, vd U+202E) ghi dang \\uXXXX de nguoi doc thay ten goc (NV4 L-C), toi da 200 ky tu."""
+    """Ten file de ghi nhat ky: ky tu khong in duoc / dinh dang (Cf, vd U+202E) ghi dang \\uXXXX de nguoi doc thay ten goc (L-C), toi da 200 ky tu."""
     return "".join(c if (c.isprintable() and unicodedata.category(c) != "Cf") else "\\u%04x" % ord(c) for c in str(ten))[:200]
 
 
@@ -279,7 +279,7 @@ def ten_ve_an_toan(ten):
 
 
 def _thanh_phan_hop_le(t):
-    # NV8 L-1: chan ca ky tu dinh dang Unicode (Cf: U+202E dao chieu, U+200B...) - gia duoi file kieu "<U+202E>gpj.exe" hien thanh "exe.jpg"
+    # L-1: chan ca ky tu dinh dang Unicode (Cf: U+202E dao chieu, U+200B...) - gia duoi file kieu "<U+202E>gpj.exe" hien thanh "exe.jpg"
     return bool(t) and len(t) <= TOI_DA_TEN and t not in (".", "..") and not any(
         c in "/\\:" or ord(c) < 32 or ord(c) == 127 or unicodedata.category(c) == "Cf" for c in t)
 
@@ -298,7 +298,7 @@ def duong_hop_le(duong):
 
 
 def duong_doc_hop_le(duong):
-    """Duong dan lenh `get` (xin noi dung thu muc / tep trong o ao): goc "/" hoac thu muc ket thuc bang dau phan cach duoc; tung thanh phan hop le (NV8 L-2)."""
+    """Duong dan lenh `get` (xin noi dung thu muc / tep trong o ao): goc "/" hoac thu muc ket thuc bang dau phan cach duoc; tung thanh phan hop le (L-2)."""
     d = str(duong).replace("/", "\\")
     if d == "\\":
         return True
@@ -323,7 +323,7 @@ class TheoDoi:
         self.nguoi, self.may, self.cho_phep = nguoi, may, cho_phep
         self.ghi = ghi or _ghi_mac_dinh
         self.len, self.ve, self.bo, self.nuot_ack = {}, {}, set(), set()
-        self.cho_ack = {}                                   # luong len da `end`, cho guacd xac nhan (ack sau end) roi moi ghi nhat ky (NV4 Thap 3)
+        self.cho_ack = {}                                   # luong len da `end`, cho guacd xac nhan (ack sau end) roi moi ghi nhat ky (Thap 3)
         self.gui_guacd_khi_cat = []
 
     def lay_gui_guacd(self):
@@ -370,7 +370,7 @@ class TheoDoi:
             self.len[idx] = {"ten": ten, "co": 0, "sha": hashlib.sha256()}
             return True, []
         if op == "get" and len(phan) >= 3:
-            return (True, []) if (self.cho_phep and duong_doc_hop_le(phan[2])) else (False, [])     # NV8 L-2: khong de guacd tu chuan hoa '..'
+            return (True, []) if (self.cho_phep and duong_doc_hop_le(phan[2])) else (False, [])     # L-2: khong de guacd tu chuan hoa '..'
         if op in ("clipboard", "audio", "pipe", "argv") and len(phan) > 1:
             self.bo.discard(phan[1])                         # chi so luong duoc dung lai cho luong khac
             return True, []
@@ -411,13 +411,13 @@ class TheoDoi:
             self._ket_thuc(self.cho_ack.pop(phan[1]), "lên", "xong" if ok else "lỗi (guacd: %s)" % ten_hien(phan[2])[:80])
             return True
         if op == "ack" and len(phan) >= 4 and phan[1] in self.len and phan[3] not in ("0", ""):
-            # NV8 L-5: guacd bao loi khi ghi luong len -> nhat ky "loi", khong "xong"
+            # L-5: guacd bao loi khi ghi luong len -> nhat ky "loi", khong "xong"
             self._ket_thuc(self.len.pop(phan[1]), "lên", "lỗi (guacd: %s)" % ten_hien(phan[2])[:80])
             return True
         if op == "file" and len(phan) >= 4:
             self.ve[phan[1]] = {"ten": phan[3], "co": 0, "sha": hashlib.sha256()}
             an_toan = ten_ve_an_toan(phan[3])
-            if an_toan != phan[3]:                            # NV4 L-C: trinh duyet chi thay ten da loc (khong gia duoi file bang U+202E)
+            if an_toan != phan[3]:                            # L-C: trinh duyet chi thay ten da loc (khong gia duoi file bang U+202E)
                 return _lenh("file", phan[1], phan[2], an_toan)
         elif op == "body" and len(phan) >= 5 and phan[3] != _MIME_CHI_MUC:
             self.ve[phan[2]] = {"ten": phan[4], "co": 0, "sha": hashlib.sha256()}

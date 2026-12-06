@@ -96,7 +96,7 @@ def send_keys(session_name, keys):
         return False, f"Chưa có phiên terminal '{session_name}'."
 
     if keys not in _PHIM_DAC_BIET:
-        # NV8 (2.0.11): chu go tu ban phim ao co the la MAT KHAU -> khong dat vao argv `send-keys -l` (ps, TimeoutExpired).
+        # (2.0.11): chu go tu ban phim ao co the la MAT KHAU -> khong dat vao argv `send-keys -l` (ps, TimeoutExpired).
         # Dan qua buffer nap tu stdin (go_mk). Buffer cung giai quyet luon loi ";" cu (tmux hieu ";" la dau tach lenh).
         from consolesystem.features.terminal.go_mk import dan_nguyen_van
         ok, loi = dan_nguyen_van(session_name, keys)

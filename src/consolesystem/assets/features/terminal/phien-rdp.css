@@ -1,4 +1,4 @@
-/* 2.0.11 B2 — tab "Remote Desktop" trong trang Phiên (/phien). NV6, mẫu chạy thử.
+/* 2.0.11 B2 — tab "Remote Desktop" trong trang Phiên (/phien). Mẫu chạy thử.
    Chỉ dùng token của khung chung (--the, --vien, --nhan...). Tiền tố lớp: .pt- (thanh tab trang), .rd- (Remote Desktop). */
 /* KHÔNG dùng lớp .sub: CSS_GON của /phien có luật .content>.sub{display:none} */
 .pt-tabs{margin-bottom:8px;}

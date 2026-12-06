@@ -1,5 +1,5 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""KHO PHIEN DA LUU RIENG TUNG USER (data/phien/<chu>.json, 0600; 2.0.10 GD6). Tach ra core (2.0.11 phieu NV7) de trang Phien ket noi (SSH/Telnet/Serial)
+"""KHO PHIEN DA LUU RIENG TUNG USER (data/phien/<chu>.json, 0600; 2.0.10 GD6). Tach ra core (2.0.11) de trang Phien ket noi (SSH/Telnet/Serial)
 va trang Remote Desktop (RDP) dung chung MOT kho ma khong tinh nang nao import tinh nang kia. Mat khau trong kho la goi AES-GCM (core/mat_khau_thiet_bi.py);
 cong_khai() la ban duy nhat duoc gui ra trinh duyet: KHONG kem mat khau, chi co_mat_khau."""
 import json

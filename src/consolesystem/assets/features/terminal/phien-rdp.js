@@ -1,4 +1,4 @@
-/* 2.0.11 B2 — tab "Remote Desktop" trong trang Phiên. NV6, mẫu chạy thử (nối API thật: NV3, xem README).
+/* 2.0.11 B2 — tab "Remote Desktop" trong trang Phiên. Mẫu chạy thử (nối API thật: xem README).
    Quy tắc: dữ liệu ngoài chỉ đi qua textContent/thuộc tính; không bao giờ nhận hay hiện mật khẩu (API chỉ có co_mat_khau). */
 (function(){
   'use strict';
@@ -75,7 +75,7 @@
       GUACD = !!d.guacd;
       var e = $('rd-tt'); e.className = 'rd-tt ' + (d.guacd ? 'ok' : d.dang_cai ? 'cho' : '');
       e.querySelector('span').textContent = d.guacd ? 'guacd sẵn sàng' : d.dang_cai ? 'Đang cài guacd...' : 'guacd chưa chạy';
-      var lui = d.guacd_user_rieng === false && !d.dang_cai;              // NV8 R-2: guacd da lui ve uid 1000 -> canh bao + cho cai lai
+      var lui = d.guacd_user_rieng === false && !d.dang_cai;              // R-2: guacd da lui ve uid 1000 -> canh bao + cho cai lai
       $('rd-canh').hidden = !lui;
       $('rd-cai').hidden = !lui && (!!d.guacd || !!d.dang_cai);
       if (d.dang_cai) setTimeout(trangThai, 3000);

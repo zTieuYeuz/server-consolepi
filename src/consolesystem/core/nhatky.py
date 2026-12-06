@@ -38,7 +38,7 @@ def bo_qua(loi, ghi_chu="", moi_giay=600):
     ten = (f.f_globals.get("__name__") or "?").rsplit(".", 1)[-1]
     import subprocess
     if isinstance(loi, subprocess.SubprocessError):
-        # NV8 (2.0.11): str(TimeoutExpired/CalledProcessError) chua TOAN BO argv (co the co mat khau) -> chi ghi ten chuong trinh
+        # (2.0.11): str(TimeoutExpired/CalledProcessError) chua TOAN BO argv (co the co mat khau) -> chi ghi ten chuong trinh
         lenh = getattr(loi, "cmd", None)
         mo_ta = "lenh %s (da an doi so)" % ((lenh[0] if isinstance(lenh, (list, tuple)) and lenh else str(lenh or "?").split(" ")[0])[:40])
     else:
