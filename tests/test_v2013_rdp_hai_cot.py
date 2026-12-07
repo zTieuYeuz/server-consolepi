@@ -41,11 +41,12 @@ def _tach(chuoi):
     return ra
 
 
-def _chay(app, hanh_dong, tep="1", rong=1280, co_o=True, ai="sa.root"):
+def _chay(app, hanh_dong, tep="1", rong=1280, co_o=True, ai="sa.root", lo=()):
     from playwright.sync_api import sync_playwright
     s, _ = dn(app, ai, [], super_admin=True)
     html = s.get("/remote-desktop/xem?tok=t1&ten=PC&tep=" + tep, environ_overrides=ENV).get_data(as_text=True)
     nk = {"get": [], "len": [], "luong": {}, "so": 10}
+    lo = list(lo)                       # duong dan guacd "quen" tra loi MOT lan (thu muc da bi xoa: guacd 1.5.5 khong bao loi)
 
     def guacd_gia(ws):
         ws.send(_ma("", "0f0e0d0c-0b0a-4908-8706-050403020100") + _ma("ready", "$id") + _ma("size", "0", "800", "600"))
@@ -57,6 +58,9 @@ def _chay(app, hanh_dong, tep="1", rong=1280, co_o=True, ai="sa.root"):
                 if p[0] == "get":
                     duong = p[2]
                     nk["get"].append(duong)
+                    if duong in lo:
+                        lo.remove(duong)
+                        continue
                     nk["so"] += 1
                     idx = str(nk["so"])
                     if duong in O_CONSOLE:
@@ -155,3 +159,17 @@ def test_cot_gui_file_va_lam_moi_danh_sach_sau_khi_gui(app):
 def test_truyen_file_tat_thi_khong_co_hai_cot(app):
     kq, nk = _chay(app, lambda pg: (pg.inner_text("#tep-khung"), pg.locator("#tep-cot-ve").count()), tep="cai", co_o=False)
     assert "Truyền file đang tắt" in kq[0] and kq[1] == 0 and not nk["get"]
+
+
+def test_guacd_khong_tra_loi_mot_lan_thi_bao_va_vao_lai_van_duoc(app):
+    def lam(pg):
+        pg.evaluate("window.CS_TEP_CHO_LIET_KE = 800")
+        _muc(pg, "Thu muc").locator("button").click()
+        pg.wait_for_timeout(1500)
+        bao = pg.inner_text("#tep-o-tt")
+        pg.click("#tep-lai")
+        pg.wait_for_timeout(900)
+        return bao, pg.inner_text("#tep-o"), pg.is_visible("#tep-o-tt")
+    (bao, sau, con_bao), _ = _chay(app, lam, lo=["\\Thu muc"])
+    assert "Không đọc được thư mục" in bao
+    assert "ben-trong.bin" in sau and not con_bao

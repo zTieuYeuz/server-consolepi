@@ -11,6 +11,7 @@ import json
 import os
 import re
 import tempfile
+import time
 
 from flask import Response, abort, jsonify, redirect, request, send_file
 
@@ -162,10 +163,37 @@ def _csv(ten, cot, hang):
 
 BAO_CAO = {
     "may": ("Danh sách máy", "may.csv"), "phan-mem": ("Phần mềm trên tất cả máy", "phan-mem.csv"), "o-dia": ("Ổ đĩa và BitLocker", "o-dia.csv"),
-    "bao-mat": ("Bảo mật", "bao-mat.csv"), "cap-nhat": ("Cập nhật Windows đang chờ", "cap-nhat.csv"), "may-in": ("Máy in", "may-in.csv"), "mang": ("Card mạng", "mang.csv")}
+    "bao-mat": ("Bảo mật", "bao-mat.csv"), "cap-nhat": ("Cập nhật Windows đang chờ", "cap-nhat.csv"), "may-in": ("Máy in", "may-in.csv"), "mang": ("Card mạng", "mang.csv"),
+    "lau-khong-bao-cao": ("Máy lâu không báo cáo (quá 24 giờ)", "lau-khong-bao-cao.csv"), "o-gan-day": ("Ổ đĩa gần đầy (dùng từ 90%)", "o-gan-day.csv"),
+    "van-de-bao-mat": ("Máy có vấn đề bảo mật (diệt virus, tường lửa, SMB1)", "van-de-bao-mat.csv"), "chua-bitlocker": ("Ổ chưa bật BitLocker", "chua-bitlocker.csv")}
+
+
+def _csv_canh_bao(loai):
+    """Mau lam san chi liet ke may CAN XU LY: chi may dang giam sat (may da vo hieu khong tinh)."""
+    gs = [m for m in DL.MAY.doc() if m.get("giam_sat", True)]
+    co = [m for m in gs if bc(m)]
+    if loai == "lau-khong-bao-cao":
+        now = time.time()
+        cu = sorted((m for m in gs if (m.get("tai_khoan_id") or UA.co_agent(m)) and now - (m.get("bao_cao_luc") or 0) > 86400), key=lambda m: m.get("bao_cao_luc") or 0)
+        return _csv("lau-khong-bao-cao.csv", ["Máy", "IP", "Báo cáo lần cuối", "Số ngày chưa báo cáo"],
+                    [[ten_may(m), m["ip"], gio(m["bao_cao_luc"]) if m.get("bao_cao_luc") else "Chưa từng báo cáo",
+                      int((now - m["bao_cao_luc"]) // 86400) if m.get("bao_cao_luc") else ""] for m in cu])
+    if loai == "o-gan-day":
+        day = sorted(((m, d) for m in co for d in bc(m).get("logicaldisks", []) if d.get("usage", 0) >= 90 and d.get("drive_type") != 5),   # 5 = o dia quang: luon "day"
+                     key=lambda x: -x[1]["usage"])
+        return _csv("o-gan-day.csv", ["Máy", "Ổ", "Dung lượng", "Còn trống", "Mức dùng %"],
+                    [[ten_may(m), d.get("label", ""), d.get("size_in_units", ""), d.get("remaining_space_in_units", ""), d["usage"]] for m, d in day])
+    if loai == "van-de-bao-mat":
+        return _csv("van-de-bao-mat.csv", ["Máy", "IP", "Vấn đề", "Báo cáo lúc"],
+                    [[ten_may(m), m["ip"], "; ".join(vd), gio(m.get("bao_cao_luc"))] for m in co if (vd := van_de_bao_mat(bc(m)))])
+    return _csv("chua-bitlocker.csv", ["Máy", "Ổ", "Dung lượng", "Báo cáo lúc"],
+                [[ten_may(m), d.get("label", ""), d.get("size_in_units", ""), gio(m.get("bao_cao_luc"))]
+                 for m in co for d in bc(m).get("logicaldisks", []) if d.get("bitlocker_status") == "Unencrypted"])
 
 
 def csv_bao_cao(loai):
+    if loai in ("lau-khong-bao-cao", "o-gan-day", "van-de-bao-mat", "chua-bitlocker"):
+        return _csv_canh_bao(loai)
     ds = [m for m in DL.MAY.doc() if bc(m)]
     if loai == "may":
         return _csv("may.csv", ["Tên", "IP", "MAC", "Hệ điều hành", "Phiên bản", "Hãng", "Model", "Serial", "CPU", "RAM", "Người dùng", "Báo cáo lúc"],

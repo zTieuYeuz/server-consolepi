@@ -1431,5 +1431,9 @@
 "VD: Phòng kế toán": "E.g. Accounting",
 "Tạo, đổi tên hoặc xóa nhóm máy Remote Desktop": "Create, rename or delete Remote Desktop machine groups",
 "Xóa nhóm?": "Delete group?",
-"Xóa nhóm": "Delete group"
+"Xóa nhóm": "Delete group",
+"Máy lâu không báo cáo (quá 24 giờ)": "Machines not reporting (over 24 hours)",
+"Ổ đĩa gần đầy (dùng từ 90%)": "Drives nearly full (90% or more used)",
+"Máy có vấn đề bảo mật (diệt virus, tường lửa, SMB1)": "Machines with security issues (antivirus, firewall, SMB1)",
+"Ổ chưa bật BitLocker": "Drives without BitLocker"
 }

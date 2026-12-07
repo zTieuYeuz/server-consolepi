@@ -14,7 +14,7 @@
     day: 'Console sắp đầy đĩa nên phiên này mở không kèm truyền file. Dọn bớt dung lượng trên Console rồi mở lại phiên.',
     loi: 'Console không chuẩn bị được ổ đĩa tạm cho phiên này. Mở lại phiên; nếu vẫn lỗi, báo quản trị viên.'
   };
-  var C = null, O = {}, DS = [], DEM_DANG = 0, KHO = null, NGAN = ['/'], LUOT = 0, $ = function(i){ return document.getElementById(i); };
+  var C = null, O = {}, DS = [], DEM_DANG = 0, KHO = null, NGAN = ['/'], HEN_LK = null, $ = function(i){ return document.getElementById(i); };
 
   function h(tag, a, con){
     var e = document.createElement(tag);
@@ -197,16 +197,22 @@
   function ttKho(t){ var e = $('tep-o-tt'); e.textContent = t || ''; e.hidden = !t; }
   function lietKe(){
     if (!KHO || NGAT || !$('tep-o')) return;
-    var duong = NGAN[NGAN.length - 1], luot = ++LUOT;
+    var duong = NGAN[NGAN.length - 1];
     $('tep-len-tren').disabled = NGAN.length < 2;
     $('tep-duong').textContent = 'Console\\' + NGAN.slice(1).map(function(d){ return tenAnToan(tenCuoi(d)); }).join('\\');
     ttKho('Đang đọc ổ Console...');
+    $('tep-o').textContent = '';
+    /* guacd không trả lời gì khi thư mục đã bị xóa: tự báo thay vì chờ mãi */
+    clearTimeout(HEN_LK);
+    HEN_LK = setTimeout(function(){ ttKho('Không đọc được thư mục (có thể đã bị xóa). Bấm Làm mới hoặc ↑ Lên.'); }, window.CS_TEP_CHO_LIET_KE || 10000);
     KHO.requestInputStream(duong, function(stream, mime){
       var khuc = [];
       if (mime !== Guacamole.Object.STREAM_INDEX_MIMETYPE){ stream.sendAck('Không phải thư mục', 0x0300); return; }
       stream.onblob = function(d){ khuc.push(b64(d)); stream.sendAck('OK', 0x0000); };
       stream.onend = function(){
-        if (luot !== LUOT) return;                    /* câu trả lời cũ về muộn */
+        /* Thư viện ghép câu trả lời cho yêu cầu CŨ NHẤT cùng đường dẫn, nên lọc theo thư mục đang xem, không theo số lượt. */
+        if (NGAT || duong !== NGAN[NGAN.length - 1]) return;
+        clearTimeout(HEN_LK);
         var m;
         try { var n = khuc.reduce(function(a, u){ return a + u.length; }, 0), gop = new Uint8Array(n), i = 0;
           khuc.forEach(function(u){ gop.set(u, i); i += u.length; }); m = JSON.parse(new TextDecoder('utf-8').decode(gop)); }
