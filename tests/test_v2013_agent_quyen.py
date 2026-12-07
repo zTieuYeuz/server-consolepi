@@ -68,7 +68,8 @@ def test_passkey_chi_doc_tep_cua_quan_tri():
     assert "GetOwner" in doc and doc.index("GetOwner") < doc.index("Get-Content")
     assert "S-1-5-32-544" in doc
     cs = CS.nguon()
-    assert 'if (need != "" && fileHash != "" && !ChuTin(Path.Combine(Data, "passkey.json"))) need = "";' in cs
+    than = cs[cs.index("static string LocalPk()"):][:400]
+    assert than.index("if (!ChuTin(f)) return") < than.index("LoadJson(f)")
 
 
 def _khoi_khoa():
@@ -82,7 +83,7 @@ def test_agent_da_cai_lay_lai_thu_muc_truoc_khi_dung():
     assert start.index("!KhoaDuLieu()") < start.index("Init()")
     khoa = _khoi_khoa()
     assert khoa.index("LaLienKet(Data)") < khoa.index("Directory.CreateDirectory")
-    for can in ("Directory.Move(Data, cu)", "Directory.Move(moi, Data)", "(OI)(CI)(W)", "(OI)(CI)(RX)"):
+    for can in ("Directory.Move(Data, cu)", "Directory.Move(moi, Data)", "(OI)(CI)(W)", "(OI)(CI)(RX)", "File.Delete(f)"):
         assert can in khoa, can
 
 
@@ -94,14 +95,54 @@ def test_agent_kiem_ca_cay_khong_chi_chu_goc():
     assert '"nd"' not in sach   # nd\\ do nguoi dung ghi, khong phai dau hieu bi chiem
 
 
-def test_agent_khong_xoa_va_khong_lam_gi_may_lanh():
-    """Tu cap nhat toi CA doi may: thu muc cua quan tri thi khong dung toi; thu muc la thi chi chep va doi ten, khong xoa tep nao cu."""
+def test_agent_khong_lam_gi_may_lanh_va_khong_xoa_thu_muc_cu():
     khoa = _khoi_khoa()
     assert "if (Sach()) return true;" in khoa
-    assert "File.Delete" not in khoa and "Directory.Delete(Data" not in khoa and "Directory.Delete(cu" not in khoa
-    # chung chi + cau hinh: chep du chu tep la tai khoan quan tri rieng (khong duoc lam chet agent)
-    assert 'new string[] { "config.json", "ca.pem", "client.pfx", "passkey.json" }) Chep(Data, moi, t, false)' in khoa
-    assert "profiles\\\\state.dat" in khoa
+    assert "Directory.Delete(Data" not in khoa and "Directory.Delete(cu" not in khoa
+
+
+def _chep():
+    cs = CS.nguon()
+    return cs[cs.index("static void Chep("):cs.index("static bool Sach()")]
+
+
+def test_tep_chep_sang_phai_cua_quan_tri_ke_ca_cau_hinh_va_chung_chi():
+    """config/ca/pfx quyet dinh agent nghe may chu nao: tep cua nguoi dung thuong ma chep sang la ho dieu khien dich vu SYSTEM."""
+    chep = _chep()
+    assert "fs.GetAccessControl()" in chep and "FileShare.Read" in chep      # xet chu tren dung tep da mo, khong xet ten roi doc sau
+    assert chep.index("ChuDuocTin(") < chep.index("fs.CopyTo(")
+    assert "phaiTinChu" not in chep
+    khoa = _khoi_khoa()
+    for t in ("config.json", "ca.pem", "client.pfx", "passkey.json", "agent-user.ps1", "state.dat"):
+        assert t in khoa, t
+    assert khoa.index("can cai lai agent") < khoa.index("Directory.Move(Data, cu)")   # thieu bo ba tin duoc thi khong doi gi
+    assert "(R)" in khoa
+
+
+def test_tai_khoan_quan_tri_rieng_da_cai_van_duoc_tin():
+    """Chu tep trong Program Files\\ConsoleSystem (nguoi dung thuong khong ghi duoc vao do) cung la chu hop le: khong lam chet agent lanh."""
+    cs = CS.nguon()
+    tin = cs[cs.index("static bool ChuDuocTin("):][:700]
+    assert "SpecialFolder.ProgramFiles" in tin
+    s_ = _than_cai()
+    assert re.search(r"\$tin \+= [^\n]*\$prog", s_)
+
+
+def test_doi_ten_khong_ngu_giua_doi_ke_chen_va_doi_vao_cho():
+    khoa = _khoi_khoa()
+    vong = khoa[khoa.index("for (int i = 0; ; i++)"):][:500]
+    assert re.search(r"if \(Directory\.Exists\(Data\)\) Directory\.Move\(Data, [^;]+;\s*Directory\.Move\(moi, Data\);", vong)
+    assert vong.index("Directory.Move(moi, Data)") < vong.index("Thread.Sleep")
+
+
+def test_hong_giua_chung_thi_tra_thu_muc_cu_ve():
+    khoa = _khoi_khoa()
+    assert "Directory.Move(cu, Data)" in khoa and '".moi-*"' in khoa
+    assert khoa.index("client.pfx.bak") < len(khoa)
+    s_ = _than_cai()
+    xoa = s_.index("[IO.Directory]::Delete($cu, $true)")
+    assert s_.index("Start-Service ConsoleSystemAgent\nStart-ScheduledTask") < xoa < s_.index("'ST=DA_LAM")
+    assert "} finally {" in s_ and "[IO.Directory]::Move($cu, $data)" in s_[s_.index("} finally {"):]
 
 
 @pytest.mark.skipif(not shutil.which("mcs"), reason="khong co mcs")

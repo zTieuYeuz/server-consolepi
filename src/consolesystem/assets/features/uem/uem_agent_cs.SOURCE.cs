@@ -97,16 +97,33 @@ public class CsAgent : ServiceBase
     static long Now() { return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds; }
 
     // ------------------------------------------------------------ quyen thu muc du lieu
-    static bool ChuTin(string p)
+    // chu hop le: SYSTEM, Administrators, va tai khoan quan tri rieng da cai agent (chu cua tep trong Program Files\ConsoleSystem:
+    // nguoi dung thuong khong ghi duoc vao do)
+    static bool ChuDuocTin(string o)
+    {
+        if (o == "S-1-5-18" || o == "S-1-5-32-544") return true;
+        if (o == "") return false;
+        try
+        {
+            string prog = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ConsoleSystem");
+            if (ChuCua(prog) == o) return true;
+            foreach (string f in Directory.GetFiles(prog)) if (ChuCua(f) == o) return true;
+        }
+        catch { }
+        return false;
+    }
+
+    static string ChuCua(string p)
     {
         try
         {
             FileSystemSecurity a = Directory.Exists(p) ? (FileSystemSecurity)Directory.GetAccessControl(p, AccessControlSections.Owner) : File.GetAccessControl(p, AccessControlSections.Owner);
-            string o = a.GetOwner(typeof(SecurityIdentifier)).Value;
-            return o == "S-1-5-18" || o == "S-1-5-32-544";
+            return a.GetOwner(typeof(SecurityIdentifier)).Value;
         }
-        catch { return false; }
+        catch { return ""; }
     }
+
+    static bool ChuTin(string p) { return ChuDuocTin(ChuCua(p)); }
 
     static bool LaLienKet(string p)
     {
@@ -114,11 +131,16 @@ public class CsAgent : ServiceBase
         catch { return false; }
     }
 
-    static void Chep(string tu, string den, string ten, bool phaiTinChu)
+    // Chi chep tep CUA QUAN TRI: tep nguoi dung thuong tao mang chu la ho. Xet chu tren dung tep da mo (khong the trao ten giua chung).
+    static void Chep(string tu, string den, string ten)
     {
         string a = Path.Combine(tu, ten);
-        if (!File.Exists(a) || LaLienKet(a) || LaLienKet(Path.GetDirectoryName(a)) || (phaiTinChu && !ChuTin(a))) return;
-        File.WriteAllBytes(Path.Combine(den, ten), File.ReadAllBytes(a));
+        if (!File.Exists(a) || LaLienKet(a) || LaLienKet(Path.GetDirectoryName(a))) return;
+        using (FileStream fs = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            if (!ChuDuocTin(fs.GetAccessControl().GetOwner(typeof(SecurityIdentifier)).Value)) return;
+            using (FileStream ra = File.Create(Path.Combine(den, ten))) fs.CopyTo(ra);
+        }
     }
 
     // Thu muc dung duoc khi: goc cua quan tri, quyen khong ke thua va chi SYSTEM/Administrators, khong co lien ket cap mot,
@@ -150,6 +172,15 @@ public class CsAgent : ServiceBase
     static bool KhoaDuLieu()
     {
         if (LaLienKet(Data)) { MsiLog("thu muc du lieu cua agent la lien ket, agent khong chay: " + Data); return false; }
+        if (!Directory.Exists(Data))
+        {   // mat dien giua hai lan doi ten: ban moi dung xong (chu quan tri) nam ben canh
+            try
+            {
+                foreach (string d in Directory.GetDirectories(Path.GetDirectoryName(Data), Path.GetFileName(Data) + ".moi-*"))
+                    if (!LaLienKet(d) && ChuTin(d) && File.Exists(Path.Combine(d, "config.json"))) { Directory.Move(d, Data); break; }
+            }
+            catch (Exception e) { MsiLog("khong khoi phuc duoc thu muc du lieu: " + e.Message); }
+        }
         if (Sach()) return true;
         string moi = Data + ".moi-" + Guid.NewGuid().ToString("N"), cu = Data + ".cu-" + Guid.NewGuid().ToString("N");
         bool daDoi = false;
@@ -160,31 +191,36 @@ public class CsAgent : ServiceBase
             Directory.CreateDirectory(moi, ds);
             if (LaLienKet(moi) || !ChuTin(moi)) throw new Exception("khong tao duoc thu muc khoa");
             foreach (string d in new string[] { "nd", "log", "pub", "profiles", "tmp" }) Directory.CreateDirectory(Path.Combine(moi, d));
-            // do bo cai ghi: chu co the la dung tai khoan quan tri da cai, nen khong xet chu tung tep
-            foreach (string t in new string[] { "config.json", "ca.pem", "client.pfx", "passkey.json" }) Chep(Data, moi, t, false);
-            // chi dich vu ghi (chu luon la Administrators/SYSTEM): chu khac la tep dat san. Profile khong chep, Console gui lai.
-            foreach (string t in new string[] { "config.json.bak", "client.pfx.bak", "profiles\\state.dat", "profiles\\pending.dat" }) Chep(Data, moi, t, true);
+            // Profile khong chep, Console gui lai.
+            foreach (string t in new string[] { "config.json", "ca.pem", "client.pfx", "passkey.json", "config.json.bak", "client.pfx.bak", "agent-user.ps1", "profiles\\state.dat", "profiles\\pending.dat" })
+                Chep(Data, moi, t);
+            foreach (string t in new string[] { "config.json", "ca.pem", "client.pfx" })
+                if (!File.Exists(Path.Combine(moi, t))) throw new Exception(t + " thieu hoac khong thuoc quan tri, can cai lai agent");
             string icacls = Path.Combine(Environment.SystemDirectory, "icacls.exe");
             RunHidden(icacls, "\"" + Path.Combine(moi, "nd") + "\" /grant *S-1-5-32-545:(OI)(CI)(W)", 15000);    // Users:(OI)(CI)(W)
             RunHidden(icacls, "\"" + Path.Combine(moi, "pub") + "\" /grant *S-1-5-32-545:(OI)(CI)(RX)", 15000);  // Users:(OI)(CI)(RX)
-            if (!File.Exists(Path.Combine(moi, "config.json"))) throw new Exception("khong chep duoc config.json");
+            if (File.Exists(Path.Combine(moi, "agent-user.ps1"))) RunHidden(icacls, "\"" + Path.Combine(moi, "agent-user.ps1") + "\" /grant *S-1-5-32-545:(R)", 15000);
             Directory.Move(Data, cu); daDoi = true;
             for (int i = 0; ; i++)
             {
-                try { Directory.Move(moi, Data); break; }
-                catch
-                {
-                    if (i >= 5) throw;
-                    if (Directory.Exists(Data)) Directory.Move(Data, cu + "-" + i);   // co ke chen thu muc vao giua hai lan doi ten
-                    Thread.Sleep(500);
+                try
+                {   // ke chen thu muc vao giua hai lan doi ten: doi no di va doi ban moi vao LIEN NHAU
+                    if (Directory.Exists(Data)) Directory.Move(Data, cu + "-" + i);
+                    Directory.Move(moi, Data);
+                    break;
                 }
+                catch { if (i >= 20) throw; Thread.Sleep(200); }
             }
-            Log("thu muc du lieu tung khong thuoc quan tri: da tao lai (ban cu: " + cu + "). Nen cai lai agent tren may nay, noi dung tep cu khong kiem chung duoc.");
+            // ban cu con khoa rieng va mat khau cua no: xoa dung may tep do
+            foreach (string t in new string[] { "client.pfx", "client.pfx.bak", "config.json", "config.json.bak" })
+                try { string f = Path.Combine(cu, t); if (!LaLienKet(cu) && File.Exists(f) && !LaLienKet(f)) File.Delete(f); } catch { }
+            Log("thu muc du lieu tung khong thuoc quan tri: da tao lai (ban cu: " + cu + "). Nen cai lai agent tren may nay de cap chung chi moi.");
             return true;
         }
         catch (Exception e)
         {
             MsiLog("khong khoa duoc thu muc du lieu cua agent: " + e.Message);
+            if (daDoi && !Directory.Exists(Data)) { try { Directory.Move(cu, Data); daDoi = false; } catch { } }
             if (!daDoi) { try { if (Directory.Exists(moi)) Directory.Delete(moi, true); } catch { } }
             return false;
         }
@@ -908,7 +944,9 @@ public class CsAgent : ServiceBase
     {
         try
         {
-            Dictionary<string, object> d = LoadJson(Path.Combine(Data, "passkey.json"));
+            string f = Path.Combine(Data, "passkey.json");
+            if (!ChuTin(f)) return "";   // tep do nguoi dung thuong dat san khong duoc quyet dinh passkey
+            Dictionary<string, object> d = LoadJson(f);
             return d == null ? "" : S(d, "pk");
         }
         catch { return ""; }
@@ -969,10 +1007,7 @@ public class CsAgent : ServiceBase
     static int CheckPasskey(string fileHash, string pw, string ui)
     {
         if (fileHash == "-") fileHash = "";
-        string need = LocalPk();
-        // dang cai: tep passkey do nguoi dung thuong dat san khong duoc thay passkey cua goi (luc go thi van dung tep tren may)
-        if (need != "" && fileHash != "" && !ChuTin(Path.Combine(Data, "passkey.json"))) need = "";
-        if (need == "") need = fileHash;
+        string need = LocalPk(); if (need == "") need = fileHash;
         if (need == "") { MsiLog("khong dat passkey"); return 0; }
         int uil = 0; int.TryParse(ui, out uil);
         if (pw == "" && uil >= 3 && Environment.UserInteractive)

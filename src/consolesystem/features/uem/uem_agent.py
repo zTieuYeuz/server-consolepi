@@ -127,12 +127,16 @@ if (Get-Service ConsoleSystemAgent -ErrorAction SilentlyContinue) { Stop-Service
 # 1b. Lay lai thu muc du lieu TRUOC moi lan ghi: nguoi dung thuong tao san duoc thu muc nay (hoac lien ket tro di noi khac),
 #     ma dich vu SYSTEM lai bien dich va chay tep tu do. Luon dung thu muc MOI da khoa roi doi ten vao cho; khong sua tai cho,
 #     khong quet, khong di xuyen lien ket. (CreateDirectory tren ten dang co khong ap quyen nen khong tao thang vao $data.)
-function ChuTin($p) {
+function ChuCua($p) {
   try {
     $a = if ([IO.Directory]::Exists($p)) { [IO.Directory]::GetAccessControl($p, 'Owner') } else { [IO.File]::GetAccessControl($p, 'Owner') }
-    @('S-1-5-18', 'S-1-5-32-544') -contains $a.GetOwner([Security.Principal.SecurityIdentifier]).Value
-  } catch { $false }
+    $a.GetOwner([Security.Principal.SecurityIdentifier]).Value
+  } catch { '' }
 }
+# chu hop le: SYSTEM, Administrators, va tai khoan quan tri rieng da cai truoc do (chu cua tep trong Program Files: nguoi dung thuong khong ghi duoc vao do)
+$tin = @('S-1-5-18', 'S-1-5-32-544')
+if (Test-Path -LiteralPath $prog) { $tin += @(@($prog) + @([IO.Directory]::GetFiles($prog)) | ForEach-Object { ChuCua $_ } | Where-Object { $_ }) }
+function ChuTin($p) { $tin -contains (ChuCua $p) }
 function LaLienKet($p) { try { ([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint) -ne 0 } catch { $false } }
 if (LaLienKet $data) { 'ST=LOI Thu muc du lieu cua agent dang la lien ket (junction/symlink), khong cai. Quan tri vien kiem tra va xoa lien ket: ' + $data; return }
 $coDv = [bool](Get-Service ConsoleSystemAgent -ErrorAction SilentlyContinue)
@@ -156,11 +160,11 @@ New-Item -ItemType Directory -Force -Path $prog, (Join-Path $data 'nd'), (Join-P
 if ($coDv -and $cu -and -not (LaLienKet $cu)) {
   foreach ($t in @('passkey.json', 'profiles\state.dat', 'profiles\pending.dat')) {
     $f = Join-Path $cu $t
-    if ([IO.File]::Exists($f) -and -not (LaLienKet $f) -and -not (LaLienKet (Split-Path $f)) -and ($t -eq 'passkey.json' -or (ChuTin $f))) { [IO.File]::WriteAllBytes((Join-Path $data $t), [IO.File]::ReadAllBytes($f)) }
+    if ([IO.File]::Exists($f) -and -not (LaLienKet $f) -and -not (LaLienKet (Split-Path $f)) -and (ChuTin $f)) { [IO.File]::WriteAllBytes((Join-Path $data $t), [IO.File]::ReadAllBytes($f)) }
   }
 }
-# ban cu von cua quan tri thi xoa (trong do co khoa rieng cua agent); cua nguoi khac thi de nguyen
-if ($cu -and (ChuTin $cu)) { try { [IO.Directory]::Delete($cu, $true) } catch {} }
+$xong = $false
+try {
 # 2. Ma nguon + bien dich ngay tren may nay (csc.exe co san trong .NET Framework 4)
 $exe = Join-Path $prog 'cs-agent.exe'
 $daCoExe = ($env:CS_EXE_SAN -eq '1') -and (Test-Path -LiteralPath $exe)
@@ -218,7 +222,16 @@ $act = New-ScheduledTaskAction -Execute $exe -Argument '--tray'
 Register-ScheduledTask -TaskName 'ConsoleSystemTray' -Action $act -Trigger (New-ScheduledTaskTrigger -AtLogOn) -Principal (New-ScheduledTaskPrincipal -GroupId 'S-1-5-32-545' -RunLevel Limited) -Settings $st -Force | Out-Null
 Start-Service ConsoleSystemAgent
 Start-ScheduledTask -TaskName 'ConsoleSystemTray' -ErrorAction SilentlyContinue
+$xong = $true
+# cai xong moi xoa ban cu cua quan tri (trong do co khoa rieng cua agent); cua nguoi khac thi de nguyen
+if ($cu -and (ChuTin $cu)) { try { [IO.Directory]::Delete($cu, $true) } catch {} }
 'ST=DA_LAM Da cai agent """ + PHIEN_BAN + r""" (dich vu ConsoleSystemAgent, SYSTEM, mTLS)'
+} finally {
+  # cai do dang tren may dang co agent: tra thu muc cu ve cho va chay lai, khong de may mat lien lac
+  if (-not $xong -and $coDv -and $cu -and (ChuTin $cu)) {
+    try { [IO.Directory]::Move($data, $data + '.hong-' + [guid]::NewGuid().ToString('N')); [IO.Directory]::Move($cu, $data); Start-Service ConsoleSystemAgent } catch {}
+  }
+}
 """)
 
 
