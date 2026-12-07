@@ -167,6 +167,36 @@ def _tach(buf):
     return ra, ""
 
 
+# Thu vien trinh duyet (guacamole-common-js) dem do dai theo don vi UTF-16, guacd dem theo ky tu: voi ky tu ngoai BMP (emoji) hai
+# cach lech nhau va ten file do may remote dat se bi trinh duyet doc thanh lenh moi. Cau noi doi do dai o ca hai chieu.
+def _co_ngoai_bmp(txt):
+    return not txt.isascii() and max(txt) > "\uffff"
+
+
+def _sang_web(txt):
+    """Khung (do dai theo ky tu) -> khung cho trinh duyet (do dai theo UTF-16)."""
+    if not _co_ngoai_bmp(txt):
+        return txt
+    ds, du = _tach(txt)
+    return "".join(",".join(f"{len(p) + sum(c > chr(0xFFFF) for c in p)}.{p}" for p in phan) + ";" for _, phan in ds) + du
+
+
+def _tach_web(buf):
+    """Nhu _tach nhung cho khung TU trinh duyet (do dai theo UTF-16); chuoi tho tra ra da ma lai theo ky tu cho guacd."""
+    if not _co_ngoai_bmp(buf):
+        return _tach(buf)
+
+    def ghep(t):
+        return t.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    don_vi = buf.encode("utf-16-le", "surrogatepass")
+    ds, du = _tach("".join(chr(don_vi[i] | don_vi[i + 1] << 8) for i in range(0, len(don_vi), 2)))
+    ra = []
+    for _, phan in ds:
+        phan = [ghep(p) for p in phan]
+        ra.append((_ma(*phan), phan))
+    return ra, ghep(du)
+
+
 class _Doc:
     """Doc lenh tu socket guacd (giai ma UTF-8 tung khuc, khong cat ngang ky tu)."""
     def __init__(self, s):
@@ -243,7 +273,7 @@ def _xu_ly_ws(ts):
 
             def ra_web(txt):
                 with gui_web:
-                    cs.sendall(khung(1, txt.encode("utf-8")))
+                    cs.sendall(khung(1, _sang_web(txt).encode("utf-8")))
             try:
                 g = socket.create_connection(GUACD, timeout=8)
                 g.settimeout(30)
@@ -306,7 +336,7 @@ def _xu_ly_ws(ts):
                 if op not in (0, 1, 2):
                     continue
                 con += data.decode("utf-8", "replace")
-                ds, con = _tach(con)
+                ds, con = _tach_web(con)
                 gui = []
                 for tho, phan in ds:
                     if phan and phan[0] == "":                  # lenh noi bo cua tunnel (ping) -> tra lai y nguyen, khong gui guacd
