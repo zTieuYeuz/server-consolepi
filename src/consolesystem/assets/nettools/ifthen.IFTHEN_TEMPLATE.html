@@ -84,20 +84,20 @@
         <input type="text" name="name" required placeholder="ví dụ Switch tầng 3">
         <label>Trường LLDP cần khớp:</label>
         <select name="field">
-            <option value="remote_name">remote_name (hostname switch)</option>
-            <option value="mgmt_ip">mgmt_ip</option>
-            <option value="port_descr">port_descr</option>
+            <option value="remote_name">Tên switch (remote_name)</option>
+            <option value="mgmt_ip">Địa chỉ IP quản trị (mgmt_ip)</option>
+            <option value="port_descr">Mô tả cổng (port_descr)</option>
         </select>
         <label>Pattern (regex):</label>
         <input type="text" name="pattern" required placeholder="ví dụ SW-TANG3.*">
         <label>Device type (Netmiko):</label>
         <select name="device_type">
-            <option value="cisco_ios">cisco_ios</option>
-            <option value="cisco_xe">cisco_xe</option>
-            <option value="arista_eos">arista_eos</option>
-            <option value="hp_comware">hp_comware</option>
-            <option value="juniper_junos">juniper_junos</option>
-            <option value="mikrotik_routeros">mikrotik_routeros</option>
+            <option value="cisco_ios">Cisco IOS</option>
+            <option value="cisco_xe">Cisco IOS XE</option>
+            <option value="arista_eos">Arista EOS</option>
+            <option value="hp_comware">HP Comware</option>
+            <option value="juniper_junos">Juniper Junos</option>
+            <option value="mikrotik_routeros">MikroTik RouterOS</option>
         </select>
         <label>Danh sách lệnh (mỗi dòng 1 lệnh):</label>
         <textarea name="commands" placeholder="interface GigabitEthernet0/1&#10;switchport access vlan 10"></textarea>

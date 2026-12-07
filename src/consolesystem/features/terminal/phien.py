@@ -242,13 +242,14 @@ def luu(chu, f):
         cu.pop("mk", None)
     cu.pop("tam", None)
     if cu.get("nhom"):
-        d["nhom_ds"] = _nhom_ds(d)
+        _chot_nhom(d)
     _ghi(chu, d)
     return True, "Đã lưu phiên.", ma
 
 
 # ---- NHOM PHIEN (19/10/2026, quản trị viên: "tao nhom truoc, luc tao phien thi xo xuong cac nhom de chon")
-# Danh sach nhom da tao luu trong data/phien/<chu>.json (khoa "nhom_ds") - nhom van ton tai khi chua co phien nao.
+# Danh sach nhom da tao luu trong data/phien/<chu>.json - nhom van ton tai khi chua co phien nao. 2.0.13: HAI danh sach rieng
+# ("nhom_ds" cho SSH/Telnet/Serial, "nhom_rdp_ds" cho Remote Desktop, xem core/kho_phien.py); `loai` = "rdp" hoac bat ky loai terminal.
 # Phien chi luu TEN nhom (p["nhom"]); doi ten / xoa nhom cap nhat luon cac phien thuoc nhom do.
 NHOM_HE_THONG = {"máy này", "cổng console (tự nhận)", "đã lưu", "kết nối nhanh gần đây"}
 
@@ -258,68 +259,83 @@ def _chuan_nhom(ten):
     return "" if re.search(r"[\x00-\x1f<>]", ten) else ten
 
 
-def _nhom_ds(d):
-    """Cac nhom da tao + cac nhom dang duoc phien dung (phien cu tu go tay), khong trung hoa/thuong."""
+def _cung_ben(p, loai):
+    return (p.get("loai") == "rdp") == (loai == "rdp")
+
+
+def _nhom_ds(d, loai="ssh"):
+    """Cac nhom da tao + cac nhom dang duoc may cung ben dung (phien cu tu go tay), khong trung hoa/thuong."""
     ra, thay = [], set()
-    for n in list(d.get("nhom_ds") or []) + [p.get("nhom") for p in d["phien"] if p.get("nhom")]:
+    for n in list(d.get(KP.khoa_nhom(loai)) or []) + [p.get("nhom") for p in d["phien"] if p.get("nhom") and _cung_ben(p, loai)]:
         n = _chuan_nhom(n)
         if n and n.lower() not in thay:
             thay.add(n.lower()); ra.append(n)
     return sorted(ra, key=str.lower)
 
 
-def nhom_tao(chu, ten):
+def _ben(loai):
+    return "rdp" if loai == "rdp" else "ssh"
+
+
+def _chot_nhom(d):
+    """Ghi lai ca hai danh sach sau khi them/sua may (file CSV co the co ca hai loai)."""
+    for loai in ("ssh", "rdp"):
+        d[KP.khoa_nhom(loai)] = _nhom_ds(d, loai)
+
+
+def nhom_tao(chu, ten, loai="ssh"):
     ten = _chuan_nhom(ten)
     if not ten:
         return False, "Hãy đặt tên nhóm (tối đa 40 ký tự, không dùng < >).", None
     if ten.lower() in NHOM_HE_THONG:
         return False, f"Tên \"{ten}\" là tên nhóm của hệ thống, hãy chọn tên khác.", None
     d = _doc(chu)
-    co = next((n for n in _nhom_ds(d) if n.lower() == ten.lower()), None)
+    co = next((n for n in _nhom_ds(d, loai) if n.lower() == ten.lower()), None)
     if co:
         return True, f"Nhóm \"{co}\" đã có.", co
-    d["nhom_ds"] = _nhom_ds(d) + [ten]
+    d[KP.khoa_nhom(loai)] = _nhom_ds(d, loai) + [ten]
     _ghi(chu, d)
     return True, f"Đã tạo nhóm \"{ten}\".", ten
 
 
-def nhom_doi_ten(chu, cu, moi):
+def nhom_doi_ten(chu, cu, moi, loai="ssh"):
     cu, moi = _chuan_nhom(cu), _chuan_nhom(moi)
     if not moi:
         return False, "Hãy đặt tên nhóm mới."
     if moi.lower() in NHOM_HE_THONG:
         return False, f"Tên \"{moi}\" là tên nhóm của hệ thống, hãy chọn tên khác."
     d = _doc(chu)
-    ds = _nhom_ds(d)
+    ds = _nhom_ds(d, loai)
     goc = next((n for n in ds if n.lower() == cu.lower()), None)
     if not goc:
         return False, "Không tìm thấy nhóm."
     if moi.lower() != goc.lower() and any(n.lower() == moi.lower() for n in ds):
         return False, f"Đã có nhóm \"{moi}\"."
-    d["nhom_ds"] = [moi if n == goc else n for n in ds]
+    d[KP.khoa_nhom(loai)] = [moi if n == goc else n for n in ds]
     for p in d["phien"]:
-        if (p.get("nhom") or "") == goc:
+        if (p.get("nhom") or "") == goc and _cung_ben(p, loai):
             p["nhom"] = moi
     _ghi(chu, d)
     return True, f"Đã đổi tên nhóm thành \"{moi}\"."
 
 
-def nhom_xoa(chu, ten):
-    """Xoa nhom: cac phien trong nhom KHONG bi xoa, chi chuyen ve "Da luu" (khong nhom)."""
+def nhom_xoa(chu, ten, loai="ssh"):
+    """Xoa nhom: may trong nhom KHONG bi xoa, chi thanh khong nhom. Chi dong toi danh sach va may cua ben `loai`."""
     ten = _chuan_nhom(ten)
     d = _doc(chu)
-    ds = _nhom_ds(d)
+    ds = _nhom_ds(d, loai)
     goc = next((n for n in ds if n.lower() == ten.lower()), None)
     if not goc:
         return False, "Không tìm thấy nhóm.", 0
-    d["nhom_ds"] = [n for n in ds if n != goc]
+    d[KP.khoa_nhom(loai)] = [n for n in ds if n != goc]
     dem = 0
     for p in d["phien"]:
-        if (p.get("nhom") or "") == goc:
+        if (p.get("nhom") or "") == goc and _cung_ben(p, loai):
             p["nhom"] = ""
             dem += 1
     _ghi(chu, d)
-    return True, f"Đã xoá nhóm \"{goc}\"." + (f" {dem} phiên được chuyển về \"Đã lưu\"." if dem else ""), dem
+    chuyen = (f" {dem} máy được chuyển về \"Chưa xếp nhóm\"." if loai == "rdp" else f" {dem} phiên được chuyển về \"Đã lưu\".") if dem else ""
+    return True, f"Đã xoá nhóm \"{goc}\"." + chuyen, dem
 
 
 def xoa(chu, ma):
@@ -529,7 +545,7 @@ def _nhap_csv_doc(chu, doc, ghi, trung):
                 cu["mk"] = goi
             d["phien"].append(cu)
     if ghi_ds:
-        d["nhom_ds"] = _nhom_ds(d)
+        _chot_nhom(d)
         _ghi(chu, d)
     return None, ra, len(ghi_ds)
 
@@ -631,13 +647,17 @@ def register_phien(app):
             if p.get("loai") == "serial":
                 # Dung chung phien cua cong (1 cong serial chi 1 chuong trinh giu)
                 d["mo_ma"] = "serial-" + p.get("cong", "")
-            d["nhom_hien"] = p.get("nhom") or "Đã lưu"
+            if p.get("loai") == "rdp":       # nhom RDP khong tron vao tieu de nhom cua tab Terminal
+                d["nhom_hien"] = "Remote Desktop" + (" · " + p["nhom"] if p.get("nhom") else "")
+            else:
+                d["nhom_hien"] = p.get("nhom") or "Đã lưu"
             ds.append(d)
         for p in d_doc["phien"]:
             if p.get("tam"):
                 ds.append(dict(_cong_khai(p), nhom_hien="Kết nối nhanh gần đây", tam=True))
-        nhom = _nhom_ds(d_doc)
-        dem = {g: sum(1 for p in luu_ds if (p.get("nhom") or "") == g) for g in nhom}
+        loai = _ben(request.args.get("loai"))
+        nhom = _nhom_ds(d_doc, loai)
+        dem = {g: sum(1 for p in luu_ds if (p.get("nhom") or "") == g and _cung_ben(p, loai)) for g in nhom}
         return jsonify({"phien": ds, "nhom": nhom, "nhom_dem": dem})
 
     @app.route("/phien/api/nhom/tao", methods=["POST"])
@@ -645,7 +665,8 @@ def register_phien(app):
         n, chu = _nguoi()
         if not chu:
             return _loi_json("Không xác định được tài khoản.", 403)
-        ok, msg, ten = nhom_tao(chu, (request.get_json(silent=True) or {}).get("ten", ""))
+        j = request.get_json(silent=True) or {}
+        ok, msg, ten = nhom_tao(chu, j.get("ten", ""), _ben(j.get("loai")))
         return jsonify({"ok": ok, "loi": "" if ok else msg, "msg": msg, "ten": ten})
 
     @app.route("/phien/api/nhom/doi-ten", methods=["POST"])
@@ -654,7 +675,7 @@ def register_phien(app):
         if not chu:
             return _loi_json("Không xác định được tài khoản.", 403)
         j = request.get_json(silent=True) or {}
-        ok, msg = nhom_doi_ten(chu, j.get("cu", ""), j.get("moi", ""))
+        ok, msg = nhom_doi_ten(chu, j.get("cu", ""), j.get("moi", ""), _ben(j.get("loai")))
         return jsonify({"ok": ok, "loi": "" if ok else msg, "msg": msg})
 
     @app.route("/phien/api/nhom/xoa", methods=["POST"])
@@ -662,7 +683,8 @@ def register_phien(app):
         n, chu = _nguoi()
         if not chu:
             return _loi_json("Không xác định được tài khoản.", 403)
-        ok, msg, dem = nhom_xoa(chu, (request.get_json(silent=True) or {}).get("ten", ""))
+        j = request.get_json(silent=True) or {}
+        ok, msg, dem = nhom_xoa(chu, j.get("ten", ""), _ben(j.get("loai")))
         return jsonify({"ok": ok, "loi": "" if ok else msg, "msg": msg, "so_phien": dem})
 
     @app.route("/phien/api/luu", methods=["POST"])

@@ -23,10 +23,24 @@ def doc(chu):
         with open(file_chu(chu), encoding="utf-8") as f:
             d = json.load(f)
             if isinstance(d.get("phien"), list):
-                return d
+                return _tach_nhom(d)
     except (OSError, ValueError):
         pass
-    return {"phien": []}
+    return {"phien": [], "nhom_ds": [], "nhom_rdp_ds": []}
+
+
+def khoa_nhom(loai):
+    """Khoa danh sach nhom da tao: Remote Desktop mot danh sach, SSH/Telnet/Serial mot danh sach."""
+    return "nhom_rdp_ds" if loai == "rdp" else "nhom_ds"
+
+
+def _tach_nhom(d):
+    """Kho tu truoc 2.0.13 (mot danh sach nhom dung chung): chep du ten nhom sang CA HAI. Lam ngay luc doc, truoc moi thao tac sua,
+    de xoa/doi ten mot ben khong lam mat ben kia; may giu nguyen nhom."""
+    if "nhom_rdp_ds" not in d:
+        chung = list(d.get("nhom_ds") or []) + [p.get("nhom") for p in d["phien"] if p.get("nhom")]
+        d["nhom_ds"], d["nhom_rdp_ds"] = list(chung), list(chung)
+    return d
 
 
 def ghi(chu, d):

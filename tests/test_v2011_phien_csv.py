@@ -96,7 +96,7 @@ def test_ghi_ma_hoa_mat_khau_va_bo_qua_trung(app, tmp_path):
     moi = next(x for x in d["phien"] if x["host"] == "10.0.0.40")
     from consolesystem.core import mat_khau_thiet_bi as MKTB
     assert MKTB.giai_ma(ua, moi["ma"], moi["mk"]) == "mk-gia-1" and moi["port"] == 3389 and moi["nhom"] == "Ke toan"
-    assert "Ke toan" in d["nhom_ds"]
+    assert "Ke toan" in d["nhom_rdp_ds"] and "Ke toan" not in d["nhom_ds"]
     cu = next(x for x in d["phien"] if x["ma"] == ma_cu)
     assert cu["ten"] == "Cu" and MKTB.giai_ma(ua, ma_cu, cu["mk"]) == MK_RDP
 

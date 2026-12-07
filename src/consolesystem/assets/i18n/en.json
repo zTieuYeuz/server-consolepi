@@ -1419,5 +1419,17 @@
 "Báo cáo lúc": "Reported at",
 "Đã bật": "Enabled",
 "Chưa bật": "Not enabled",
-"Không hỗ trợ / không đọc được": "Not supported / unreadable"
+"Không hỗ trợ / không đọc được": "Not supported / unreadable",
+"Chạy một lần": "Run once",
+"Chạy lại mỗi chu kỳ": "Run again every cycle",
+"Chạy một lần: chạy thành công rồi thôi.": "Run once: stops after the first successful run.",
+"Địa chỉ IP quản trị (mgmt_ip)": "Management IP address (mgmt_ip)",
+"Mô tả cổng (port_descr)": "Port description (port_descr)",
+"Tên switch (remote_name)": "Switch name (remote_name)",
+"Nhóm máy Remote Desktop": "Remote Desktop machine groups",
+"Tạo nhóm trước, khi lưu máy thì chọn nhóm trong danh sách. Xóa nhóm không xóa máy.": "Create a group first, then pick it when saving a machine. Deleting a group does not delete machines.",
+"VD: Phòng kế toán": "E.g. Accounting",
+"Tạo, đổi tên hoặc xóa nhóm máy Remote Desktop": "Create, rename or delete Remote Desktop machine groups",
+"Xóa nhóm?": "Delete group?",
+"Xóa nhóm": "Delete group"
 }

@@ -97,13 +97,7 @@ def tab_agent(m):
         <form method="POST" action="{ma}/chungchi" onsubmit="return confirm('Cấp chứng chỉ mới cho agent này? Chứng chỉ cũ dùng tiếp đến khi agent đổi xong.');"><button class="tk-nut" type="submit"{"" if tt == "online" else " disabled"}>Cấp lại chứng chỉ</button></form>
         <form method="POST" action="{ma}/go" onsubmit="return confirm('Gỡ agent khỏi máy này?');"><button class="tk-nut do" type="submit">Gỡ agent</button></form>
         <form method="POST" action="/uem/may/{m['id']}/xoa" onsubmit="return confirm('Xóa máy này khỏi danh sách quản lý? Agent vẫn cài trên máy; khi máy được bật và agent kết nối lại, máy sẽ tự xuất hiện lại.');"><button class="tk-nut do" type="submit">Xóa máy khỏi quản lý</button></form></div>
-      {"" if co_tk else '<p class="tk-ghi">Cài qua WinRM cần gán tài khoản quản trị ở tab Quản lý.</p>'}</div>{lenh}
-    <div class="card" style="margin-top:14px;"><h3>Agent làm gì</h3>
-      <p>Một dịch vụ Windows (ConsoleSystemAgent, chạy SYSTEM, tự khởi động, tự chạy lại khi lỗi) kết nối mTLS tới Console System. Báo cáo, profile, WinGet, điều khiển từ xa, duyệt file... đều chạy được qua agent
-      <b>mà không cần bật WinRM</b>; máy ở mạng con khác vẫn quản lý được miễn là tới được cổng {PKI.cong()}. Profile được <b>lưu về máy và tự áp dụng</b> theo chu kỳ kể cả khi Console System tắt. Thêm "trợ lý phiên"
-      (chạy khi người dùng đăng nhập) để lấy máy in riêng, màn hình, tên người đang dùng.</p>
-      <p class="tk-ghi">Giới hạn: chỉ trong mạng nội bộ tới được cổng {PKI.cong()} (không qua đường hầm Cloudflare/Internet); Windows 10 / Server 2016 trở lên (cần .NET Framework 4 có sẵn để biên dịch agent tại chỗ).
-      Việc mang mật khẩu (tạo người dùng có mật khẩu) luôn đi bằng WinRM. Nhật ký trên máy: C:\\ProgramData\\ConsoleSystem\\log\\agent.log.</p></div>""")
+      {"" if co_tk else '<p class="tk-ghi">Cài qua WinRM cần gán tài khoản quản trị ở tab Quản lý.</p>'}</div>{lenh}""")
 
 
 def _ips_lan():

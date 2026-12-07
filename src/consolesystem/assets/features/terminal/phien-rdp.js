@@ -3,7 +3,7 @@
 (function(){
   'use strict';
   var $ = function(i){ return document.getElementById(i); };
-  var DS = [], NHOM = [], GUACD = null, FILE = null, KQ = null, LOC = 'tat_ca', MO_SAU_LUU = null;
+  var DS = [], NHOM = [], NHOM_DEM = {}, GUACD = null, FILE = null, KQ = null, LOC = 'tat_ca', MO_SAU_LUU = null;
   var HDR = {'X-Console-Pi':'fetch'};
 
   function h(tag, attrs, con){
@@ -93,7 +93,7 @@
     if (window.CSPhienTaiLai) try { window.CSPhienTaiLai(); } catch(e){}
     return api('/phien/api/ds?loai=rdp').then(function(d){
       DS = (d.phien || []).filter(function(p){ return p.loai === 'rdp'; });
-      NHOM = d.nhom || []; veDs();
+      NHOM = d.nhom || []; NHOM_DEM = d.nhom_dem || {}; veDs();
     }).catch(function(){ bao('Không tải được danh sách máy. Kiểm tra kết nối rồi tải lại trang.', 'err'); });
   }
   function veDs(){
@@ -195,7 +195,7 @@
   function dsNhom(chon){
     var s = f.nhom; s.textContent = '';
     s.appendChild(h('option', {value:'', text:'Chưa xếp nhóm'}));
-    NHOM.forEach(function(g){ s.appendChild(h('option', {value:g, text:g})); });
+    (chon && NHOM.indexOf(chon) < 0 ? NHOM.concat([chon]) : NHOM).forEach(function(g){ s.appendChild(h('option', {value:g, text:g})); });
     s.value = chon || '';
   }
   var GOC = null;
@@ -283,13 +283,47 @@
     });
   });
 
-  /* ---------- nhóm: dùng chung hộp quản lý nhóm của trang Phiên ---------- */
+  /* ---------- nhóm máy Remote Desktop: hộp và danh sách riêng của tab này ---------- */
+  function loiNhom(t){ var e = $('rd-nh-loi'); e.textContent = t || ''; e.hidden = !t; }
+  function veHopNhom(){
+    var goc = $('rd-nh-ds'); goc.textContent = '';
+    if (!NHOM.length) goc.appendChild(h('p', {cls:'hint', text:'Chưa có nhóm nào. Thêm nhóm đầu tiên ở bên dưới.'}));
+    NHOM.forEach(function(g){
+      goc.appendChild(h('div', {cls:'nh-hang'}, [h('b', {text:g}), h('small', {text:(NHOM_DEM[g] || 0) + ' máy'}),
+        h('button', {type:'button', cls:'gray', 'data-doi':g, text:'Đổi tên'}),
+        h('button', {type:'button', cls:'red', 'data-xoa-nhom':g, text:'Xóa'})]));
+    });
+  }
+  function goiNhom(viec, du, xong){
+    du.loai = 'rdp';
+    api('/phien/api/nhom/' + viec, du).then(function(k){
+      if (!k.ok) return loiNhom(k.loi || 'Không làm được.');
+      loiNhom(''); if (xong) xong();
+      taiLai().then(veHopNhom);
+    }).catch(function(){ loiNhom('Không gọi được máy chủ.'); });
+  }
+  function themNhom(){ goiNhom('tao', {ten:$('rd-nh-ten').value}, function(){ $('rd-nh-ten').value = ''; }); }
   $('rd-nhom').addEventListener('click', function(){
-    var n = $('nut-nhom'); if (n) n.click();
-    var md = $('md-nhom'); if (!md) return;
-    var ob = new MutationObserver(function(){ if (!md.classList.contains('on')){ ob.disconnect(); taiLai(); } });
-    ob.observe(md, {attributes:true, attributeFilter:['class']});
+    loiNhom(''); veHopNhom(); moPop($('rd-pop-nhom')); $('rd-nh-ten').focus();
+    taiLai().then(veHopNhom);
   });
+  $('rd-nh-them').addEventListener('click', themNhom);
+  $('rd-nh-ten').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); themNhom(); } });
+  $('rd-nh-ds').addEventListener('click', function(e){
+    var dn = e.target.closest('[data-doi]'), xn = e.target.closest('[data-xoa-nhom]');
+    if (dn){
+      var cu = dn.getAttribute('data-doi'), moi = prompt('Tên mới cho nhóm "' + cu + '":', cu);
+      if (moi !== null) goiNhom('doi-ten', {cu:cu, moi:moi});
+    }
+    if (xn){
+      var g = xn.getAttribute('data-xoa-nhom'), n = NHOM_DEM[g] || 0;
+      XOA_NHOM = g;
+      $('rd-xnh-mota').textContent = 'Xóa nhóm "' + g + '"?' + (n ? ' ' + n + ' máy trong nhóm sẽ thành chưa xếp nhóm (không bị xóa).' : '');
+      moPop($('rd-pop-xoa-nhom')); $('rd-xnh-huy').focus();
+    }
+  });
+  var XOA_NHOM = '';
+  $('rd-xnh-ok').addEventListener('click', function(){ $('rd-pop-xoa-nhom').close(); goiNhom('xoa', {ten:XOA_NHOM}); });
 
   /* ---------- nhập CSV: chọn file -> xem trước từng dòng -> nhập ----------
      Bản xem trước KHÔNG có mật khẩu (chỉ co_mat_khau). Bấm "Nhập" gửi lại CHÍNH file đó kèm lựa chọn dòng trùng,

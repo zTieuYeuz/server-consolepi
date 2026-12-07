@@ -95,7 +95,7 @@ CAC_LOAI = {
         ("trang_thai", "Trạng thái", "select:giu=Giữ nguyên|Running=Đang chạy|Stopped=Dừng", True, "giu", "")]),
     "powershell": ("Script PowerShell", "powershell", [
         ("script", "Nội dung script", "textarea", True, "", ""),
-        ("chay", "Chạy", "select:mot_lan|luon", True, "mot_lan", "mot_lan = chạy một lần thành công rồi thôi; luon = chạy lại mỗi chu kỳ")]),
+        ("chay", "Chạy", "select:mot_lan=Chạy một lần|luon=Chạy lại mỗi chu kỳ", True, "mot_lan", "Chạy một lần: chạy thành công rồi thôi.")]),
 }
 NHOM_LOAI = {"winget": "WinGet", "tuonglua": "Tường lửa", "dichvu": "Dịch vụ Windows", "registry": "Registry", "nguoidung": "Người dùng cục bộ",
              "nhom": "Nhóm cục bộ", "msi": "MSI", "powershell": "PowerShell"}

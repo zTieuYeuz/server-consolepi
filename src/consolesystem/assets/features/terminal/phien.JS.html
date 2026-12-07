@@ -18,6 +18,7 @@
     if (p.loai==='local') return 'Dòng lệnh của máy này';
     return (p.user ? p.user+'@' : '') + p.host + (p.port && String(p.port)!==({ssh:'22', telnet:'23', rdp:'3389'}[p.loai]||'') ? ':'+p.port : '');
   }
+  function laRdp(g){ return g === 'Remote Desktop' || g.indexOf('Remote Desktop · ') === 0 ? 1 : 0; }
   function veDs(){
     var q = ($('o-loc').value||'').toLowerCase(), h = '';
     var nhom = {};
@@ -25,7 +26,8 @@
     NHOM.forEach(function(g){ if (!nhom[g]) nhom[g] = []; });        /* nhom da tao nhung chua co phien van hien */
     var HT = ['Cổng console (tự nhận)', 'Máy này'], CUOI = ['Đã lưu', 'Kết nối nhanh gần đây'];
     var thuTu = HT.filter(function(g){ return nhom[g]; })
-      .concat(Object.keys(nhom).filter(function(g){ return HT.indexOf(g) < 0 && CUOI.indexOf(g) < 0; }).sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }))
+      .concat(Object.keys(nhom).filter(function(g){ return HT.indexOf(g) < 0 && CUOI.indexOf(g) < 0; })
+        .sort(function(a, b){ return (laRdp(a) - laRdp(b)) || (a.toLowerCase() < b.toLowerCase() ? -1 : 1); }))   /* nhom may RDP xep sau nhom terminal */
       .concat(CUOI.filter(function(g){ return nhom[g]; }));
     thuTu.forEach(function(g){
       var cac = nhom[g].filter(function(p){ return !q || (p.ten+' '+moTa(p)+' '+(p.nhom||'')+' '+(p.ghi_chu||'')).toLowerCase().indexOf(q)>=0; });

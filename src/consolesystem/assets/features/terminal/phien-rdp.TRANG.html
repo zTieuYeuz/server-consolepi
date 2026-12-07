@@ -19,7 +19,7 @@
     <button type="button" id="rd-moi">[[i:plus]] Máy mới</button>
     <button type="button" class="gray" id="rd-nhap">[[i:doc]] Nhập CSV</button>
     <a class="btn gray" id="rd-xuat" href="/phien/api/csv/xuat" download title="Tải danh sách máy đã lưu (RDP, SSH, Telnet) về dạng CSV. File không có mật khẩu.">[[i:save]] Xuất CSV</a>
-    <button type="button" class="gray" id="rd-nhom" title="Tạo, đổi tên hoặc xóa nhóm (dùng chung với phiên SSH)">[[i:list]] Nhóm</button>
+    <button type="button" class="gray" id="rd-nhom" title="Tạo, đổi tên hoặc xóa nhóm máy Remote Desktop">[[i:list]] Nhóm</button>
     <a class="btn gray" id="rd-cu" href="/remote-desktop" title="Kết nối nhanh 1 máy không lưu, cài / bật guacd">[[i:go]] Kết nối nhanh</a>
   </div>
   <p class="rd-canh" id="rd-canh" role="alert" hidden>Cảnh báo: guacd đang chạy bằng user mặc định của image (uid 1000, có thể trùng tài khoản người thật trên Console). Bấm "Cài / bật guacd" để chạy lại bằng user hệ thống riêng; nếu vẫn hiện cảnh báo này, xem log cài ở trang Kết nối nhanh và ghi chú phát hành 2.0.12.</p>
@@ -103,6 +103,29 @@
     <h2 id="rd-xoa-tieude">Xóa máy?</h2>
     <p class="mota" id="rd-xoa-mota"></p>
     <div class="nut"><button type="button" class="gray" data-dong id="rd-xoa-huy">Hủy</button><button type="button" class="red" id="rd-xoa-ok">Xóa máy</button></div>
+  </div>
+</dialog>
+
+<!-- Popup: nhóm máy Remote Desktop (danh sách riêng, không chung với tab Terminal) -->
+<dialog class="rd-pop" id="rd-pop-nhom" aria-labelledby="rd-nh-tieude" style="width:min(460px,94vw)">
+  <div class="than">
+    <h2 id="rd-nh-tieude">Nhóm máy Remote Desktop</h2>
+    <p class="mota">Tạo nhóm trước, khi lưu máy thì chọn nhóm trong danh sách. Xóa nhóm không xóa máy.</p>
+    <div id="rd-nh-ds"></div>
+    <label for="rd-nh-ten">Thêm nhóm mới</label>
+    <div style="display:flex;gap:6px;"><input type="text" id="rd-nh-ten" placeholder="VD: Phòng kế toán" maxlength="40" autocomplete="off">
+      <button type="button" id="rd-nh-them">[[i:plus]] Thêm</button></div>
+    <div class="msg err" id="rd-nh-loi" role="alert" hidden></div>
+    <div class="nut"><button type="button" class="gray phai" data-dong>Đóng</button></div>
+  </div>
+</dialog>
+
+<!-- Popup xác nhận xóa nhóm: phải là <dialog> để nằm TRÊN hộp nhóm (popup confirm chung của Console bị <dialog> che, không bấm được) -->
+<dialog class="rd-pop" id="rd-pop-xoa-nhom" aria-labelledby="rd-xnh-tieude" style="width:min(440px,94vw)">
+  <div class="than">
+    <h2 id="rd-xnh-tieude">Xóa nhóm?</h2>
+    <p class="mota" id="rd-xnh-mota"></p>
+    <div class="nut"><button type="button" class="gray" data-dong id="rd-xnh-huy">Hủy</button><button type="button" class="red" id="rd-xnh-ok">Xóa nhóm</button></div>
   </div>
 </dialog>
 
