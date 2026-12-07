@@ -41,7 +41,7 @@ def _tach(chuoi):
     return ra
 
 
-def _chay(app, hanh_dong, tep="1", rong=1280, co_o=True, ai="sa.root", lo=()):
+def _chay(app, hanh_dong, tep="1", rong=1280, co_o=True, ai="sa.root", lo=(), cao=800):
     from playwright.sync_api import sync_playwright
     s, _ = dn(app, ai, [], super_admin=True)
     html = s.get("/remote-desktop/xem?tok=t1&ten=PC&tep=" + tep, environ_overrides=ENV).get_data(as_text=True)
@@ -83,7 +83,7 @@ def _chay(app, hanh_dong, tep="1", rong=1280, co_o=True, ai="sa.root", lo=()):
     loi = []
     with sync_playwright() as p:
         br = p.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
-        pg = br.new_context(viewport={"width": rong, "height": 800}).new_page()
+        pg = br.new_context(viewport={"width": rong, "height": cao}).new_page()
         pg.on("pageerror", lambda e: loi.append(str(e)))
         pg.route("http://pi.test/**", lambda r: r.fulfill(status=200, content_type="text/html", body=html) if "/remote-desktop/xem" in r.request.url
                  else r.fulfill(status=204, body=""))
@@ -173,3 +173,55 @@ def test_guacd_khong_tra_loi_mot_lan_thi_bao_va_vao_lai_van_duoc(app):
     (bao, sau, con_bao), _ = _chay(app, lam, lo=["\\Thu muc"])
     assert "Không đọc được thư mục" in bao
     assert "ben-trong.bin" in sau and not con_bao
+
+
+def _trong_bang(pg):
+    return pg.evaluate("!!(document.activeElement && document.activeElement.closest('#tep-khung')) && window.CSRdpTep.giuPhim()")
+
+
+def test_ban_phim_o_cot_lay_file_khong_roi_ra_man_remote(app):
+    """Danh sach bi ve lai thi focus phai o lai trong bang: roi ra body la phim go tiep bi gui sang may remote."""
+    def lam(pg):
+        ra = []
+        _muc(pg, "Thu muc").locator("button").focus()
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(700)
+        ra.append((_trong_bang(pg), pg.evaluate("document.activeElement.getAttribute('aria-label')")))
+        pg.locator("#tep-len-tren").focus()
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(700)
+        ra.append((_trong_bang(pg), pg.evaluate("document.activeElement.getAttribute('aria-label')")))
+        # tu doc lai (sau khi gui file xong): van dung dung muc cu
+        _muc(pg, "bao cao.txt").locator("button").focus()
+        pg.set_input_files("#tep-chon", files=[{"name": "moi.txt", "mimeType": "text/plain", "buffer": b"x"}])
+        pg.wait_for_timeout(1500)
+        ra.append((_trong_bang(pg), pg.evaluate("document.activeElement.getAttribute('aria-label')")))
+        return ra
+    (mo, len_, tu_doc), _ = _chay(app, lam, ai="sa.phim")
+    assert mo == (True, "Lấy file ben-trong.bin")
+    assert len_[0] is True and len_[1]
+    assert tu_doc == (True, "Lấy file bao cao.txt")
+
+
+@pytest.mark.parametrize("rong,cao", [(360, 740), (740, 360)])
+def test_dien_thoai_mo_bang_la_thay_nut_gui(app, rong, cao):
+    def lam(pg):
+        return pg.evaluate("""(() => { const k = document.getElementById('tep-khung').getBoundingClientRect(), n = document.getElementById('tep-them').getBoundingClientRect(),
+            v = document.querySelector('.tep-cot2').getBoundingClientRect();
+            const o = document.elementFromPoint(n.x + n.width / 2, n.y + n.height / 2);
+            return {mo: document.getElementById('tep-hd').open, thay: !!o && o.id === 'tep-them' && n.bottom <= k.bottom + 1, vung: v.height}; })()""")
+    kq, _ = _chay(app, lam, rong=rong, cao=cao, ai="sa.dt%d" % rong)
+    assert kq["mo"] is False and kq["thay"] is True and kq["vung"] >= 60, kq
+
+
+def test_ngat_phien_khong_bao_nham_va_lay_file_im_lang_thi_bao(app):
+    def lam(pg):
+        pg.evaluate("window.CS_TEP_CHO_LIET_KE = 600")
+        _muc(pg, "bao cao.txt").locator("button").click()      # guacd "quen" tra loi
+        pg.wait_for_timeout(1200)
+        bao = pg.inner_text("#tep-o-tt")
+        pg.locator("#tep-lai").click()
+        pg.wait_for_timeout(300)
+        return bao
+    bao, _ = _chay(app, lam, ai="sa.im", lo=("\\bao cao.txt",))
+    assert "Không lấy được" in bao and "bao cao.txt" in bao

@@ -289,7 +289,7 @@
     var goc = $('rd-nh-ds'); goc.textContent = '';
     if (!NHOM.length) goc.appendChild(h('p', {cls:'hint', text:'Chưa có nhóm nào. Thêm nhóm đầu tiên ở bên dưới.'}));
     NHOM.forEach(function(g){
-      goc.appendChild(h('div', {cls:'nh-hang'}, [h('b', {text:g}), h('small', {text:(NHOM_DEM[g] || 0) + ' máy'}),
+      goc.appendChild(h('div', {cls:'nh-hang'}, [h('b', {text:g, title:g, style:'white-space:normal;overflow-wrap:anywhere'}), h('small', {text:(NHOM_DEM[g] || 0) + ' máy'}),
         h('button', {type:'button', cls:'gray', 'data-doi':g, text:'Đổi tên'}),
         h('button', {type:'button', cls:'red', 'data-xoa-nhom':g, text:'Xóa'})]));
     });

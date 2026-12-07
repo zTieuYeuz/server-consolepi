@@ -14,7 +14,7 @@
     day: 'Console sắp đầy đĩa nên phiên này mở không kèm truyền file. Dọn bớt dung lượng trên Console rồi mở lại phiên.',
     loi: 'Console không chuẩn bị được ổ đĩa tạm cho phiên này. Mở lại phiên; nếu vẫn lỗi, báo quản trị viên.'
   };
-  var C = null, O = {}, DS = [], DEM_DANG = 0, KHO = null, NGAN = ['/'], HEN_LK = null, $ = function(i){ return document.getElementById(i); };
+  var C = null, O = {}, DS = [], DEM_DANG = 0, KHO = null, NGAN = ['/'], HEN_LK = null, HEN_LAY = null, GIU = null, $ = function(i){ return document.getElementById(i); };
 
   function h(tag, a, con){
     var e = document.createElement(tag);
@@ -49,7 +49,7 @@
       h('header', {}, [h('h2', {id:'tep-tieude', text:'Truyền file'}), h('span', {id:'tep-dem', 'aria-hidden':'true'}),
         h('button', {type:'button', id:'tep-an', 'aria-label':'Ẩn bảng truyền file', text:'✕'})]),
       O.tep === '1'
-        ? h('details', {id:'tep-hd', open:true}, [h('summary', {text:'Cách dùng'}), h('ol', {}, [
+        ? h('details', {id:'tep-hd', open:window.matchMedia('(min-width:601px) and (min-height:501px)').matches}, [h('summary', {text:'Cách dùng'}), h('ol', {}, [
             h('li', {}, ['Gửi: bấm ', h('b', {text:'Chọn file để gửi'}), ' hoặc kéo thả file vào cửa sổ này. File vào ổ ', h('b', {text:'Console'}), ' trong This PC của máy remote.']),
             h('li', {}, ['Lấy: trên máy remote chép file vào ổ ', h('b', {text:'Console'}), ', rồi bấm ', h('b', {text:'Làm mới'}), ' và ', h('b', {text:'Lấy'}), '. Chép vào ', h('code', {text:'Console\\Download'}), ' thì file tự về.']),
             h('li', {text:'Cột bên phải chỉ thấy ổ Console, không thấy các ổ khác của máy remote.'}),
@@ -87,6 +87,7 @@
     if (mo && !khongFocus && !$('tep-khung').contains(document.activeElement)) $('tep-an').focus();
     if (vuaMo) lietKe();      /* mỗi lần mở bảng đọc lại ổ Console */
   }
+  function boNut(noiChua){ if (noiChua.contains(document.activeElement)) $('tep-an').focus(); noiChua.textContent = ''; }
   function demLai(){
     var dang = DS.filter(function(x){ return x.dang; }).length; DEM_DANG = dang;
     $('tep-dem').textContent = dang ? dang + ' đang truyền' : '';
@@ -154,10 +155,10 @@
     var luu = h('button', {type:'button', cls:'tep-luu', text:'Lưu về máy…'}), bo = h('button', {type:'button', cls:'tep-bo', text:'Bỏ qua'});
     x.nut.appendChild(luu); x.nut.appendChild(bo);
     noi('Có file ' + ten + ' từ máy remote. Bấm Lưu về máy để chọn nơi lưu.');
-    bo.addEventListener('click', function(){ x.nut.textContent = ''; stream.sendAck('Người dùng bỏ qua', 0x0300); xong(x, 'loi', 'Đã bỏ qua, không lưu.'); });
+    bo.addEventListener('click', function(){ boNut(x.nut); stream.sendAck('Người dùng bỏ qua', 0x0300); xong(x, 'loi', 'Đã bỏ qua, không lưu.'); });
     luu.addEventListener('click', function(){
       window.showSaveFilePicker({suggestedName: ten}).then(function(fh){ return fh.createWritable(); }).then(function(w){
-        x.nut.textContent = ''; var da = 0, hang = Promise.resolve();
+        boNut(x.nut); var da = 0, hang = Promise.resolve();
         tienDo(x, 0);
         stream.onblob = function(d){ var u = b64(d); hang = hang.then(function(){ return w.write(u); }).then(function(){ da += u.length; tienDo(x, da); stream.sendAck('OK', 0x0000); },
           function(){ stream.sendAck('Không ghi được ra đĩa', 0x0300); xong(x, 'loi', 'Lỗi: không ghi được ra đĩa.'); }); };
@@ -197,7 +198,8 @@
   function ttKho(t){ var e = $('tep-o-tt'); e.textContent = t || ''; e.hidden = !t; }
   function lietKe(){
     if (!KHO || NGAT || !$('tep-o')) return;
-    var duong = NGAN[NGAN.length - 1];
+    var duong = NGAN[NGAN.length - 1], a = document.activeElement;
+    if (a && ($('tep-o').contains(a) || a === $('tep-len-tren'))){ GIU = a.getAttribute('data-duong') || ''; $('tep-lai').focus(); }
     $('tep-len-tren').disabled = NGAN.length < 2;
     $('tep-duong').textContent = 'Console\\' + NGAN.slice(1).map(function(d){ return tenAnToan(tenCuoi(d)); }).join('\\');
     ttKho('Đang đọc ổ Console...');
@@ -206,9 +208,13 @@
     clearTimeout(HEN_LK);
     HEN_LK = setTimeout(function(){ ttKho('Không đọc được thư mục (có thể đã bị xóa). Bấm Làm mới hoặc ↑ Lên.'); }, window.CS_TEP_CHO_LIET_KE || 10000);
     KHO.requestInputStream(duong, function(stream, mime){
-      var khuc = [];
+      var khuc = [], dai = 0;
       if (mime !== Guacamole.Object.STREAM_INDEX_MIMETYPE){ stream.sendAck('Không phải thư mục', 0x0300); return; }
-      stream.onblob = function(d){ khuc.push(b64(d)); stream.sendAck('OK', 0x0000); };
+      stream.onblob = function(d){
+        var u = b64(d); dai += u.length;
+        if (dai > 2 * 1024 * 1024){ khuc = []; clearTimeout(HEN_LK); ttKho('Thư mục quá nhiều file, không hiện được. Chia vào thư mục con trên máy remote.'); stream.sendAck('Quá lớn', 0x0300); return; }
+        khuc.push(u); stream.sendAck('OK', 0x0000);
+      };
       stream.onend = function(){
         /* Thư viện ghép câu trả lời cho yêu cầu CŨ NHẤT cùng đường dẫn, nên lọc theo thư mục đang xem, không theo số lượt. */
         if (NGAT || duong !== NGAN[NGAN.length - 1]) return;
@@ -229,14 +235,22 @@
     ttKho(!ds.length ? 'Thư mục trống. Trên máy remote chép file vào ổ Console rồi bấm Làm mới.' : (ds.length > 500 ? 'Chỉ hiện 500 mục đầu.' : ''));
     ds.slice(0, 500).forEach(function(x){
       var duoc = xinDuoc(x.duong), ten = tenAnToan(x.ten);
-      var nut = h('button', {type:'button', disabled:!duoc, 'aria-label':(x.thuMuc ? 'Mở thư mục ' : 'Lấy file ') + ten, text:x.thuMuc ? 'Mở' : 'Lấy'});
+      var nut = h('button', {type:'button', disabled:!duoc, 'data-duong':x.duong, 'aria-label':(x.thuMuc ? 'Mở thư mục ' : 'Lấy file ') + ten, text:x.thuMuc ? 'Mở' : 'Lấy'});
       nut.addEventListener('click', function(){ if (NGAT) return; if (x.thuMuc){ NGAN.push(x.duong); lietKe(); } else lay(x.duong, ten); });
       goc.appendChild(h('li', {cls:x.thuMuc ? 'thu-muc' : 'tep'}, [h('span', {cls:'ten', title:ten, text:(x.thuMuc ? '▸ ' : '') + ten}),
         duoc ? null : h('small', {text:'Tên bị chặn: đổi tên trên máy remote'}), nut]));
     });
+    if (GIU !== null && document.activeElement === $('tep-lai')){   /* người dùng chưa chuyển đi đâu: trả focus về đúng mục cũ, không có thì mục đầu */
+      var nutDs = Array.prototype.slice.call(goc.querySelectorAll('button:not([disabled])'));
+      var dich = nutDs.filter(function(n){ return n.getAttribute('data-duong') === GIU; })[0] || nutDs[0];
+      if (dich) dich.focus();
+    }
+    GIU = null;
   }
   function lay(duong, ten){
-    KHO.requestInputStream(duong, function(stream, mime){ nhan(stream, mime, ten); });
+    clearTimeout(HEN_LAY);
+    HEN_LAY = setTimeout(function(){ ttKho('Không lấy được ' + ten + ' (có thể đã bị xóa). Bấm Làm mới.'); }, window.CS_TEP_CHO_LIET_KE || 10000);
+    KHO.requestInputStream(duong, function(stream, mime){ clearTimeout(HEN_LAY); nhan(stream, mime, ten); });
   }
 
   /* ---------- kéo thả cả cửa sổ ---------- */
@@ -253,6 +267,9 @@
   var NGAT = false;
   function ngat(){
     NGAT = true;
+    clearTimeout(HEN_LK); clearTimeout(HEN_LAY);
+    /* màn hẹp hơn 1201px: bảng đè lên thông báo ngắt phiên, nên thu bảng (bấm nút Truyền file để xem lại) */
+    if (window.innerWidth < 1201 && !$('tep-khung').hidden){ if ($('tep-khung').contains(document.activeElement)) $('b-tep').focus(); moKhung(false); }
     DS.forEach(function(x){ if (x.dang) xong(x, 'loi', 'Dở dang: phiên đã ngắt, file tạm trên Console đã bị xóa.'); });
     if ($('tep-them')){ $('tep-them').disabled = true; $('tep-them').textContent = 'Phiên đã ngắt'; $('tep-lai').disabled = true; $('tep-len-tren').disabled = true;
       $('tep-o').textContent = ''; ttKho('Phiên đã ngắt: ổ Console đã bị xóa.'); }
