@@ -348,6 +348,12 @@
 /uem/bao-mat	GET	uem_bm
 /uem/bao-mat/cap-nhat	GET	uem_bm_cn
 /uem/bao-mat/lam-moi	POST	uem_bm_lam_moi
+/uem/cap-nhat-windows	GET	uem_wu
+/uem/cap-nhat-windows/<dot>	GET	uem_wu_dot
+/uem/cap-nhat-windows/<dot>/chay-lai	POST	uem_wu_chay_lai
+/uem/cap-nhat-windows/<dot>/huy	POST	uem_wu_huy
+/uem/cap-nhat-windows/khoi-phuc	POST	uem_wu_khoi_phuc
+/uem/cap-nhat-windows/tao	POST	uem_wu_tao
 /uem/may	GET	uem_may
 /uem/may/<mid>	GET	uem_may_ct
 /uem/may/<mid>/	GET	uem_may_ct

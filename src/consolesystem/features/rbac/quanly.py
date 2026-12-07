@@ -27,6 +27,7 @@ HIEN_THI = {
     "ag-lichsu": ("Lịch sử", "Quản lý máy trạm", "ag", ""),
     "ho-tro-tu-xa": ("Hỗ trợ từ xa", "Quản lý máy trạm", None, ""),
     "cau-hinh-profile": ("Cấu hình profile", "Quản lý máy trạm", None, ""),
+    "ag-capnhatwin": ("Cập nhật Windows", "Quản lý máy trạm", None, "Ra lệnh cài bản vá bảo mật Windows trên máy trạm. Mặc định chỉ quản trị."),
     "uem-quan-tri": ("Quản trị máy trạm", "Quản lý máy trạm", None, "Gói agent, chứng chỉ, cài đặt máy trạm."),
     "cong-cu-mang": ("Công cụ mạng", "Công cụ hệ thống", None, ""),
     "cai-windows": ("Cài Windows qua mạng", "Công cụ hệ thống", None, ""),

@@ -26,6 +26,7 @@ from ui import uem_trang as T
 from ui import uem_ketnoi as UK
 from ui import uem_trienkhai as UT
 from consolesystem.features.uem import uem_kichban as UKB
+from consolesystem.features.uem import uem_wu_trang as UWUT
 from ui import uem_agent_trang as UAT
 from ui import uem_agent as UA
 from consolesystem.features.uem import uem_dieukhien as UDK
@@ -512,6 +513,7 @@ def register_uem(app):
     UT.khoi_dong_bo_lap()
     DC.dat_kenh_agent(UA)                 # kich ban Agent (tk_dongco) vao may qua agent
     UKB.dang_ky(app)
+    UWUT.dang_ky(app)
     UV.khoi_dong_bridge()
     PKI.nap_lai_neu_doi()
     UAT.register_agent(app)

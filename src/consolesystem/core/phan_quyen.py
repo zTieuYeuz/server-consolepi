@@ -32,7 +32,7 @@ TIEN_TO = {
     # Quan ly may tram
     "/uem": "may-tram", "/uem/trien-khai": "ag-winget", "/uem/trien-khai/kho": "ag-kho", "/uem/trien-khai/kich-ban": "ag-kichban", "/uem/trien-khai/dot": "ag-dot",
     "/uem/trien-khai/tt": "ag-dot", "/uem/trien-khai/lich-su": "ag-lichsu", "/rustdesk": "ho-tro-tu-xa", "/uem-vnc-ws": "ho-tro-tu-xa", "/uem/profiles": "cau-hinh-profile",
-    "/uem/quan-tri": "uem-quan-tri",
+    "/uem/quan-tri": "uem-quan-tri", "/uem/cap-nhat-windows": "ag-capnhatwin",
     # Cong cu he thong
     "/nettools": "cong-cu-mang", "/deployos": "cai-windows", "/api/tiendo/data": "cai-windows",
     "/deployos/trienkhai": "cai-phan-mem-lan", "/deployos/kho": "cai-phan-mem-lan", "/deployos/ungdung": "cai-phan-mem-lan", "/deployos/font": "cai-phan-mem-lan",

@@ -58,6 +58,7 @@ PHA_HUY = (
     "/phien/api/nhom/doi-ten", "/phien/api/nhom/xoa", "/phien/api/xoa", "/remote/xoa-token", "/rustdesk/api/ghi-hinh/xoa", "/rustdesk/api/xoa-id",
     "/settings/khoi-phuc", "/settings/nap-sao-luu", "/storage/xoa", "/uem/may/<mid>/duyet-file/xoa", "/uem/may/<mid>/may-in/xoa", "/uem/may/<mid>/xoa",
     "/uem/profiles/<pid>/xoa", "/uem/quan-tri/<muc>/xoa", "/uem/quan-tri/agent/goi/<gid>/xoa", "/uem/trien-khai/dot/<dot>/huy", "/uem/trien-khai/kich-ban/<kb_id>/xoa",
+    "/uem/cap-nhat-windows/<dot>/huy", "/uem/cap-nhat-windows/khoi-phuc",
 )
 # Route co ten giong thao tac huy diet nhung CO Y cho Van hanh (khai ro de test khong bao): bat/tat tinh nang thuong ngay, khong mat du lieu
 MIEN_PHA_HUY = {"/nguoi-dung/xoa": "da la quan_tri qua dich vu nguoi-dung", "/bt-reset": "reset adapter Bluetooth", "/uem/profiles/<pid>/bat-tat": "bat/tat ap dung profile (khoi phuc duoc)",

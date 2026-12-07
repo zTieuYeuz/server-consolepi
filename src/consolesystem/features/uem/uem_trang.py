@@ -131,7 +131,7 @@ _TIEU_DE_RIENG = {"tq": "Tổng quan máy trạm"}
 PHU_DE_UEM = "Quản lý máy trạm"
 
 
-def trang(body, chinh, tieu_de=None, phu_de=None, cuoi=""):
+def trang(body, chinh, tieu_de=None, phu_de=None, cuoi="", active=None):
     if tieu_de is None:
         tieu_de = _TIEU_DE_RIENG.get(chinh) or next((n for m_, n, _h in TABS if m_ == chinh), "Quản lý máy trạm")
         if phu_de is None:
@@ -144,7 +144,7 @@ def trang(body, chinh, tieu_de=None, phu_de=None, cuoi=""):
     if not DC.co_san():
         canh = ('<div class="msg warn">Chưa cài thư viện WinRM: chạy <code>sudo bash /opt/console-pi/tools/cai-winrm.sh</code> trong Terminal '
                 "của Console System rồi tải lại trang.</div>")
-    return render_page(_CSS_TK + CSS + thong + canh + body + JS_BANG + cuoi, active=next((h for m_, _n, h in TABS if m_ == chinh), "/uem"), title=tieu_de, subtitle=phu_de)
+    return render_page(_CSS_TK + CSS + thong + canh + body + JS_BANG + cuoi, active=active or next((h for m_, _n, h in TABS if m_ == chinh), "/uem"), title=tieu_de, subtitle=phu_de)
 
 
 # ----------------------------------------------------------------- tien ich du lieu
@@ -754,6 +754,10 @@ def _tab_cap_nhat(m):
     su = r.get("systemupdate") or {}
     pend = r.get("pending_updates", [])
     his = r.get("updates", [])
-    return (f'<div class="card"><h3>Trạng thái Windows Update</h3>{kv(("Tự động cập nhật", ten_cap_nhat(su.get("status"))), ("Lần tìm kiếm gần nhất", iso_gio(su.get("last_search"))), ("Lần cài đặt gần nhất", iso_gio(su.get("last_install"))), ("Có bản cập nhật đang chờ", co_khong(su.get("pending_updates"), "Có", "Không")))}</div>'
+    from consolesystem.core import phan_quyen as PQ
+    from consolesystem.web.auth import nguoi_cho_menu
+    nut = (f'<p><a class="tk-nut" href="/uem/cap-nhat-windows?may={_esc(m["id"])}">Cập nhật Windows ngay</a></p>'
+           if PQ.co_quyen(nguoi_cho_menu(), "ag-capnhatwin", "xem") else "")
+    return (nut + f'<div class="card"><h3>Trạng thái Windows Update</h3>{kv(("Tự động cập nhật", ten_cap_nhat(su.get("status"))), ("Lần tìm kiếm gần nhất", iso_gio(su.get("last_search"))), ("Lần cài đặt gần nhất", iso_gio(su.get("last_install"))), ("Có bản cập nhật đang chờ", co_khong(su.get("pending_updates"), "Có", "Không")))}</div>'
             f'<h2>Đang chờ cài ({len(pend)})</h2><div class="card">{bang(["Tiêu đề", "KB", "Mức"], [[p["title"], p.get("kb") or "—", "Quan trọng" if p.get("critical") else "—"] for p in pend], "Không có bản cập nhật nào đang chờ.")}</div>'
             f'<h2>Lịch sử gần đây ({len(his)})</h2><div class="card">{bang(["Tiêu đề", "Ngày", "Liên kết hỗ trợ"], [[h["title"], iso_gio(h["date"]), _lk(h.get("support_url"))] for h in his], "Chưa có lịch sử.")}</div>')

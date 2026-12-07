@@ -1,3 +1,7 @@
+ag-capnhatwin	POST	/uem/cap-nhat-windows/<dot>/chay-lai
+ag-capnhatwin	POST	/uem/cap-nhat-windows/<dot>/huy
+ag-capnhatwin	POST	/uem/cap-nhat-windows/khoi-phuc
+ag-capnhatwin	POST	/uem/cap-nhat-windows/tao
 ag-dot	POST	/uem/trien-khai/dot/<dot>/chay-lai
 ag-dot	POST	/uem/trien-khai/dot/<dot>/huy
 ag-kichban	POST	/uem/trien-khai/kich-ban/<kb_id>/chay

@@ -458,6 +458,7 @@ def _gui(j):
 
 def xu_ly_nhip(m, body, ip_nguon):
     from ui import uem_profiles as UP
+    from consolesystem.features.uem import uem_wu as WU
     now = time.time()
     mid = m["id"]
     ban, host = str(body.get("ver", ""))[:20], str(body.get("host", ""))[:60]
@@ -494,13 +495,19 @@ def xu_ly_nhip(m, body, ip_nguon):
     kq = [k for k in (body.get("kq_profile") or []) if isinstance(k, dict)]
     if kq:
         ra["ack_pf"] = UP.nhan_ket_qua_agent(m, kq)
+    if body.get("kq_wu"):                            # truoc nhanh lech phien ban: dang giu tu cap nhat van nhan ket qua
+        ra["ack_wu"] = WU.nhan_ket_qua(m, body.get("kq_wu"))
+    giu = WU.giu_cap_nhat(mid, body.get("dang_cai") is True)
     dang = {str(i) for i in (body.get("dang") or []) if isinstance(i, str)}
     with _CV:
         # viec da giao ma agent khong con giu (khoi dong lai giua luot) -> bao loi, khong de ben goi treo
         for j in [j for j in list(_VIEC.values()) if j["may_id"] == mid and j["tt"] == "giao" and now - j["giao"] > 20 and j["id"] not in dang and j["kieu"] in ("ps", "tep_len", "tep_xuong", "hoi_phep")]:
             _xong(j, "", "Agent khởi động lại giữa chừng, việc bị hủy.")
         if ban != PHIEN_BAN:
-            ra["capnhat"] = {"ban": PHIEN_BAN, "cs": CS.nguon()}
+            if not giu:
+                ra["capnhat"] = {"ban": PHIEN_BAN, "cs": CS.nguon()}
+            elif not ra:
+                _CV.wait(NHIP_GIAY)                      # dang cai ban va: khong tu cap nhat, khong giao viec, cho cho khoi quay vong
             return ra
         a = (_may(mid) or {}).get("agent") or {}
         if a.get("han") and a["han"] - now < GIA_HAN_TRUOC_GIAY and now - a.get("serie_moi_luc", 0) > 86400:
@@ -514,10 +521,11 @@ def xu_ly_nhip(m, body, ip_nguon):
                 ra["viec"] = _gui(j)
                 return ra
             viec = UP.viec_dong_bo(m, body.get("pf") if isinstance(body.get("pf"), dict) else {})   # profile tu tri: gui bundle thieu/cu, go bundle thua
+            viec = viec or WU.viec_cho(mid, body.get("wu"))
             if viec:
                 ra["viec"] = viec
                 return ra
-            if ra.get("ack_pf"):
+            if ra.get("ack_pf") or ra.get("ack_wu"):
                 return ra
             con = han - time.time()
             if con <= 0:
