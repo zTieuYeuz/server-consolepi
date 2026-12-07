@@ -11,6 +11,7 @@ using System.Net.WebSockets;
 using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Security.Cryptography;
+using System.Security.AccessControl;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
 using Microsoft.Win32;
@@ -61,7 +62,11 @@ public class CsAgent : ServiceBase
     protected override void OnStart(string[] args)
     {
         Halt = false;
-        Thread t = new Thread(delegate() { try { Init(); Loop(); } catch (Exception e) { Log("fatal: " + e); } });
+        Thread t = new Thread(delegate() {
+            // chua lay lai duoc thu muc du lieu thi KHONG doc, khong chay, khong ghi gi trong do; thu lai moi phut
+            while (!Halt && !KhoaDuLieu()) for (int i = 0; i < 60 && !Halt; i++) Thread.Sleep(1000);
+            if (Halt) return;
+            try { Init(); Loop(); } catch (Exception e) { Log("fatal: " + e); } });
         t.IsBackground = true; t.Start();
     }
 
@@ -90,6 +95,100 @@ public class CsAgent : ServiceBase
     static int I(IDictionary d, string k, int mac) { int v; return int.TryParse(S(d, k), out v) ? v : mac; }
     static List<object> L(object o) { List<object> r = new List<object>(); IEnumerable e = o as IEnumerable; if (e != null && !(o is string)) foreach (object x in e) r.Add(x); return r; }
     static long Now() { return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds; }
+
+    // ------------------------------------------------------------ quyen thu muc du lieu
+    static bool ChuTin(string p)
+    {
+        try
+        {
+            FileSystemSecurity a = Directory.Exists(p) ? (FileSystemSecurity)Directory.GetAccessControl(p, AccessControlSections.Owner) : File.GetAccessControl(p, AccessControlSections.Owner);
+            string o = a.GetOwner(typeof(SecurityIdentifier)).Value;
+            return o == "S-1-5-18" || o == "S-1-5-32-544";
+        }
+        catch { return false; }
+    }
+
+    static bool LaLienKet(string p)
+    {
+        try { return (File.GetAttributes(p) & FileAttributes.ReparsePoint) != 0; }
+        catch { return false; }
+    }
+
+    static void Chep(string tu, string den, string ten, bool phaiTinChu)
+    {
+        string a = Path.Combine(tu, ten);
+        if (!File.Exists(a) || LaLienKet(a) || LaLienKet(Path.GetDirectoryName(a)) || (phaiTinChu && !ChuTin(a))) return;
+        File.WriteAllBytes(Path.Combine(den, ten), File.ReadAllBytes(a));
+    }
+
+    // Thu muc dung duoc khi: goc cua quan tri, quyen khong ke thua va chi SYSTEM/Administrators, khong co lien ket cap mot,
+    // va tmp\ , profiles\ (noi chua thu SE CHAY) khong co gi cua nguoi khac. Bao nham chi ton mot lan dung lai.
+    static bool Sach()
+    {
+        try
+        {
+            if (!Directory.Exists(Data) || !ChuTin(Data)) return false;
+            DirectorySecurity ds = Directory.GetAccessControl(Data, AccessControlSections.Access);
+            if (!ds.AreAccessRulesProtected) return false;
+            foreach (FileSystemAccessRule r in ds.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+                if (r.AccessControlType == AccessControlType.Allow && r.IdentityReference.Value != "S-1-5-18" && r.IdentityReference.Value != "S-1-5-32-544") return false;
+            foreach (string c in Directory.GetFileSystemEntries(Data)) if (LaLienKet(c)) return false;
+            foreach (string d in new string[] { "tmp", "profiles" })
+            {
+                string p = Path.Combine(Data, d);
+                if (!Directory.Exists(p)) continue;
+                if (!ChuTin(p)) return false;
+                foreach (string c in Directory.GetFileSystemEntries(p)) if (LaLienKet(c) || !ChuTin(c)) return false;
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // Ban cai cu dung lai thu muc nguoi dung thuong tao san: ho van la chu, tu cap lai quyen ghi duoc. Khong sua tai cho:
+    // tao thu muc moi da khoa, chep sang dung vai tep can, doi ten thu muc cu sang ben (khong xoa, khong quet cay cua ho).
+    static bool KhoaDuLieu()
+    {
+        if (LaLienKet(Data)) { MsiLog("thu muc du lieu cua agent la lien ket, agent khong chay: " + Data); return false; }
+        if (Sach()) return true;
+        string moi = Data + ".moi-" + Guid.NewGuid().ToString("N"), cu = Data + ".cu-" + Guid.NewGuid().ToString("N");
+        bool daDoi = false;
+        try
+        {
+            DirectorySecurity ds = new DirectorySecurity();
+            ds.SetSecurityDescriptorSddlForm("O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)");
+            Directory.CreateDirectory(moi, ds);
+            if (LaLienKet(moi) || !ChuTin(moi)) throw new Exception("khong tao duoc thu muc khoa");
+            foreach (string d in new string[] { "nd", "log", "pub", "profiles", "tmp" }) Directory.CreateDirectory(Path.Combine(moi, d));
+            // do bo cai ghi: chu co the la dung tai khoan quan tri da cai, nen khong xet chu tung tep
+            foreach (string t in new string[] { "config.json", "ca.pem", "client.pfx", "passkey.json" }) Chep(Data, moi, t, false);
+            // chi dich vu ghi (chu luon la Administrators/SYSTEM): chu khac la tep dat san. Profile khong chep, Console gui lai.
+            foreach (string t in new string[] { "config.json.bak", "client.pfx.bak", "profiles\\state.dat", "profiles\\pending.dat" }) Chep(Data, moi, t, true);
+            string icacls = Path.Combine(Environment.SystemDirectory, "icacls.exe");
+            RunHidden(icacls, "\"" + Path.Combine(moi, "nd") + "\" /grant *S-1-5-32-545:(OI)(CI)(W)", 15000);    // Users:(OI)(CI)(W)
+            RunHidden(icacls, "\"" + Path.Combine(moi, "pub") + "\" /grant *S-1-5-32-545:(OI)(CI)(RX)", 15000);  // Users:(OI)(CI)(RX)
+            if (!File.Exists(Path.Combine(moi, "config.json"))) throw new Exception("khong chep duoc config.json");
+            Directory.Move(Data, cu); daDoi = true;
+            for (int i = 0; ; i++)
+            {
+                try { Directory.Move(moi, Data); break; }
+                catch
+                {
+                    if (i >= 5) throw;
+                    if (Directory.Exists(Data)) Directory.Move(Data, cu + "-" + i);   // co ke chen thu muc vao giua hai lan doi ten
+                    Thread.Sleep(500);
+                }
+            }
+            Log("thu muc du lieu tung khong thuoc quan tri: da tao lai (ban cu: " + cu + "). Nen cai lai agent tren may nay, noi dung tep cu khong kiem chung duoc.");
+            return true;
+        }
+        catch (Exception e)
+        {
+            MsiLog("khong khoa duoc thu muc du lieu cua agent: " + e.Message);
+            if (!daDoi) { try { if (Directory.Exists(moi)) Directory.Delete(moi, true); } catch { } }
+            return false;
+        }
+    }
 
     static void Init()
     {
@@ -870,7 +969,10 @@ public class CsAgent : ServiceBase
     static int CheckPasskey(string fileHash, string pw, string ui)
     {
         if (fileHash == "-") fileHash = "";
-        string need = LocalPk(); if (need == "") need = fileHash;
+        string need = LocalPk();
+        // dang cai: tep passkey do nguoi dung thuong dat san khong duoc thay passkey cua goi (luc go thi van dung tep tren may)
+        if (need != "" && fileHash != "" && !ChuTin(Path.Combine(Data, "passkey.json"))) need = "";
+        if (need == "") need = fileHash;
         if (need == "") { MsiLog("khong dat passkey"); return 0; }
         int uil = 0; int.TryParse(ui, out uil);
         if (pw == "" && uil >= 3 && Environment.UserInteractive)

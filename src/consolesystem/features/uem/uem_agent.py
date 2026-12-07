@@ -81,7 +81,8 @@ try { $d = Join-Path $env:ProgramData 'ConsoleSystem'; $cf = Get-Content (Join-P
 # Xoa dang ky MSI: neu con sot, Windows van coi agent la da cai (cai lai goi moi bi tu choi, go bang MSI loi 1722 vi mat file)
 foreach ($k in @('HKLM:\SOFTWARE\Classes\Installer\Products\__NEN__', 'HKLM:\SOFTWARE\Classes\Installer\Features\__NEN__', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\__NEN__', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{__MA__}', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{__MA__}')) { Remove-Item -LiteralPath $k -Recurse -Force }
 Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'ConsoleSystem') -Recurse -Force
-Remove-Item -LiteralPath (Join-Path $env:ProgramData 'ConsoleSystem') -Recurse -Force
+# .NET xoa de quy khong di xuyen lien ket (nguoi dung ghi duoc vao nd\ nen co the cai junction o do)
+for ($i = 0; $i -lt 5; $i++) { try { [IO.Directory]::Delete((Join-Path $env:ProgramData 'ConsoleSystem'), $true); break } catch { Start-Sleep 1 } }
 Remove-Item -LiteralPath $PSCommandPath -Force
 '@
 $f = Join-Path $env:TEMP 'cs-go-agent.ps1'
@@ -123,7 +124,43 @@ $u8 = New-Object Text.UTF8Encoding($true)
 Unregister-ScheduledTask -TaskName 'ConsoleSystemAgent' -Confirm:$false -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*ConsoleSystem\agent.ps1*' -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 if (Get-Service ConsoleSystemAgent -ErrorAction SilentlyContinue) { Stop-Service ConsoleSystemAgent -Force -ErrorAction SilentlyContinue; Start-Sleep 2; Get-Process cs-agent -ErrorAction SilentlyContinue | Stop-Process -Force }
-New-Item -ItemType Directory -Force -Path $prog, $data, (Join-Path $data 'nd'), (Join-Path $data 'log'), (Join-Path $data 'pub') | Out-Null
+# 1b. Lay lai thu muc du lieu TRUOC moi lan ghi: nguoi dung thuong tao san duoc thu muc nay (hoac lien ket tro di noi khac),
+#     ma dich vu SYSTEM lai bien dich va chay tep tu do. Luon dung thu muc MOI da khoa roi doi ten vao cho; khong sua tai cho,
+#     khong quet, khong di xuyen lien ket. (CreateDirectory tren ten dang co khong ap quyen nen khong tao thang vao $data.)
+function ChuTin($p) {
+  try {
+    $a = if ([IO.Directory]::Exists($p)) { [IO.Directory]::GetAccessControl($p, 'Owner') } else { [IO.File]::GetAccessControl($p, 'Owner') }
+    @('S-1-5-18', 'S-1-5-32-544') -contains $a.GetOwner([Security.Principal.SecurityIdentifier]).Value
+  } catch { $false }
+}
+function LaLienKet($p) { try { ([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint) -ne 0 } catch { $false } }
+if (LaLienKet $data) { 'ST=LOI Thu muc du lieu cua agent dang la lien ket (junction/symlink), khong cai. Quan tri vien kiem tra va xoa lien ket: ' + $data; return }
+$coDv = [bool](Get-Service ConsoleSystemAgent -ErrorAction SilentlyContinue)
+$ds = New-Object Security.AccessControl.DirectorySecurity
+$ds.SetSecurityDescriptorSddlForm('O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)')
+$tam = $data + '.moi-' + [guid]::NewGuid().ToString('N')
+[IO.Directory]::CreateDirectory($tam, $ds) | Out-Null
+if (-not (ChuTin $tam)) { 'ST=LOI Khong tao duoc thu muc du lieu da khoa cho agent: ' + $tam; return }
+$cu = ''
+for ($i = 0; ; $i++) {
+  try {
+    if (Test-Path -LiteralPath $data) { $c = $data + '.cu-' + [guid]::NewGuid().ToString('N'); [IO.Directory]::Move($data, $c); if (-not $cu) { $cu = $c } }
+    [IO.Directory]::Move($tam, $data); break
+  } catch {
+    if ($i -ge 4) { 'ST=LOI Khong thay duoc thu muc du lieu cu (dang bi mo hoac bi chiem): ' + $data; return }
+    Start-Sleep 1
+  }
+}
+New-Item -ItemType Directory -Force -Path $prog, (Join-Path $data 'nd'), (Join-Path $data 'log'), (Join-Path $data 'pub'), (Join-Path $data 'profiles') | Out-Null
+# ban dang cai that: giu passkey (lan cai nay co the khong gui passkey moi) va so lan chay profile
+if ($coDv -and $cu -and -not (LaLienKet $cu)) {
+  foreach ($t in @('passkey.json', 'profiles\state.dat', 'profiles\pending.dat')) {
+    $f = Join-Path $cu $t
+    if ([IO.File]::Exists($f) -and -not (LaLienKet $f) -and -not (LaLienKet (Split-Path $f)) -and ($t -eq 'passkey.json' -or (ChuTin $f))) { [IO.File]::WriteAllBytes((Join-Path $data $t), [IO.File]::ReadAllBytes($f)) }
+  }
+}
+# ban cu von cua quan tri thi xoa (trong do co khoa rieng cua agent); cua nguoi khac thi de nguyen
+if ($cu -and (ChuTin $cu)) { try { [IO.Directory]::Delete($cu, $true) } catch {} }
 # 2. Ma nguon + bien dich ngay tren may nay (csc.exe co san trong .NET Framework 4)
 $exe = Join-Path $prog 'cs-agent.exe'
 $daCoExe = ($env:CS_EXE_SAN -eq '1') -and (Test-Path -LiteralPath $exe)

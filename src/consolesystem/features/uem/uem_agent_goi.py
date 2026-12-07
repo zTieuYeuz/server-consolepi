@@ -150,7 +150,7 @@ def _script(url, pin, ma, ten, pk=""):
                 "$d = New-Object Security.Cryptography.Rfc2898DeriveBytes($pw, $salt, [int]$p[1]); "
                 "return (((($d.GetBytes(32)) | ForEach-Object { $_.ToString('x2') }) -join '') -eq $p[3]) }\r\n"
                 "$need = $Pk; $lp = Join-Path $env:ProgramData 'ConsoleSystem\\passkey.json'\r\n"
-                "if (Test-Path -LiteralPath $lp) { try { $need = (Get-Content -LiteralPath $lp -Raw | ConvertFrom-Json).pk } catch {} }\r\n"
+                "if (Test-Path -LiteralPath $lp) { try { if (@('S-1-5-18','S-1-5-32-544') -contains [IO.File]::GetAccessControl($lp, 'Owner').GetOwner([Security.Principal.SecurityIdentifier]).Value) { $need = (Get-Content -LiteralPath $lp -Raw | ConvertFrom-Json).pk } } catch {} }\r\n"
                 "$ok = $false\r\n"
                 "for ($i = 0; $i -lt 3 -and -not $ok; $i++) { $ss = Read-Host 'Nhap passkey de cai agent' -AsSecureString; "
                 "$pw = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss)); if (Test-Pk $need $pw) { $ok = $true } else { Write-Host 'Passkey sai.' -ForegroundColor Red } }\r\n"

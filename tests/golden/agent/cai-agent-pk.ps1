@@ -6,7 +6,7 @@ if (-not $adm) { Start-Process -FilePath powershell.exe -Verb RunAs -ArgumentLis
 $Pk = 'p1:1000:abababababababababababababababab:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd'
 function Test-Pk($h, $pw) { $p = $h.Split(':'); if ($p.Count -ne 4 -or $p[0] -ne 'p1') { return $false }; $salt = [byte[]]@(for ($i = 0; $i -lt 32; $i += 2) { [Convert]::ToByte($p[2].Substring($i, 2), 16) }); $d = New-Object Security.Cryptography.Rfc2898DeriveBytes($pw, $salt, [int]$p[1]); return (((($d.GetBytes(32)) | ForEach-Object { $_.ToString('x2') }) -join '') -eq $p[3]) }
 $need = $Pk; $lp = Join-Path $env:ProgramData 'ConsoleSystem\passkey.json'
-if (Test-Path -LiteralPath $lp) { try { $need = (Get-Content -LiteralPath $lp -Raw | ConvertFrom-Json).pk } catch {} }
+if (Test-Path -LiteralPath $lp) { try { if (@('S-1-5-18','S-1-5-32-544') -contains [IO.File]::GetAccessControl($lp, 'Owner').GetOwner([Security.Principal.SecurityIdentifier]).Value) { $need = (Get-Content -LiteralPath $lp -Raw | ConvertFrom-Json).pk } } catch {} }
 $ok = $false
 for ($i = 0; $i -lt 3 -and -not $ok; $i++) { $ss = Read-Host 'Nhap passkey de cai agent' -AsSecureString; $pw = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss)); if (Test-Pk $need $pw) { $ok = $true } else { Write-Host 'Passkey sai.' -ForegroundColor Red } }
 if (-not $ok) { Read-Host 'Khong dung passkey, khong cai. Nhan Enter de dong'; exit 1 }
