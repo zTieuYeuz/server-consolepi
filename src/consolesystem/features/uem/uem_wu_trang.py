@@ -99,9 +99,10 @@ def trang_chinh():
              Raw(f'<a class="tk-nut" href="{GOC}/{_esc(k)}">Chi tiết</a>')] for k, d in WU.danh_sach()]
     chon = [i for i in request.args.getlist("may")]
     body = f"""{_CSS}{_canh_bao_qua_han()}<div class="card"><h3 style="margin-top:0;">Cập nhật Windows ngay</h3>
-      <p class="tk-ghi">Máy tải và cài bản vá bảo mật. Người đang dùng máy được hỏi trước và được hoãn tối đa {WU.HOAN_TOI_DA} lần; Console không tự khởi động lại máy.
-      Từ khi máy nhận lệnh, Windows chỉ báo có bản mới chứ không tự cài: máy chỉ được vá khi Console ra lệnh hoặc người dùng tự bấm.
+      <p class="tk-ghi">Máy tải và cài bản vá bảo mật. Người đang dùng máy được hỏi trước và được hoãn tối đa {WU.HOAN_TOI_DA} lần; Console không gửi lệnh khởi động lại, người dùng tự bấm.
+      Khi nhận lệnh, agent đặt Windows Update thành chỉ báo, không tự cài: máy chỉ được vá khi Console ra lệnh hoặc người dùng tự bấm.
       Cần agent bản mới; Windows Home và Windows Server bị bỏ qua.</p>
+      <p class="tk-ghi">CHƯA KIỂM trên Windows thật: chính sách này có giữ được Windows không tự khởi động lại sau khi cài hay không, nhất là Windows 11.</p>
       <form method="POST" action="{GOC}/tao" class="tk-f">
       <div class="tk-hang" style="gap:14px;flex-wrap:wrap;">
         <div><label for="cg-loai">Áp dụng cho</label><select id="cg-loai" style="max-width:220px;margin:0;"><option value="may">Chọn máy</option><option value="nhom">Chọn group</option></select></div>
