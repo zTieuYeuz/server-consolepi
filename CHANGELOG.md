@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.13 - chưa phát hành
+## 2.0.13 - 08/12/2026
 
 **Nên cập nhật:** bản này vá lỗi bảo mật ở agent trên máy Windows và ở Remote Desktop.
 
