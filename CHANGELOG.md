@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0.13 - chưa phát hành
+
+**Nên cập nhật:** bản này vá lỗi bảo mật ở agent trên máy Windows và ở Remote Desktop.
+
+- **Bảo mật agent (agent 2.4.2):** agent tự cập nhật khi liên lạc với Console sau khi nâng cấp; kiểm cột phiên bản agent để chắc máy nào cũng đã lên bản mới.
+  - Máy nào nhật ký agent có câu "Nen cai lai agent tren may nay de cap chung chi moi" thì cài lại agent trên máy đó.
+- **Bảo mật Remote Desktop:** tên file có emoji hoặc ký tự đặc biệt được xử lý đúng.
+- **Cập nhật Windows ngay (mới):** menu "Cập nhật Windows" trong nhóm Quản lý máy trạm ra lệnh cho máy có agent tải và cài bản vá bảo mật.
+  - Cài ngay hoặc hẹn giờ, theo máy hoặc theo group. Người đang dùng máy được hỏi trước, được hoãn tối đa 2 lần, mỗi lần 4 giờ.
+  - Console và agent không tự gửi lệnh khởi động lại. Cần khởi động thì người dùng được nhắc cuối ngày và tự bấm.
+  - Khi nhận lệnh, agent đặt Windows Update của máy thành "chỉ báo, không tự cài": từ đó máy chỉ được vá khi Console ra lệnh hoặc người dùng tự bấm.
+  - "Trả Windows Update về như cũ" trả lại cài đặt trước đó. Agent cũng tự trả khi mất liên lạc với Console quá 45 ngày.
+  - Bỏ qua Windows Home, Windows Server, và máy đang có chính sách Windows Update của công ty. Chính sách đặt qua Intune/MDM chưa được nhận biết.
+  - Quyền mới "Cập nhật Windows": mặc định chỉ quản trị có.
+  - **Giới hạn quan trọng: chưa kiểm việc Windows không tự khởi động lại** sau khi cài bản vá (nhất là Windows 11). Cũng chưa thử trọn một đợt cập nhật trên máy Windows thật nối với Console (đếm ngược, hoãn, cài bản vá), và chưa kiểm định nghĩa Defender có còn tự cập nhật dưới cài đặt "chỉ báo". Hãy thử trên vài máy ít quan trọng trước.
+  - Agent cài bằng gói MSI của bản trước: bấm "Trả Windows Update về như cũ" và đợi xong rồi mới gỡ agent.
+- **Remote Desktop, truyền file:** bảng hai cột "Gửi file" và "Lấy file"; lấy file ngay từ danh sách trong ổ Console. Cột lấy file chỉ thấy ổ Console, không thấy các ổ khác của máy remote.
+  - Bàn phím ở lại trong bảng truyền file; điện thoại thấy được nút gửi; tên dài không bị giấu phần đuôi; có báo khi dịch vụ Remote Desktop không trả lời.
+- **Nhóm phiên:** SSH/Telnet/Serial và Remote Desktop có danh sách nhóm riêng; hộp quản lý nhóm mở ngay trong tab đang xem. Máy đã lưu giữ nguyên nhóm.
+- **Báo cáo:** thêm 4 mẫu làm sẵn: máy lâu không báo cáo (quá 24 giờ), ổ đĩa gần đầy (từ 90%), máy có vấn đề bảo mật, ổ chưa bật BitLocker.
+- **Giao diện:** bỏ thẻ "Agent làm gì" ở trang Agent; các ô chọn còn hiện mã nội bộ nay có nhãn tiếng Việt.
+
 ## 2.0.12 - 01/12/2026
 
 - **Remote Desktop trong trang Phiên kết nối:** menu "Remote Desktop" nay mở tab Remote Desktop của trang Phiên (`/phien?tab=rdp`).
