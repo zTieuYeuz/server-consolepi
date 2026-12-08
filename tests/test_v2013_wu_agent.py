@@ -37,6 +37,7 @@ public static class H {
       else if (f == "reg_ghi") { using (RegistryKey k = Registry.LocalMachine.CreateSubKey((string)a[0])) k.SetValue((string)a[1], a[2]); }
       else if (f == "reg_doc") { using (RegistryKey k = Registry.LocalMachine.OpenSubKey((string)a[0])) kq = k == null ? null : k.GetValue((string)a[1]); }
       else if (f == "reg_co") { using (RegistryKey k = Registry.LocalMachine.OpenSubKey((string)a[0])) kq = k != null; }
+      else if (f == "reg_xoa") { using (RegistryKey k = Registry.LocalMachine.OpenSubKey((string)a[0], true)) k.DeleteValue((string)a[1]); }
       else if (f == "reg_tao") { Registry.LocalMachine.CreateSubKey((string)a[0]).Close(); }
       else {
         MethodInfo m = typeof(CsAgent).GetMethod(f, BindingFlags.NonPublic | BindingFlags.Static);
@@ -430,3 +431,30 @@ def test_go_agent_don_khoa_registry_rong():
 def test_cho_khoi_dong_khong_bi_doi_thanh_het_han():
     d = {"het_han": 1, "may": {"a": {"tt": "cho_khoi_dong"}, "b": {"tt": "cho"}}}
     assert [x["tt"] for x in WU._han(d)["may"].values()] == ["cho_khoi_dong", "het_han"]
+
+
+@can_mono
+def test_bo_qua_vi_chinh_sach_la_thi_tra_gia_tri_cua_console(chay):
+    """May da nhan lenh roi cong ty them chinh sach: khong duoc de may o che do "chi bao" mai ma khong ai va."""
+    ds = chay([("WuDatChinhSach", NOW), ("reg_ghi", POL, "SetComplianceDeadline", 1), ("WuDatChinhSach", NOW)] + GHI
+              + [("reg_doc", r"SOFTWARE\ConsoleSystem\WuGoc", "Goc"), ("reg_doc", POL, "SetComplianceDeadline")])
+    assert ds[2]["kq"] != "" and [d["kq"] for d in ds[3:]] == [None, None, None, 1]
+
+
+@can_mono
+def test_truoc_khi_cai_dat_lai_lop_giu(chay):
+    them = [("reg_xoa", AU, "AUOptions"), ("WuTruocKhiCai", "@st", NOW), ("reg_doc", AU, "AUOptions")]
+    ds = chay(_nhan() + [("WuDatChinhSach", NOW), _buoc(NOW, co_nguoi=False)] + them)
+    assert ds[-2]["kq"] is True and ds[-1]["kq"] == 2
+    ds = chay([("reg_ghi", AU, "NoAutoUpdate", 1)] + _nhan() + [_buoc(NOW, co_nguoi=False), ("WuTruocKhiCai", "@st", NOW)])
+    assert ds[-1]["kq"] is False and _st(ds)["tt"] == "bo_qua"
+    assert "WuTruocKhiCai(" in _ham("static void WuLoop()")
+
+
+def test_hop_xac_nhan_khoi_dong_lai_mac_dinh_la_khong():
+    assert "MessageBoxDefaultButton.Button2" in _ham("static void WuKhoiDongLai()")
+
+
+@pytest.mark.parametrize("tt", [["xong"], {"a": 1}, 5, None])
+def test_ket_qua_co_trang_thai_khong_phai_chuoi_thi_bo(tt):
+    assert WU.nhan_ket_qua({"id": "m1"}, [{"dot": "ab", "tt": tt, "luc": 3}]) == ["ab|3"]

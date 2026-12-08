@@ -1655,7 +1655,7 @@ try {
             long khoa; long.TryParse(WuDocChuoi(WuKhoa, "Khoa"), out khoa);
             if (khoa > now) return "Máy vừa trả Windows Update về như cũ; tạo lại đợt sau 10 phút.";
             string la = WuChinhSachLa();
-            if (la != "") return la;
+            if (la != "") { WuKhoiPhuc(); return la; }     // bo qua may nay thi khong de no o che do "chi bao" cua Console
             Dictionary<string, object> ghi = new Dictionary<string, object>(); ghi["AUOptions"] = 2; ghi["NoAutoRebootWithLoggedOnUsers"] = 1;
             bool coPol = WuCoKhoa(WuPol), coAu = WuCoKhoa(WuPol + @"\AU");
             using (RegistryKey au = Registry.LocalMachine.CreateSubKey(WuPol + @"\AU"))
@@ -1880,6 +1880,15 @@ try {
         finally { WuDangChay = false; }
     }
 
+    // Ngay truoc khi cai: dat lai lop giu (co the da bi xoa / bi chinh sach cong ty de len tu luc nhan lenh)
+    static bool WuTruocKhiCai(Dictionary<string, object> st, long now)
+    {
+        string ly = WuDatChinhSach(now);
+        if (ly == "") return true;
+        WuSang(st, "bo_qua", ly, now);
+        return false;
+    }
+
     static void WuLoop()
     {
         long dv = (long)(Started - new DateTime(1970, 1, 1)).TotalSeconds;
@@ -1904,9 +1913,7 @@ try {
                         if (lam == "hoi" || lam == "nhac") WuXoaTraLoi();
                         if (lam == "cai" || lam == "quet")
                         {
-                            string la = lam == "cai" ? WuChinhSachLa() : "";
-                            if (la != "") WuSang(st, "bo_qua", la, Now());
-                            else
+                            if (lam == "quet" || WuTruocKhiCai(st, Now()))
                             {
                                 bool quet = lam == "quet"; WuDangChay = true;
                                 Bg("wu-cai", delegate() { WuChay(dot, quet); });
@@ -1996,7 +2003,7 @@ try {
 
     static void WuKhoiDongLai()
     {   // chay bang quyen cua CHINH nguoi dung, khong ep dong ung dung con du lieu chua luu
-        if (MessageBox.Show("Khởi động lại máy ngay bây giờ? Hãy lưu việc đang làm trước.", "Console System", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        if (MessageBox.Show("Khởi động lại máy ngay bây giờ? Hãy lưu việc đang làm trước.", "Console System", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         try
         {
             ProcessStartInfo psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/r /t 0"); psi.UseShellExecute = false; psi.CreateNoWindow = true;

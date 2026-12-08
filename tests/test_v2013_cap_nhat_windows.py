@@ -396,3 +396,11 @@ def test_dang_cai_thi_khong_giao_lenh_cap_nhat_moi(nhip, wu, monkeypatch):
     wu.tao(["a"])
     assert "viec" not in nhip.xu_ly_nhip(m, {"ver": nhip.PHIEN_BAN, "wu": {"dot": "cu"}, "dang_cai": True}, "1")
     assert nhip.xu_ly_nhip(m, {"ver": nhip.PHIEN_BAN, "wu": {"dot": "cu"}}, "1")["viec"]["kieu"] == "wu_lenh"
+
+
+def test_nut_tra_chinh_sach_canh_bao_may_dang_cho_khoi_dong():
+    from consolesystem.features.uem import uem_wu_trang as T
+    import inspect
+    s = inspect.getsource(T)
+    hoi = s[s.index('formaction="{GOC}/khoi-phuc"'):][:400]
+    assert "đang chờ khởi động lại" in hoi and "CHƯA KIỂM" in hoi

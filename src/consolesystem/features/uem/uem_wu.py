@@ -145,7 +145,7 @@ def nhan_ket_qua(m, ds_kq):
             continue
         dot_id, luc = str(k.get("dot") or "")[:32], _so(k.get("luc"), 0, 2 ** 40, 0)
         ack.append("%s|%d" % (dot_id, luc))          # ack ca muc sai de agent bo, khong gui mai
-        if k.get("tt") in TU_AGENT:
+        if isinstance(k.get("tt"), str) and k["tt"] in TU_AGENT:
             ghi.append((dot_id, k))
     if ghi:
         def f(ds):

@@ -113,7 +113,7 @@ def trang_chinh():
       {_chon_may_nhom_html(chon)}
       <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
         <button class="tk-nut chinh" type="submit">Bắt đầu</button>
-        <button class="tk-nut" type="submit" formaction="{GOC}/khoi-phuc" data-hoi="Trả cài đặt Windows Update của các máy đã chọn về như trước khi Console đổi?" onclick="return confirm(this.dataset.hoi);">Trả Windows Update về như cũ</button>
+        <button class="tk-nut" type="submit" formaction="{GOC}/khoi-phuc" data-hoi="Trả cài đặt Windows Update của các máy đã chọn về như trước khi Console đổi? Máy đang chờ khởi động lại có thể bị Windows tự khởi động sau khi trả (CHƯA KIỂM)." onclick="return confirm(this.dataset.hoi);">Trả Windows Update về như cũ</button>
       </div></form></div>
       <h2>Các đợt đã ra lệnh</h2><div class="card">{_bang(["Lúc", "Việc", "Người ra lệnh", "Hẹn", "Trạng thái", ""], hang, "Chưa có đợt nào.")}</div>"""
     return trang(body, None, tieu_de="Cập nhật Windows", active=GOC, cuoi=JS_CHON)
