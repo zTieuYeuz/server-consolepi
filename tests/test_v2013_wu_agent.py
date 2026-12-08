@@ -36,6 +36,8 @@ public static class H {
       if (f == "dat") { bien[(string)a[0]] = a[1]; }
       else if (f == "reg_ghi") { using (RegistryKey k = Registry.LocalMachine.CreateSubKey((string)a[0])) k.SetValue((string)a[1], a[2]); }
       else if (f == "reg_doc") { using (RegistryKey k = Registry.LocalMachine.OpenSubKey((string)a[0])) kq = k == null ? null : k.GetValue((string)a[1]); }
+      else if (f == "reg_co") { using (RegistryKey k = Registry.LocalMachine.OpenSubKey((string)a[0])) kq = k != null; }
+      else if (f == "reg_tao") { Registry.LocalMachine.CreateSubKey((string)a[0]).Close(); }
       else {
         MethodInfo m = typeof(CsAgent).GetMethod(f, BindingFlags.NonPublic | BindingFlags.Static);
         if (m == null) throw new Exception("khong co ham " + f);
@@ -401,3 +403,30 @@ def test_may_dang_cho_khoi_dong_thi_noi_ro_mot_lan(chay):
     assert _st(ds)["tt"] == "da_hen" and _st(ds)["kq"] == []
     ds = chay(_nhan() + [_buoc(NOW, cho_kd=True)])
     assert "khởi động lại" in _st(ds)["kq"][-1]["loi"]
+
+
+@can_mono
+def test_may_sach_tra_xong_khong_con_khoa_chinh_sach(chay):
+    ds = chay([("WuDatChinhSach", NOW), ("WuKhoiPhuc",), ("reg_co", AU), ("reg_co", POL)])
+    assert [d["kq"] for d in ds[1:]] == [True, False, False]
+
+
+@can_mono
+def test_khoa_co_san_hoac_con_gia_tri_nguoi_khac_thi_giu(chay):
+    ds = chay([("reg_tao", AU), ("WuDatChinhSach", NOW), ("WuKhoiPhuc",), ("reg_co", AU)])
+    assert ds[-1]["kq"] is True
+
+
+@can_mono
+def test_khoa_do_console_tao_nhung_co_them_gia_tri_thi_giu(chay):
+    ds = chay([("WuDatChinhSach", NOW), ("reg_ghi", POL, "WUServer", "http://wsus"), ("WuKhoiPhuc",), ("reg_co", AU), ("reg_co", POL)])
+    assert [d["kq"] for d in ds[-2:]] == [False, True]
+
+
+def test_go_agent_don_khoa_registry_rong():
+    assert "WuDonKhoaRong(" in _ham("static void Teardown()")
+
+
+def test_cho_khoi_dong_khong_bi_doi_thanh_het_han():
+    d = {"het_han": 1, "may": {"a": {"tt": "cho_khoi_dong"}, "b": {"tt": "cho"}}}
+    assert [x["tt"] for x in WU._han(d)["may"].values()] == ["cho_khoi_dong", "het_han"]

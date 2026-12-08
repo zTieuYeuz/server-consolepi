@@ -177,7 +177,7 @@ def _han(d):
     """May qua han hien 'het_han' (chi tren ban vua doc, kho giu nguyen)."""
     if d and d["het_han"] < time.time():
         for x in d["may"].values():
-            if x["tt"] not in CUOI:
+            if x["tt"] not in CUOI and x["tt"] != "cho_khoi_dong":     # ban va da cai: han lenh khong con y nghia
                 x["tt"] = "het_han"
     return d
 

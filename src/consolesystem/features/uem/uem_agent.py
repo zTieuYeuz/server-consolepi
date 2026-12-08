@@ -88,6 +88,7 @@ try { $d = Join-Path $env:ProgramData 'ConsoleSystem'; $cf = Get-Content (Join-P
 foreach ($k in @('HKLM:\SOFTWARE\Classes\Installer\Products\__NEN__', 'HKLM:\SOFTWARE\Classes\Installer\Features\__NEN__', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\__NEN__', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{__MA__}', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{__MA__}')) { Remove-Item -LiteralPath $k -Recurse -Force }
 Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'ConsoleSystem') -Recurse -Force
 Remove-Item -LiteralPath 'HKLM:\SOFTWARE\ConsoleSystem\Wu' -Recurse -Force
+$r = 'HKLM:\SOFTWARE\ConsoleSystem'; if ((Test-Path $r) -and -not (Get-ChildItem -LiteralPath $r) -and -not (Get-Item -LiteralPath $r).Property) { Remove-Item -LiteralPath $r -Force }
 # .NET xoa de quy khong di xuyen lien ket (nguoi dung ghi duoc vao nd\ nen co the cai junction o do)
 for ($i = 0; $i -lt 5; $i++) { try { [IO.Directory]::Delete((Join-Path $env:ProgramData 'ConsoleSystem'), $true); break } catch { Start-Sleep 1 } }
 Remove-Item -LiteralPath $PSCommandPath -Force

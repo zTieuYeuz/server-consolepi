@@ -1058,6 +1058,7 @@ public class CsAgent : ServiceBase
         foreach (Process p in Process.GetProcessesByName("cs-agent")) { try { if (p.Id != me) { p.Kill(); p.WaitForExit(5000); } } catch { } }
         RunHidden(Path.Combine(sys, "sc.exe"), "delete ConsoleSystemAgent", 15000);
         if (WuKhoiPhuc()) { try { Registry.LocalMachine.DeleteSubKeyTree(WuKhoa); } catch { } }     // dich vu da dung: khong ai dat lai
+        WuDonKhoaRong(@"SOFTWARE\ConsoleSystem");
         try
         {
             string pfx = Path.Combine(Data, "client.pfx"); Dictionary<string, object> cf = LoadJson(Path.Combine(Data, "config.json"));
@@ -1611,7 +1612,19 @@ try {
 
     static void WuGhi(Dictionary<string, object> st) { WuGhiChuoi(WuKhoa, "TrangThai", Js.Serialize(st)); }
 
-    static bool WuCoGoc() { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(WuKhoaGoc)) return k != null; }
+    static bool WuCoKhoa(string khoa) { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(khoa)) return k != null; }
+
+    static bool WuCoGoc() { return WuCoKhoa(WuKhoaGoc); }
+
+    static void WuDonKhoaRong(string khoa)
+    {
+        try
+        {
+            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(khoa)) if (k == null || k.ValueCount > 0 || k.SubKeyCount > 0) return;
+            Registry.LocalMachine.DeleteSubKey(khoa, false);
+        }
+        catch { }
+    }
 
     static void WuKhoaGhi(long now) { WuGhiChuoi(WuKhoa, "Khoa", (now + 600).ToString()); }
 
@@ -1644,13 +1657,14 @@ try {
             string la = WuChinhSachLa();
             if (la != "") return la;
             Dictionary<string, object> ghi = new Dictionary<string, object>(); ghi["AUOptions"] = 2; ghi["NoAutoRebootWithLoggedOnUsers"] = 1;
+            bool coPol = WuCoKhoa(WuPol), coAu = WuCoKhoa(WuPol + @"\AU");
             using (RegistryKey au = Registry.LocalMachine.CreateSubKey(WuPol + @"\AU"))
             {
                 if (!WuCoGoc())
                 {   // ghi gia tri goc TRUOC khi dung toi chinh sach; da co thi khong de len
                     Dictionary<string, object> goc = new Dictionary<string, object>();
                     foreach (string n in ghi.Keys) goc[n] = au.GetValue(n);
-                    Dictionary<string, object> d = new Dictionary<string, object>(); d["goc"] = goc; d["ghi"] = ghi;
+                    Dictionary<string, object> d = new Dictionary<string, object>(); d["goc"] = goc; d["ghi"] = ghi; d["tao_pol"] = !coPol; d["tao_au"] = !coAu;
                     WuGhiChuoi(WuKhoaGoc, "Goc", Js.Serialize(d));
                 }
                 foreach (KeyValuePair<string, object> kv in ghi) au.SetValue(kv.Key, (int)kv.Value, RegistryValueKind.DWord);
@@ -1680,6 +1694,8 @@ try {
                         else au.SetValue(n, Convert.ToInt32(goc[n]), RegistryValueKind.DWord);
                     }
             }
+            if (Co(d, "tao_au")) WuDonKhoaRong(WuPol + @"\AU");          // khoa do Console tao va khong con gi trong do
+            if (Co(d, "tao_pol")) WuDonKhoaRong(WuPol);
             Registry.LocalMachine.DeleteSubKeyTree(WuKhoaGoc);
             return true;
         }
