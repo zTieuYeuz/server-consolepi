@@ -53,6 +53,7 @@ public class CsAgent : ServiceBase
         if (a.Length > 0 && a[0] == "--console") { Init(); Loop(); }
         else if (a.Length > 0 && a[0] == "--tray") RunTray();
         else if (a.Length > 0 && a[0] == "--uninstall") Environment.Exit(DoUninstall(a.Length > 1 ? a[1] : ""));
+        else if (a.Length > 0 && a[0] == "--wu-khoi-phuc") Environment.Exit(WuLenhKhoiPhuc());
         else if (a.Length > 0 && a[0] == "--teardown") { Teardown(); Environment.Exit(0); }
         else if (a.Length > 3 && a[0] == "--check-passkey") Environment.Exit(CheckPasskey(a[1], a[2], a[3]));
         else if (a.Length > 2 && a[0] == "--check-local") Environment.Exit(CheckPasskey("", a[1], a[2]));
@@ -62,6 +63,7 @@ public class CsAgent : ServiceBase
     protected override void OnStart(string[] args)
     {
         Halt = false;
+        Bg("wu45", Wu45Loop);   // truoc va doc lap voi viec nap chung chi
         Thread t = new Thread(delegate() {
             // chua lay lai duoc thu muc du lieu thi KHONG doc, khong chay, khong ghi gi trong do; thu lai moi phut
             while (!Halt && !KhoaDuLieu()) for (int i = 0; i < 60 && !Halt; i++) Thread.Sleep(1000);
@@ -303,6 +305,7 @@ public class CsAgent : ServiceBase
     static void Loop()
     {
         Thread pf = new Thread(ProfileLoop); pf.IsBackground = true; pf.Start();
+        Bg("wu", WuLoop);
         int fail = 0;
         if (Urls.Count > 1 && !Probe(Url, 4000)) RotateUrl();            // dia chi dau khong toi duoc ngay luc khoi dong -> sang dia chi du phong ngay
         while (!Halt)
@@ -312,6 +315,7 @@ public class CsAgent : ServiceBase
                 Dictionary<string, object> body = new Dictionary<string, object>();
                 body["ver"] = VER; body["host"] = Environment.MachineName; body["dang"] = RunningIds(); body["pf"] = PfVersions(); body["kq_profile"] = PfPending();
                 object nd = ReadNd(); if (nd != null) body["nd"] = nd;
+                WuVaoNhip(body);
                 SyncReq = false;
                 Dictionary<string, object> r = (Dictionary<string, object>)Js.DeserializeObject(PostJson("/uem/agent/nhip", body, 75000));
                 if (fail > 0) Log("da noi lai Console System");
@@ -322,7 +326,13 @@ public class CsAgent : ServiceBase
                     if (Probe(Urls[0], 3000)) { UrlIdx = 0; Url = Urls[0]; Log("quay lai dia chi chinh " + Url); }
                 }
                 if (r.ContainsKey("ack_pf")) PfAck(L(r["ack_pf"]));
-                if (r.ContainsKey("capnhat")) { SelfUpdate(r["capnhat"] as Dictionary<string, object>); continue; }
+                WuSauNhip(r);
+                if (r.ContainsKey("capnhat"))
+                {   // dang cai ban va (chua qua tran) thi khong tu cap nhat: cap nhat se dung dich vu va giet tien trinh cai
+                    bool dangCai; lock (WuLock) dangCai = WuDangCai(WuLay(), Now());
+                    if (dangCai) { Thread.Sleep(60000); continue; }
+                    SelfUpdate(r["capnhat"] as Dictionary<string, object>); continue;
+                }
                 if (r.ContainsKey("viec")) Handle(r["viec"] as Dictionary<string, object>);
             }
             catch (Exception e)
@@ -367,6 +377,7 @@ public class CsAgent : ServiceBase
                 case "shell": JobShell(id, S(job, "tok"), S(job, "loai")); break;
                 case "hoi_phep": lock (Running) Running[id] = kieu; Bg("phep", delegate() { JobPhep(id, S(job, "thong_bao"), I(job, "giay", 40)); }); break;
                 case "doi_chung_chi": DoiChungChi(id, job); break;
+                case "wu_lenh": case "wu_huy": case "wu_khoi_phuc": WuViec(job); break;     // ket qua di theo kq_wu trong nhip
                 case "profile": SaveBundle(job); Result(id, "OK", "", 0); break;
                 case "profile_go": try { File.Delete(Path.Combine(Data, "profiles", Safe(S(job, "pid")) + ".json")); } catch { } Result(id, "OK", "", 0); break;
                 case "profile_chay": ForceRun(S(job, "pid")); Result(id, "OK", "", 0); break;
@@ -1046,6 +1057,7 @@ public class CsAgent : ServiceBase
         int me = Process.GetCurrentProcess().Id;
         foreach (Process p in Process.GetProcessesByName("cs-agent")) { try { if (p.Id != me) { p.Kill(); p.WaitForExit(5000); } } catch { } }
         RunHidden(Path.Combine(sys, "sc.exe"), "delete ConsoleSystemAgent", 15000);
+        if (WuKhoiPhuc()) { try { Registry.LocalMachine.DeleteSubKeyTree(WuKhoa); } catch { } }     // dich vu da dung: khong ai dat lai
         try
         {
             string pfx = Path.Combine(Data, "client.pfx"); Dictionary<string, object> cf = LoadJson(Path.Combine(Data, "config.json"));
@@ -1305,6 +1317,7 @@ public class CsAgent : ServiceBase
         tm.Tick += delegate
         {
             if (dem++ < 3) PromoteIcon();
+            WuKhay(ni);
             Dictionary<string, object> s2 = ReadStatus(); string tx = StatusText(s2);
             st.Text = tx; string tip = "Console System Agent - " + tx; ni.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
             ni.Icon = s2 != null && S(s2, "ket_noi") == "True" ? xanh : cam;
@@ -1314,12 +1327,729 @@ public class CsAgent : ServiceBase
         ni.Visible = false; GC.KeepAlive(mx);
     }
 
+    // ============================================================ CAP NHAT WINDOWS NGAY
+    // Agent tu tri: giu lenh trong HKLM (nguoi dung thuong chi doc), hoi nguoi dung, cai bang WUA, bao ket qua bu.
+    // Lenh tu Console CHI gom so va ma dot; script WUA va ma phan loai la hang. DICH VU KHONG BAO GIO KHOI DONG LAI MAY:
+    // chi nguoi dung bam nut tren bang cua khay. Moi moc gio la UTC (giay), rieng gio nhac theo gio may.
+    // CHUA KIEM tren Windows that: chinh sach AUOptions=2 co giu duoc Windows khong tu khoi dong lai hay khong.
+    const string WuKhoa = @"SOFTWARE\ConsoleSystem\Wu";          // gia tri TrangThai (mot JSON), Khoa (tam khong ghi chinh sach)
+    const string WuKhoaGoc = @"SOFTWARE\ConsoleSystem\WuGoc";    // gia tri truoc khi Console ghi + gia tri Console ghi
+    const string WuPol = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
+    const long WuTran = 4 * 3600;
+    static readonly object WuLock = new object();
+    static volatile bool WuDangChay;
+    static string WuHopId = "", WuHopTraLoi = "", WuHopDaHien = "", WuPubCu = null;
+
+    const string WuPs = @"$ErrorActionPreference = 'Stop'
+$che = '__CHE__'
+$kb = @()
+$ma = @()
+function Ra($kq) { 'CSWU KQ=' + $kq + ' KB=' + ($kb -join ',') + ' MA=' + ($ma -join ',') }
+try {
+    if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired) { if ($che -eq 'cai') { Ra 'cho_truoc' } else { Ra 'cho_kd' }; return }
+    $phien = New-Object -ComObject Microsoft.Update.Session
+    if ($che -eq 'cai' -and $phien.CreateUpdateInstaller().IsBusy) { Ra 'ban'; return }
+    $ds = $phien.CreateUpdateSearcher().Search(""IsInstalled=0 and IsHidden=0 and Type='Software' and BrowseOnly=0"").Updates
+    $chon = New-Object -ComObject Microsoft.Update.UpdateColl
+    foreach ($u in $ds) {
+        if (@($u.Categories | Where-Object { $_.CategoryID -eq '0fa1201d-4330-4fa8-8ae9-b877473b6441' }).Count -eq 0) { continue }
+        if ($u.InstallationBehavior.CanRequestUserInput) { continue }
+        [void]$chon.Add($u)
+        foreach ($k in $u.KBArticleIDs) { $kb += 'KB' + $k }
+    }
+    if ($chon.Count -eq 0) { if ($che -eq 'cai') { Ra 'khong_co' } else { Ra 'sach' }; return }
+    if ($che -ne 'cai') { Ra 'con'; return }
+    foreach ($u in $chon) { if (-not $u.EulaAccepted) { $u.AcceptEula() } }
+    $tai = $phien.CreateUpdateDownloader()
+    $tai.Updates = $chon
+    $rt = $tai.Download().ResultCode
+    if ($rt -ne 2 -and $rt -ne 3) { $ma += 'tai_' + $rt; Ra 'loi_tam'; return }
+    $cd = $phien.CreateUpdateInstaller()
+    $cd.Updates = $chon
+    $r = $cd.Install()
+    for ($i = 0; $i -lt $chon.Count; $i++) { $x = $r.GetUpdateResult($i); if ($x.ResultCode -ne 2) { $ma += ('0x{0:X8}' -f $x.HResult) } }
+    if ($r.RebootRequired) { Ra 'cho_kd' } elseif ($r.ResultCode -eq 2) { Ra 'xong' } else { Ra 'loi' }
+} catch {
+    $ma += ('0x{0:X8}' -f $_.Exception.HResult)
+    Ra 'loi_tam'
+}
+";
+
+    // ------------------------------------------------------------ trang thai (ham thuan, chay thu duoc ngoai Windows)
+    static long Lg(IDictionary d, string k) { long v; return long.TryParse(S(d, k), out v) ? v : 0; }
+    static bool Co(IDictionary d, string k) { return S(d, k) == "True"; }
+    static long Kep(IDictionary d, string k, long thap, long cao, long mac) { long v; if (!long.TryParse(S(d, k), out v)) return mac; return v < thap ? thap : (v > cao ? cao : v); }
+
+    static Dictionary<string, object> WuDoc(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return new Dictionary<string, object>();
+        try { Dictionary<string, object> d = Js.DeserializeObject(s) as Dictionary<string, object>; if (d != null) return d; } catch { }
+        Dictionary<string, object> h = new Dictionary<string, object>(); h["het_luot"] = true; return h;   // hong: KHONG bao gio la con du luot
+    }
+
+    static Dictionary<string, object> WuKep(Dictionary<string, object> job, long now)
+    {
+        string dot = S(job, "dot");
+        if (!Regex.IsMatch(dot, @"^[0-9a-f]{1,32}\z")) return null;
+        Dictionary<string, object> c = new Dictionary<string, object>();
+        c["dot"] = dot;
+        c["dem"] = Kep(job, "dem", 60, 3600, 600);
+        c["hoan_phut"] = Kep(job, "hoan_phut", 1, 240, 240);
+        c["hoan_toi_da"] = Kep(job, "hoan_toi_da", 0, 2, 0);
+        c["gio_nhac"] = Kep(job, "gio_nhac", 0, 1439, 990);
+        c["hen"] = Kep(job, "hen", 0, now + 30 * 86400, 0);
+        c["het_han"] = Kep(job, "het_han", 0, now + 30 * 86400, now + 14 * 86400);
+        return c;
+    }
+
+    static void WuBao(Dictionary<string, object> st, string tt, string loi, long now)
+    {
+        string dot = S(st, "dot");
+        List<object> ds = new List<object>();
+        foreach (object o in L(st.ContainsKey("kq") ? st["kq"] : null)) if (S(o as IDictionary, "dot") != dot) ds.Add(o);
+        long luc = Math.Max(now, Lg(st, "luc_kq") + 1); st["luc_kq"] = luc;
+        Dictionary<string, object> k = new Dictionary<string, object>();
+        k["dot"] = dot; k["tt"] = tt; k["luc"] = luc; k["hoan"] = Math.Max(0, Lg(st, "hoan_toi_da") - Lg(st, "luot"));
+        k["kb"] = st.ContainsKey("kb") ? L(st["kb"]) : new List<object>();
+        k["loi"] = loi.Length > 200 ? loi.Substring(0, 200) : loi;
+        ds.Add(k); while (ds.Count > 10) ds.RemoveAt(0);
+        st["kq"] = ds;
+    }
+
+    static void WuSang(Dictionary<string, object> st, string tt, string loi, long now) { WuBoHoi(st); st["tt"] = tt; WuBao(st, tt, loi, now); }
+
+    static void WuBoHoi(Dictionary<string, object> st) { st.Remove("hoi"); st.Remove("han_hoi"); st.Remove("hoi_luc"); st.Remove("ngan"); }
+
+    static void WuAck(Dictionary<string, object> st, List<object> acks)
+    {
+        List<object> giu = new List<object>();
+        foreach (object o in L(st.ContainsKey("kq") ? st["kq"] : null))
+        {
+            IDictionary k = o as IDictionary; bool xong = false;
+            foreach (object a in acks) if (Convert.ToString(a) == S(k, "dot") + "|" + S(k, "luc")) xong = true;
+            if (!xong) giu.Add(o);
+        }
+        st["kq"] = giu;
+    }
+
+    static bool WuDaBo(Dictionary<string, object> st, string dot)
+    {
+        foreach (object o in L(st.ContainsKey("bo") ? st["bo"] : null)) if (Convert.ToString(o) == dot) return true;
+        return false;
+    }
+
+    static bool WuNhanDuoc(Dictionary<string, object> st, Dictionary<string, object> job)
+    {
+        string dot = S(job, "dot");
+        return Regex.IsMatch(dot, @"^[0-9a-f]{1,32}\z") && S(st, "tt") != "dang_cai" && dot != S(st, "dot") && !WuDaBo(st, dot);
+    }
+
+    static bool WuNhanLenh(Dictionary<string, object> st, Dictionary<string, object> job, long now, string lyDo)
+    {
+        Dictionary<string, object> c = WuKep(job, now);
+        if (c == null || S(st, "tt") == "dang_cai" || S(c, "dot") == S(st, "dot")) return false;
+        WuBoHoi(st);
+        foreach (string k in new string[] { "hoan_den", "dong_y", "thu_lai", "cai_tu", "cai_xong", "nhac_ngay", "kb", "bao_kd" }) st.Remove(k);
+        foreach (KeyValuePair<string, object> kv in c) st[kv.Key] = kv.Value;
+        st["luot"] = Co(st, "het_luot") ? 0 : Lg(c, "hoan_toi_da");
+        st.Remove("het_luot");
+        if (WuDaBo(st, S(c, "dot"))) { WuSang(st, "da_tra", "Đã trả Windows Update về như cũ, cần tạo đợt mới.", now); return true; }
+        if (lyDo != "") { WuSang(st, "bo_qua", lyDo, now); return true; }
+        st["luc_ok"] = now;
+        WuSang(st, "da_hen", "", now);
+        return true;
+    }
+
+    static void WuHuy(Dictionary<string, object> st, string dot, long now)
+    {
+        if (dot == "" || S(st, "dot") != dot || S(st, "tt") == "dang_cai") return;
+        WuSang(st, "da_huy", "", now);
+        st["dot"] = ""; st["tt"] = "";
+    }
+
+    static void WuBoLenh(Dictionary<string, object> st, string loi, long now)
+    {
+        string dot = S(st, "dot");
+        if (dot == "" || WuDaBo(st, dot)) return;
+        List<object> bo = L(st.ContainsKey("bo") ? st["bo"] : null); bo.Add(dot); while (bo.Count > 20) bo.RemoveAt(0);
+        st["bo"] = bo;
+        WuSang(st, "da_tra", loi, now);
+    }
+
+    static bool WuDangCai(Dictionary<string, object> st, long now) { return S(st, "tt") == "dang_cai" && now - Lg(st, "cai_tu") < WuTran; }
+
+    static string WuDongY(Dictionary<string, object> st, long now)
+    {
+        st["dong_y"] = now; st["cai_tu"] = now;
+        WuSang(st, "dang_cai", "", now);
+        return "cai";
+    }
+
+    static void WuHoiMoi(Dictionary<string, object> st, long now, long giay, bool ngan)
+    {
+        st["hoi"] = Guid.NewGuid().ToString("N"); st["hoi_luc"] = now; st["han_hoi"] = now + giay; st["ngan"] = ngan;
+    }
+
+    // Buoc ke tiep. Tra ve viec dich vu phai lam: "" | "hoi" (bang hoi moi) | "cai" | "quet" | "nhac" (nhac khoi dong).
+    static string WuBuoc(Dictionary<string, object> st, long now, long dvBatDau, bool coNguoi, string traLoi, bool choKd, long boot, bool dangChay)
+    {
+        string tt = S(st, "tt");
+        if (S(st, "dot") == "") return "";
+        if ((tt == "da_hen" || tt == "dang_hoi" || tt == "hoan" || tt == "thu_lai") && Lg(st, "het_han") < now) { WuSang(st, "het_han", "", now); return ""; }
+        if (tt == "da_hen")
+        {
+            if (now < Lg(st, "hen") || now - dvBatDau < 300) return "";
+            if (choKd)
+            {
+                if (!Co(st, "bao_kd")) { st["bao_kd"] = true; WuBao(st, "da_hen", "Máy đang chờ khởi động lại, khởi động xong mới cài.", now); }
+                return "";
+            }
+            if (!coNguoi) return WuDongY(st, now);
+            WuHoiMoi(st, now, Lg(st, "dem"), false);
+            st["tt"] = "dang_hoi"; WuBao(st, "dang_hoi", "", now);
+            return "hoi";
+        }
+        if (tt == "dang_hoi")
+        {
+            if (traLoi == "hoan" && Lg(st, "luot") > 0)
+            {
+                st["luot"] = Lg(st, "luot") - 1; st["hoan_den"] = now + Lg(st, "hoan_phut") * 60;
+                string id = S(st, "hoi"); WuSang(st, "hoan", "", now); st["hoi"] = id;
+                return "";
+            }
+            if (traLoi == "tiep" || !coNguoi) return WuDongY(st, now);
+            if (now < Lg(st, "han_hoi")) return "";
+            if (!Co(st, "ngan") && Lg(st, "han_hoi") < dvBatDau)
+            {   // may tat qua han dem nguoc: bao ngan mot lan roi moi cai
+                if (now - dvBatDau < 300) return "";
+                WuHoiMoi(st, now, 120, true);
+                return "hoi";
+            }
+            return WuDongY(st, now);
+        }
+        if (tt == "hoan")
+        {
+            if (now >= Lg(st, "hoan_den")) { st["tt"] = "da_hen"; WuBoHoi(st); }
+            return "";
+        }
+        if (tt == "thu_lai")
+        {
+            if (now - Lg(st, "dong_y") > WuTran) { st["tt"] = "da_hen"; return ""; }
+            if (now < Lg(st, "thu_lai") || choKd) return "";
+            st["cai_tu"] = now;
+            st["tt"] = "dang_cai"; WuBao(st, "dang_cai", "", now);
+            return "cai";
+        }
+        if (tt == "dang_cai" || tt == "quet_lai")
+        {   // dich vu khoi dong lai / qua tran giua chung: quet lai, khong chay mu
+            if (dangChay) return "";
+            if (Lg(st, "het_han") < now) { WuSang(st, "het_han", "", now); return ""; }
+            if (tt == "quet_lai" && now < Lg(st, "thu_lai")) return "";
+            st["tt"] = "quet_lai";
+            return "quet";
+        }
+        if (tt == "cho_khoi_dong")
+        {
+            if (!choKd && boot > Lg(st, "cai_xong")) { WuSang(st, "xong", "", now); return ""; }
+            DateTime gio = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(now).ToLocalTime();
+            if (!coNguoi || gio.Hour * 60 + gio.Minute < Lg(st, "gio_nhac") || S(st, "nhac_ngay") == gio.ToString("yyyyMMdd")) return "";
+            st["nhac_ngay"] = gio.ToString("yyyyMMdd");
+            WuHoiMoi(st, now, 0, false);
+            return "nhac";
+        }
+        return "";
+    }
+
+    static void WuKetQua(Dictionary<string, object> st, string ra, bool quet, long now)
+    {
+        Match m = Regex.Match(ra ?? "", @"(?m)^CSWU KQ=(\w+) KB=([0-9A-Za-z,]*) MA=([0-9A-Za-z_,]*)");
+        string kq = m.Success ? m.Groups[1].Value : "loi_tam";
+        string ma = m.Success ? m.Groups[3].Value : "khong nhan duoc ket qua";
+        List<object> kb = new List<object>();
+        foreach (string k in m.Groups[2].Value.Split(',')) if (k != "" && kb.Count < 30) kb.Add(k);
+        if (kb.Count > 0) st["kb"] = kb;
+        if (kq == "cho_kd") { st["cai_xong"] = now; st.Remove("nhac_ngay"); WuSang(st, "cho_khoi_dong", "", now); }
+        else if (kq == "xong" || (quet && kq == "sach")) WuSang(st, "xong", "", now);
+        else if (kq == "khong_co") WuSang(st, "khong_co_ban", "", now);
+        else if (kq == "loi") WuSang(st, "loi", "Cài bản vá lỗi, mã " + ma, now);
+        else if (quet && kq == "con") { st["tt"] = "da_hen"; WuBao(st, "da_hen", "", now); }
+        else
+        {   // WUA ban, dang cho khoi dong, mat mang: chua phai loi, thu lai sau mot gio
+            st["thu_lai"] = now + 3600;
+            st["tt"] = quet ? "quet_lai" : "thu_lai";
+            WuBao(st, "da_hen", ma == "" ? "Chờ thử lại (" + kq + ")." : "Chờ thử lại, mã " + ma, now);
+        }
+    }
+
+    static bool WuQua45(Dictionary<string, object> st, long now, long nguong)
+    {
+        if (Lg(st, "luc_ok") <= 0) { st["luc_ok"] = now; return false; }
+        return now - Lg(st, "luc_ok") > (nguong > 0 ? nguong : 45L * 86400);
+    }
+
+    static bool LaHaBan(string ban) { try { return new Version(ban) < new Version(VER); } catch { return false; } }
+
+    static string WuLocTraLoi(string noiDung, string id)
+    {
+        Match m = Regex.Match(noiDung ?? "", "^" + Regex.Escape(id) + @" (tiep|hoan)\z");
+        return id != "" && m.Success ? m.Groups[1].Value : "";
+    }
+
+    // ------------------------------------------------------------ registry: trang thai va chinh sach
+    static string WuDocChuoi(string khoa, string ten)
+    {
+        using (RegistryKey k = Registry.LocalMachine.OpenSubKey(khoa)) return k == null ? null : Convert.ToString(k.GetValue(ten));
+    }
+
+    static void WuGhiChuoi(string khoa, string ten, string v) { using (RegistryKey k = Registry.LocalMachine.CreateSubKey(khoa)) k.SetValue(ten, v); }
+
+    static Dictionary<string, object> WuLay()
+    {
+        try { return WuDoc(WuDocChuoi(WuKhoa, "TrangThai")); }
+        catch { Dictionary<string, object> h = new Dictionary<string, object>(); h["het_luot"] = true; return h; }
+    }
+
+    static void WuGhi(Dictionary<string, object> st) { WuGhiChuoi(WuKhoa, "TrangThai", Js.Serialize(st)); }
+
+    static bool WuCoGoc() { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(WuKhoaGoc)) return k != null; }
+
+    static void WuKhoaGhi(long now) { WuGhiChuoi(WuKhoa, "Khoa", (now + 600).ToString()); }
+
+    // "" = khong co chinh sach cua nguoi khac. Chi tro may chu WSUS thi van lam. (Chinh sach tu Intune/MDM khong nam o day: chua ho tro.)
+    static string WuChinhSachLa()
+    {
+        IDictionary ghi = null;
+        try { ghi = WuDoc(WuDocChuoi(WuKhoaGoc, "Goc"))["ghi"] as IDictionary; } catch { }
+        string[] wsus = new string[] { "", "WUServer", "WUStatusServer", "UseWUServer", "UpdateServiceUrlAlternate", "TargetGroup", "TargetGroupEnabled" };
+        foreach (string duong in new string[] { WuPol, WuPol + @"\AU" })
+            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(duong))
+            {
+                if (k == null) continue;
+                foreach (string n in k.GetValueNames())
+                {
+                    if (Array.IndexOf(wsus, n) >= 0) continue;
+                    if (duong != WuPol && ghi != null && ghi.Contains(n) && S(ghi, n) == Convert.ToString(k.GetValue(n))) continue;
+                    return "Windows Update đang do chính sách công ty quản (" + n + ").";
+                }
+            }
+        return "";
+    }
+
+    static string WuDatChinhSach(long now)
+    {
+        try
+        {
+            long khoa; long.TryParse(WuDocChuoi(WuKhoa, "Khoa"), out khoa);
+            if (khoa > now) return "Máy vừa trả Windows Update về như cũ; tạo lại đợt sau 10 phút.";
+            string la = WuChinhSachLa();
+            if (la != "") return la;
+            Dictionary<string, object> ghi = new Dictionary<string, object>(); ghi["AUOptions"] = 2; ghi["NoAutoRebootWithLoggedOnUsers"] = 1;
+            using (RegistryKey au = Registry.LocalMachine.CreateSubKey(WuPol + @"\AU"))
+            {
+                if (!WuCoGoc())
+                {   // ghi gia tri goc TRUOC khi dung toi chinh sach; da co thi khong de len
+                    Dictionary<string, object> goc = new Dictionary<string, object>();
+                    foreach (string n in ghi.Keys) goc[n] = au.GetValue(n);
+                    Dictionary<string, object> d = new Dictionary<string, object>(); d["goc"] = goc; d["ghi"] = ghi;
+                    WuGhiChuoi(WuKhoaGoc, "Goc", Js.Serialize(d));
+                }
+                foreach (KeyValuePair<string, object> kv in ghi) au.SetValue(kv.Key, (int)kv.Value, RegistryValueKind.DWord);
+            }
+            return "";
+        }
+        catch (Exception e) { return "Không đặt được chính sách Windows Update: " + e.Message; }
+    }
+
+    // MOT ham khoi phuc duy nhat: chi tra gia tri con dung cai Console da ghi.
+    static bool WuKhoiPhuc()
+    {
+        try
+        {
+            if (!WuCoGoc()) return true;
+            Dictionary<string, object> d = WuDoc(WuDocChuoi(WuKhoaGoc, "Goc"));
+            IDictionary goc = d.ContainsKey("goc") ? d["goc"] as IDictionary : null, ghi = d.ContainsKey("ghi") ? d["ghi"] as IDictionary : null;
+            using (RegistryKey au = Registry.LocalMachine.OpenSubKey(WuPol + @"\AU", true))
+            {
+                if (au != null)
+                    foreach (string n in new string[] { "AUOptions", "NoAutoRebootWithLoggedOnUsers" })
+                    {
+                        object nay = au.GetValue(n);
+                        string cua = ghi != null ? S(ghi, n) : (n == "AUOptions" ? "2" : "1");
+                        if (nay == null || Convert.ToString(nay) != cua) continue;
+                        if (goc == null || !goc.Contains(n) || goc[n] == null) au.DeleteValue(n, false);
+                        else au.SetValue(n, Convert.ToInt32(goc[n]), RegistryValueKind.DWord);
+                    }
+            }
+            Registry.LocalMachine.DeleteSubKeyTree(WuKhoaGoc);
+            return true;
+        }
+        catch (Exception e) { MsiLog("khong tra duoc chinh sach Windows Update: " + e.Message); return false; }
+    }
+
+    // cs-agent.exe --wu-khoi-phuc (go agent tu Console): dich vu co the dang chay nen khoa viec ghi chinh sach 10 phut
+    static int WuLenhKhoiPhuc()
+    {
+        try
+        {
+            WuKhoaGhi(Now());
+            if (!WuKhoiPhuc()) return 1;
+            Dictionary<string, object> st = WuLay();
+            if (st.Count > 0) { WuBoLenh(st, "Đã trả Windows Update về như cũ.", Now()); WuGhi(st); }
+            return 0;
+        }
+        catch (Exception e) { MsiLog("wu-khoi-phuc: " + e.Message); return 1; }
+    }
+
+    // Chay tu OnStart, doc lap voi Init (chung chi hong van chay): mat lien lac qua 45 ngay thi tra chinh sach.
+    static void Wu45Loop()
+    {
+        long thu = 0; try { long.TryParse(WuDocChuoi(WuKhoa, "Thu45Giay"), out thu); } catch { }   // chi de thu nghiem, HKLM chi quan tri ghi
+        long cho = thu > 0 ? thu : 3600;
+        while (!Halt)
+        {
+            for (long i = 0; i < cho && !Halt; i++) Thread.Sleep(1000);
+            if (Halt) return;
+            try
+            {
+                lock (WuLock)
+                {
+                    if (!WuCoGoc()) continue;
+                    Dictionary<string, object> st = WuLay();
+                    string truoc = Js.Serialize(st);
+                    if (WuQua45(st, Now(), thu) && WuKhoiPhuc()) { WuBoLenh(st, "Tự trả sau 45 ngày không liên lạc được Console.", Now()); MsiLog("da tra Windows Update ve nhu cu: qua lau khong lien lac duoc Console"); }
+                    if (Js.Serialize(st) != truoc) WuGhi(st);
+                }
+            }
+            catch (Exception e) { MsiLog("wu45: " + e.Message); }
+        }
+    }
+
+    // ------------------------------------------------------------ dich vu: nhip, viec, vong chay
+    static string WuHdh()
+    {
+        using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+        {
+            string ed = k == null ? "" : Convert.ToString(k.GetValue("EditionID")), loai = k == null ? "" : Convert.ToString(k.GetValue("InstallationType"));
+            if (loai.StartsWith("Server") || ed.StartsWith("Server")) return "Windows Server: bản này chưa hỗ trợ.";
+            if (ed.StartsWith("Core")) return "Windows Home: không đặt được chính sách giữ máy không tự khởi động.";
+        }
+        return "";
+    }
+
+    static void WuViec(Dictionary<string, object> job)
+    {
+        lock (WuLock)
+        {
+            Dictionary<string, object> st = WuLay();
+            string kieu = S(job, "kieu"), dot = S(job, "dot"); long now = Now();
+            if (kieu == "wu_huy") WuHuy(st, dot, now);
+            else if (kieu == "wu_khoi_phuc")
+            {
+                if (!Regex.IsMatch(dot, @"^[0-9a-f]{1,32}\z") || S(st, "tt") == "dang_cai") return;
+                bool ok = WuKhoiPhuc();
+                st["dot"] = dot; st.Remove("kb");
+                WuSang(st, ok ? "da_tra" : "loi", ok ? "" : "Không trả được chính sách Windows Update.", now);
+            }
+            else WuNhanLenh(st, job, now, WuNhanDuoc(st, job) ? (WuHdh() != "" ? WuHdh() : WuDatChinhSach(now)) : "");
+            WuGhi(st);
+        }
+    }
+
+    static void WuVaoNhip(Dictionary<string, object> body)
+    {
+        try
+        {
+            lock (WuLock)
+            {
+                Dictionary<string, object> st = WuLay();
+                Dictionary<string, object> giu = new Dictionary<string, object>(); giu["dot"] = S(st, "dot");
+                body["wu"] = giu;
+                body["kq_wu"] = L(st.ContainsKey("kq") ? st["kq"] : null);
+                if (WuDangCai(st, Now())) body["dang_cai"] = true;
+            }
+        }
+        catch (Exception e) { Log("wu nhip: " + e.Message); }
+    }
+
+    static void WuSauNhip(Dictionary<string, object> r)
+    {
+        try
+        {
+            lock (WuLock)
+            {
+                Dictionary<string, object> st = WuLay();
+                if (st.Count == 0) return;
+                bool doi = false;
+                if (Now() - Lg(st, "luc_ok") > 600) { st["luc_ok"] = Now(); doi = true; }
+                if (r.ContainsKey("ack_wu")) { WuAck(st, L(r["ack_wu"])); doi = true; }
+                if (doi) WuGhi(st);
+            }
+        }
+        catch (Exception e) { Log("wu ack: " + e.Message); }
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct WtsPhien { public int Id; [MarshalAs(UnmanagedType.LPWStr)] public string Ten; public int TrangThai; }
+    [DllImport("wtsapi32.dll", EntryPoint = "WTSEnumerateSessionsW", CharSet = CharSet.Unicode)] static extern bool WTSEnumerateSessions(IntPtr h, int du, int ban, out IntPtr ds, out int so);
+    [DllImport("wtsapi32.dll", EntryPoint = "WTSQuerySessionInformationW", CharSet = CharSet.Unicode)] static extern bool WTSQuerySessionInformation(IntPtr h, int phien, int loai, out IntPtr buf, out int dai);
+    [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr p);
+    [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+
+    static List<int> WuPhienHoatDong()
+    {   // moi phien dang hoat dong co nguoi dang nhap (ca RDP), khong chi phien console
+        List<int> r = new List<int>(); IntPtr ds; int so;
+        if (!WTSEnumerateSessions(IntPtr.Zero, 0, 1, out ds, out so)) return r;
+        try
+        {
+            int co = Marshal.SizeOf(typeof(WtsPhien));
+            for (int i = 0; i < so; i++)
+            {
+                WtsPhien p = (WtsPhien)Marshal.PtrToStructure(new IntPtr(ds.ToInt64() + i * co), typeof(WtsPhien));
+                if (p.TrangThai != 0) continue;
+                IntPtr buf; int dai;
+                if (!WTSQuerySessionInformation(IntPtr.Zero, p.Id, 5, out buf, out dai)) continue;
+                if (!string.IsNullOrEmpty(Marshal.PtrToStringUni(buf))) r.Add(p.Id);
+                WTSFreeMemory(buf);
+            }
+        }
+        finally { WTSFreeMemory(ds); }
+        return r;
+    }
+
+    static bool WuChoKd()
+    {
+        foreach (string d in new string[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending" })
+            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(d)) if (k != null) return true;
+        return false;
+    }
+
+    // nd\ nguoi dung nao cung ghi duoc: chi doc tep nho, khong phai lien ket, dung ma lan hoi + tu khoa co dinh; khong ghi gi vao do.
+    static List<string> WuTepTraLoi()
+    {
+        List<string> r = new List<string>();
+        try
+        {
+            List<FileInfo> ds = new List<FileInfo>();
+            foreach (string f in Directory.GetFiles(NdDir, "wu-*.ans")) if (!LaLienKet(f)) ds.Add(new FileInfo(f));
+            ds.Sort(delegate(FileInfo a, FileInfo b) { return a.LastWriteTimeUtc.CompareTo(b.LastWriteTimeUtc); });
+            foreach (FileInfo fi in ds) try { if (fi.Length < 100) r.Add(File.ReadAllText(fi.FullName, Encoding.ASCII)); } catch { }
+        }
+        catch { }
+        return r;
+    }
+
+    static void WuXoaTraLoi()
+    {
+        try { foreach (string f in Directory.GetFiles(NdDir, "wu-*.ans")) try { File.Delete(f); } catch { } } catch { }
+    }
+
+    static void WuChay(string dot, bool quet)
+    {
+        string o = "", e = ""; int c = 0;
+        try { RunPs(WuPs.Replace("__CHE__", quet ? "quet" : "cai"), quet ? 1800 : (int)WuTran, out o, out e, out c); }
+        catch (Exception ex) { e = ex.Message; }
+        try
+        {
+            lock (WuLock)
+            {
+                Dictionary<string, object> st = WuLay();
+                if (S(st, "dot") != dot || (S(st, "tt") != "dang_cai" && S(st, "tt") != "quet_lai")) return;
+                if (c == -1 && !quet) { st["tt"] = "quet_lai"; st["thu_lai"] = 0; Log("cai ban va qua 4 gio, quet lai"); }
+                else WuKetQua(st, o, quet, Now());
+                WuGhi(st);
+                Log("wu " + (quet ? "quet" : "cai") + ": " + S(st, "tt") + (e != "" ? " " + e : ""));
+            }
+        }
+        catch (Exception ex) { Log("wu ket qua: " + ex.Message); }
+        finally { WuDangChay = false; }
+    }
+
+    static void WuLoop()
+    {
+        long dv = (long)(Started - new DateTime(1970, 1, 1)).TotalSeconds;
+        while (!Halt)
+        {
+            try
+            {
+                lock (WuLock)
+                {
+                    Dictionary<string, object> st = WuLay();
+                    string truoc = Js.Serialize(st), dot = S(st, "dot");
+                    if (dot != "")
+                    {
+                        string traLoi = "";
+                        if (S(st, "tt") == "dang_hoi")
+                        {
+                            string id = S(st, "hoi");
+                            foreach (string t in WuTepTraLoi()) { traLoi = WuLocTraLoi(t, id); if (traLoi != "") break; }
+                            if (traLoi == "" && WuHopId == id) traLoi = WuHopTraLoi;
+                        }
+                        string lam = WuBuoc(st, Now(), dv, WuPhienHoatDong().Count > 0, traLoi, WuChoKd(), Now() - (long)(GetTickCount64() / 1000), WuDangChay);
+                        if (lam == "hoi" || lam == "nhac") WuXoaTraLoi();
+                        if (lam == "cai" || lam == "quet")
+                        {
+                            string la = lam == "cai" ? WuChinhSachLa() : "";
+                            if (la != "") WuSang(st, "bo_qua", la, Now());
+                            else
+                            {
+                                bool quet = lam == "quet"; WuDangChay = true;
+                                Bg("wu-cai", delegate() { WuChay(dot, quet); });
+                            }
+                        }
+                    }
+                    if (Js.Serialize(st) != truoc) WuGhi(st);
+                    WuCongKhai(st);
+                    WuHopDuPhong(st);
+                }
+            }
+            catch (Exception e) { Log("wu loi: " + e.Message); }
+            for (int i = 0; i < 3 && !Halt; i++) Thread.Sleep(1000);
+        }
+    }
+
+    // pub\wu.json: dieu khay can biet de ve bang hoi (nguoi dung chi doc)
+    static void WuCongKhai(Dictionary<string, object> st)
+    {
+        string tt = S(st, "tt"), f = Path.Combine(PubDir, "wu.json");
+        Dictionary<string, object> d = null;
+        if (S(st, "hoi") != "" && (tt == "dang_hoi" || tt == "cho_khoi_dong" || tt == "hoan"))
+        {
+            d = new Dictionary<string, object>();
+            d["id"] = S(st, "hoi"); d["loai"] = tt == "dang_hoi" ? "hoi" : (tt == "hoan" ? "da_hoan" : "kd");
+            d["han"] = tt == "hoan" ? Lg(st, "hoan_den") : Lg(st, "han_hoi"); d["luot"] = Lg(st, "luot"); d["hoan_phut"] = Lg(st, "hoan_phut");
+        }
+        string moi = d == null ? "" : Js.Serialize(d);
+        if (moi == WuPubCu) return;
+        if (d == null) File.Delete(f); else SaveJson(f, d);
+        WuPubCu = moi;
+    }
+
+    static string WuHoanChu(long phut) { return phut % 60 == 0 ? (phut / 60) + " giờ" : phut + " phút"; }
+
+    // Co nguoi dang nhap ma khay khong phan hoi: hop thoai cua Windows o moi phien, cau tra loi dau tien thang.
+    static void WuHopDuPhong(Dictionary<string, object> st)
+    {
+        string id = S(st, "hoi"), tt = S(st, "tt");
+        if (id == "" || WuHopDaHien == id || (tt != "dang_hoi" && tt != "cho_khoi_dong")) return;
+        long han = Lg(st, "han_hoi"), luc = Lg(st, "hoi_luc"), now = Now();
+        if (now - luc < (han > luc ? Math.Min(120, (han - luc) / 2) : 120)) return;
+        foreach (string t in WuTepTraLoi()) if (t.StartsWith(id + " ")) return;
+        List<int> phien = WuPhienHoatDong();
+        if (phien.Count == 0) return;
+        WuHopDaHien = id;
+        bool hoi = tt == "dang_hoi"; long luot = Lg(st, "luot");
+        string tb = !hoi ? "Cần khởi động lại máy để hoàn tất cập nhật Windows. Hãy lưu việc đang làm rồi khởi động lại khi tiện."
+            : (luot > 0 ? "Windows sắp cài bản vá bảo mật.\n\nCó: cài ngay.\nKhông: hoãn " + WuHoanChu(Lg(st, "hoan_phut")) + " (còn " + luot + " lần).\n\nKhông trả lời thì máy cài khi hết giờ."
+                        : "Windows sắp cài bản vá bảo mật. Đã hết lượt hoãn.");
+        int kieu = (hoi && luot > 0 ? 0x4 | 0x20 : 0x40) | 0x40000;
+        int giay = hoi ? (int)Math.Max(10, han - now) : 3600;
+        foreach (int p in phien)
+        {
+            int sid = p;
+            Bg("wu-hop", delegate()
+            {
+                int resp; string tieu = "Console System";
+                if (!WTSSendMessage(IntPtr.Zero, sid, tieu, tieu.Length * 2, tb, tb.Length * 2, kieu, giay, out resp, true) || !hoi) return;
+                string tl = resp == 6 || resp == 1 ? "tiep" : (resp == 7 ? "hoan" : "");
+                if (tl == "") return;
+                lock (WuLock) { if (WuHopId != id) { WuHopId = id; WuHopTraLoi = tl; } }
+            });
+        }
+    }
+
+    // ------------------------------------------------------------ khay: bang hoi cua nguoi dung
+    class WuForm : Form
+    {   // luon tren cung nhung KHONG cuop con tro (dang go phim khong bam nham)
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x00000008; return p; } }
+    }
+
+    static Form WuBang;
+    static string WuDaVe = "";
+
+    static void WuKhayTraLoi(string id, string tu)
+    {
+        try { File.WriteAllText(Path.Combine(NdDir, "wu-" + Process.GetCurrentProcess().SessionId + ".ans"), id + " " + tu, Encoding.ASCII); } catch { }
+    }
+
+    static void WuDongBang()
+    {
+        if (WuBang != null && !WuBang.IsDisposed) WuBang.Close();
+        WuBang = null;
+    }
+
+    static void WuKhoiDongLai()
+    {   // chay bang quyen cua CHINH nguoi dung, khong ep dong ung dung con du lieu chua luu
+        if (MessageBox.Show("Khởi động lại máy ngay bây giờ? Hãy lưu việc đang làm trước.", "Console System", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        try
+        {
+            ProcessStartInfo psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/r /t 0"); psi.UseShellExecute = false; psi.CreateNoWindow = true;
+            using (Process p = Process.Start(psi)) { if (p.WaitForExit(10000) && p.ExitCode != 0) MessageBox.Show("Không khởi động lại được. Hãy khởi động lại từ menu Start.", "Console System"); }
+        }
+        catch (Exception e) { MessageBox.Show("Không khởi động lại được: " + e.Message, "Console System"); }
+    }
+
+    static void WuKhay(NotifyIcon ni)
+    {
+        try
+        {
+            string f = Path.Combine(PubDir, "wu.json");
+            Dictionary<string, object> d = File.Exists(f) ? LoadJson(f) : null;
+            if (d == null) { WuDongBang(); return; }
+            string id = S(d, "id"), loai = S(d, "loai");
+            if (loai == "da_hoan")
+            {   // chi bao "da hoan" khi dich vu xac nhan
+                WuDongBang();
+                if (WuDaVe != "h" + id) { WuDaVe = "h" + id; ni.ShowBalloonTip(5000, "Console System", "Đã hoãn cập nhật tới " + new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(Lg(d, "han")).ToLocalTime().ToString("HH:mm dd/MM") + ".", ToolTipIcon.Info); }
+                return;
+            }
+            if (loai == "hoi" && Lg(d, "han") < Now()) { WuDongBang(); return; }
+            if (WuDaVe == id) return;
+            WuDongBang(); WuDaVe = id;
+            WuBang = WuMoBang(d);
+            WuKhayTraLoi(id, "thay");
+        }
+        catch { }
+    }
+
+    static Form WuMoBang(Dictionary<string, object> d)
+    {
+        string id = S(d, "id"); bool hoi = S(d, "loai") == "hoi"; long han = Lg(d, "han"), luot = Lg(d, "luot");
+        WuForm f = new WuForm();
+        f.Text = "Console System"; f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false; f.ClientSize = new Size(430, 140);
+        Rectangle v = Screen.PrimaryScreen.WorkingArea; f.StartPosition = FormStartPosition.Manual; f.Location = new Point(v.Right - f.Width - 12, v.Bottom - f.Height - 12);
+        Label td = new Label(); td.Left = 14; td.Top = 14; td.Width = 402; td.Height = 24; td.Font = new Font("Segoe UI", 11, FontStyle.Bold); td.Text = hoi ? "Windows sắp cập nhật" : "Cần khởi động lại để hoàn tất";
+        Label mt = new Label(); mt.Left = 14; mt.Top = 44; mt.Width = 402; mt.Height = 40; mt.Text = hoi ? "" : "Bản vá đã cài xong. Hãy lưu việc đang làm rồi khởi động lại khi tiện.";
+        Button chinh = new Button(); chinh.Text = hoi ? "Tiếp tục" : "Khởi động lại ngay"; chinh.Left = 256; chinh.Top = 96; chinh.Width = 160; chinh.Height = 30;
+        Button phu = new Button(); phu.Text = hoi ? "Hoãn " + WuHoanChu(Lg(d, "hoan_phut")) + " (còn " + luot + ")" : "Để sau"; phu.Left = 80; phu.Top = 96; phu.Width = 166; phu.Height = 30; phu.Visible = !hoi || luot > 0;
+        f.Controls.Add(td); f.Controls.Add(mt); f.Controls.Add(chinh); f.Controls.Add(phu);
+        chinh.Click += delegate { if (hoi) { WuKhayTraLoi(id, "tiep"); f.Close(); } else { f.Close(); WuKhoiDongLai(); } };
+        phu.Click += delegate { if (hoi) WuKhayTraLoi(id, "hoan"); f.Close(); };
+        System.Windows.Forms.Timer t = new System.Windows.Forms.Timer(); t.Interval = 1000;
+        t.Tick += delegate
+        {
+            long con = Math.Max(0, han - Now());
+            mt.Text = "Máy sẽ tải và cài bản vá bảo mật sau " + (con / 60) + ":" + (con % 60).ToString("00") + ". Agent không khởi động lại máy.";
+            if (con == 0) f.Close();
+        };
+        f.FormClosed += delegate { t.Stop(); t.Dispose(); };
+        if (hoi) t.Start();
+        f.Show();
+        return f;
+    }
+
     // ------------------------------------------------------------ tu cap nhat
     static void SelfUpdate(Dictionary<string, object> up)
     {
         try
         {
             string cs = S(up, "cs"), ban = S(up, "ban");
+            if (LaHaBan(ban)) lock (WuLock)
+            {   // ban cu khong co ma khoi phuc: tra chinh sach va bo lenh cho truoc khi ha
+                WuKhoiPhuc();
+                Dictionary<string, object> st = WuLay();
+                if (st.Count > 0) { WuBoLenh(st, "Agent hạ phiên bản, đã trả Windows Update về như cũ.", Now()); WuGhi(st); }
+            }
             string dir = Path.Combine(Data, "tmp"); string src = Path.Combine(dir, "agent.new.cs"); string exe = Path.Combine(dir, "cs-agent.new.exe");
             File.WriteAllText(src, cs, new UTF8Encoding(true));
             string csc = Path.Combine(Environment.GetEnvironmentVariable("windir"), (Environment.Is64BitOperatingSystem ? "Microsoft.NET\\Framework64" : "Microsoft.NET\\Framework") + "\\v4.0.30319\\csc.exe");

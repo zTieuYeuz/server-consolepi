@@ -387,3 +387,12 @@ def test_may_dang_noi_nhung_agent_chua_ho_tro_thi_ghi_ro(wu):
     assert wu.viec_cho("a", {"dot": ""})["kieu"] == "wu_lenh"      # len ban moi thi nhan lenh
     _kq(wu, "a", dot, "da_hen")
     assert wu.DOT.doc()[dot]["may"]["a"]["tb"] == ""
+
+
+def test_dang_cai_thi_khong_giao_lenh_cap_nhat_moi(nhip, wu, monkeypatch):
+    """Agent dang cai khong nhan lenh khac: neu cu gui thi nhip tra ngay, quay vong suot luc cai."""
+    monkeypatch.setattr(nhip, "NHIP_GIAY", 0)
+    m = {"id": "a", "agent": {}}
+    wu.tao(["a"])
+    assert "viec" not in nhip.xu_ly_nhip(m, {"ver": nhip.PHIEN_BAN, "wu": {"dot": "cu"}, "dang_cai": True}, "1")
+    assert nhip.xu_ly_nhip(m, {"ver": nhip.PHIEN_BAN, "wu": {"dot": "cu"}}, "1")["viec"]["kieu"] == "wu_lenh"

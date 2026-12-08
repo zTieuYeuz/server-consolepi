@@ -33,7 +33,7 @@
     <CustomAction Id="CsGhiDanh" Property="CSPSEXE" Execute="deferred" Impersonate="no" Return="check" ExeCommand="-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLDIR]cs-install.ps1&quot; -Server &quot;[SERVER]&quot; -Pin &quot;[PIN]&quot; -Code &quot;[CODE]&quot;" />
     <CustomAction Id="CsCheckPk" FileKey="CsAgentExeFile" Execute="deferred" Return="check" ExeCommand="--check-passkey &quot;[PKH]&quot; &quot;[PASSKEY]&quot; [UILevel]" />
     <CustomAction Id="CsCheckPkRm" FileKey="CsAgentExeFile" Execute="deferred" Return="check" ExeCommand="--check-local &quot;[PASSKEY]&quot; [UILevel]" />
-    <CustomAction Id="CsGoAgent" FileKey="CsAgentExeFile" Execute="deferred" Return="ignore" ExeCommand="--teardown" />
+    <CustomAction Id="CsGoAgent" FileKey="CsAgentExeFile" Execute="deferred" Impersonate="no" Return="ignore" ExeCommand="--teardown" />
     <InstallExecuteSequence>
       <Custom Action="CsDatPs" Sequence="1001">NOT REMOVE</Custom>
       <Custom Action="CsCheckPkRm" Sequence="3401">REMOVE="ALL"</Custom>

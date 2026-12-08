@@ -69,6 +69,12 @@ while ($true) {
 PS_GO = r"""$ErrorActionPreference='SilentlyContinue'
 Unregister-ScheduledTask -TaskName 'ConsoleSystemUserHelper' -Confirm:$false
 Unregister-ScheduledTask -TaskName 'ConsoleSystemTray' -Confirm:$false
+# Cap nhat Windows: tra chinh sach ve nhu cu NGAY (truoc khi bao da lam), bang chinh ham khoi phuc cua agent
+$wu = ''
+if (Test-Path 'HKLM:\SOFTWARE\ConsoleSystem\WuGoc') {
+  $x = Start-Process -FilePath (Join-Path $env:ProgramFiles 'ConsoleSystem\cs-agent.exe') -ArgumentList '--wu-khoi-phuc' -Wait -PassThru -WindowStyle Hidden
+  if ($x -and $x.ExitCode -eq 0 -and -not (Test-Path 'HKLM:\SOFTWARE\ConsoleSystem\WuGoc')) { $wu = '. Da tra Windows Update ve nhu cu' } else { $wu = '. CHUA tra duoc Windows Update ve nhu cu (kiem chinh sach tren may)' }
+}
 $c = @'
 Start-Sleep 4
 Stop-Service ConsoleSystemAgent -Force
@@ -81,6 +87,7 @@ try { $d = Join-Path $env:ProgramData 'ConsoleSystem'; $cf = Get-Content (Join-P
 # Xoa dang ky MSI: neu con sot, Windows van coi agent la da cai (cai lai goi moi bi tu choi, go bang MSI loi 1722 vi mat file)
 foreach ($k in @('HKLM:\SOFTWARE\Classes\Installer\Products\__NEN__', 'HKLM:\SOFTWARE\Classes\Installer\Features\__NEN__', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\__NEN__', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{__MA__}', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{__MA__}')) { Remove-Item -LiteralPath $k -Recurse -Force }
 Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'ConsoleSystem') -Recurse -Force
+Remove-Item -LiteralPath 'HKLM:\SOFTWARE\ConsoleSystem\Wu' -Recurse -Force
 # .NET xoa de quy khong di xuyen lien ket (nguoi dung ghi duoc vao nd\ nen co the cai junction o do)
 for ($i = 0; $i -lt 5; $i++) { try { [IO.Directory]::Delete((Join-Path $env:ProgramData 'ConsoleSystem'), $true); break } catch { Start-Sleep 1 } }
 Remove-Item -LiteralPath $PSCommandPath -Force
@@ -88,7 +95,7 @@ Remove-Item -LiteralPath $PSCommandPath -Force
 $f = Join-Path $env:TEMP 'cs-go-agent.ps1'
 Set-Content -Path $f -Value $c -Encoding UTF8
 Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $f + '"') -WindowStyle Hidden
-'ST=DA_LAM Da go agent (dich vu se dung va xoa sau vai giay)'
+('ST=DA_LAM Da go agent (dich vu se dung va xoa sau vai giay)' + $wu)
 """
 
 
@@ -521,7 +528,8 @@ def xu_ly_nhip(m, body, ip_nguon):
                 ra["viec"] = _gui(j)
                 return ra
             viec = UP.viec_dong_bo(m, body.get("pf") if isinstance(body.get("pf"), dict) else {})   # profile tu tri: gui bundle thieu/cu, go bundle thua
-            viec = viec or WU.viec_cho(mid, body.get("wu"))
+            if not viec and body.get("dang_cai") is not True:    # dang cai thi agent khong nhan lenh khac: gui chi lam quay vong
+                viec = WU.viec_cho(mid, body.get("wu"))
             if viec:
                 ra["viec"] = viec
                 return ra

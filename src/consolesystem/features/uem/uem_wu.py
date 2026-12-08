@@ -7,6 +7,7 @@ Agent tu tri (giu lenh, tu hoi nguoi dung, tu cai, bao ket qua bu). Console chi:
   * giu tu cap nhat khi agent bao `dang_cai` (co tran).
 Lenh chi gom so va ma dot: quyen "Cap nhat Windows" KHONG phai quyen chay lenh. `kq_wu` la du lieu khong tin.
 """
+import os
 import secrets
 import sys as _sys
 import time
@@ -101,6 +102,15 @@ def huy(dot_id, may_id=None):
     DOT.sua(f)
 
 
+def _thoi_gian():
+    """(giay dem nguoc, phut moi lan hoan). CS_WU_THU="giay,phut" chi de thu tren may ao; khong co tren giao dien."""
+    try:
+        dem, hoan = (int(x) for x in os.environ.get("CS_WU_THU", "").split(","))
+    except ValueError:
+        return DEM_GIAY, HOAN_PHUT
+    return _so(dem, 60, 3600, DEM_GIAY), _so(hoan, 1, HOAN_PHUT, HOAN_PHUT)
+
+
 def viec_cho(may_id, wu):
     """Viec gui cho agent o nhip nay (None = khong co). `wu` = khoa agent gui: {"dot": ma dot dang giu}."""
     ds = DOT.doc()
@@ -120,7 +130,8 @@ def viec_cho(may_id, wu):
         return None
     if d["loai"] == "khoi_phuc":
         return {"id": secrets.token_hex(8), "kieu": "wu_khoi_phuc", "dot": dot_id}
-    return {"id": secrets.token_hex(8), "kieu": "wu_lenh", "dot": dot_id, "hen": d["hen"], "dem": DEM_GIAY, "hoan_phut": HOAN_PHUT,
+    dem, hoan = _thoi_gian()
+    return {"id": secrets.token_hex(8), "kieu": "wu_lenh", "dot": dot_id, "hen": d["hen"], "dem": dem, "hoan_phut": hoan,
             "hoan_toi_da": HOAN_TOI_DA, "het_han": d["het_han"], "gio_nhac": d["gio_nhac"]}
 
 
