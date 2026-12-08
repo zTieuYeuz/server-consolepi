@@ -262,7 +262,7 @@ def test_trang_co_bieu_mau_gio_nhac_mac_dinh_canh_bao_qua_40_ngay_va_muc_menu(we
     assert ma == 200
     assert 'action="/uem/cap-nhat-windows/tao"' in h and 'name="gio_nhac" value="16:30"' in h and 'href="/uem/cap-nhat-windows"' in h
     canh = h.split('id="wu-qua-han"', 1)[1].split("</div>", 1)[0]
-    assert "A (50 ngày)" in canh and "B (" not in canh
+    assert "A (50 <span>ngày</span>)" in canh and "B (" not in canh
 
 
 def test_nguoi_khong_co_quyen_bi_chan_va_khong_tao_duoc_dot(web):
@@ -277,7 +277,7 @@ def test_nguoi_khong_co_quyen_bi_chan_va_khong_tao_duoc_dot(web):
 def test_tao_dot_tu_nhom_va_may_voi_gio_nhac_va_hen_gio(web):
     khach, wu = web
     c = khach()
-    r = _gui(c, "/tao", {"may": ["a"], "nhom": ["g1"], "kieu": "ngay", "gio_nhac": "17:15", "hen_luc": "2020-01-01T00:00"})
+    r = _gui(c, "/tao", {"may": ["a"], "nhom": ["g1"], "kieu": "ngay", "gio_nhac": "17:15", "hen_luc": ""})
     (dot, d), = wu.DOT.doc().items()
     assert r.status_code == 302 and r.location.endswith(GOC_TRANG + "/" + dot)
     assert set(d["may"]) == {"a", "b", "home"} and d["gio_nhac"] == 17 * 60 + 15 and d["hen"] == 0 and d["boi"] == "root"
@@ -402,5 +402,65 @@ def test_nut_tra_chinh_sach_canh_bao_may_dang_cho_khoi_dong():
     from consolesystem.features.uem import uem_wu_trang as T
     import inspect
     s = inspect.getsource(T)
-    hoi = s[s.index('formaction="{GOC}/khoi-phuc"'):][:400]
+    assert "getElementById('wu-hoi-tra')" in s
+    hoi = s[s.index('id="wu-hoi-tra" hidden'):][:400]
     assert "đang chờ khởi động lại" in hoi and "CHƯA KIỂM" in hoi
+
+
+# ------------------------------------------------------------ giao dien: hen gio, xac nhan, dien thoai, tieng Anh
+
+def test_dien_gio_hen_ma_chon_cai_ngay_thi_khong_tao_dot(web):
+    khach, wu = web
+    r = _gui(khach(), "/tao", {"may": ["a"], "kieu": "ngay", "hen_luc": "2030-01-01T08:00"})
+    assert r.location.endswith(GOC_TRANG) and wu.DOT.doc() == {}
+
+
+def test_bieu_mau_gio_hen_co_gioi_han_va_nut_bat_dau_hoi_xac_nhan(web):
+    h = _xem(web[0]())[1]
+    assert 'id="wu-o-hen"' in h and 'id="wu-hen" name="hen_luc" min="' in h and 'max="' in h
+    assert 'id="wu-hoi-ngay"' in h and 'id="wu-hoi-hen"' in h and 'id="wu-bat-dau"' in h
+    js = h[h.index("function wuHen("):]
+    assert ".required=" in js and ".disabled=" in js and "confirm(" in js
+
+
+def test_bao_ro_khi_may_bi_bo_qua(web):
+    khach, wu = web
+    c = khach()
+    r = _gui(c, "/tao", {"may": ["home"], "kieu": "ngay"})
+    h = c.get(r.location, environ_overrides=ENV).get_data(as_text=True)
+    assert "Không máy nào nhận lệnh" in h and "Đã ra lệnh. Máy nhận" not in h
+    r = _gui(c, "/tao", {"may": ["a", "home"], "kieu": "ngay"})
+    assert "có máy bị bỏ qua" in c.get(r.location, environ_overrides=ENV).get_data(as_text=True)
+
+
+def test_danh_sach_may_chua_ro_ngay_va_duoc_gap_lai(web, monkeypatch):
+    from ui import tk_dulieu as DL
+    monkeypatch.setattr(DL.MAY, "doc", lambda: [dict(MAY[0], bao_cao=dict(MAY[0]["bao_cao"], updates=[], systemupdate={}))])
+    h = _xem(web[0]())[1]
+    assert '<details class="tk-ghi" id="wu-khong-ro"><summary>' in h
+
+
+def test_bang_chi_tiet_ghim_cot_may_va_huy_tung_may_co_hoi(web):
+    khach, wu = web
+    c = khach()
+    d = wu.tao(["a"])
+    h = _xem(c, "/" + d)[1]
+    assert 'class="tk-bang wu-ct"' in h and "position:sticky" in h
+    assert 'data-ten="A"' in h and 'id="wu-hoi-huy"' in h
+
+
+def test_ban_tieng_anh_khong_con_chu_viet(web):
+    import re
+    khach, wu = web
+    c = khach()
+    d = wu.tao(["a", "b", "home"])
+    wu.nhan_ket_qua({"id": "b"}, [{"dot": d, "tt": "hoan", "luc": 1, "hoan": 1}])
+    c.set_cookie("cs-lang", "en")
+    viet = re.compile(r"[ăâđêôơưĂÂĐÊÔƠƯàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]")
+    for duoi in ("/" + d, ""):
+        h = _xem(c, duoi)[1]
+        than = h[h.index('<div class="card">'):]
+        than = re.sub(r"(?s)<(script|style)\b.*?</\1>", "", than[:than.rindex("</table>")])
+        # "N máy" cua o chon group la phan dung chung voi trang Trien khai, co tu truoc: khong thuoc trang nay
+        con = [t.strip() for t in re.findall(r">([^<]+)<", than) if viet.search(t) and not re.fullmatch(r"\d+ máy", t.strip())]
+        assert not con, (duoi, con)
