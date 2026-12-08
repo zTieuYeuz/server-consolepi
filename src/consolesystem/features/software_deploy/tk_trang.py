@@ -17,7 +17,7 @@ from flask import jsonify, redirect, request, send_file, session
 from ui import tk_dongco as DC
 from ui import tk_dulieu as DL
 from ui.layout import render_page, svg_icon
-from consolesystem.core.esc import esc_none as _esc
+from consolesystem.core.esc import esc_none as _esc, o_csv
 from consolesystem.web.css_tk import CSS  # noqa: F401  (B3)
 from consolesystem.core import duongdan as _DD
 from consolesystem.core import magic_packet as _MP
@@ -906,7 +906,7 @@ def register_trienkhai(app):
         w = csv.writer(buf)
         w.writerow(["phan_mem", "phien_ban", "nha_san_xuat"])
         for p in k.get("phan_mem", []):
-            w.writerow([p.get("ten", ""), p.get("pb", ""), p.get("nsx", "")])
+            w.writerow([o_csv(p.get(c, "")) for c in ("ten", "pb", "nsx")])
         return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8",
                         headers={"Content-Disposition": 'attachment; filename="phan-mem-' + re.sub(r"[^A-Za-z0-9_-]", "_", m.get("ten") or m["ip"]) + '.csv"'})
 

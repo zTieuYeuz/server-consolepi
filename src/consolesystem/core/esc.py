@@ -33,3 +33,11 @@ def esc_xml(s):
 def esc_html_rong(s):
     """HTML: gia tri 'rong' (None, 0, False, '') -> ''; html.escape day du (thoat ca dau nhay don) - ban cu o lichsu, tiendo, wol."""
     return _html.escape(str(s or ""))
+
+
+DAU_CONG_THUC = ("=", "+", "-", "@", "\t", "\r")
+
+
+def o_csv(v):
+    """O CSV: chuoi bat dau bang = + - @ Tab CR -> them ' o dau (Excel/LibreOffice khong chay thanh cong thuc). So, True/False, None giu nguyen."""
+    return "'" + v if isinstance(v, str) and v.startswith(DAU_CONG_THUC) else v
