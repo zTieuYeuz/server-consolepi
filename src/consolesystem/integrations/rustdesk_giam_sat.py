@@ -329,6 +329,7 @@ def trang_thai_nhip():
 # ------------------------------------------------------------------ may chu HTTP cong 21114
 class _XuLy(BaseHTTPRequestHandler):
     server_version = "ConsoleSystemRustDesk/1"
+    timeout = 30                                            # ket noi treo/cham khong giu luong mai
 
     def log_message(self, *a):                              # khong ghi moi nhip vao nhat ky
         pass
@@ -342,7 +343,12 @@ class _XuLy(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_POST(self):
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if n < 0:
+            return self._tra(400, "{}")
         if n > 256 * 1024:
             return self._tra(413, "{}")
         try:

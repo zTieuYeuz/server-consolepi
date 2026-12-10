@@ -363,7 +363,8 @@ _KHOA_KN = threading.Lock()
 
 
 def _ps_chuoi(x):
-    return "'" + str(x).replace("'", "''") + "'"
+    # PowerShell coi U+2018..U+201B cung la dau nhay don: nhan doi het
+    return "'" + re.sub("['\u2018\u2019\u201a\u201b]", lambda m: m.group() * 2, str(x)) + "'"
 
 
 def ps_thong_bao(noi_dung, giay=60):

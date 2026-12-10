@@ -15,6 +15,7 @@ import sys as _sys
 _sys.modules["ui.commands"] = _sys.modules[__name__]   # B2: ten cu tro toi chinh module nay ngay tu dau (vong import)
 import json
 import os
+import re
 import subprocess
 import time
 
@@ -142,7 +143,8 @@ def send_to_tmux(session_name, text, press_enter=False):
 
         buf_name = "consolepi-lib"
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
-            f.write(text.rstrip("\n"))
+            # bo ky tu dieu khien (ESC...) de khong ket thuc som bracketed paste; giu \n, \t
+            f.write(re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", text.rstrip("\n")))
             tmp = f.name
         try:
             subprocess.run(["tmux", "load-buffer", "-b", buf_name, tmp],
