@@ -36,6 +36,29 @@ def lenh_ssh(host, user, cong, known_hosts):
             "-o", "UserKnownHostsFile=" + known_hosts, "-o", "ServerAliveInterval=30", "-p", str(cong), "--", "%s@%s" % (user, host)]
 
 
+def ly_do_chan_dich(host, cua_may=None):
+    """Ly do tu choi neu host tro toi loopback/link-local/dia chi cua chinh Pi (giong phien-chay.py), nguoc lai None."""
+    import ipaddress
+    import socket
+    if cua_may is None:
+        cua_may = set()
+        try:
+            for nic in json.loads(subprocess.run(["ip", "-j", "addr"], capture_output=True, text=True, timeout=3).stdout or "[]"):
+                cua_may |= {ipaddress.ip_address(a["local"].split("%")[0]) for a in nic.get("addr_info", []) if a.get("local")}
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+    try:
+        kq = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+        for ai in kq:
+            ip = ipaddress.ip_address(ai[4][0].split("%")[0])
+            ip = getattr(ip, "ipv4_mapped", None) or ip
+            if ip.is_loopback or ip.is_unspecified or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip in cua_may:
+                return "Không cho kết nối tới chính máy Console (loopback/địa chỉ của Pi) hoặc địa chỉ đặc biệt."
+    except (OSError, ValueError, UnicodeError):
+        return "Không phân giải được địa chỉ thiết bị."
+    return None
+
+
 def doc_yeu_cau(ten):
     f = os.path.join(DIR_YC, ten + ".json")
     try:
@@ -95,6 +118,10 @@ def main(argv):
         lenh = lenh_ssh(str(yc.get("host", "")), str(yc.get("user", "")), yc.get("port", 22), known_hosts)
         if lenh is None:
             print("Yêu cầu kết nối không hợp lệ.\r", flush=True)
+            continue
+        chan = ly_do_chan_dich(str(yc.get("host", "")))
+        if chan:
+            print(chan + "\r", flush=True)
             continue
         signal.signal(signal.SIGINT, signal.SIG_DFL)
         danh_dau = os.path.join(DIR_YC, ten + ".dang-ssh")       # Console doc de biet ssh dang chay (LOI-014: pane_current_command luon la python3)

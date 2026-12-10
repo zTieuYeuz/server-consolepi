@@ -130,6 +130,24 @@ def xoa_cauhinh():
         pass
 
 
+def _dich_noi_bo(url):
+    """True neu dia chi tro toi chinh may nay (loopback, 0.0.0.0, link-local) hoac khong phan giai duoc:
+    khong cho may chu nay tu goi cac cong noi bo cua chinh no (vd 127.0.0.1:8880)."""
+    import ipaddress
+    from urllib.parse import urlsplit
+    try:
+        host = urlsplit(url).hostname
+        kq = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM) if host else []
+        for ai in kq:
+            ip = ipaddress.ip_address(ai[4][0].split("%")[0])
+            ip = getattr(ip, "ipv4_mapped", None) or ip
+            if ip.is_loopback or ip.is_unspecified or ip.is_link_local:
+                return True
+    except (ValueError, OSError):
+        return True
+    return not kq
+
+
 def ghep_noi(url, ma):
     """
     Ket noi bang MA 6 KY TU. Kiem tra dia chi dung la kho truoc (de bao loi
@@ -141,9 +159,11 @@ def ghep_noi(url, ma):
         return False, "Chưa điền địa chỉ kho."
     if len(ma) != 6:
         return False, "Mã kết nối gồm đúng 6 ký tự (lấy ở trang kho, mục Kết nối Console System)."
+    if _dich_noi_bo(url):
+        return False, "Địa chỉ kho không hợp lệ (không dùng địa chỉ của chính máy này hoặc địa chỉ không phân giải được)."
     try:
         r = requests.get(f"{url}/api/thong-tin", timeout=TIMEOUT_DANH_SACH,
-                         headers=cf_access_headers())
+                         headers=cf_access_headers(), allow_redirects=False)
         d = r.json() if r.status_code == 200 else {}
     except (requests.RequestException, ValueError) as e:
         return False, f"Không mở được {url} - kiểm tra lại địa chỉ và mạng ({type(e).__name__})."
@@ -152,7 +172,7 @@ def ghep_noi(url, ma):
                        f"mã kết nối - dùng ô Token (nâng cao) bên dưới.")
     try:
         r = requests.post(f"{url}/api/ghep-noi", timeout=TIMEOUT_DANH_SACH,
-                          headers=cf_access_headers(),
+                          headers=cf_access_headers(), allow_redirects=False,
                           json={"ma": ma, "ten_pi": socket.gethostname(),
                                 "phien_ban": _phien_ban()})
         d = r.json()

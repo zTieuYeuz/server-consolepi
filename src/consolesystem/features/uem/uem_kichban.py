@@ -73,6 +73,16 @@ def chuan_buoc(buoc):
     return sach
 
 
+def buoc_ca_nhom(buoc):
+    """buoc + cac muc ben trong moi buoc 'nhom' (de kiem quyen theo tab cua tung muc, giong luc chay)."""
+    them = []
+    for b in buoc:
+        if b.get("loai") == "nhom":
+            them += [{"loai": m["loai"], "ref": m["ref"], "ten": m.get("ten", m["ref"])}
+                     for m in (DL.tim(DL.NHOM_TN.doc(), b.get("ref")) or {}).get("muc", [])]
+    return buoc + them
+
+
 def _ds():
     return [k for k in DL.KICH_BAN.doc() if DC.la_agent(k)]
 
@@ -255,9 +265,9 @@ def luu():
     from consolesystem.web.auth import nguoi_cho_menu as _nc
     _nc_ = _nc()
     if _nc_ is None:                                # khong xac dinh duoc quyen -> khong cho luu buoc nhay cam (fail-closed)
-        _cam = [b for b in buoc if b.get("loai") in _PQ.BUOC_THUOC_TAB]
+        _cam = [b for b in buoc_ca_nhom(buoc) if b.get("loai") in _PQ.BUOC_THUOC_TAB]
     else:
-        _cam = _PQ.buoc_khong_du_quyen(_nc_, buoc)
+        _cam = _PQ.buoc_khong_du_quyen(_nc_, buoc_ca_nhom(buoc))
     if _cam:
         return chuyen(URL + "/sua" + (f"?id={kid}" if kid else ""), "Bạn không có Toàn quyền ở tab của bước: " + ", ".join(str(b.get("ten") or b.get("ref")) for b in _cam[:5]) + ". Hãy bỏ các bước đó.", False)
     may = [i for i in dict.fromkeys(f.getlist("may")) if DL.tim(DL.MAY.doc(), i)]
