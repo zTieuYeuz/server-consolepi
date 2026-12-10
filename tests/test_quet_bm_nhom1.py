@@ -41,6 +41,7 @@ def test_tmux_bo_esc_khoi_van_ban_dan(monkeypatch):
     ok, _ = C.send_to_tmux("s", "show version\x1b[201~\nrm -rf /\x1b[200~")
     assert ok and "\x1b" not in thay["nd"]
     assert "show version" in thay["nd"] and "rm -rf /" in thay["nd"]
+    assert "\n" in thay["nd"]        # xuong dong van giu
 
 
 def test_ps_chuoi_nhan_doi_dau_nhay_thong_minh():

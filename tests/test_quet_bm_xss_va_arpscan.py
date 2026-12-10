@@ -48,3 +48,4 @@ def test_trang_bao_mat_cap_nhat_thoat_last_search(monkeypatch):
     monkeypatch.setattr(B, "trang", lambda body, *a, **k: body)
     html = B.trang_bao_mat("cap-nhat")
     assert XSS not in html
+    assert "&lt;" in html

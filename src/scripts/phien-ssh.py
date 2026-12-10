@@ -46,7 +46,7 @@ def ly_do_chan_dich(host, cua_may=None):
             for nic in json.loads(subprocess.run(["ip", "-j", "addr"], capture_output=True, text=True, timeout=3).stdout or "[]"):
                 cua_may |= {ipaddress.ip_address(a["local"].split("%")[0]) for a in nic.get("addr_info", []) if a.get("local")}
         except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.TimeoutExpired):
-            pass          # khong lay duoc dia chi Pi: van chan loopback/link-local ben duoi
+            print("canh bao: khong lay duoc dia chi cua may (ip -j addr), chi chan loopback/link-local", file=sys.stderr)
     try:
         kq = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
         for ai in kq:

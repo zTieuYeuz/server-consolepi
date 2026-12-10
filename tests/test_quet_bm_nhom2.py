@@ -104,3 +104,12 @@ def test_an_toan_cat_16_ky_tu_va_ten_dai_cung_tien_to_khac_nhau():
     from consolesystem.features.terminal import ssh_phien as SP
     a, b = SP._an_toan("a" * 30 + "1"), SP._an_toan("a" * 30 + "2")
     assert a != b and len(a) == 24 and a.startswith("a" * 16)
+
+
+def test_phien_ssh_canh_bao_khi_khong_lay_duoc_dia_chi_may(monkeypatch, capsys):
+    m = _phien_ssh()
+    def hong(*a, **k):
+        raise OSError("khong co ip")
+    monkeypatch.setattr(m.subprocess, "run", hong)
+    assert m.ly_do_chan_dich("127.0.0.1")          # van chan loopback
+    assert "canh bao" in capsys.readouterr().err
