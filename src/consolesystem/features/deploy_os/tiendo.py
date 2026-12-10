@@ -135,6 +135,7 @@ def cap_nhat(ten_may, chi_so, trang_thai, giay=0, ghi_chu="", ten="",
         if ghi_chu:
             b["ghi_chu"] = ghi_chu[:200]
         m["cap_nhat"] = time.time()
+        _don_bot()                                  # may la khong the tao ban ghi vo han
         _ghi()
     return True
 
@@ -151,6 +152,7 @@ def dat_domain(ten_may, trang_thai, domain="", ma="", ghi_chu=""):
             _du_lieu[ten_may] = m
         m["domain"] = {"trang_thai": trang_thai, "ten": str(domain)[:100], "ma": str(ma)[:20], "ghi_chu": str(ghi_chu)[:200], "luc": time.time()}
         m["cap_nhat"] = time.time()
+        _don_bot()
         _ghi()
     return True
 
