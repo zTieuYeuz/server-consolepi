@@ -147,7 +147,7 @@ def _trang_kho(msg="", ok=True):
                   (loai == "os" and ext == ".iso") or
                   (loai == "winpe" and ext in (".wim", ".iso")) or
                   (loai in ("ungdung", "font") and ext == ".zip"))
-        nhan_loai = TEN_LOAI_KHO.get(loai, loai)
+        nhan_loai = _esc(TEN_LOAI_KHO.get(loai, loai))
         cap_nhat = m.get("cap_nhat_luc") or 0
         luc = time.strftime("%d/%m/%Y %H:%M", time.localtime(cap_nhat)) if cap_nhat else ""
         mid = _esc(m.get("id", ""))

@@ -125,7 +125,7 @@ def trang_bao_mat(muc=""):
             su = r.get("systemupdate") or {}
             cho = len(r.get("pending_updates", []))
             hang += (f'<tr data-t="{_esc((ten_may(m) + " " + m["ip"]).lower())}"><td><a href="/uem/may/{m["id"]}/cap-nhat">{_esc(ten_may(m))}</a></td><td>{_esc(UBC.ten_cap_nhat_tu_dong(su.get("status")))}</td>'
-                     f'<td>{iso_gio(su.get("last_search"))}</td><td>{iso_gio(su.get("last_install"))}</td><td>{chip(str(cho) + " bản chờ", "vang") if cho else chip("Đã cập nhật", "xanh")}</td></tr>')
+                     f'<td>{_esc(iso_gio(su.get("last_search")))}</td><td>{_esc(iso_gio(su.get("last_install")))}</td><td>{chip(str(cho) + " bản chờ", "vang") if cho else chip("Đã cập nhật", "xanh")}</td></tr>')
         else:
             av, fw = r.get("antivirus") or {}, r.get("firewall") or []
             c = next((d for d in r.get("logicaldisks", []) if d.get("label") == "C:"), {})

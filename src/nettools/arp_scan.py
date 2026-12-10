@@ -43,7 +43,9 @@ def run_arp_scan(iface=None, target=None, timeout=30):
     if iface is None:
         iface = _cong_mac_dinh()
     cmd = ["arp-scan", f"--interface={iface}"]
-    cmd += [target] if target else ["--localnet"]
+    if target and str(target).startswith("-"):
+        return {"ok": False, "error": "Đích quét không hợp lệ.", "hosts": []}
+    cmd += ["--", target] if target else ["--localnet"]
 
     try:
         result = subprocess.run(
