@@ -131,6 +131,11 @@ PYEOF
     install -m 755 "$I/includes/console-system-kiosk-ve" "$R/usr/local/sbin/"
     install -m 644 "$I/includes/console-system-lan-dau.service" "$R/etc/systemd/system/"
     install -m 644 "$I/includes/10-console-system.conf" "$R/etc/ssh/sshd_config.d/"
+    # sshd khong chay o che do live (mat khau tai khoan live mac dinh cong khai) - xem noi dung tep
+    for u in ssh.service.d ssh.socket.d; do
+        install -d "$R/etc/systemd/system/$u"
+        install -m 644 "$I/includes/ssh-khong-o-live.conf" "$R/etc/systemd/system/$u/"
+    done
     install -m 644 "$I/includes/chromium-policies/console-system.json" "$R/etc/chromium/policies/managed/"
     install -m 644 "$I/includes/apt.conf.d/00-toc-do-build" "$R/etc/apt/apt.conf.d/"
 
