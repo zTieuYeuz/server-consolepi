@@ -79,7 +79,8 @@ def buoc_ca_nhom(buoc):
     for b in buoc:
         if b.get("loai") == "nhom":
             them += [{"loai": m["loai"], "ref": m["ref"], "ten": m.get("ten", m["ref"])}
-                     for m in (DL.tim(DL.NHOM_TN.doc(), b.get("ref")) or {}).get("muc", [])]
+                     for m in (DL.tim(DL.NHOM_TN.doc(), b.get("ref")) or {}).get("muc", [])
+                     if m.get("loai") and m.get("ref")]
     return buoc + them
 
 

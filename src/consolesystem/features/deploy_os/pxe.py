@@ -119,20 +119,22 @@ def _sh(cmd, timeout=20):
         return False, str(e)
 
 
+_KHOA_BAN_GHI = threading.Lock()
 _BAN_GHI_IP = {}                       # ip -> [thoi diem tao ban ghi lich su moi] (cs-may.cmd khong can dang nhap)
 BAN_GHI_TOI_DA, BAN_GHI_CUA_SO = 20, 600
 
 
 def cho_phep_ban_ghi_moi(ip, now):
     """Moi IP chi tao toi da BAN_GHI_TOI_DA ban ghi lich su moi / BAN_GHI_CUA_SO giay (chong ngap/don mat lich su that)."""
-    for k in [k for k, v in _BAN_GHI_IP.items() if not v or now - v[-1] > BAN_GHI_CUA_SO]:
-        _BAN_GHI_IP.pop(k, None)
-    ds = [t for t in _BAN_GHI_IP.get(ip, []) if now - t <= BAN_GHI_CUA_SO]
-    if len(ds) >= BAN_GHI_TOI_DA:
-        _BAN_GHI_IP[ip] = ds
-        return False
-    _BAN_GHI_IP[ip] = ds + [now]
-    return True
+    with _KHOA_BAN_GHI:
+        for k in [k for k, v in _BAN_GHI_IP.items() if not v or now - v[-1] > BAN_GHI_CUA_SO]:
+            _BAN_GHI_IP.pop(k, None)
+        ds = [t for t in _BAN_GHI_IP.get(ip, []) if now - t <= BAN_GHI_CUA_SO]
+        if len(ds) >= BAN_GHI_TOI_DA:
+            _BAN_GHI_IP[ip] = ds
+            return False
+        _BAN_GHI_IP[ip] = ds + [now]
+        return True
 
 
 def dang_bat():

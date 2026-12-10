@@ -17,7 +17,7 @@ def test_rustdesk_tu_choi_content_length_am():
     ma = []
     h._tra = lambda m, *a, **k: ma.append(m)
     h.do_POST()
-    assert ma and ma[0] in (400, 413)
+    assert ma == [400]
     assert h.rfile.tell() == 0          # khong doc than yeu cau
 
 
@@ -49,3 +49,13 @@ def test_ps_chuoi_nhan_doi_dau_nhay_thong_minh():
         s = U._ps_chuoi("x" + q + ";calc;" + q)
         assert s == "'x" + q + q + ";calc;" + q + q + "'"
     assert U._ps_chuoi("a'b") == "'a''b'"
+
+
+def test_rustdesk_tu_choi_content_length_khong_phai_so():
+    from consolesystem.integrations import rustdesk_giam_sat as R
+    h = R._XuLy.__new__(R._XuLy)
+    h.headers, h.rfile, h.path, h.client_address = {"Content-Length": "abc"}, io.BytesIO(b"{}"), "/api/heartbeat", ("10.0.0.9", 1)
+    ma = []
+    h._tra = lambda m, *a, **k: ma.append(m)
+    h.do_POST()
+    assert ma == [400]

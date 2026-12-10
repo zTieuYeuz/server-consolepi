@@ -13,7 +13,7 @@ def test_ghep_noi_tu_choi_dich_loopback(monkeypatch):
     from consolesystem.features.deploy_os import khotrungtam as K
     goi = []
     monkeypatch.setattr(K.requests, "get", lambda *a, **k: goi.append(a))
-    for u in ("http://127.0.0.1:8880", "https://localhost", "http://[::1]", "http://127.1", "http://0.0.0.0", "http://169.254.169.254"):
+    for u in ("http://127.0.0.1:8880", "https://localhost", "http://[::1]", "http://127.1", "http://0.0.0.0", "http://169.254.169.254", "http://[::ffff:127.0.0.1]"):
         ok, _ = K.ghep_noi(u, "ABC123")
         assert ok is False, u
     assert not goi
@@ -75,3 +75,32 @@ def test_phien_ssh_chan_dich_loopback_va_dia_chi_cua_may():
     import ipaddress
     assert m.ly_do_chan_dich("10.1.2.3", {ipaddress.ip_address("10.1.2.3")})
     assert m.ly_do_chan_dich("10.1.2.4", set()) is None
+
+
+def test_buoc_ca_nhom_bo_qua_muc_thieu_khoa(monkeypatch):
+    from consolesystem.features.uem import uem_kichban as KB
+    monkeypatch.setattr(KB.DL, "NHOM_TN", types.SimpleNamespace(doc=lambda: [
+        {"id": "g1", "ten": "G", "muc": [{"ref": "x"}, {"loai": "winget"}, {"loai": "phanmem", "ref": "ok"}]}]))
+    kq = KB.buoc_ca_nhom([{"loai": "nhom", "ref": "g1"}])
+    assert [b["ref"] for b in kq[1:]] == ["ok"]
+
+
+def test_ghep_noi_post_khong_theo_chuyen_huong(monkeypatch):
+    from consolesystem.features.deploy_os import khotrungtam as K
+
+    class R:
+        status_code = 200
+
+        def json(self):
+            return {"ghep_bang_ma": True, "ok": False, "loi": "x"}
+    ts = []
+    monkeypatch.setattr(K.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr(K.requests, "post", lambda *a, **k: ts.append(k) or R())
+    K.ghep_noi("https://8.8.8.8", "ABC123")
+    assert ts and ts[0].get("allow_redirects") is False
+
+
+def test_an_toan_cat_16_ky_tu_va_ten_dai_cung_tien_to_khac_nhau():
+    from consolesystem.features.terminal import ssh_phien as SP
+    a, b = SP._an_toan("a" * 30 + "1"), SP._an_toan("a" * 30 + "2")
+    assert a != b and len(a) == 24 and a.startswith("a" * 16)

@@ -23,6 +23,7 @@ def test_cs_may_han_muc_ban_ghi_moi_theo_ip(monkeypatch):
     from consolesystem.features.deploy_os import pxe
     from ui import lichsu as LS, pxemenu as M
     monkeypatch.setattr(pxe, "dang_bat", lambda: True)
+    monkeypatch.setattr(pxe, "_BAN_GHI_IP", {})
     monkeypatch.setattr(M, "muc_menu", lambda: [("Ten", "tm", "opt")])
     monkeypatch.setattr(M, "kichban_windows", lambda: [])
     ghi = []
@@ -36,6 +37,14 @@ def test_cs_may_han_muc_ban_ghi_moi_theo_ip(monkeypatch):
     for i in range(60):
         r = c.get("/deployos/pxeboot/_ls/tm/x%012x/x41/x42/x43/x44/efi/cs-may.cmd" % i, environ_base={"REMOTE_ADDR": "10.0.0.5"})
         ma.append(r.status_code)
-    assert 200 in ma and 429 in ma and len(ghi) <= 30
+    assert len(ghi) == pxe.BAN_GHI_TOI_DA and ma.count(429) == 60 - pxe.BAN_GHI_TOI_DA
     r = c.get("/deployos/pxeboot/_ls/tm/x%012x/x41/x42/x43/x44/efi/cs-may.cmd" % 999, environ_base={"REMOTE_ADDR": "10.0.0.6"})
     assert r.status_code == 200                         # IP khac khong bi anh huong
+
+
+def test_han_muc_ban_ghi_het_cua_so_thi_cho_lai(monkeypatch):
+    from consolesystem.features.deploy_os import pxe
+    monkeypatch.setattr(pxe, "_BAN_GHI_IP", {})
+    assert all(pxe.cho_phep_ban_ghi_moi("1.1.1.1", 100) for _ in range(pxe.BAN_GHI_TOI_DA))
+    assert pxe.cho_phep_ban_ghi_moi("1.1.1.1", 101) is False
+    assert pxe.cho_phep_ban_ghi_moi("1.1.1.1", 100 + pxe.BAN_GHI_CUA_SO + 1) is True
