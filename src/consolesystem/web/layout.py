@@ -764,7 +764,7 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
       <div class="chips">{chips_html}</div>
       <div class="spacer"></div>
       <div class="act">
-        {chuong_html}<a href="{_duong_hien_tai(active)}" class="btn gray" title="Làm mới trang">{svg_icon("refresh")}</a>
+        {chuong_html}<a href="{_esc_chip(_duong_hien_tai(active))}" class="btn gray" title="Làm mới trang">{svg_icon("refresh")}</a>
         {nut_nen}
         {nut_doi_cd}
       </div>
