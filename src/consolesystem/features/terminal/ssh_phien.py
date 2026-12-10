@@ -8,9 +8,9 @@ Du lieu (ssh-phien.json, quyen 600): phien: {ma: {chu, tmux, chi_xem}} - `ma` la
 iframe) nen khong ai doan ra de gan vao phien nguoi khac; khoa: {may: {chu, luc, xin, xin_luc}}. scripts/ssh-phien-tra.py doc file nay cho phien-mo.sh.
 Moi ham nhan `gio` de test, khong goi tmux (viec tmux nam o ssh.py / phien-mo.sh).
 """
+import hashlib
 import json
 import os
-import hashlib
 import re
 import secrets
 import threading
@@ -45,8 +45,9 @@ def _ghi(d):
 
 def _an_toan(nguoi):
     # 16 ky tu dau + 8 ky tu bam cua TEN DAY DU: 'john.doe' va 'johndoe' khong con trung phien tmux
-    goc = re.sub(r"[^a-z0-9]", "", (nguoi or "khach").lower())[:16] or "khach"
-    return goc + hashlib.sha1((nguoi or "khach").encode("utf-8")).hexdigest()[:8]
+    nguoi = nguoi or "khach"
+    goc = re.sub(r"[^a-z0-9]", "", nguoi.lower())[:16] or "khach"
+    return goc + hashlib.sha1(nguoi.encode("utf-8")).hexdigest()[:8]
 
 
 def _nhat_ky(viec, chi_tiet, nguoi):
