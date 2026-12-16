@@ -113,8 +113,7 @@ def _ket_noi(ip, user, mat_khau):
                   cert_validation=False, connection_timeout=12, read_timeout_sec=3600)
 
 
-def _q(x):
-    return "'" + str(x).replace("'", "''") + "'"
+from consolesystem.core.chuoi_ps import ps_chuoi as _q  # noqa: E402
 
 
 def _loi_dep(e, mat_khau=""):

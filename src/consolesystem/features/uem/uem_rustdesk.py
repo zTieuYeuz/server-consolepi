@@ -362,9 +362,7 @@ _KET_NOI = {}                     # ma -> {xong, ok, tb, url, luc}
 _KHOA_KN = threading.Lock()
 
 
-def _ps_chuoi(x):
-    # PowerShell coi U+2018..U+201B cung la dau nhay don: nhan doi het
-    return "'" + re.sub("['\u2018\u2019\u201a\u201b]", lambda m: m.group() * 2, str(x)) + "'"
+from consolesystem.core.chuoi_ps import ps_chuoi as _ps_chuoi  # noqa: E402
 
 
 def ps_thong_bao(noi_dung, giay=60):

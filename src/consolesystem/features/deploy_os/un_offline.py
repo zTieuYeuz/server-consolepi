@@ -2,6 +2,7 @@
 """Unattend - unattend.xml offline (specialize/firstlogon), ho so mac dinh, tat hoi mang.
 
 (B4: tach nguyen van tu unattend.py; ten ham/hang giu nguyen, nguon van re-export.)"""
+from consolesystem.core.chuoi_ps import ps_chuoi
 from consolesystem.core.esc import esc_xml as _esc
 from consolesystem.features.deploy_os.un_goapp_font import (DUONG_PS_GO_APP, THU_MUC_TREN_MAY, _ds_go_app, _lenh_theo_pha)  # noqa: F401
 from consolesystem.features.deploy_os.un_tuychon import (_khoi_gia_nhap_domain)  # noqa: F401
@@ -40,7 +41,7 @@ def _lenh_tao_user_local(d):
     ten = (d.get("ul_ten") or "").strip()
     if not ten or not d.get("ul_mk"):
         return []
-    q = lambda x: x.replace("'", "''")
+    q = lambda x: ps_chuoi(x)[1:-1]
     sid = "S-1-5-32-544" if d.get("ul_quyen") == "Administrators" else "S-1-5-32-545"
     ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command "
     return [ps + "\"New-LocalUser -Name '" + q(ten) + "' -Password (ConvertTo-SecureString '" + q(d["ul_mk"])

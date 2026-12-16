@@ -95,9 +95,7 @@ KIEM_TRA_DAC_BIET = {
     """,
 }
 
-def _ps_chuoi(s):
-    """Boc 1 chuoi Python thanh chuoi PowerShell nháy don an toan."""
-    return "'" + str(s).replace("'", "''") + "'"
+from consolesystem.core.chuoi_ps import ps_chuoi as _ps_chuoi  # noqa: E402
 
 # Han gio cho MOI buoc cai dat sau khi dang nhap (giay).
 #

@@ -29,8 +29,7 @@ MAU = {
 }
 
 
-def _q(x):
-    return "'" + str(x).replace("'", "''") + "'"
+from consolesystem.core.chuoi_ps import ps_chuoi as _q  # noqa: E402
 
 
 # id -> (nhom, tieu_de, mo_ta, nguy_hiem, [(ten_tham_so, nhan, kieu)], ham_tao_script(tham_so) -> str)
