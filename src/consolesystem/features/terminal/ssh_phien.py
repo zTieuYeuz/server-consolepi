@@ -88,6 +88,13 @@ def dong_cua(nguoi):
     return tmux
 
 
+def _dang_ky():
+    from consolesystem.core import phien_co_chu as PV
+    if dong_cua not in PV.MOC_DONG_THEO_TEN:
+        PV.MOC_DONG_THEO_TEN.append(dong_cua)
+
+
+_dang_ky()
 HAN_MA_XEM = 600          # ma xem terminal nguoi khac song 10 phut (rà soát bảo mật-04)
 
 

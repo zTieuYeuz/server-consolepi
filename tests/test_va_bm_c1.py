@@ -134,3 +134,9 @@ def test_t1_csv_lich_su_chan_cong_thuc():
     assert "'=cmd|' /C calc'!A0" in ra
     # ca hop le khong doi
     assert "10.0.0.5" in ra and 'Văn phòng, "A"' in ra and ra[15:18] == ["3", "0", "3"]
+
+
+def test_f14_ten_mien_unicode_hop_le(monkeypatch):
+    from consolesystem.features.deploy_os import khotrungtam as K
+    monkeypatch.setattr(K.socket, "getaddrinfo", lambda h, *a, **k: [(2, 1, 6, "", ("93.184.216.34", 0))])
+    assert K._dich_noi_bo("https://kho.việtnam.vn") is False

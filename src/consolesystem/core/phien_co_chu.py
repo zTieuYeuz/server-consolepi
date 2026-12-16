@@ -75,6 +75,19 @@ def tmux_song(ten):
         return False
 
 
+MOC_DONG_THEO_TEN = []      # cac ham ten -> tap tmux can giet; tinh nang khac (terminal SSH) tu dang ky, tranh phu thuoc nguoc goi
+
+
+def dong_theo_ten(ten):
+    """Dong moi terminal rieng cua nguoi dung `ten` ngoai phien thiet bi (vd terminal SSH). Loi mot moc khong chan cac moc khac."""
+    for h in MOC_DONG_THEO_TEN:
+        try:
+            for t in h(ten):
+                tmux_giet(t)
+        except Exception as e:                                # noqa: BLE001
+            print("[phien] khong dong duoc terminal rieng cua user: %s" % type(e).__name__, flush=True)
+
+
 def tmux_giet(ten):
     try:
         subprocess.run(["tmux", "kill-session", "-t", _tx(ten)], capture_output=True, timeout=5)

@@ -10,7 +10,6 @@ from consolesystem.core import chongdoan as CD
 from consolesystem.core import duongdan as DD
 from consolesystem.core import nguoidung as ND
 from consolesystem.core import phien_co_chu as PV
-from consolesystem.features.terminal import ssh_phien as SP
 from consolesystem.features.rbac import khung as KHUNG
 from consolesystem.web import csrf as CSRF
 from consolesystem.web.auth import la_quan_tri, nguoi_hien_tai
@@ -117,11 +116,7 @@ def _danh_muc():
 def _dong_phien(uid, ten):
     """Dong moi terminal dang mo cua nguoi dung: phien thiet bi (PV) va terminal SSH rieng (ssh_phien)."""
     PV.dong_tat_ca_cua(uid)
-    try:
-        for t in SP.dong_cua(ten):
-            PV.tmux_giet(t)
-    except Exception as e:                                # noqa: BLE001 - viec chinh (chan/xoa) da xong, chi bao
-        print("[quan-ly-nguoi-dung] khong dong duoc terminal SSH cua user: %s" % type(e).__name__, flush=True)
+    PV.dong_theo_ten(ten)
 
 
 def _xoa_du_lieu_phien(uid):

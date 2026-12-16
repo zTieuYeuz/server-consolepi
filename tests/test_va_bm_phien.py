@@ -74,6 +74,13 @@ def test_l3_dong_phien_ssh_cua_nguoi(tmp_path, monkeypatch):
     assert ma not in d["phien"] and mx not in d["phien"] and mb in d["phien"]        # phien cua Binh con nguyen
     assert "10.0.0.1:22" not in d["khoa"] and "10.0.0.2:22" in d["khoa"]
     assert SP.dong_cua("khong-co") == set()
+    # qua moc chung ma quanly goi: tmux cua nguoi bi giet
+    from consolesystem.core import phien_co_chu as PV
+    giet = []
+    monkeypatch.setattr(PV, "tmux_giet", giet.append)
+    SP.phien_cua("chi")
+    PV.dong_theo_ten("chi")
+    assert len(giet) == 1 and giet[0].startswith("ssh-chi")
 
 
 # ---- L4: ky tu surrogate tu may PXE khong lam hong ghi tien trinh

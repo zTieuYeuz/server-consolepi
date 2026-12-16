@@ -145,7 +145,10 @@ def _dich_noi_bo(url, phai_phan_giai=True):
         if "\\" in url or "@" in url or any(c.isspace() or not c.isprintable() for c in url):
             return True
         host = parse_url(url).host
-        if (urlsplit(url).hostname or "").lower() != (host or "").strip("[]").lower():
+        h2 = (urlsplit(url).hostname or "").lower()
+        if h2.isascii() is False:
+            h2 = h2.encode("idna").decode()                # urllib3 doi sang punycode
+        if h2 != (host or "").strip("[]").lower():
             return True
         kq = socket.getaddrinfo(host.strip("[]"), None, type=socket.SOCK_STREAM) if host else []
         for ai in kq:
