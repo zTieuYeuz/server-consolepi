@@ -143,18 +143,18 @@ def test_dang_nhap_tai_khoan_he_thong_pam_co_ban_ghi_chua_co_va_sudo(app, monkey
     assert c.get("/cap-nhat", environ_overrides=ENV).status_code != 403 and c.get(R + "/users", environ_overrides=ENV).status_code == 200
 
 
-def test_root_vao_duoc_khi_kho_mat_hoac_hong(app, monkeypatch):
+def test_root_bi_tu_choi_khi_kho_hong_khong_vao_thang_khong_2_lop(app, monkeypatch):
+    """2.0.15 (public-6, diem 3): doi hanh vi so voi 2.0.10 - kho hong thi root/sudo KHONG vao thang; cuu ho tai may (nguoidung-cuu-ho.py)."""
     from consolesystem.web import auth
     monkeypatch.setattr(auth, "_xac_thuc_pam", lambda u, p: (True, ""))
     open(ND.FILE, "w") if os.path.isdir(os.path.dirname(ND.FILE)) else os.makedirs(os.path.dirname(ND.FILE))
     open(ND.FILE, "w").write("{hong")
     ND._CACHE.update(khoa=None, doc=None)
     c = mo(app)
-    assert dang_nhap(c, "root", "bat-ky").status_code == 302                                 # kho hong: root van vao (khong tao ban ghi)
-    assert c.get("/cap-nhat", environ_overrides=ENV).status_code != 403 and c.get("/", environ_overrides=ENV).status_code == 200
+    r = dang_nhap(c, "root", "bat-ky")
+    assert r.status_code == 200 and "Kho người dùng đang lỗi" in r.get_data(as_text=True)
+    assert c.get("/", environ_overrides=ENV).status_code == 302
     assert open(ND.FILE).read() == "{hong"                                                    # khong ghi de kho hong
-    r = c.post(R + "/api/users", json={"ten": "xx.yy", "loai": "local", "mat_khau": MK}, headers={"X-CSRF-Token": lay_csrf(c)}, environ_overrides=ENV)
-    assert r.status_code == 400 and "hỏng" in r.get_json()["loi"]
 
 
 # ================================================================================================ MFA

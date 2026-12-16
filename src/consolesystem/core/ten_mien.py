@@ -110,6 +110,11 @@ def _go():
             pass
 
 
+def _file_du():
+    """Ca ten-mien.conf lẫn ten-mien.map con tren dia (nginx.service co the doi chung thanh .hong khi nginx -t loi luc khoi dong)."""
+    return all(os.path.exists(_f(t)) for t in ("ten-mien.conf", "ten-mien.map"))
+
+
 def _hoan_tac(ly_do):
     _go()
     ok, tb = W.bat(ep_nap=True)
@@ -143,29 +148,41 @@ def lay_chung_chi(ten_nhap):
         return False, "Chưa cài gói certbot. Chạy: sudo apt install certbot (máy cần Internet), rồi thử lại."
     if not _KHOA.acquire(blocking=False):
         return False, "Đang có một lần lấy chứng chỉ chạy, đợi xong rồi thử lại."
+    dang_chay = False
+
+    def that_bai(ly):
+        """Dang chay tot thi GIU NGUYEN cau hinh (chi ghi loi); chua chay/da hong thi hoan tac het."""
+        if not dang_chay:
+            return _hoan_tac(ly)
+        _luu(loi=ly)
+        return False, ly
     try:
-        _luu(ten=ten, loi=None)
+        cu = doc_trang_thai()
+        dang_chay = bool(cu.get("bat")) and _file_du()
+        if dang_chay and cu.get("ten") != ten:
+            return False, "Đang bật cho tên miền %s. Muốn đổi sang tên khác, bấm \"Tắt và gỡ chứng chỉ\" trước." % cu.get("ten")
         os.makedirs(_webroot(), mode=0o755, exist_ok=True)
         os.chmod(_webroot(), 0o755)
-        _go()
-        _ghi_file(_f("ten-mien.conf"), conf_may_chu())              # buoc 1: chi acme + chan cong 80 cong cong (chua co map)
-        ok, tb = W.bat(ep_nap=True)
-        if not ok:
-            return _hoan_tac("Không nạp được cấu hình nginx: " + tb)
-        cu = doc_trang_thai()
-        # chung chi cung ten da co tu truoc (cai tay) thi tat() KHONG xoa; chay lai sau lan loi/lan truoc cua chinh ta thi van la cua ta
-        _luu(cert_cua_ta=not os.path.isdir(os.path.join(LIVE, ten)) or (cu.get("ten") == ten and bool(cu.get("cert_cua_ta"))))
+        if not dang_chay:
+            _luu(ten=ten, loi=None)
+            _go()
+            _ghi_file(_f("ten-mien.conf"), conf_may_chu())          # buoc 1: chi acme + chan cong 80 cong cong (chua co map)
+            ok, tb = W.bat(ep_nap=True)
+            if not ok:
+                return _hoan_tac("Không nạp được cấu hình nginx: " + tb)
+            # chung chi cung ten da co tu truoc (cai tay) thi tat() KHONG xoa; chay lai sau lan loi/lan truoc cua chinh ta thi van la cua ta
+            _luu(cert_cua_ta=not os.path.isdir(os.path.join(LIVE, ten)) or (cu.get("ten") == ten and bool(cu.get("cert_cua_ta"))))
         try:
             r = subprocess.run(["certbot", "certonly", "--webroot", "-w", _webroot(), "-d", ten, "--cert-name", ten, "--non-interactive", "--agree-tos",
                                 "--register-unsafely-without-email", "--keep-until-expiring"], capture_output=True, text=True, timeout=240)
         except (OSError, subprocess.SubprocessError) as e:
-            return _hoan_tac("Không chạy được certbot: %s" % type(e).__name__)
+            return that_bai("Không chạy được certbot: %s" % type(e).__name__)
         if r.returncode != 0:
-            return _hoan_tac("Let's Encrypt từ chối hoặc không tới được máy này (cổng 80 phải mở từ Internet và tên miền phải trỏ về modem): "
+            return that_bai("Let's Encrypt từ chối hoặc không tới được máy này (cổng 80 phải mở từ Internet và tên miền phải trỏ về modem): "
                              + (r.stdout + r.stderr).strip()[-400:])
         han, loi = _doc_cert(ten)
         if loi:
-            return _hoan_tac("Chứng chỉ vừa lấy không dùng được: " + loi)
+            return that_bai("Chứng chỉ vừa lấy không dùng được: " + loi)
         _ghi_file(_f("ten-mien.map"), conf_map(ten))                # buoc 2: chi sau khi chung chi that da kiem moi cho SNI
         for f in ("fullchain", "privkey"):
             W.ban_sao(os.path.join(LIVE, ten, f + ".pem"), "%s.%s.pem" % (ten, f))
@@ -173,13 +190,13 @@ def lay_chung_chi(ten_nhap):
         os.chmod(HOOK, 0o755)
         ok, tb = W.bat(ep_nap=True)
         if not ok:
-            return _hoan_tac("Không nạp được HTTPS theo tên miền: " + tb)
+            return that_bai("Không nạp được HTTPS theo tên miền: " + tb)
         subprocess.run(["systemctl", "enable", "--now", "certbot.timer"], capture_output=True, text=True, timeout=60)      # Debian da bat san; lenh nay chi de chac
         _luu(bat=True, loi=None)
         return True, "Đã bật https://%s/ (chứng chỉ hết hạn %s, tự gia hạn)." % (ten, han.date().isoformat())
-    except Exception as e:                     # moi loi bat ngo deu hoan tac, khong de nginx o nua chung
+    except Exception as e:                     # moi loi bat ngo deu hoan tac (tru khi dang chay tot: giu nguyen), khong de nginx o nua chung
         _bo_qua(e)
-        return _hoan_tac("Lỗi bất ngờ: %s" % type(e).__name__)
+        return that_bai("Lỗi bất ngờ: %s" % type(e).__name__)
     finally:
         _KHOA.release()
 
@@ -200,8 +217,10 @@ def thong_tin():
     """Cho trang: ten, bat, han chung chi, loi, co certbot/timer khong."""
     tt = doc_trang_thai()
     ten = chuan_ten(tt.get("ten"))
-    han, loi_cert = _doc_cert(ten) if ten and tt.get("bat") else (None, None)
+    hong = bool(tt.get("bat")) and not _file_du()           # nginx.service da go ten-mien.conf/map (.hong): trang thai ghi "bat" nhung thuc te tat
+    han, loi_cert = _doc_cert(ten) if ten and tt.get("bat") and not hong else (None, None)
     timer = subprocess.run(["systemctl", "is-active", "--quiet", "certbot.timer"], timeout=15).returncode == 0 if shutil.which("systemctl") else False
-    return {"ten": ten or "", "bat": bool(tt.get("bat")), "loi": tt.get("loi") or loi_cert, "certbot": bool(shutil.which("certbot")), "timer": timer,
+    loi_hong = "Tên miền ĐANG TẮT: nginx đã gỡ cấu hình tên miền (nginx báo lỗi lúc khởi động). Bấm \"Lấy chứng chỉ\" để bật lại." if hong else None
+    return {"ten": ten or "", "bat": bool(tt.get("bat")) and not hong, "hong": hong, "loi": loi_hong or tt.get("loi") or loi_cert, "certbot": bool(shutil.which("certbot")), "timer": timer,
             "het_han": han.date().isoformat() if han else None,
             "con_lai": (han - datetime.datetime.now(datetime.timezone.utc)).days if han else None}

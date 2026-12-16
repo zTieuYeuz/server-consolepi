@@ -343,6 +343,7 @@
 /tai-khoan/api/mfa/cai	POST	tai_khoan_mfa_cai
 /tai-khoan/api/mfa/doi	POST	tai_khoan_mfa_doi
 /tai-khoan/api/mfa/xac-nhan	POST	tai_khoan_mfa_xac_nhan
+/tai-khoan/api/nhip	POST	tai_khoan_nhip
 /tai-khoan/cai-mfa	GET	tai_khoan_cai_mfa
 /tai-nguyen	GET	tai_nguyen_may
 /terminal	GET	terminal_page

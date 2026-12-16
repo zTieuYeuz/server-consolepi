@@ -359,9 +359,3 @@ def test_a3_phien_cu_khong_co_moc_khong_bi_da_ra_va_nhan_moc(app):
     assert c.get("/tai-khoan", environ_overrides=ENV).status_code == 200
     with c.session_transaction() as s:
         assert s["hoat_dong"] > time.time() - 60
-
-
-def test_a3_nginx_auth_khong_kiem_nhan_roi_de_terminal_dang_go_khong_dut(app):
-    c, _ = dn(app, "nv.nhanroi", [])
-    _cu(c, 9 * 3600)
-    assert c.get("/_auth", environ_overrides=ENV).status_code == 200

@@ -78,6 +78,7 @@
       MO.push(mt);
       var f = document.createElement('iframe'); f.dataset.ma = p.ma;
       f.addEventListener('load', function(){ ganChuot(f); });
+      if (window.__csNhipGan) window.__csNhipGan(f);
       $('than').appendChild(f);
       // 2.0.10: phien thiet bi mang la cua RIENG nguoi dung -> may chu cap VE ngau nhien (arg) + ten tmux that; iframe chi mo sau khi co ve
       api('/phien/api/'+encodeURIComponent(p.ma)+'/mo', {}).then(function(d){

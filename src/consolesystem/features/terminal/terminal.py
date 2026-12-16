@@ -110,6 +110,14 @@ def send_keys(session_name, keys):
         return False, "Gửi phím thất bại (tmux không phản hồi)."   # khong tra str(e) len giao dien
 
 
+NHIP_JS = """<script>(function(){var t=0,E=['keydown','mousedown'];
+function n(){var b=Date.now();if(b-t<120000)return;t=b;fetch('/tai-khoan/api/nhip',{method:'POST',credentials:'same-origin',keepalive:true}).catch(function(){});}
+function g(f){try{E.forEach(function(e){f.contentDocument.addEventListener(e,n,true);});}catch(x){}}
+E.forEach(function(e){addEventListener(e,n,true);});
+window.__csNhipGan=function(f){g(f);f.addEventListener('load',function(){g(f);});};
+document.querySelectorAll('iframe').forEach(window.__csNhipGan);})();</script>"""     # 2.0.15: chi phim/chuot that (khong dung timer) moi giu phien; iframe ttyd cung goc nen gan duoc
+
+
 def _terminal_body(kind, base_path, session_name, service_name, warn_html):
     running = service_active(service_name)
     has_session = tmux_session_exists(session_name)
@@ -139,7 +147,7 @@ def _terminal_body(kind, base_path, session_name, service_name, warn_html):
       <a class="btn gray" href="{base_path}/">↗ Mở terminal toàn màn hình</a>
     </div>
     {khoi_copy_terminal()}
-    {khoi_soan_lenh("/terminal/paste", "consolepi-local-o-lenh")}"""
+    {khoi_soan_lenh("/terminal/paste", "consolepi-local-o-lenh")}{NHIP_JS}"""
 
 
 def register_terminal(app):

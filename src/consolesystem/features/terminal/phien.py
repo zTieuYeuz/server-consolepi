@@ -41,6 +41,7 @@ from consolesystem.core import mat_khau_thiet_bi as MKTB
 from consolesystem.core.esc import o_csv
 from consolesystem.core import phien_co_chu as PV
 from ui.layout import render_page
+from consolesystem.features.terminal.terminal import NHIP_JS
 
 MAU_HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\-]{0,254}")
 MAU_USER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-\\]{0,63}")
@@ -659,7 +660,7 @@ def register_phien(app):
         # khung terminal duoc cao toi da (yeu cau 27/09/2026 - phan tren chiem
         # gan 1/3 man hinh cam ung). Tieu de thu nho nam cung hang Ket noi nhanh.
         hien = "/phien?tab=rdp" if request.args.get("tab") == "rdp" else "/phien"     # menu "Remote Desktop" sang khi vao tab RDP
-        return render_page(_icon_hoa(TRANG_DAY_DU) + JS + JS_RDP, active=hien, title="Phiên kết nối", extra_css=CSS_GON)
+        return render_page(_icon_hoa(TRANG_DAY_DU) + NHIP_JS + JS + JS_RDP, active=hien, title="Phiên kết nối", extra_css=CSS_GON)
 
     @app.route("/phien/api/ds")
     def phien_api_ds():

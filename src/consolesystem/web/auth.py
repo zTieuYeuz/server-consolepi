@@ -197,16 +197,8 @@ def local_bypass_enabled():
 
 def _linux_quan_tri(ten):
     """root hoac thanh vien nhom sudo/wheel/admin that cua he dieu hanh. Loi tra nhom (NSS/LDAP) BAY RA: cong quyen fail-closed, ve menu bat loi roi an muc."""
-    if ten == "root":
-        return True
-    import grp
-    import pwd
-    try:
-        nhom = {g.gr_name for g in grp.getgrall() if ten in g.gr_mem}
-        nhom.add(grp.getgrgid(pwd.getpwnam(ten).pw_gid).gr_name)
-    except KeyError:
-        return False
-    return bool(nhom & {"sudo", "wheel", "admin", "root"})
+    from consolesystem.core import nguoidung as _nd
+    return _nd.linux_quan_tri(ten)
 
 
 def _tinh_nguoi_hien_tai():
@@ -235,7 +227,7 @@ def _tinh_nguoi_hien_tai():
         nc = _pq.ngu_canh_tu_doc(d, uid, them_super=nang)
     else:
         nc = _pq.NguCanh(True) if nang else _pq.NguCanh()      # tai khoan he thong chua co ban ghi: root/sudo = Super Admin ao, nguoi khac khong co quyen
-    return {"ten": ten, "uid": uid if rec else None, "nc": nc, "cuc_bo": False, "cai_mfa": bool(rec and _nd.can_cai_mfa(rec) and not session.get("mfa_ok"))}
+    return {"ten": ten, "uid": uid if rec else None, "nc": nc, "cuc_bo": False, "cai_mfa": bool(rec and _nd.can_cai_mfa(rec))}      # khong dua vao mfa_ok: phien tao truoc khi nang cap (mfa_ok=True) cua root chua cai MFA van bi dan vao cai
 
 
 def nguoi_hien_tai():
@@ -556,11 +548,18 @@ def _la_thao_tac_that():
     return request.method != "GET" or bool(request.headers.get("X-CS-Nav")) or "text/html" in request.headers.get("Accept", "")
 
 
+def _qua_han_nhan_roi():
+    """Chi DOC: phien da bo khong qua 8 gio? Phien cu chua co moc: coi nhu vua hoat dong (khong da ai ra hang loat khi nang cap)."""
+    import time as _t
+    truoc = session.get("hoat_dong")
+    return isinstance(truoc, (int, float)) and _t.time() - truoc > NHAN_ROI_GIAY
+
+
 def _het_nhan_roi():
-    """True = phien da bo khong 8 gio (da xoa phien). Phien cu chua co moc: coi nhu vua hoat dong (khong da ai ra hang loat khi nang cap)."""
+    """True = phien da bo khong 8 gio (da xoa phien)."""
     import time as _t
     bay_gio, truoc = _t.time(), session.get("hoat_dong")
-    if isinstance(truoc, (int, float)) and bay_gio - truoc > NHAN_ROI_GIAY:
+    if _qua_han_nhan_roi():
         session.clear()
         return True
     if not isinstance(truoc, (int, float)) or (_la_thao_tac_that() and bay_gio - truoc > 60):
@@ -605,9 +604,9 @@ def _bat_dau_phien(username):
         try:
             _nd.khoi_tao_mac_dinh()
             uid = _nd.tao_user(username, "linux", mfa_bat_buoc=True, goc=True, super_admin=True)
-        except Exception as _loi:           # kho hong/ghi loi: root/sudo van vao duoc (khong co ban ghi)
+        except Exception as _loi:           # kho hong/ghi loi: KHONG cho root/sudo vao thang khong 2 lop (cuu ho tai may: nguoidung-cuu-ho.py --ve-mac-dinh)
             _bo_qua(_loi)
-            return _hoan_tat_phien(None, ten=username)
+            return "Kho người dùng đang lỗi nên chưa tạo được hồ sơ xác thực hai lớp cho tài khoản quản trị, đăng nhập bị từ chối. Cần xử lý tại máy: nguoidung-cuu-ho.py --ve-mac-dinh."
         rec = _nd.doc()["nguoi_dung"][uid]
     if rec["trang_thai"] != "hoat_dong":
         return "Sai tài khoản hoặc mật khẩu."
@@ -781,7 +780,9 @@ def register_auth(app):
         Nho vay terminal dung CHUNG phien dang nhap cua dashboard, khong can
         mat khau rieng nua.
         """
-        # KHONG kiem nhan roi o day: tra loi cua subrequest khong lam moi duoc cookie, nen terminal dang go (noi lai websocket) se bi dut oan.
+        # Chi DOC moc hoat_dong (subrequest khong lam moi duoc cookie): terminal dang go khong bi dut vi trang terminal gui nhip /tai-khoan/api/nhip khi co phim/chuot that.
+        if session.get("user") and _qua_han_nhan_roi():
+            return "", 401
         try:
             n = nguoi_hien_tai()
         except Exception as e:

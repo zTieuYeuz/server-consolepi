@@ -709,13 +709,34 @@ def dat_lai_mfa(uid):
     _sua(f)
 
 
+def linux_quan_tri(ten):
+    """root hoac thanh vien nhom sudo/wheel/admin that cua he dieu hanh. Loi tra nhom (NSS/LDAP) BAY RA cho nguoi goi tu quyet (cong quyen fail-closed)."""
+    if ten == "root":
+        return True
+    import grp
+    import pwd
+    try:
+        nhom = {g.gr_name for g in grp.getgrall() if ten in g.gr_mem}
+        nhom.add(grp.getgrgid(pwd.getpwnam(ten).pw_gid).gr_name)
+    except KeyError:
+        return False
+    return bool(nhom & {"sudo", "wheel", "admin", "root"})
+
+
 def mfa_bat_buoc(u):
-    """Tai khoan goc (root/sudo tu tao) LUON bat buoc MFA, ke ca ban ghi cu luu bat_buoc=False (2.0.15 vá trước khi public). Tai khoan goc khong can ma ghi danh nen khong bi khoa ngoai."""
-    return bool(u["mfa"]["bat_buoc"] or u.get("goc"))
+    """root/sudo LUON bat buoc MFA (2.0.15): ban ghi goc (ke ca cu luu bat_buoc=False) va moi tai khoan loai linux dang la root/sudo (khong mang co goc). Goc khong can ma ghi danh nen khong bi khoa ngoai. Khong tra duoc nhom (NSS/LDAP loi) -> bat buoc (fail-closed)."""
+    if u["mfa"]["bat_buoc"] or u.get("goc"):
+        return True
+    if u.get("loai") != "linux":
+        return False
+    try:
+        return linux_quan_tri(u["ten"])
+    except Exception:        # noqa: BLE001 - khong xac dinh duoc: an toan hon la ep 2 lop
+        return True
 
 
 def can_cai_mfa(u):
-    return bool(mfa_bat_buoc(u) and not u["mfa"]["da_cai"])
+    return bool(not u["mfa"]["da_cai"] and mfa_bat_buoc(u))
 
 
 def mo_ta_cong_khai(uid, d=None):

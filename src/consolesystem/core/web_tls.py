@@ -101,7 +101,7 @@ def _ips_may():
     ra = set()
     try:
         out = subprocess.run(["ip", "-4", "-o", "addr"], capture_output=True, text=True, timeout=5).stdout
-        for m in re.finditer(r"^\d+:\s+(\S+)\s+inet (\d+\.\d+\.\d+\.\d+)(?:/| peer )", out, re.M):    # tun/ppp diem-diem (OpenVPN): "inet 10.9.0.6 peer 10.9.0.5/32" khong co "/" sau IP cua may
+        for m in re.finditer(r"^\d+:\s+(\S+)\s+inet (\d+\.\d+\.\d+\.\d+)/", out, re.M):
             if not m.group(1).startswith(("docker", "br-", "veth", "virbr", "cni", "flannel")):     # mang ao cua container hay doi, khong ai vao Console bang no
                 ra.add(m.group(2))
     except (OSError, subprocess.SubprocessError) as _loi:

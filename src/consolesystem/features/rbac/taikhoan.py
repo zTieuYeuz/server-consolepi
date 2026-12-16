@@ -62,6 +62,11 @@ def register_taikhoan(app):
         """Man hinh cai MFA BAT BUOC (giao dien giao diện; QR dung qrcode-generator o trinh duyet)."""
         return KHUNG.trang("cai-mfa", "Cài xác thực hai bước", "/tai-khoan")
 
+    @app.route("/tai-khoan/api/nhip", methods=["POST"])
+    def tai_khoan_nhip():
+        """Nhip giu phien: trang terminal gui khi co phim/chuot that. Moc hoat_dong duoc lam moi o before_request (POST = thao tac that)."""
+        return "", 204
+
     @app.route("/tai-khoan/api")
     def tai_khoan_api():
         uid, u = _toi()

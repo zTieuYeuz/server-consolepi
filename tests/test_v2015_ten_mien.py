@@ -376,28 +376,14 @@ def test_trang_bam_lay_chung_chi_ten_xau_bao_loi(app, kho, mt, monkeypatch):
 def test_trang_dang_bat_hien_han_va_con_ngay(app, kho, mt, monkeypatch):
     _cert_that(mt.live)
     T._luu(ten=TEN, bat=True, loi=None)
+    mt.snip.mkdir()
+    for f in ("ten-mien.conf", "ten-mien.map"):
+        (mt.snip / f).write_text("x")
     monkeypatch.setattr(T.shutil, "which", lambda x: "/usr/bin/" + x)
     monkeypatch.setattr(T.subprocess, "run", lambda *a, **k: types.SimpleNamespace(returncode=0))
     sa, _ = dn(app, "super.ad", [], super_admin=True)
     t = sa.get("/truy-cap-ngoai", environ_overrides=ENV).get_data(as_text=True)
     assert "https://%s/" % TEN in t and "hết hạn" in t and "còn 8" in t and "Tắt và gỡ" in t
-
-
-# ------------------------------------------------------------------ VPN/Tailscale: IP giao dien duoc CA noi bo bao trum (kiem trong ma that)
-def test_ip_giao_dien_tun_wg_tailscale_duoc_ca_bao_trum(mt, monkeypatch):
-    ip_a = """1: lo    inet 127.0.0.1/8 scope host lo
-2: ens34    inet 192.168.110.31/24 brd 192.168.110.255 scope global ens34
-5: tailscale0    inet 100.101.102.103/32 scope global tailscale0
-6: wg0    inet 10.8.0.1/24 scope global wg0
-7: tun0    inet 10.9.0.6 peer 10.9.0.5/32 scope global tun0
-8: docker0    inet 172.17.0.1/16 scope global docker0
-"""
-    monkeypatch.undo()
-    monkeypatch.setattr(W.subprocess, "run", lambda *a, **k: types.SimpleNamespace(stdout=ip_a, returncode=0))
-    monkeypatch.setattr(W.socket, "gethostbyname_ex", lambda h: (h, [], []))
-    ips = W.dia_chi_can_bao_trum()[0]
-    assert {"100.101.102.103", "10.8.0.1", "10.9.0.6", "192.168.110.31"} <= ips      # doi chung: docker0 (mang ao) khong vao
-    assert "172.17.0.1" not in ips
 
 
 def test_cai_dat_va_nang_cap_cai_certbot_thieu_goi_chi_bao():

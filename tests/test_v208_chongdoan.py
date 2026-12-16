@@ -171,7 +171,7 @@ def test_thieu_thong_tin_khong_dem_va_loi_he_thong_khong_dem(monkeypatch):
     assert CD.thu("u", "")[0] == 0
 
 
-def test_route_login_qua_flask_khoa_sau_5_lan(monkeypatch):
+def test_route_login_qua_flask_khoa_sau_5_lan(monkeypatch, tmp_path):
     """Di qua route /login that: lan thu 6 thay thong bao khoa, HTTP van 200 (trang dang nhap), khong dang nhap duoc."""
     import runpy
     import threading
@@ -185,7 +185,11 @@ def test_route_login_qua_flask_khoa_sau_5_lan(monkeypatch):
     finally:
         threading.Thread.start = goc
         os.chdir(old)
+    from consolesystem.core import nguoidung as ND
     from consolesystem.web import auth
+    monkeypatch.setattr(ND, "FILE", str(tmp_path / "data" / "nguoi-dung.json"))          # kho rieng: root can ghi ban ghi goc (kho loi thi bi tu choi, 2.0.15)
+    monkeypatch.setattr(ND, "FILE_KHOA", str(tmp_path / "secrets" / "nguoi-dung.key"))
+    ND._CACHE.update(khoa=None, doc=None)
     monkeypatch.setattr(auth, "_xac_thuc_pam", lambda u, p: (True, "") if p == "dung" else (False, "Sai tài khoản hoặc mật khẩu."))
     c = app.test_client()
     env = {"REMOTE_ADDR": "192.168.1.50"}
