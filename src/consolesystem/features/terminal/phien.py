@@ -704,7 +704,13 @@ def register_phien(app):
             return _loi_json("Không xác định được tài khoản.", 403)
         ma = (request.get_json(silent=True) or {}).get("ma", "")
         if MAU_MA.fullmatch(ma or ""):
-            xoa(chu, ma)
+            # local / serial-* la tai nguyen DUNG CHUNG cua Pi: nguoi khong du quyen chi xoa duoc ban ghi cua minh, khong duoc giet phien tmux
+            if (ma == "local" and not n["nc"].super_admin) or (ma.startswith("serial-") and not _co_serial(n)):
+                d = _doc(chu)
+                d["phien"] = [x for x in d["phien"] if x.get("ma") != ma]
+                _ghi(chu, d)
+            else:
+                xoa(chu, ma)
         return jsonify({"ok": True})
 
     @app.route("/phien/api/nhanh", methods=["POST"])
@@ -824,7 +830,7 @@ def register_phien(app):
     def phien_api_baud(ma):
         """Phien serial da luu co baud rieng: chay lai microcom cua cong do dung baud."""
         n, chu = _nguoi()
-        if not chu:
+        if not chu or not _co_serial(n):
             return jsonify({"ok": False})
         p = next((x for x in _doc(chu)["phien"] if x.get("ma") == ma and x.get("loai") == "serial"), None)
         if not p:
