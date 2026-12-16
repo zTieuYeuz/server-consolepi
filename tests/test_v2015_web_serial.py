@@ -329,3 +329,19 @@ def test_tuy_chon_khai_bao_day_du():
     assert PQ.quyet_dinh(PQ.NguCanh(False, {"thiet-bi-mang": "toan"}, {OPT: True}), "GET", "/serial-may-khach")[0]
     assert not PQ.quyet_dinh(PQ.NguCanh(False, {"thiet-bi-mang": "toan"}, {OPT: True}), "GET", "/serial-may-khach/nhat-ky")[0]
     assert PQ.quyet_dinh(PQ.NguCanh(True), "GET", "/serial-may-khach/nhat-ky")[0]
+
+
+def test_gioi_han_so_file_moi_nguoi(nk, monkeypatch):
+    monkeypatch.setattr(SK, "TOI_DA_FILE", 3)
+    for _ in range(3):
+        sid = _mo()
+        SK.dong("u1", sid)
+    with pytest.raises(SK.LoiNhatKy):
+        _mo()
+    assert _mo("u2")
+
+
+def test_js_chia_doan_theo_ky_tu_va_gui_mot_yeu_cau_khi_dong_tab():
+    t = open(os.path.join(STATIC, "serial-may-khach.js"), encoding="utf-8").read()
+    assert 16000 * 3 < SK.TOI_DA_DOAN                       # 3 byte/ky tu UTF-8 toi da van nho hon gioi han server
+    assert "d.seq = ++seq" in t and "guiHet" in t

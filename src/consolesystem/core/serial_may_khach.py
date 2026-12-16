@@ -20,6 +20,7 @@ HAN_TONG = 1024 * 1024 * 1024
 GIU_NGAY = 30
 TOI_DA_DOAN = 64 * 1024
 TOI_DA_PHIEN_MO = 8
+TOI_DA_FILE = 2000          # moi nguoi: chan mo/dong lap lai tao hang trieu file nho (han muc byte khong chan duoc)
 _UID = re.compile(r"[A-Za-z0-9]{1,32}\Z")
 _TEN_FILE = re.compile(r"\d{8}-\d{6}-[0-9a-f]{16}\.log\Z")
 _SU_KIEN = re.compile(r"(open|close|break|rut-day|baud:\d{2,7}|loi:[^\r\n\x00-\x1f]{0,100})\Z")
@@ -116,6 +117,8 @@ def mo(uid, ten, ip, baud, vid="", pid=""):
     if not 300 <= baud <= 4000000:
         raise LoiNhatKy("baud khong hop le")
     vid, pid = (re.sub(r"[^0-9a-fA-F]", "", str(x or ""))[:4].lower() for x in (vid, pid))
+    if len(os.listdir(d)) >= TOI_DA_FILE:
+        raise LoiNhatKy("qua nhieu file nhat ky (xoa bot hoac cho don 30 ngay)")
     with _KHOA:
         for s_, p_ in list(_PHIEN.items()):                       # tab dong khong bao -> bo phien nhan roi 10 phut
             if time.monotonic() - p_["luc"] > 600:
@@ -208,7 +211,9 @@ def doc(uid, tep):
     if not (_UID.match(uid or "") and _TEN_FILE.match(tep or "")):
         raise LoiNhatKy("ten khong hop le")
     p = os.path.join(THU_MUC, uid, tep)
-    if os.path.islink(p) or not os.path.isfile(p):
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)                     # khong theo symlink (khong co khoang TOCTOU giua kiem tra va mo)
+    except OSError:
         raise LoiNhatKy("khong co nhat ky")
-    with open(p, "rb") as f:
+    with os.fdopen(fd, "rb") as f:
         return f.read(HAN_PHIEN + 4096).decode("utf-8", "replace")

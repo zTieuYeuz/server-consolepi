@@ -41,7 +41,8 @@
   // ---- nhat ky len server: gom ~2 giay/lan, danh so seq (server phat hien thieu doan), xep hang khi mat mang / het han xac thuc
   function xepDoan() {
     if (!doan && !sk.length) return;
-    cho.push({ seq: ++seq, d: doan, ev: sk }); doan = ''; sk = [];
+    var ev = sk; sk = [];
+    do { cho.push({ seq: ++seq, d: doan.slice(0, 16000), ev: ev }); doan = doan.slice(16000); ev = []; } while (doan.length);   // <=16000 ky tu ~ <=48 KB UTF-8 < gioi han 64 KB cua server
     var tong = 0; for (var i = cho.length - 1; i >= 0; i--) { tong += cho[i].d.length; if (tong > TOI_DA_CHO) { cho.splice(0, i + 1); break; } }   // qua day: bo doan cu nhat, server ghi "mat doan"
   }
   function gui() {
@@ -54,14 +55,14 @@
       if (j.ok) { cho.shift(); if (j.dung) tt('Đã đạt hạn mức nhật ký trên Console: phiên vẫn chạy nhưng không ghi thêm.'); return gui(); }
       if (can(j)) return;
       if (j.http === 404) { sid = null; return moPhien(); }               // dich vu khoi dong lai: mo phien nhat ky moi, doan cho se gui tiep
-      cho.shift();
+      cho.shift(); loi('Một đoạn nhật ký bị Console từ chối: ' + (j.loi || j.http));
     }, function () { dangGui = false; });                                 // mat mang: giu doan, thu lai o nhip sau
   }
   function moPhien() {
     var i = port.getInfo ? port.getInfo() : {};
     return post('/serial-may-khach/phien/mo', { baud: +$('smk-baud').value, vid: i.usbVendorId != null ? i.usbVendorId.toString(16).padStart(4, '0') : '', pid: i.usbProductId != null ? i.usbProductId.toString(16).padStart(4, '0') : '' })
       .then(function (j) {
-        if (j.ok) { sid = j.sid; seq = 0; if (j.canh_bao) tt(j.canh_bao); return gui(); }
+        if (j.ok) { sid = j.sid; seq = 0; cho.forEach(function (d) { d.seq = ++seq; }); if (j.canh_bao) tt(j.canh_bao); return gui(); }   // doan dang cho danh so lai cho phien moi
         if (can(j)) return; loi(j.loi || 'Không mở được nhật ký trên Console.');
       });
   }
@@ -80,7 +81,7 @@
         term.write(r.value);
         var t = dec.decode(r.value, { stream: true }); doan += t;
         if (luuMay.length < TOI_DA_LUU) luuMay += t;
-        if (doan.length > 32000) { xepDoan(); gui(); }
+        if (doan.length > 16000) { xepDoan(); gui(); }
         lap();
       }).catch(function (e) { if (!daDong) { sk.push('loi:' + String(e && e.name || 'doc').slice(0, 40)); ngat('Cổng bị ngắt (rút dây?).'); } });
     })();
@@ -103,10 +104,13 @@
     var p1 = reader ? reader.cancel().catch(function () {}) : Promise.resolve();
     return p1.then(function () { if (reader) { try { reader.releaseLock(); } catch (e) {} } if (writer) { try { writer.releaseLock(); } catch (e) {} } reader = writer = null; return port ? port.close().catch(function () {}) : null; });
   }
+  function guiHet(n) {                    // cho yeu cau dang bay xong roi xa not (toi da ~3 giay)
+    return new Promise(function (r) { (function lap(i) { xepDoan(); if ((!cho.length && !dangGui) || i > 60) return r(); (dangGui ? Promise.resolve() : gui()).then(function () { setTimeout(function () { lap(i + 1); }, 50); }); })(0); });
+  }
   function ngat(m) {
     if (timer) { clearInterval(timer); timer = null; }
     sk.push('close'); var s = sid;
-    return dongCong().then(gui).then(function () { return s ? post('/serial-may-khach/phien/' + s + '/dong').catch(function () {}) : null; }).then(function () { sid = null; nut(false); tt(m || 'Đã ngắt'); });
+    return dongCong().then(guiHet).then(function () { return s ? post('/serial-may-khach/phien/' + s + '/dong').catch(function () {}) : null; }).then(function () { sid = null; nut(false); tt(m || 'Đã ngắt'); });
   }
   $('smk-ngat').onclick = function () { ngat(); };
   $('smk-break').onclick = function () {
@@ -125,6 +129,8 @@
   };
   window.addEventListener('pagehide', function () {              // dong tab: gui not phan con lai (keepalive; sk co 'close'); phien tren server tu het han sau 10 phut khong hoat dong
     if (!sid) return; xepDoan(); sk.push('close');
-    xepDoan(); cho.forEach(function (d) { fetch('/serial-may-khach/phien/' + sid + '/ghi', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(d) }); });
+    xepDoan(); if (!cho.length) return;
+    var g = { seq: cho[0].seq, d: cho.map(function (x) { return x.d; }).join(''), ev: [].concat.apply([], cho.map(function (x) { return x.ev; })) };      // MOT yeu cau (nhieu yeu cau song song co the sai thu tu)
+    fetch('/serial-may-khach/phien/' + sid + '/ghi', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(g) });
   });
 })();
