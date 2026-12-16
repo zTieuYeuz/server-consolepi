@@ -205,6 +205,17 @@ def _thoi_gian(ts):
     return time.strftime("%H:%M:%S", time.localtime(ts)) if ts else "?"
 
 
+def _sach(v):
+    """JSON `\\ud800` cho ra ky tu surrogate: ghi file / ma hoa UTF-8 se nem UnicodeEncodeError -> thay bang '?' ngay luc nhan."""
+    if isinstance(v, str):
+        return v.encode("utf-8", "replace").decode("utf-8")
+    if isinstance(v, list):
+        return [_sach(x) for x in v]
+    if isinstance(v, dict):
+        return {_sach(k): _sach(x) for k, x in v.items()}
+    return v
+
+
 def register_tiendo(app):
     from flask import jsonify, request, redirect
     from ui.layout import render_page
@@ -226,7 +237,7 @@ def register_tiendo(app):
                 g = json.loads(request.get_data().decode("cp1252", "replace"))
             except ValueError:
                 g = None
-        return g if isinstance(g, dict) else {}
+        return _sach(g) if isinstance(g, dict) else {}
 
     def _khoa_may(g):
         """Ten may + IP: 2 may cung ten (cung 1 kich ban) KHONG bi gop chung

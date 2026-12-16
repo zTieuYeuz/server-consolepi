@@ -74,3 +74,27 @@ def test_l3_dong_phien_ssh_cua_nguoi(tmp_path, monkeypatch):
     assert ma not in d["phien"] and mx not in d["phien"] and mb in d["phien"]        # phien cua Binh con nguyen
     assert "10.0.0.1:22" not in d["khoa"] and "10.0.0.2:22" in d["khoa"]
     assert SP.dong_cua("khong-co") == set()
+
+
+# ---- L4: ky tu surrogate tu may PXE khong lam hong ghi tien trinh
+def test_l4_surrogate_khong_lam_hong_tien_trinh(app, tmp_path, monkeypatch):
+    from consolesystem.features.deploy_os import tiendo as T
+    monkeypatch.setattr(T, "FILE_LUU", str(tmp_path / "tt.json"))
+    monkeypatch.setattr(T, "_du_lieu", {})
+    monkeypatch.setattr(T, "_da_nap", True)
+    from consolesystem.web import auth
+    monkeypatch.setattr(auth._DD, "pxe_dang_bat", lambda: True)
+    c = app.test_client()
+    h = {"Content-Type": "application/json"}
+    r = c.post("/api/tiendo/batdau", data='{"may":"PC\\ud800-01","kichban":"K\\udfff","buoc":["b\\ud800"]}', headers=h, environ_overrides=ENV)
+    assert r.status_code == 200
+    r = c.post("/api/tiendo/buoc", data='{"may":"PC\\ud800-01","chi_so":0,"trang_thai":"xong","ghi_chu":"x\\ud800","ten":"t"}', headers=h, environ_overrides=ENV)
+    assert r.status_code == 200
+    import json
+    d = json.load(open(tmp_path / "tt.json", encoding="utf-8"))          # file van ghi duoc va doc lai duoc
+    assert len(d) == 1 and next(iter(d.values()))["buoc"][0]["trang_thai"] == "xong"
+    for m in T.danh_sach():
+        json.dumps(m, ensure_ascii=False).encode("utf-8")
+    # ca hop le (tieng Viet, emoji) giu nguyen
+    c.post("/api/tiendo/batdau", data=json.dumps({"may": "Máy-Kế-Toán 😀", "kichban": "Văn phòng", "buoc": ["Cài Office"]}), headers=h, environ_overrides=ENV)
+    assert any(m["ten_may"].startswith("Máy-Kế-Toán 😀") for m in T.danh_sach())
