@@ -293,6 +293,8 @@ def _ve_phien_hop_le(n, uri):
         return True, ""
     if not _pq.RB._khop(duong, "/term-phien"):
         return True, ""
+    if ";" in query:
+        return False, "query-la"                              # lws tach ca o ';' con parse_qs thi khong
     args = parse_qs(query, keep_blank_values=True).get("arg", [])
     if not args:
         return True, ""

@@ -42,6 +42,11 @@ THEME='{"background":"#0f1114","foreground":"#d5dae2","cursor":"#4CAF50","select
 tmux new-session -A -d -s "$SESSION" \
     /usr/bin/microcom -s "$BAUD" -p "/dev/$DEV" 2>/dev/null || true
 tmux set-option -g mouse on 2>/dev/null || true
+# Chay duoi root: tat phim tien to (Ctrl+B ... `:` = chay lenh tmux = shell root) va shell mac dinh cua cua so moi,
+# giong khoa_tmux o phien-mo.sh (khong tat chuot: banh xe cuon lich su van dung duoc).
+tmux set-option -t "=$SESSION:" prefix None 2>/dev/null || true
+tmux set-option -t "=$SESSION:" prefix2 None 2>/dev/null || true
+tmux set-option -t "=$SESSION:" default-command /bin/false 2>/dev/null || true
 # Mo cung phien tren 2 man hinh khac kich thuoc (man cam ung + laptop): mac
 # dinh tmux thu theo man NHO NHAT -> thanh trang thai nam giua khung, phan
 # duoi lap du lieu cu (loi that 27/09/2026). "latest" = theo man vua go phim.

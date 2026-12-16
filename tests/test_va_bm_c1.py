@@ -47,3 +47,40 @@ def test_un_offline_tai_khoan_nhay_cong():
     # ca hop le
     ok = " ".join(O._lenh_tao_user_local({"ul_ten": "nguoi dung", "ul_mk": "Mk-1 2", "ul_quyen": "Users"}))
     assert "-Name 'nguoi dung'" in ok and "'Mk-1 2'" in ok
+
+
+# ---- C2: dau ';' trong query lam lws tach them `arg` ma Python khong thay
+def test_c2_cham_phay_trong_query_term_phien():
+    from consolesystem.core import phan_quyen as PQ
+    from consolesystem.web import auth
+    tb = PQ.NguCanh(False, {"thiet-bi-mang": "toan"})
+    sa = PQ.NguCanh(True, {})
+    for uri in ("/term-phien/?x=1;arg=local", "/term-phien/?arg=abc;arg=local", "/term-phien/?;arg=local"):
+        assert not PQ.quyet_dinh_uri(tb, uri)[0], uri
+        assert auth._ve_phien_hop_le({"uid": "u", "nc": tb, "ten": "t"}, uri)[0] is False, uri
+    assert PQ.quyet_dinh_uri(tb, "/term-phien/?arg=abc")[0]            # hop le van chay
+    assert PQ.quyet_dinh_uri(sa, "/term-phien/?arg=local")[0]
+    assert auth._ve_phien_hop_le({"uid": "u", "nc": sa, "ten": "t"}, "/term-phien/?arg=local")[0] is True
+
+
+# ---- C3: ttyd-one.sh (chay root) phai khoa tmux nhu phien-mo.sh
+def test_c3_ttyd_one_khoa_tmux():
+    import shutil
+    import subprocess
+    import tempfile
+    ma = open(os.path.join(os.path.dirname(__file__), "..", "src", "scripts", "ttyd-one.sh"), encoding="utf-8").read()
+    dong = [d for d in ma.splitlines() if d.startswith('tmux set-option -t "=$SESSION:"')]
+    assert len(dong) == 3 and ma.index(dong[-1]) < ma.index("exec /usr/local/bin/ttyd")
+    assert 'set-option -t "=$SESSION:" mouse off' not in ma            # van cuon duoc lich su bang chuot
+    if not shutil.which("tmux"):
+        return
+    sock = os.path.join(tempfile.mkdtemp(), "s")
+    t = ["tmux", "-S", sock]
+    subprocess.run(t + ["new-session", "-d", "-s", "console-ttyUSB9", "sleep 30"], check=True)
+    try:
+        for d in dong:
+            subprocess.run(["bash", "-c", d.replace("tmux ", "tmux -S %s " % sock, 1).replace("$SESSION", "console-ttyUSB9")], check=True)
+        gt = lambda k: subprocess.run(t + ["show-options", "-t", "=console-ttyUSB9:", "-v", k], capture_output=True, text=True).stdout.strip()
+        assert gt("prefix") == "None" and gt("prefix2") == "None" and gt("default-command") == "/bin/false"
+    finally:
+        subprocess.run(t + ["kill-server"])

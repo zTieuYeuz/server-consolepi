@@ -192,6 +192,8 @@ def quyet_dinh_uri(nc, uri):
     if lat:
         return (True, "") if nc.super_admin else (False, "duong-dan-la")
     if RB._khop(duong, "/term-phien"):
+        if ";" in query and not nc.super_admin:      # lws (ttyd) tach query ca o ';' con parse_qs thi khong: giau `arg=local` (va soat C-2)
+            return False, "query-la"
         args = parse_qs(query, keep_blank_values=True).get("arg", [])
         # ttyd gom MOI `arg` theo thu tu va phien-mo.sh chi dung $1: phai quyet dinh tren TAP arg, khong tren arg cuoi (rà soát bảo mật C-1). Bat ky arg la `local` -> Super Admin;
         # nhieu hon 1 arg (lap, lan loai, rong) -> chi Super Admin (nguoi that khong bao gio gui).
