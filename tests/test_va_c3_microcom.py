@@ -57,3 +57,28 @@ def test_wrapper_chan_menu_microcom(tmp_path):
     assert b"xin chao" in _doc_het(cong_m, 1)
     os.kill(pid, 9)
     os.waitpid(pid, 0)
+
+
+def test_ctrl_ngoac_phai_gui_break_va_khong_lot_toi_thiet_bi(tmp_path):
+    # Ctrl+] (0x1d) -> tcsendbreak tren cong; byte 0x1d khong toi thiet bi; menu van bi chan
+    if not os.path.exists(MC):
+        import pytest
+        pytest.skip("khong co microcom that")
+    cong_m, cong_s = pty.openpty()
+    ten = os.ttyname(cong_s)
+    ma = open(KHOA).read().replace('MICROCOM = "/usr/bin/microcom"', 'MICROCOM = %r' % MC)
+    ma = ma.replace('"/dev/" + dev', 'dev').replace(r'r"tty[A-Za-z]+\d+"', r'r"/dev/pts/\d+"')
+    ma = ma.replace("termios.tcsendbreak(f, 0)", "os.write(1, b'@@BREAK@@')")  # pty khong co break that
+    f = tmp_path / "w.py"
+    f.write_text(ma)
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execv(sys.executable, [sys.executable, str(f), "9600", ten])
+    _doc_het(fd, 1)
+    os.write(fd, b"a\x1db\x1cc\r")
+    ra = _doc_het(fd, 1)
+    toi_cong = _doc_het(cong_m, 1)
+    os.kill(pid, 9)
+    os.waitpid(pid, 0)
+    assert b"@@BREAK@@" in ra
+    assert b"\x1d" not in toi_cong and b"\x1c" not in toi_cong and b"a" in toi_cong

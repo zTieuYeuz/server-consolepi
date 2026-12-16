@@ -244,7 +244,7 @@ def mot_lan(p, chu=None):
         in_ra(f"== SSH {argv[-1]} cổng {argv[argv.index('-p') + 1]}  ({ten}) ==", "xanh")
     else:
         in_ra(f"== Cổng console /dev/{p['cong']} · {p.get('baud', 9600)} baud  ({ten}) ==", "xanh")
-        in_ra("Thoát microcom: Ctrl+X", "xam")
+        in_ra("Ctrl+] = gửi BREAK. Thoát: dùng nút đóng phiên.", "xam")
     subprocess.call(hq + argv if loai == "ssh" else argv)
 
 

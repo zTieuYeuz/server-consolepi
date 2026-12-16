@@ -2,11 +2,26 @@
 """Chay microcom nhung KHOA menu lenh cua no (phim Ctrl+\\ = 0x1c).
 Menu do co lenh `x <tep>` (doc tep bang quyen root) va `log <tep>` (ghi tep bang root) nen nguoi dung web khong duoc mo.
 microcom (Debian 2023.09) khong co tuy chon tat menu -> boc trong pty va bo byte 0x1c tu ban phim.
-Dung: microcom-khoa.py <baud> <ttyUSB0|ttyACM0|...>. Mat: lenh `break` (gui BREAK) trong menu - xem BAO-CAO."""
+Phim Ctrl+] (0x1d) = GUI BREAK len cong serial (termios.tcsendbreak), thay cho lenh `break` cua menu; byte 0x1d khong toi thiet bi.
+Dung: microcom-khoa.py <baud> <ttyUSB0|ttyACM0|...>."""
 import fcntl, os, pty, re, select, signal, struct, sys, termios, tty
 
 MICROCOM = "/usr/bin/microcom"
 CHAN = b"\x1c"
+BREAK = b"\x1d"
+
+
+def gui_break(dev):
+    try:
+        f = os.open("/dev/" + dev, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    except OSError:
+        return
+    try:
+        termios.tcsendbreak(f, 0)
+    except termios.error:
+        pass
+    finally:
+        os.close(f)
 
 
 def chay(baud, dev):
@@ -35,7 +50,9 @@ def chay(baud, dev):
                 d = os.read(0, 4096)
                 if not d:
                     break
-                d = d.replace(CHAN, b"")
+                if BREAK in d:
+                    gui_break(dev)
+                d = d.replace(CHAN, b"").replace(BREAK, b"")
                 if d:
                     os.write(fd, d)
             if fd in r:
