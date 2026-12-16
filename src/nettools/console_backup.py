@@ -203,15 +203,22 @@ def _cat_phan_moi(text, lenh_da_go):
     return "\n".join(dong).rstrip() + "\n"
 
 
-def chup_cau_hinh(dev, ho="cisco", ten_file=""):
+def chup_cau_hinh(dev, ho="cisco", ten_file="", chu=None):
     """
     Bao thiet bi in cau hinh ra console roi hung lai thanh file.
+    Khoa cong (core/khoa_serial): chi NGUOI GIU cong (`chu`) sao luu duoc; nguoi khac giu hoac chua mo cong -> tu choi.
 
     Tra ve (ok, thong_diep, ten_file_da_luu).
     """
     dev = os.path.basename((dev or "").strip())
     if not re.fullmatch(r"tty(USB|ACM)\d+", dev):
         return False, "Tên cổng không hợp lệ.", ""
+    from consolesystem.core import khoa_serial as _ks
+    if not _ks.la_chu(dev, chu):
+        giu = _ks.nguoi_giu(dev)
+        return False, (f"Cổng {dev} đang được {giu['ten']} dùng." if giu else f"Hãy mở cổng {dev} trước (bạn chưa giữ cổng này)."), ""
+    if not _ks.chiem(dev, chu, "")[0]:         # chu da giu: chi lam moi moc "luc" de khong het han giua luc dang chup
+        return False, f"Cổng {dev} vừa được người khác lấy.", ""
     if not os.path.exists(f"/dev/{dev}"):
         return False, f"Không thấy /dev/{dev} - có thể cáp đã bị rút.", ""
     if not phien_dang_chay(dev):
@@ -354,8 +361,9 @@ def console_backup_route():
 @nettools_bp.route("/nettools/console-backup/chup", methods=["POST"])
 def console_backup_chup_route():
     dev = request.form.get("dev", "")
+    from consolesystem.web.auth import chu_phien, nguoi_hien_tai
     ok, msg, _ten = chup_cau_hinh(dev, request.form.get("ho", "cisco"),
-                                  request.form.get("ten_file", ""))
+                                  request.form.get("ten_file", ""), chu=chu_phien(nguoi_hien_tai()))
     return _render(msg=msg, ok=ok, dev_chon=dev)
 
 

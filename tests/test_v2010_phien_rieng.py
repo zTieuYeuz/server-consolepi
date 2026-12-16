@@ -201,6 +201,7 @@ def test_local_chi_super_admin_serial_theo_tick(app):
     assert pj(a, "/phien/api/local/mo").status_code == 403 and pj(s, "/phien/api/local/mo").status_code == 200
     assert pj(a, "/phien/api/serial-ttyUSB0/mo").status_code == 403
     assert pj(s, "/phien/api/serial-ttyUSB0/mo").status_code == 200
+    assert pj(s, "/phien/api/serial/ttyUSB0/nha").status_code == 200       # 2.0.14: cong da co chu thi nguoi sau bi chan -> nha truoc khi nguoi khac mo
     rid = ND.tao_nhom_vai_tro("Co serial", quyen={"thiet-bi-mang": "toan"}, tuy_chon={"thiet-bi-mang.serial": True})
     c, _ = dn(app, "anh.c", [rid])
     assert pj(c, "/phien/api/serial-ttyUSB0/mo").status_code == 200

@@ -237,6 +237,8 @@
 /phien/api/nhom/doi-ten	POST	phien_api_nhom_doi_ten
 /phien/api/nhom/tao	POST	phien_api_nhom_tao
 /phien/api/nhom/xoa	POST	phien_api_nhom_xoa
+/phien/api/serial/<dev>/nha	POST	phien_api_serial_nha
+/phien/api/serial/<dev>/thu-hoi	POST	phien_api_serial_thu_hoi
 /phien/api/thu-vien	GET	phien_api_thu_vien
 /phien/api/xoa	POST	phien_api_xoa
 /power	GET	power_page

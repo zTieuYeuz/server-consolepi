@@ -29,6 +29,8 @@ tmux set-option -g mouse on 2>/dev/null || true
 
 # Phien KHONG phai terminal that cua Pi (SSH rieng, phien da luu, serial): tuyet doi khong cho tmux tro thanh duong ra shell root (LOI-013 goc).
 # Tat phim tien to (Ctrl+B ... `:` = chay lenh tmux), tat chuot (menu chuot co "split" mo shell), shell mac dinh cua cua so moi = /bin/false.
+# Khoa cong serial (core/khoa_serial.py): ghi moc luc ngat ket noi vao @roi_luc. PHAI giong khoa_serial.HOOK (test canh gac).
+HOOK="run-shell \"tmux set-option -q -t '=#{session_name}:' @roi_luc \$(date +%s)\""
 khoa_tmux() {
     tmux set-option -t "=$1:" prefix None 2>/dev/null
     tmux set-option -t "=$1:" prefix2 None 2>/dev/null
@@ -77,6 +79,7 @@ case "$MA" in
         [[ -e "/dev/$CONG" ]] || { echo "Khong thay /dev/$CONG - cap console da rut?"; sleep 8; exit 1; }
         tmux has-session -t "=console-$CONG:" 2>/dev/null || tmux new-session -d -s "console-$CONG" /usr/bin/python3 /opt/console-pi/scripts/phien-chay.py "$MA"
         khoa_tmux "console-$CONG"
+        tmux set-hook -t "=console-$CONG:" client-detached "$HOOK" 2>/dev/null
         exec tmux attach-session -t "=console-$CONG:" ;;
     v[0-9a-f]*)
         # VE phien thiet bi mang cua mot nguoi dung: tra ve -> (che, tmux, chu, ma). 'ro' = ve XEM chi-doc cua Super Admin (tmux attach -r), khong tao phien.

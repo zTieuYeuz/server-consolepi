@@ -323,6 +323,41 @@ def _ve_phien_hop_le(n, uri):
     return True, ""
 
 
+_MAU_TERM_CONSOLE = _re.compile(r"/term-console/(tty(?:USB|ACM)[0-9]+)(?:/.*)?")
+
+
+def ten_hien_nguoi(n):
+    """Ten hien cho nguoi khac thay ('man hinh cuc bo' khi kiosk khong dang nhap)."""
+    return (n.get("ten") or "") or "màn hình cục bộ"
+
+
+def _cong_serial_hop_le(n, uri):
+    """Khoa cong console (core/khoa_serial): /term-console/<cong> va /term-phien/?arg=serial-<cong> CHI cho nguoi giu cong (nguoi dau tien xin duoc thi giu).
+    Ly do 'serial-dang-dung' luon bi chan, ke ca khi CONSOLE_RBAC_GHI_NHAN=1 (day la quyen rieng tu, khong phai phan quyen)."""
+    from urllib.parse import parse_qs
+
+    from consolesystem.core import khoa_serial as _ks
+    from consolesystem.core import phan_quyen as _pq
+    duong, query, lat = _pq.RB.chuan_uri(uri)
+    duong = "/" + duong.lstrip("/")                 # nginx gop '//' dau duong dan; chuan_uri giu nguyen -> '//term-console/..' khong duoc lot khoi khoa
+    dev = None
+    if _pq.RB._khop(duong, "/term-console"):
+        m = _MAU_TERM_CONSOLE.fullmatch(duong)
+        if not m:
+            return False, "cong-serial-la"
+        dev = m.group(1)
+    elif _pq.RB._khop(duong, "/term-phien"):
+        for a in parse_qs(query, keep_blank_values=True).get("arg", []):
+            if _MAU_ARG_SERIAL.fullmatch(a):
+                dev = a[len("serial-"):]
+    if dev is None:
+        low = (uri or "").lower()
+        return (False, "cong-serial-la") if lat and ("term-console" in low or "serial-" in low) else (True, "")
+    chu = chu_phien(n)
+    ok, giu = _ks.chiem(dev, chu, ten_hien_nguoi(n))
+    return (True, "") if ok else (False, "serial-dang-dung")
+
+
 def chu_phien(n):
     """Id CHU cua phien/thiet bi (2.0.10 GD6): uid; 'cuc-bo' cho man hinh cuc bo tren Pi (khong dang nhap); 'ao-<ten>' cho tai khoan he thong chua co ban ghi. None neu khong xac dinh."""
     import re
@@ -736,9 +771,11 @@ def register_auth(app):
                 return ("", 403) if _rbac_dang_chan_an_toan() else ("", 200)     # fail-closed
             if ok:
                 ok, ly = _ve_phien_hop_le(n, goc)           # 2.0.10 GD6: ve/ma phien PHAI thuoc ve nguoi dang vao (khong con la bearer token)
+            if ok:
+                ok, ly = _cong_serial_hop_le(n, goc)        # 2.0.14: cong console chi cho nguoi giu (khoa theo cong vat ly)
             if not ok:
                 _pq.ghi_tu_choi(n["ten"], "GET", goc, ly)
-                if _pq.dang_chan():
+                if ly in ("serial-dang-dung", "cong-serial-la") or _pq.dang_chan():
                     return "", 403
         return "", 200
 

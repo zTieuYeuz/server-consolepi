@@ -186,6 +186,13 @@ def register_terminal(app):
     def api_send_keys():
         from flask import request as _rq, jsonify
         data = _rq.get_json(silent=True) or {}
+        ten = (data.get("session") or "").strip().lstrip("=")
+        if ten.startswith("console-"):
+            # Cong console: chi NGUOI GIU gui phim duoc (khoa cong, core/khoa_serial); ten la -> tu choi
+            from consolesystem.core import khoa_serial as _ks
+            from consolesystem.web.auth import chu_phien, nguoi_hien_tai
+            if not _ks.la_chu(ten[len("console-"):].rstrip(":"), chu_phien(nguoi_hien_tai())):
+                return jsonify({"ok": False, "error": "Cổng console đang do người khác giữ hoặc bạn chưa mở cổng."}), 423
         ok, msg = send_keys(data.get("session", ""), data.get("keys", ""))
         return jsonify({"ok": ok, "error": msg}), (200 if ok else 400)
 

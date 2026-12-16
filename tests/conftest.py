@@ -5,3 +5,19 @@ import tempfile
 
 _TAM = tempfile.mkdtemp(prefix="cs-test-log-")
 os.environ.setdefault("CONSOLE_PI_LOG", _TAM)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _cach_ly_khoa_serial(tmp_path_factory, monkeypatch):
+    """Khoa cong console (core/khoa_serial) ghi du lieu + goi tmux: ep vao thu muc tam va may chu tmux RIENG, khong dung toi tmux/du lieu that cua may chay test."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+    from consolesystem.core import khoa_serial as ks
+    d = tmp_path_factory.mktemp("ks")
+    monkeypatch.setattr(ks, "thu_muc_du_lieu", lambda: str(d))
+    monkeypatch.setenv("TMUX_TMPDIR", str(d))
+    yield
+    os.system("tmux kill-server >/dev/null 2>&1")      # khong dung subprocess: nhieu test thay Popen bang gia (TMUX_TMPDIR van con hieu luc o day)

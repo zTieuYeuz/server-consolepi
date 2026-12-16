@@ -36,6 +36,7 @@ import time
 from flask import Response, jsonify, request
 
 from consolesystem.core import kho_phien as KP
+from consolesystem.core import khoa_serial as KS
 from consolesystem.core import mat_khau_thiet_bi as MKTB
 from consolesystem.core.esc import o_csv
 from consolesystem.core import phien_co_chu as PV
@@ -73,6 +74,15 @@ def _cong_serial():
             ra.append({"ma": f"serial-{n}", "loai": "serial", "cong": n,
                        "ten": ten.get(n) or f"Cổng console {n}"})
     return ra
+
+
+if KS.dong_cua not in PV.MOC_DONG_THEO_TEN:
+    PV.MOC_DONG_THEO_TEN.append(KS.dong_cua)
+
+
+def _cong_cua(ma):
+    """'serial-ttyUSB0' -> 'ttyUSB0'; ma khac -> None."""
+    return ma[len("serial-"):] if ma.startswith("serial-") else None
 
 
 def ten_tmux(ma, chu=None):
@@ -348,7 +358,9 @@ def xoa(chu, ma):
 
 def ngat(chu, ma):
     # Ke ca "Terminal may nay" (19/10/2026, quản trị viên: tat phien roi mo lai van ra man hinh cu). Phien thiet bi mang: chi dong phien CUA CHINH CHU.
-    if ma == "local" or ma.startswith("serial-"):
+    if ma.startswith("serial-"):
+        KS.nha(_cong_cua(ma), chu)                  # cong console: chi NGUOI GIU ngat/nha duoc (nguoi khac khong giet duoc phien cua nguoi giu)
+    elif ma == "local":
         subprocess.run(["tmux", "kill-session", "-t", _tx(ten_tmux(ma))], capture_output=True, timeout=5)
     else:
         PV.dong_theo_ma(chu, ma)
@@ -599,12 +611,36 @@ def _co_serial(n):
     return bool(nc.super_admin or nc.tuy_chon.get("thiet-bi-mang.serial"))
 
 
+def _giu_cho_ui(dev, chu, n):
+    """Thong tin nguoi giu cong cho giao dien: giu_boi (ten, rong neu tu do), la_chu (toi giu), thu_hoi_duoc (Super Admin)."""
+    g = KS.nguoi_giu(dev)
+    return {"giu_boi": g["ten"] if g else "", "la_chu": bool(g and g["chu"] == chu), "thu_hoi_duoc": bool(g and n["nc"].super_admin)}
+
+
+def _chan_serial(n, chu, ma):
+    """Cac API tren cong console (ma 'serial-*') chi cho NGUOI GIU. -> None neu duoc, nguoc lai tra loi (loi json, ma). Khong tu lay cong (viec cua /mo)."""
+    dev = _cong_cua(ma)
+    if dev is None:
+        return None
+    if not _co_serial(n):
+        return _loi_json("Cổng serial cần quyền \"Gồm cổng console (serial)\".", 403)
+    if not KS.la_chu(dev, chu):
+        g = KS.nguoi_giu(dev)
+        return _loi_json("Cổng đang được %s dùng." % g["ten"] if g else "Hãy mở cổng này trước (bạn chưa giữ cổng).", 423)
+    return None
+
+
 def _ghi_nhat_ky(n, viec, chi_tiet=""):
     try:
         from consolesystem.core.errlog import ghi_thao_tac
         ghi_thao_tac(viec, chi_tiet, nguoi=(n or {}).get("ten") or "-")
     except Exception as e:                                    # noqa: BLE001
         print("[phien] khong ghi duoc nhat ky: %s" % type(e).__name__, flush=True)
+
+
+def _ten_nguoi(n):
+    from consolesystem.web.auth import ten_hien_nguoi
+    return ten_hien_nguoi(n)
 
 
 def _ten_chu(chu):
@@ -632,7 +668,7 @@ def register_phien(app):
             return _loi_json("Không xác định được tài khoản.", 403)
         ds = []
         if _co_serial(n):
-            ds += [dict(p, nhom_hien="Cổng console (tự nhận)") for p in _cong_serial()]
+            ds += [dict(p, nhom_hien="Cổng console (tự nhận)", **_giu_cho_ui(p["cong"], chu, n)) for p in _cong_serial()]
         if n["nc"].super_admin:
             ds.append({"ma": "local", "loai": "local", "ten": "Terminal máy này", "nhom_hien": "Máy này"})
         d_doc = _doc(chu)
@@ -646,6 +682,7 @@ def register_phien(app):
             if p.get("loai") == "serial":
                 # Dung chung phien cua cong (1 cong serial chi 1 chuong trinh giu)
                 d["mo_ma"] = "serial-" + p.get("cong", "")
+                d.update(_giu_cho_ui(p.get("cong", ""), chu, n))
             if p.get("loai") == "rdp":       # nhom RDP khong tron vao tieu de nhom cua tab Terminal
                 d["nhom_hien"] = "Remote Desktop" + (" · " + p["nhom"] if p.get("nhom") else "")
             else:
@@ -792,6 +829,9 @@ def register_phien(app):
                 return _loi_json("Mã cổng không hợp lệ.", 400)
             if not _co_serial(n):
                 return _loi_json("Cổng serial cần quyền \"Gồm cổng console (serial)\".", 403)
+            ok, giu = KS.chiem(_cong_cua(ma), chu, _ten_nguoi(n))
+            if not ok:
+                return _loi_json("Cổng đang được %s dùng." % giu, 423)
             return jsonify({"ok": True, "arg": ma, "tmux": ten_tmux(ma)})
         p = next((x for x in _doc(chu)["phien"] if x.get("ma") == ma), None)
         if p and p.get("loai") == "rdp":
@@ -810,6 +850,9 @@ def register_phien(app):
         n, chu = _nguoi()
         if not chu or not _ma_hop_le(ma):
             return _loi_json("Mã phiên không hợp lệ.", 400)
+        chan = _chan_serial(n, chu, ma)
+        if chan:
+            return chan
         mk = (request.get_json(silent=True) or {}).get("mat_khau")
         ok, msg = go_mat_khau(chu, ma, mk if mk else None)
         return jsonify({"ok": ok, "loi": "" if ok else msg})
@@ -820,6 +863,9 @@ def register_phien(app):
         n, chu = _nguoi()
         if not chu or not _ma_hop_le(ma):
             return jsonify({"ok": False, "msg": "Mã phiên không hợp lệ."}), 400
+        chan = _chan_serial(n, chu, ma)
+        if chan:
+            return chan
         nd = (request.get_json(silent=True) or {}).get("noi_dung", "")
         if not nd.strip():
             return jsonify({"ok": False, "msg": "Chưa có nội dung."})
@@ -836,6 +882,9 @@ def register_phien(app):
         if not p:
             return jsonify({"ok": False})
         tmux, baud = "console-" + p["cong"], str(int(p.get("baud") or 9600))
+        ok, giu = KS.chiem(p["cong"], chu, _ten_nguoi(n))        # nguoi khac dang giu cong -> KHONG duoc khoi dong lai microcom cua ho
+        if not ok:
+            return jsonify({"ok": False, "loi": "Cổng đang được %s dùng." % giu}), 423
         r = subprocess.run(["tmux", "show-options", "-v", "-t", _tx(tmux), "@baud"],
                            capture_output=True, text=True, timeout=5)
         dang = (r.stdout or "").strip() or "9600"
@@ -861,6 +910,9 @@ def register_phien(app):
         n, chu = _nguoi()
         if not chu or not _ma_hop_le(ma):
             return "Mã phiên không hợp lệ.", 400
+        chan = _chan_serial(n, chu, ma)
+        if chan:
+            return chan[0].get_json()["loi"], chan[1]
         r = subprocess.run(["tmux", "capture-pane", "-p", "-J", "-S", "-", "-E", "-", "-t", _tx(ten_tmux(ma, chu))],
                            capture_output=True, text=True, timeout=10)
         if r.returncode != 0:
@@ -870,6 +922,30 @@ def register_phien(app):
                         headers={"Content-Disposition": f'attachment; filename="{ten}"'})
 
     # ---- PHIEN DANG MO (muc 6.2): nguoi thuong chi thay/dong phien CUA MINH; Super Admin thay moi phien, xem chi-doc (ve xem 10 phut), dong khi can
+    # ---- CONG CONSOLE: chu tu nha, Super Admin thu hoi (ngat ket noi cua chu + xoa man hinh)
+    @app.route("/phien/api/serial/<dev>/nha", methods=["POST"])
+    def phien_api_serial_nha(dev):
+        n, chu = _nguoi()
+        if not chu or not KS.MAU_CONG.fullmatch(dev):
+            return _loi_json("Cổng không hợp lệ.", 400)
+        ok, loi = KS.nha(dev, chu)
+        if ok:
+            _ghi_nhat_ky(n, "Cổng console: nhả cổng %s" % dev, "")
+        return jsonify({"ok": ok, "loi": loi}), (200 if ok else 403)
+
+    @app.route("/phien/api/serial/<dev>/thu-hoi", methods=["POST"])
+    def phien_api_serial_thu_hoi(dev):
+        n, chu = _nguoi()
+        if not chu or not KS.MAU_CONG.fullmatch(dev):
+            return _loi_json("Cổng không hợp lệ.", 400)
+        if not n["nc"].super_admin:
+            return _loi_json("Chỉ Super Admin được thu hồi cổng.", 403)
+        giu = KS.nguoi_giu(dev)
+        ok, loi = KS.thu_hoi(dev)
+        if ok:
+            _ghi_nhat_ky(n, "Cổng console: Super Admin thu hồi cổng %s" % dev, ("của " + giu["ten"][:60]) if giu else "")
+        return jsonify({"ok": ok, "loi": loi}), (200 if ok else 404)
+
     @app.route("/phien/api/dang-mo")
     def phien_api_dang_mo():
         n, chu = _nguoi()

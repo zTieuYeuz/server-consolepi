@@ -38,7 +38,9 @@
         var mo = MO.some(function(t){ return t.ma===p.ma; });
         h += '<div class="ph-muc'+(mo?' mo':'')+'" data-ma="'+esc(p.ma)+'" title="'+esc(p.ghi_chu||'')+'">'
           + '<span class="ic '+p.loai+'">'+NHAN[p.loai]+'</span><span class="chu"><b>'+esc(p.ten)+'</b><small>'
-          + esc(moTa(p)) + (p.co_mat_khau?', đã lưu mật khẩu':'') + '</small></span>'
+          + esc(moTa(p)) + (p.co_mat_khau?', đã lưu mật khẩu':'') + (p.giu_boi && !p.la_chu ? ' · đang được '+esc(p.giu_boi)+' dùng' : '') + '</small></span>'
+          + (p.la_chu ? '<button class="sua" data-nha="'+esc(p.cong)+'" title="Nhả cổng cho người khác dùng">Nhả cổng</button>' : '')
+          + (p.thu_hoi_duoc && !p.la_chu ? '<button class="sua" data-thu-hoi="'+esc(p.cong)+'" title="Thu hồi cổng ngay (ngắt người đang dùng)">Thu hồi</button>' : '')
           + (p.tam ? '<button class="sua" data-xoa-tam="'+esc(p.ma)+'" title="Xoá phiên này" aria-label="Xoá phiên này">✕</button>' : '')
           + (p.sua ? '<button class="sua" data-sua="'+esc(p.ma)+'" title="Sửa">✎</button>' : '') + '</div>';
       });
@@ -245,6 +247,12 @@
     if (DANG===ma) DANG = MO.length ? MO[MO.length-1].ma : null; veTabs();
   }
   $('ds').addEventListener('click', function(e){
+    var nh = e.target.closest('[data-nha],[data-thu-hoi]');
+    if (nh){ e.stopPropagation(); var dev = nh.dataset.nha || nh.dataset.thuHoi;
+      if (!confirm(nh.dataset.nha ? 'Nhả cổng '+dev+'? Kết nối hiện tại sẽ bị ngắt.' : 'Thu hồi cổng '+dev+'? Người đang dùng sẽ bị ngắt ngay.')) return;
+      api('/phien/api/serial/'+encodeURIComponent(dev)+(nh.dataset.nha?'/nha':'/thu-hoi'), {}).then(function(d){
+        if (!d || !d.ok) alert((d && d.loi) || 'Không thực hiện được.');
+        MO.filter(function(t){ return t.ma==='serial-'+dev; }).forEach(function(t){ dongTab(t.ma); }); taiDs(); }); return; }
     var xt = e.target.closest('[data-xoa-tam]');
     if (xt){ e.stopPropagation(); var mt = xt.dataset.xoaTam;
       api('/phien/api/xoa', {ma:mt}).then(function(){ dongTab(mt); taiDs(); }); return; }

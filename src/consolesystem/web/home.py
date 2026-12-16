@@ -778,11 +778,29 @@ def register_home(app):
         label = names.get(devname, "") or devname
         base = f"/term-console/{devname}"
 
+        # Khoa cong (core/khoa_serial.py): nguoi khac dang giu -> khong hien khung terminal, chi bao "dang duoc <ten> dung" (Super Admin co nut Thu hoi)
+        from consolesystem.core import khoa_serial as _ks
+        from consolesystem.web.auth import chu_phien, nguoi_hien_tai
+        _n = nguoi_hien_tai()
+        _giu = _ks.nguoi_giu(devname)
+        _cua_toi = bool(_giu and _giu["chu"] == chu_phien(_n))
+        _nut = lambda duoi, nhan, cls: (f'<button type="button" class="btn {cls}" onclick="csSerial(\'{devname}\',\'{duoi}\')">{nhan}</button>')
+        _js = """<script>function csSerial(d,v){if(!confirm(v==='nha'?'Nhả cổng? Kết nối hiện tại sẽ bị ngắt.':'Thu hồi cổng? Người đang dùng sẽ bị ngắt ngay.'))return;
+fetch('/phien/api/serial/'+d+'/'+v,{method:'POST',headers:{'Content-Type':'application/json','X-Console-Pi':'fetch'},body:'{}'}).then(function(r){return r.json();})
+.then(function(j){if(!j.ok)alert(j.loi||'Không thực hiện được.');location.reload();}).catch(function(){alert('Lỗi mạng.');});}</script>"""
+        if _giu and not _cua_toi:
+            thu_hoi = _nut("thu-hoi", "Thu hồi cổng", "") + _js if (_n and not _n.get("hong") and _n["nc"].super_admin) else ""
+            return render_page(
+                f'<div class="msg warn">Cổng <code>{_esc(devname)}</code> đang được <b>{_esc(_giu["ten"])}</b> dùng.</div>'
+                f'<p><a class="btn gray" href="/">← Về trang chủ</a> {thu_hoi}</p>',
+                active="/", title=f"Console: {_esc(label)}", subtitle="Cổng đang có người dùng")
+
         body = f"""
         <div class="row" style="margin-bottom:11px;">
           <a class="btn gray" href="/">← Về trang chủ</a>
           <a class="btn" href="{base}/" target="_blank" rel="noopener">↗ Mở toàn màn hình</a>
           <a class="btn blue" href="/nettools/console-backup?dev={devname}">🔌 Sao lưu cấu hình</a>
+          {(_nut("nha", "Nhả cổng", "gray") + _js) if _cua_toi else ""}
           <span style="color:#8b93a1;font-size:13px;align-self:center;">
             {devname} &middot; 9600 8N1
           </span>
