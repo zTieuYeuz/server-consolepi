@@ -24,6 +24,7 @@ KHOA_TOI_DA = 300
 HAN_QUEN = 30 * 86400     # cap (ten, IP) da dang nhap dung duoc nho chung nay
 TOI_DA_MUC = 5000
 TOI_DA_TEP = 2_000_000    # byte: tep lon hon thi bo qua (khong nap)
+GHI_TOI_DA = 1_500_000    # byte: tep CHUNG TA ghi khong bao gio vuot muc nay (< TOI_DA_TEP)
 GHI_CACH = 5.0            # giay giua hai lan ghi (tru khi mot khoa vua bat dau)
 FILE = None               # None = <thu muc du lieu>/chong-doan.json (test/cuu ho dat duong dan khac)
 
@@ -57,15 +58,22 @@ def _doc_tep(bay_gio):
             raise ValueError("tep chong-doan qua lon, bo qua")
         d = json.loads(tho.decode("utf-8"))
         for k, v in list(d.get("ds", {}).items())[:TOI_DA_MUC]:
-            n, cuoi, den = (float(x) for x in v)
-            if isinstance(k, str) and len(k) <= 200 and all(x == x and abs(x) < 1e12 for x in (n, cuoi, den)):
-                cuoi = min(cuoi, bay_gio)
-                den = min(den, bay_gio + KHOA_TOI_DA)
+            try:                                                 # muc hong: bo RIENG muc do, giu cac muc con lai
+                n, cuoi, den = (float(x) for x in v)
+                if not (isinstance(k, str) and len(k) <= 200 and all(x == x and abs(x) < 1e12 for x in (n, cuoi, den))):
+                    continue
+                cuoi, den = min(cuoi, bay_gio), min(den, bay_gio + KHOA_TOI_DA)
                 if den > bay_gio or bay_gio - cuoi <= CUA_SO:
                     _ds[k] = [max(0, min(int(n), 10_000)), cuoi, den if den > bay_gio else 0]
-        for t, ip, luc in list(d.get("quen", []))[:TOI_DA_MUC]:
-            if isinstance(t, str) and isinstance(ip, str) and 0 < float(luc) <= bay_gio and bay_gio - float(luc) < HAN_QUEN:
-                _quen[(t[:64], ip[:64])] = float(luc)
+            except (ValueError, TypeError):
+                continue
+        for m in list(d.get("quen", []))[:TOI_DA_MUC]:
+            try:
+                t, ip, luc = m
+                if isinstance(t, str) and isinstance(ip, str) and 0 < float(luc) <= bay_gio and bay_gio - float(luc) < HAN_QUEN:
+                    _quen[(t[:64], ip[:64])] = float(luc)
+            except (ValueError, TypeError):
+                continue
     except FileNotFoundError:
         pass
     except (OSError, ValueError, TypeError, AttributeError, UnicodeDecodeError) as e:
@@ -94,10 +102,16 @@ def _luu(ngay):
         return
     with _ghi_lock:                                              # chup trang thai TRONG khoa ghi: hai luong khong ghi de ban cu len ban moi
         with _khoa_lock:
-            ds = dict(sorted(_ds.items(), key=lambda kv: kv[1][1], reverse=True)[:TOI_DA_MUC])
+            bay_gio = time.time()
+            ds = sorted(_ds.items(), key=lambda kv: (kv[1][2] > bay_gio, kv[1][1]), reverse=True)[:TOI_DA_MUC]       # muc DANG KHOA luon duoc giu truoc
             quen = sorted(_quen.items(), key=lambda kv: kv[1], reverse=True)[:TOI_DA_MUC]
         try:
-            ghi_json(_duong(), {"v": 1, "ds": ds, "quen": [[t, i, luc] for (t, i), luc in quen]}, mode=0o600)
+            while True:                                          # tep ghi ra LUON nho hon gioi han doc (khong thi lan khoi dong sau bo ca tep = mat khoa)
+                obj = {"v": 1, "ds": dict(ds), "quen": [[t, i, luc] for (t, i), luc in quen]}
+                if len(json.dumps(obj)) <= GHI_TOI_DA or not (ds or quen):
+                    break
+                ds, quen = ds[:len(ds) * 4 // 5], quen[:len(quen) * 4 // 5]
+            ghi_json(_duong(), obj, mode=0o600)
             _ghi_cuoi[0] = time.monotonic()
             with _khoa_lock:
                 _mtime[0] = _mtime_tep()

@@ -1,6 +1,7 @@
 """2.0.15 truoc khi public: A1 tai khoan goc (root/sudo tu tao) bat buoc MFA - ca ban ghi cu, khong khoa ngoai; A2 chong doan luu xuong dia; A3 het han khi khong thao tac."""
 import os
 import sys
+import time
 
 import pytest
 
@@ -275,3 +276,27 @@ def test_a2_quan_tri_go_khoa_tai_may_dich_vu_dang_chay_thay_ngay(tmp_path, monke
     assert "mo-khoa-dang-nhap" in (root / "migrate.log").read_text()
     assert CD.thu("ke.tan.cong", "198.51.100.7", t0 + 2)[0] == 0              # dich vu KHONG khoi dong lai van thay khoa da go (khong ghi de lai tu bo nho)
     assert CD.thu("ke.tan.cong", "198.51.100.7", t0 + 3)[0] == 0
+
+
+def test_a2_tep_ghi_ra_luon_nho_hon_gioi_han_doc_va_giu_khoa_dang_co():
+    """Ten toan ky tu 4 byte (the JSON dai nhat): 5000 muc van phai ghi duoc, khong vuot gioi han doc, va muc DANG KHOA khong bi cat."""
+    from consolesystem.core import chongdoan as CD
+    t0 = time.time()
+    ten = "\U0001F600" * 64
+    with CD._khoa_lock:
+        for i in range(CD.TOI_DA_MUC):
+            CD._ds["p:%s%04d|2001:db8::1" % (ten[:60], i)] = [1, t0 - 100 - i, 0]
+            CD._quen[(ten, "2001:db8::%x" % i)] = t0 - i
+        CD._ds["p:bi.khoa|1.2.3.4"] = [9, t0 - 800, t0 + 200]                 # cu nhat nhung DANG KHOA
+    CD._luu(True)
+    assert os.path.getsize(CD.FILE) <= CD.GHI_TOI_DA < CD.TOI_DA_TEP
+    _khoi_dong_lai()
+    assert CD.thu("bi.khoa", "1.2.3.4", t0)[0] > 0                           # khoa van con sau khoi dong lai
+
+
+def test_a2_muc_hong_bi_bo_rieng_muc_con_lai_van_nap():
+    from consolesystem.core import chongdoan as CD
+    t0 = time.time()
+    with open(CD.FILE, "w") as f:
+        f.write('{"ds": {"p:xau|1.1.1.1": ["a"], "p:tot|1.1.1.1": [9, %d, %d]}, "quen": [[1], ["t", "9.9.9.9", %d]]}' % (t0, t0 + 100, t0))
+    assert CD.thu("tot", "1.1.1.1", t0 + 1)[0] > 0 and CD._tin("t", "9.9.9.9", t0 + 2)
