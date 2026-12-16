@@ -15,6 +15,8 @@
 /bt-reset	POST	bt_reset_route
 /bt-scan	POST	bt_scan_route
 /bt-unpair	POST	bt_unpair_route
+/cai-ca	GET	cai_ca_trang
+/cai-ca/ca.crt	GET	cai_ca_tai
 /cap-nhat	GET	trang_cap_nhat
 /cap-nhat/bat-dau	POST	cap_nhat_bat_dau
 /cap-nhat/cai-dat	POST	cap_nhat_cai_dat

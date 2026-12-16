@@ -57,6 +57,8 @@ ConditionFileIsExecutable=/usr/sbin/nginx
 [Service]
 Type=forking
 PIDFile=/run/nginx.pid
+# 2.0.15: chung chi HTTPS hong luc khoi dong (mat dien...) thi go file include https de nginx van len cong 80 (khong de HTTPS keo sap ca web)
+ExecStartPre=-/bin/sh -c '/usr/sbin/nginx -t -q 2>/dev/null || for f in /etc/nginx/console-pi-web-tls/*.conf; do [ -e "$f" ] && mv "$f" "$f.hong" && logger -t nginx-https "nginx -t loi: da go $f (cong 80 van chay)"; done'
 ExecStartPre=/usr/sbin/nginx -t -q -g 'daemon on; master_process on;'
 ExecStart=/usr/sbin/nginx -g 'daemon on; master_process on;'
 ExecReload=/usr/sbin/nginx -g 'daemon on; master_process on;' -s reload

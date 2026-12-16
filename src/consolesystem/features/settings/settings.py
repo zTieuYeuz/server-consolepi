@@ -376,6 +376,9 @@ def _render_settings(msg="", ok=True):
     body = f"""
     {msg_html}
     {khoi_gioi_thieu()}
+    <div class="card"><h3>Chứng chỉ HTTPS</h3>
+      <p style="margin:0 0 10px">Dùng <code>https://</code> mà không bị cảnh báo: tải chứng chỉ của Console và cài vào máy của bạn một lần.</p>
+      <a class="btn" href="/cai-ca">Tải chứng chỉ và xem hướng dẫn cài</a></div>
     {screen_card}
 
     <div class="card">

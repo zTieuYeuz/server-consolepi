@@ -157,6 +157,15 @@ register_all(app)
 register_vkeyboard(app)
 register_no_cache_json(app)
 
+# 2.0.15: HTTPS cong 443 - cap CA/chung chi neu thieu hoac IP doi, nap nginx. Chay nen; loi gi cung khong lam hong dashboard va cong 80.
+try:
+    import threading as _th
+
+    from consolesystem.core import web_tls as _web_tls
+    _th.Thread(target=_web_tls.khoi_dong, daemon=True).start()
+except Exception as _loi:
+    _bo_qua(_loi)
+
 # Tu dang ky kho trung tam neu ISO co kem khoa (xem ui/khotrungtam.py) -
 # chay nen, khong lam cham khoi dong, khong lam gi neu khong co khoa.
 try:

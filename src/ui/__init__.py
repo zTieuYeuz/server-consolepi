@@ -32,6 +32,7 @@ from consolesystem.features.updates.capnhat_ui import register_capnhat   # noqa:
 from consolesystem.features.rbac.nguoidung import register_rbac   # noqa: F401,E402  (RBAC buoc 1)
 from consolesystem.features.rbac.taikhoan import register_taikhoan   # noqa: F401,E402  (2.0.10)
 from consolesystem.features.rbac.quanly import register_quanly   # noqa: F401,E402  (2.0.10)
+from consolesystem.features.settings.cai_ca import register_cai_ca   # noqa: F401,E402  (2.0.15 HTTPS)
 
 
 def register_all(app):
@@ -68,4 +69,5 @@ def register_all(app):
     register_tenmay(app)
     register_rustdesk(app)
     register_capnhat(app)
+    register_cai_ca(app)
     return app

@@ -605,6 +605,11 @@ if [[ -f "$SRC_DIR/config/nginx-console-pi.conf" ]]; then
         CONSOLE_PI_DIR="$INSTALL_DIR" bash "$INSTALL_DIR/tools/cai-agent-tls.sh" >/dev/null 2>&1 \
             && ok "Cong mTLS 8443 cho agent san sang" || warn "Chua bat duoc cong mTLS cho agent - bat sau o Quan ly may tram, Quan tri, Agent"
     fi
+    # HTTPS cong 443 cho giao dien web (CA web rieng, xem core/web_tls.py). Loi thi bo qua: nginx van chay cong 80.
+    if [[ -x "$INSTALL_DIR/tools/cai-web-tls.sh" ]]; then
+        CONSOLE_PI_DIR="$INSTALL_DIR" bash "$INSTALL_DIR/tools/cai-web-tls.sh" >/dev/null 2>&1 \
+            && ok "HTTPS cong 443 san sang (tai CA o trang /cai-ca)" || warn "Chua bat duoc HTTPS cong 443 - cong 80 van chay; thu lai: sudo bash $INSTALL_DIR/tools/cai-web-tls.sh"
+    fi
 fi
 
 # --- ssh client: cho phep ket noi toi thiet bi mang cu ---

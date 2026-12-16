@@ -25,7 +25,7 @@ TIEN_TO = {
     "/settings/api/xem-mat-khau-terminal": SUPER,     # hien mat khau terminal cua Pi
     # moi user da dang nhap (muc 2.2)
     "/": DANG_NHAP, "/api/status": DANG_NHAP, "/api/suckhoe": DANG_NHAP, "/giaodien": DANG_NHAP, "/ngon-ngu": DANG_NHAP, "/docs": DANG_NHAP, "/giaitri": DANG_NHAP,
-    "/gopy": DANG_NHAP, "/tai-khoan": DANG_NHAP,
+    "/gopy": DANG_NHAP, "/tai-khoan": DANG_NHAP, "/cai-ca": DANG_NHAP,
     # Thiet bi mang
     "/phien": "thiet-bi-mang", "/ssh": "thiet-bi-mang", "/remote-desktop": "thiet-bi-mang", "/commands": "thiet-bi-mang", "/console": "thiet-bi-mang",
     "/term-phien": "thiet-bi-mang", "/term-console": "thiet-bi-mang",
