@@ -83,23 +83,12 @@ def _ips_may():
     return ra
 
 
-def _ten_mien():
-    """Ten mien cong khai quan tri dat (tuy chon) trong cai dat PKI cua agent."""
-    try:
-        with open(os.path.join(_dir_pki(), "cai-dat.json"), encoding="utf-8") as f:
-            return str(json.load(f).get("domain") or "").strip().lower()
-    except (OSError, ValueError, AttributeError):
-        return ""
-
-
 def dia_chi_can_bao_trum():
     """(cac IPv4, cac ten DNS) ma chung chi phai bao trum. IP link-local 169.254.x.x khong tinh (hay doi, khong ai vao bang no)."""
     ips = {i for i in _ips_may() if not i.startswith("169.254.")} | {"127.0.0.1"}
-    ten = socket.gethostname() or "console-system"
+    # KHONG dua "domain" cua agent vao CA: nguoi khong phai Super Admin sua duoc o do (dat "com" la CA gia duoc moi trang .com). Ten may cung chi lay nhan dau.
+    ten = (socket.gethostname() or "").split(".")[0] or "console-system"
     dns = {ten, ten + ".local", "console-system.local"}
-    mien = _ten_mien()
-    if re.fullmatch(r"[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?", mien):
-        dns.add(mien)
     return ips, {d for d in dns if re.fullmatch(r"[A-Za-z0-9]([A-Za-z0-9._-]{0,251}[A-Za-z0-9])?", d)}
 
 

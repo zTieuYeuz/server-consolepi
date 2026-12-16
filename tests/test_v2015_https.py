@@ -1,5 +1,6 @@
 """2.0.15 giai doan 1: HTTPS cong 443 (CA web rieng co nameConstraints), cookie Secure khong lam hong dang nhap http, header bao mat,
 nginx van len cong 80 khi HTTPS loi."""
+import socket
 import datetime
 import ipaddress
 import json
@@ -34,7 +35,6 @@ def pki(tmp_path, monkeypatch):
     ips = ["192.0.2.10"]
     monkeypatch.setattr(W, "_dir_pki", lambda: str(tmp_path))
     monkeypatch.setattr(W, "_ips_may", lambda: set(ips))
-    monkeypatch.setattr(W, "_ten_mien", lambda: "")
     monkeypatch.setattr(W, "FILE_NGINX", str(tmp_path / "snip" / "https.conf"))
     monkeypatch.setattr(W, "DIR_SNIPPET", str(tmp_path / "snip"))
     return types.SimpleNamespace(ips=ips, dir=tmp_path / "web", tmp=tmp_path)
@@ -434,3 +434,15 @@ def test_mang_ao_container_khong_tinh_vao_ip(monkeypatch):
     monkeypatch.setattr(W.socket, "gethostbyname_ex", lambda h: (h, [], []))
     ips = W._ips_may()
     assert "192.0.2.5" in ips and "100.64.0.9" in ips and "172.17.0.1" not in ips
+
+
+def test_domain_agent_va_ten_may_khong_noi_rong_pham_vi_ca(pki, monkeypatch):
+    (pki.tmp / "cai-dat.json").write_text('{"domain": "com"}')
+    monkeypatch.setattr(socket, "gethostname", lambda: "pi.congty.vn")
+    _, dns = W.dia_chi_can_bao_trum()
+    assert dns == {"pi", "pi.local", "console-system.local"}
+
+
+def test_sao_luu_khong_mang_khoa_ca_va_nhat_ky_serial():
+    from consolesystem.features.backup import saoluu as SL
+    assert {"pki/web", "data/serial-may-khach"} <= set(SL.LOAI_TRU)

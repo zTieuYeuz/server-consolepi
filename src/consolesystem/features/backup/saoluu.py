@@ -37,7 +37,8 @@ TEN_MANIFEST = "_console-system-sao-luu.json"
 PHAM_VI_CAUHINH = ("schema_version.json", "config", "secrets", "pki", "data", "deploy/kichban", "deploy/apps/_thongtin.json")
 PHAM_VI_TOANBO = PHAM_VI_CAUHINH + ("deploy", "storage")
 GOC_CHO_PHEP = {"schema_version.json", "config", "secrets", "pki", "data", "deploy", "storage"}
-LOAI_TRU = ("data/trienkhai/cache",)           # bo nho tam, tai lai duoc
+# cache: tai lai duoc. pki/web: khoa CA web khong roi may (may dich tu tao CA cua no). serial-may-khach: nhat ky nhay cam, to, co han giu rieng
+LOAI_TRU = ("data/trienkhai/cache", "pki/web", "data/serial-may-khach")
 TEN_DB = "data/console.db"                    # co so du lieu SQLite dang chay: KHONG chep file song (WAL) ma dung ban chup nhat quan
 TEP_DB_PHU = (TEN_DB + "-wal", TEN_DB + "-shm", TEN_DB + "-journal")
 THU_MUC_THAY_CA_CAY = ("config", "secrets", "pki", "data")     # khoi phuc: thay nguyen cay

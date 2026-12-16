@@ -34,7 +34,7 @@
   }
   $('smk-auth-gui').onclick = function () {
     post('/serial-may-khach/xac-thuc', { ma: $('smk-ma').value.trim() }).then(function (j) {
-      if (j.ok) { $('smk-auth').style.display = 'none'; $('smk-ma').value = ''; loi(''); gui(); } else loi(j.loi || 'Không xác nhận được.');
+      if (j.ok) { $('smk-auth').style.display = 'none'; $('smk-ma').value = ''; loi(''); if (writer && !sid) moPhien(); else gui(); } else loi(j.loi || 'Không xác nhận được.');
     });
   };
 
