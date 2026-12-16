@@ -93,3 +93,29 @@ def test_c3_ttyd_one_khoa_tmux():
         assert gt("prefix") == "None" and gt("prefix2") == "None" and gt("default-command") == "/bin/false"
     finally:
         subprocess.run(["/usr/bin/tmux", "-S", sock, "kill-server"])
+
+
+# ---- F14 bi lach: urlsplit doc khac requests/urllib3
+def test_f14_lach_bang_backslash_va_ip_lan_cua_may(monkeypatch):
+    from consolesystem.features.deploy_os import khotrungtam as K
+    goi = []
+    monkeypatch.setattr(K.requests, "get", lambda *a, **k: goi.append(a))
+    monkeypatch.setattr(K.requests, "post", lambda *a, **k: goi.append(a))
+    for u in ("http://127.0.0.1:8880\\@8.8.8.8", "http://8.8.8.8\\@127.0.0.1:8880", "http://x@127.0.0.1:8880", "http://127.0.0.1:8880#@8.8.8.8", "http://127.0.0.2:8880", "http://[::1]:8880"):
+        assert K.ghep_noi(u, "ABC123")[0] is False, u
+        assert K.luu_cauhinh(u, "tok")[0] is False, u            # duong nhap token thang cung phai chan
+    assert not goi
+
+
+def test_f14_dia_chi_hop_le_van_chay(monkeypatch, tmp_path):
+    from consolesystem.features.deploy_os import khotrungtam as K
+    monkeypatch.setattr(K, "FILE_KHO_TRUNGTAM", str(tmp_path / "k.json"))
+    monkeypatch.setattr(K, "bao_dam_thu_muc_du_lieu", lambda: None)
+    monkeypatch.setattr(K.socket, "getaddrinfo", lambda h, *a, **k: [(2, 1, 6, "", ("93.184.216.34", 0))])
+    for u in ("https://kho.example.com", "kho.example.com:8443", "http://203.0.113.7:8880", "https://kho-1.example.com/duong/dan"):
+        assert K._dich_noi_bo(K.chuan_hoa_url(u)) is False, u
+        ok, msg = K.luu_cauhinh(u, "tok-that")
+        assert ok, (u, msg)
+    # chua phan giai duoc luc luu token (offline luc cai) van luu duoc
+    monkeypatch.setattr(K.socket, "getaddrinfo", lambda *a, **k: (_ for _ in ()).throw(K.socket.gaierror()))
+    assert K.luu_cauhinh("https://kho.example.com", "tok")[0] is True

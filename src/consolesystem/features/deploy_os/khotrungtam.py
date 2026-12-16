@@ -117,6 +117,8 @@ def luu_cauhinh(url, token):
         return False, "Chưa điền đủ địa chỉ kho và token."
     if not (url.startswith("http://") or url.startswith("https://")):
         return False, "Địa chỉ kho phải bắt đầu bằng http:// hoặc https://."
+    if _dich_noi_bo(url, phai_phan_giai=False):
+        return False, "Địa chỉ kho không hợp lệ (không dùng địa chỉ của chính máy này hoặc địa chỉ viết lạ)."
     bao_dam_thu_muc_du_lieu()
     from consolesystem.core.store import ghi_json
     ghi_json(FILE_KHO_TRUNGTAM, {"url": url, "token": token}, mode=0o600)
@@ -130,22 +132,42 @@ def xoa_cauhinh():
         pass
 
 
-def _dich_noi_bo(url):
-    """True neu dia chi tro toi chinh may nay (loopback, 0.0.0.0, link-local) hoac khong phan giai duoc:
-    khong cho may chu nay tu goi cac cong noi bo cua chinh no (vd 127.0.0.1:8880)."""
+def _dich_noi_bo(url, phai_phan_giai=True):
+    """True neu dia chi tro toi chinh may nay (loopback, 0.0.0.0, link-local, dia chi mang cua may) hoac khong phan giai duoc:
+    khong cho may chu nay tu goi cac cong noi bo cua chinh no (vd 127.0.0.1:8880).
+    Host lay bang urllib3 (cung bo doc voi requests); `\\`, `@`, khoang trang/ky tu dieu khien hay urlsplit doc khac -> tu choi
+    (url dung la kho that khong co cac thu nay). `phai_phan_giai=False`: chua phan giai duoc (offline luc cai) thi cho qua."""
     import ipaddress
     from urllib.parse import urlsplit
+
+    from urllib3.util import parse_url
     try:
-        host = urlsplit(url).hostname
-        kq = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM) if host else []
+        if "\\" in url or "@" in url or any(c.isspace() or not c.isprintable() for c in url):
+            return True
+        host = parse_url(url).host
+        if (urlsplit(url).hostname or "").lower() != (host or "").strip("[]").lower():
+            return True
+        kq = socket.getaddrinfo(host.strip("[]"), None, type=socket.SOCK_STREAM) if host else []
         for ai in kq:
             ip = ipaddress.ip_address(ai[4][0].split("%")[0])
             ip = getattr(ip, "ipv4_mapped", None) or ip
-            if ip.is_loopback or ip.is_unspecified or ip.is_link_local:
+            if ip.is_loopback or ip.is_unspecified or ip.is_link_local or _la_dia_chi_may(ip):
                 return True
+    except socket.gaierror:
+        return phai_phan_giai
     except (ValueError, OSError):
         return True
-    return not kq
+    return phai_phan_giai and not kq
+
+
+def _la_dia_chi_may(ip):
+    """bind() chi thanh cong voi dia chi thuoc may nay."""
+    with socket.socket(socket.AF_INET6 if ip.version == 6 else socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind((str(ip), 0))
+            return True
+        except OSError:
+            return False
 
 
 def ghep_noi(url, ma):
