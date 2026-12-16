@@ -8,6 +8,7 @@ nginx: file nho /etc/nginx/console-pi-web-tls/https.conf duoc `include` tu khoi 
 (doi duoi .hong), nginx van len cong 80. Cong 80 KHONG bi chuyen huong.
 """
 import datetime
+import grp
 import ipaddress
 import json
 import os
@@ -64,6 +65,35 @@ def _pem_khoa(k):
 
 def _khoa_moi():
     return ec.generate_private_key(ec.SECP384R1())
+
+
+def _nhom_nginx():
+    """gid cua nhom worker nginx (dong `user` trong nginx.conf, mac dinh www-data) hoac None. Worker doc chung chi LUC BAT TAY khi ssl_certificate dung bien (master root chi doc luc khoi dong)."""
+    try:
+        with open("/etc/nginx/nginx.conf", encoding="utf-8") as f:
+            m = re.search(r"^\s*user\s+([\w.-]+)(?:\s+([\w.-]+))?\s*;", f.read(), re.M)
+    except OSError:
+        m = None
+    for ten in ((m.group(2) or m.group(1)) if m else None, "www-data"):
+        try:
+            return grp.getgrnam(ten).gr_gid if ten else None
+        except KeyError:
+            continue
+    return None
+
+
+def ban_sao(nguon, ten):
+    """Chep (chung chi|khoa) vao DIR_SNIPPET/certs (root:nhom-nginx 0750, tep 0640) de worker nginx doc duoc khi chon chung chi theo SNI. Chi dung khi co ten-mien.map. Loi -> OSError."""
+    gid = _nhom_nginx()
+    if gid is None:
+        raise OSError("không tìm thấy nhóm của nginx (www-data)")
+    d = DIR_SNIPPET + "/certs"
+    os.makedirs(d, exist_ok=True)
+    os.chmod(d, 0o750)
+    os.chown(d, -1, gid)
+    with open(nguon, "rb") as f:
+        ghi_nguyen_tu(d + "/" + ten, f.read(), 0o640)
+    os.chown(d + "/" + ten, -1, gid)
 
 
 def _ips_may():
@@ -282,6 +312,9 @@ def bat(ep_nap=False):
     """Tao CA/chung chi neu thieu + ghi include + nginx -t + nap lai. Loi: go include, nginx van len cong 80. Tra (ok, thong diep). Can root."""
     try:
         ep_nap = chung_chi_may_chu() or ep_nap          # chung chi vua doi ma noi dung file giu nguyen: van phai nap lai nginx
+        if os.path.exists(DIR_SNIPPET + "/ten-mien.map"):           # chon theo SNI: worker nginx phai doc duoc ban sao cua chung chi noi bo
+            ban_sao(_p("web-chain.pem"), "web-chain.pem")
+            ban_sao(_p("web.key"), "web.key")
         moi = nginx_conf()
     except Exception as e:
         _go_file()

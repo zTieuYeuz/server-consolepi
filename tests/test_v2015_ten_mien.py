@@ -52,6 +52,7 @@ def mt(tmp_path, monkeypatch):
     monkeypatch.setattr(W, "_ips_may", lambda: {"192.0.2.10"})
     monkeypatch.setattr(W, "DIR_SNIPPET", str(snip))
     monkeypatch.setattr(W, "FILE_NGINX", str(snip / "https.conf"))
+    monkeypatch.setattr(W, "_nhom_nginx", os.getgid)          # that: nhom www-data cua nginx (can root de chown)
     monkeypatch.setattr(T.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
     os.makedirs(tmp_path / "data")
     monkeypatch.setattr(T, "LIVE", str(live))
@@ -59,7 +60,7 @@ def mt(tmp_path, monkeypatch):
     return types.SimpleNamespace(tmp=tmp_path, snip=snip, live=live)
 
 
-def _cert_that(live, ten=TEN, ten_san=None, khoa_khac=False):
+def _cert_that(live, ten=TEN, ten_san=None, khoa_khac=False, sao=False):
     k = ec.generate_private_key(ec.SECP256R1())
     now = datetime.datetime.now(datetime.timezone.utc)
     n = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, ten)])
@@ -71,6 +72,9 @@ def _cert_that(live, ten=TEN, ten_san=None, khoa_khac=False):
     (d / "fullchain.pem").write_bytes(c.public_bytes(serialization.Encoding.PEM))
     kk = ec.generate_private_key(ec.SECP256R1()) if khoa_khac else k
     (d / "privkey.pem").write_bytes(kk.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    if sao:                                                           # ban sao cho worker (lay_chung_chi lam viec nay that)
+        for f in ("fullchain", "privkey"):
+            W.ban_sao(str(d / (f + ".pem")), "%s.%s.pem" % (ten, f))
     return d
 
 
@@ -111,7 +115,7 @@ def test_thanh_cong_ghi_du_file_dung_thu_tu_va_doi_so_certbot(mt, monkeypatch):
     ok, tb = T.lay_chung_chi(TEN)
     assert ok, tb
     assert goi[0] == ["ten-mien.conf"]                                     # buoc 1: chua co map khi cert chua kiem
-    assert goi[1] == ["ten-mien.conf", "ten-mien.map"]
+    assert goi[1] == ["certs", "ten-mien.conf", "ten-mien.map"]
     args = (mt.tmp / "certbot.args").read_text().split()
     assert args[:3] == ["certonly", "--webroot", "-w"] and args[args.index("-d") + 1] == TEN and "--non-interactive" in args
     assert os.access(T.HOOK, os.X_OK) and "systemctl reload nginx" in open(T.HOOK).read()
@@ -153,6 +157,7 @@ def test_tat_go_file_va_xoa_chung_chi(mt, monkeypatch):
     _bat_gia(monkeypatch, mt)
     _cert_that(mt.live)
     assert T.lay_chung_chi(TEN)[0]
+    T._luu(cert_cua_ta=True)                                              # (certbot that tao no; o day cert co san nen danh dau tay)
     ok, tb = T.tat()
     assert ok and os.listdir(mt.snip) == [] and T.doc_trang_thai()["bat"] is False
     assert (mt.tmp / "certbot.args").read_text().split()[:2] == ["delete", "--cert-name"]
@@ -200,6 +205,9 @@ def _dung_nginx(tmp_path, co_ten_mien):
         (snip / "ten-mien.conf").write_text(T.conf_may_chu())
         (snip / "ten-mien.map").write_text(T.conf_map(TEN))
     W.chung_chi_may_chu()
+    if co_ten_mien:
+        W.ban_sao(W._p("web-chain.pem"), "web-chain.pem")
+        W.ban_sao(W._p("web.key"), "web.key")
     (snip / "https.conf").write_text(W.nginx_conf().replace("listen 443 ssl;", "listen 18443 ssl;").replace("listen [::]:443 ssl;", "listen [::]:18443 ssl;"))
     c = open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8").read()
     c = c.replace("/etc/nginx/console-pi-web-tls/", str(snip) + "/").replace("listen 80 default_server", "listen 18080 default_server").replace("listen [::]:80 default_server", "listen [::]:18080 default_server")
@@ -285,7 +293,7 @@ def _cert_cn(host_sni, cong=18443):
 
 @pytest.mark.parametrize("nginx_that", [True], indirect=True)
 def test_sni_ten_mien_that_song_song_voi_ca_noi_bo(nginx_that):
-    _cert_that(nginx_that.live)
+    _cert_that(nginx_that.live, sao=True)
     assert _cert_cn(TEN) == TEN
     assert _cert_cn("DEMO.Example.ORG") == TEN                               # SNI khong phan biet hoa thuong
     noi_bo = _cert_cn(None)
@@ -298,9 +306,9 @@ def test_chung_chi_ten_mien_hong_khong_lam_nginx_chet_va_khong_anh_huong_ip(ngin
     noi_bo = _cert_cn(None)
     assert noi_bo
     assert _cert_cn(TEN) is None                                             # chua co file that: bat tay cho ten do that bai
-    (nginx_that.live / TEN).mkdir(parents=True)
-    (nginx_that.live / TEN / "fullchain.pem").write_text("rac")
-    (nginx_that.live / TEN / "privkey.pem").write_text("rac")
+    os.makedirs(W.DIR_SNIPPET + "/certs", exist_ok=True)
+    for f in ("fullchain", "privkey"):
+        open("%s/certs/%s.%s.pem" % (W.DIR_SNIPPET, TEN, f), "w").write("rac")
     assert _cert_cn(TEN) is None
     assert W.dang_nghe(18080) and W.dang_nghe(18443)                          # nginx van song
     assert _cert_cn(None) == noi_bo                                          # nguoi vao bang IP khong bi anh huong
@@ -400,3 +408,54 @@ def test_cai_dat_va_nang_cap_cai_certbot_thieu_goi_chi_bao():
             assert "||" in dong, (f, dong)                                   # thieu goi/mang: chi canh bao, khong chan cai dat
     for f in ("install.sh", "tools/cap-nhat-pi.sh"):
         assert subprocess.run(["bash", "-n", os.path.join(GOC, f)]).returncode == 0
+
+
+def test_map_tro_vao_ban_sao_worker_doc_duoc_khong_phai_live(mt):
+    m = T.conf_map(TEN)
+    assert "/etc/letsencrypt" not in m and mt.live.name not in m and W.DIR_SNIPPET + "/certs/" + TEN + ".privkey.pem" in m
+
+
+def test_lay_chung_chi_tao_ban_sao_quyen_dung_va_hook_gia_han(mt, monkeypatch):
+    _certbot_gia(mt.tmp, monkeypatch)
+    _bat_gia(monkeypatch, mt)
+    _cert_that(mt.live)
+    assert T.lay_chung_chi(TEN)[0]
+    for f in ("fullchain", "privkey"):
+        p = mt.snip / "certs" / ("%s.%s.pem" % (TEN, f))
+        assert p.exists() and oct(p.stat().st_mode & 0o777) == "0o640" and p.read_bytes() == (mt.live / TEN / (f + ".pem")).read_bytes()
+    assert oct((mt.snip / "certs").stat().st_mode & 0o777) == "0o750"
+    hook = open(T.HOOK).read()
+    assert hook.startswith("#!/bin/sh") and '"%s" ] || exit 0' % TEN in hook and subprocess.run(["sh", "-n", T.HOOK]).returncode == 0
+
+
+def test_hook_gia_han_chep_ban_moi_va_bo_qua_ten_khac(mt, tmp_path):
+    (mt.snip / "certs").mkdir(parents=True)
+    _cert_that(mt.live)
+    hook = tmp_path / "hook.sh"
+    hook.write_text(T.hook_gia_han(TEN, os.getgid()).replace("nginx -t -q && systemctl reload nginx", "true"))
+    ok = subprocess.run(["sh", str(hook)], env={**os.environ, "RENEWED_LINEAGE": str(mt.live / TEN)}, capture_output=True)
+    assert ok.returncode == 0 and (mt.snip / "certs" / (TEN + ".privkey.pem")).read_bytes() == (mt.live / TEN / "privkey.pem").read_bytes()
+    khac = _cert_that(mt.live, ten="khac.example.org")
+    subprocess.run(["sh", str(hook)], env={**os.environ, "RENEWED_LINEAGE": str(khac)}, capture_output=True)       # doi chung: chung chi ten khac khong bi chep de len
+    assert (mt.snip / "certs" / (TEN + ".privkey.pem")).read_bytes() == (mt.live / TEN / "privkey.pem").read_bytes()
+    assert not (mt.snip / "certs" / "khac.example.org.privkey.pem").exists()
+
+
+def test_tat_khong_xoa_chung_chi_co_san_tu_truoc(mt, monkeypatch):
+    _certbot_gia(mt.tmp, monkeypatch)
+    _bat_gia(monkeypatch, mt)
+    _cert_that(mt.live)                                                   # da co (cai tay) truoc khi bat
+    assert T.lay_chung_chi(TEN)[0]
+    (mt.tmp / "certbot.args").unlink()
+    assert T.tat()[0]
+    assert not (mt.tmp / "certbot.args").exists()                          # khong goi certbot delete
+    assert not (mt.snip / "certs").exists()                                # ban sao khoa da xoa
+
+
+def test_nhom_nginx_khong_co_thi_bat_loi_va_hoan_tac(mt, monkeypatch):
+    _certbot_gia(mt.tmp, monkeypatch)
+    _bat_gia(monkeypatch, mt)
+    _cert_that(mt.live)
+    monkeypatch.setattr(W, "_nhom_nginx", lambda: None)
+    ok, tb = T.lay_chung_chi(TEN)
+    assert not ok and os.listdir(mt.snip) == []

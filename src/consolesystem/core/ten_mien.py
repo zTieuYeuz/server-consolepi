@@ -74,10 +74,23 @@ if ($cs_chan = http1) {{ return 301 https://$host$request_uri; }}
 
 
 def conf_map(ten):
-    d = W._dir()
+    d = W.DIR_SNIPPET + "/certs"            # ban sao worker nginx doc duoc (xem web_tls.ban_sao); KHONG tro vao /etc/letsencrypt/live (root 0700)
     return f"""# Console System - chon chung chi theo SNI (core/ten_mien.py) - tao tu dong, KHONG sua tay.
-map $ssl_server_name $cs_ssl_cert {{ hostnames; default {d}/web-chain.pem; {ten} {LIVE}/{ten}/fullchain.pem; }}
-map $ssl_server_name $cs_ssl_key  {{ hostnames; default {d}/web.key;       {ten} {LIVE}/{ten}/privkey.pem; }}
+map $ssl_server_name $cs_ssl_cert {{ hostnames; default {d}/web-chain.pem; {ten} {d}/{ten}.fullchain.pem; }}
+map $ssl_server_name $cs_ssl_key  {{ hostnames; default {d}/web.key;       {ten} {d}/{ten}.privkey.pem; }}
+"""
+
+
+def hook_gia_han(ten, gid):
+    """Script certbot goi sau moi lan gia han: chep lai ban sao cho worker nginx roi nap lai. Chi tac dong len dung chung chi cua ten mien nay (ten da kiem chat)."""
+    d = W.DIR_SNIPPET + "/certs"
+    return f"""#!/bin/sh
+# Console System (core/ten_mien.py) - tao tu dong
+[ "$(basename "$RENEWED_LINEAGE")" = "{ten}" ] || exit 0
+for f in fullchain privkey; do
+  cp "$RENEWED_LINEAGE/$f.pem" "{d}/{ten}.$f.pem.moi" && chgrp {gid} "{d}/{ten}.$f.pem.moi" && chmod 640 "{d}/{ten}.$f.pem.moi" && mv -f "{d}/{ten}.$f.pem.moi" "{d}/{ten}.$f.pem" || exit 1
+done
+nginx -t -q && systemctl reload nginx
 """
 
 
@@ -89,6 +102,7 @@ def _ghi_file(duong, nd):
 
 
 def _go():
+    shutil.rmtree(W.DIR_SNIPPET + "/certs", ignore_errors=True)     # ban sao khoa
     for t in ("ten-mien.conf", "ten-mien.map"):
         try:
             os.remove(_f(t))
@@ -138,6 +152,9 @@ def lay_chung_chi(ten_nhap):
         ok, tb = W.bat(ep_nap=True)
         if not ok:
             return _hoan_tac("Không nạp được cấu hình nginx: " + tb)
+        cu = doc_trang_thai()
+        # chung chi cung ten da co tu truoc (cai tay) thi tat() KHONG xoa; chay lai sau lan loi/lan truoc cua chinh ta thi van la cua ta
+        _luu(cert_cua_ta=not os.path.isdir(os.path.join(LIVE, ten)) or (cu.get("ten") == ten and bool(cu.get("cert_cua_ta"))))
         try:
             r = subprocess.run(["certbot", "certonly", "--webroot", "-w", _webroot(), "-d", ten, "--cert-name", ten, "--non-interactive", "--agree-tos",
                                 "--register-unsafely-without-email", "--keep-until-expiring"], capture_output=True, text=True, timeout=240)
@@ -150,7 +167,9 @@ def lay_chung_chi(ten_nhap):
         if loi:
             return _hoan_tac("Chứng chỉ vừa lấy không dùng được: " + loi)
         _ghi_file(_f("ten-mien.map"), conf_map(ten))                # buoc 2: chi sau khi chung chi that da kiem moi cho SNI
-        _ghi_file(HOOK, "#!/bin/sh\nnginx -t -q && systemctl reload nginx\n")
+        for f in ("fullchain", "privkey"):
+            W.ban_sao(os.path.join(LIVE, ten, f + ".pem"), "%s.%s.pem" % (ten, f))
+        _ghi_file(HOOK, hook_gia_han(ten, W._nhom_nginx()))
         os.chmod(HOOK, 0o755)
         ok, tb = W.bat(ep_nap=True)
         if not ok:
@@ -172,7 +191,7 @@ def tat():
         _go()
         ok, tb = W.bat(ep_nap=True)
         _luu(bat=False, loi=None)
-        if ten and shutil.which("certbot"):
+        if ten and shutil.which("certbot") and doc_trang_thai().get("cert_cua_ta"):
             subprocess.run(["certbot", "delete", "--cert-name", ten, "--non-interactive"], capture_output=True, text=True, timeout=120)
         return ok, "Đã tắt tên miền; cổng 80 như cũ." if ok else "Đã tắt nhưng nginx báo: " + tb
 
