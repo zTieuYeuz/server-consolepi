@@ -42,11 +42,6 @@ THEME='{"background":"#0f1114","foreground":"#d5dae2","cursor":"#4CAF50","select
 tmux new-session -A -d -s "$SESSION" \
     /usr/bin/microcom -s "$BAUD" -p "/dev/$DEV" 2>/dev/null || true
 tmux set-option -g mouse on 2>/dev/null || true
-# Chay duoi root: tat phim tien to (Ctrl+B ... `:` = chay lenh tmux = shell root) va shell mac dinh cua cua so moi,
-# giong khoa_tmux o phien-mo.sh (khong tat chuot: banh xe cuon lich su van dung duoc).
-tmux set-option -t "=$SESSION:" prefix None 2>/dev/null || true
-tmux set-option -t "=$SESSION:" prefix2 None 2>/dev/null || true
-tmux set-option -t "=$SESSION:" default-command /bin/false 2>/dev/null || true
 # Mo cung phien tren 2 man hinh khac kich thuoc (man cam ung + laptop): mac
 # dinh tmux thu theo man NHO NHAT -> thanh trang thai nam giua khung, phan
 # duoi lap du lieu cu (loi that 27/09/2026). "latest" = theo man vua go phim.
@@ -54,6 +49,12 @@ tmux set-option -g window-size latest 2>/dev/null || true
 # Tat thanh trang thai cua tmux: nguoi dung khong can "[console-t0:microcom*]",
 # va khi 2 man hinh khac co xem cung phien no nam lo lung giua khung.
 tmux set-option -g status off 2>/dev/null || true
+
+# Moi ket noi ttyd chay doan nay (root): tao phien neu microcom da thoat roi KHOA tmux (tat phim tien to Ctrl+B ... `:` = shell root,
+# shell mac dinh cua cua so moi = /bin/false, giong khoa_tmux o phien-mo.sh; khong tat chuot: banh xe cuon lich su van dung duoc), roi moi attach.
+MO_PHIEN='tmux new-session -d -s "$1" /usr/bin/microcom -s "$2" -p "/dev/$3" 2>/dev/null
+tmux set-option -t "=$1:" prefix None; tmux set-option -t "=$1:" prefix2 None; tmux set-option -t "=$1:" default-command /bin/false
+exec tmux attach-session -t "=$1:"'
 
 # disableLeaveAlert=true: bo hop thoai "Leave site?" moi khi roi trang.
 exec /usr/local/bin/ttyd \
@@ -67,5 +68,4 @@ exec /usr/local/bin/ttyd \
     -t disableLeaveAlert=true \
     -t disableResizeOverlay=true \
     -t "theme=$THEME" \
-    tmux new-session -A -s "$SESSION" \
-    /usr/bin/microcom -s "$BAUD" -p "/dev/$DEV"
+    /bin/bash -c "$MO_PHIEN" _ "$SESSION" "$BAUD" "$DEV"

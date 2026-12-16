@@ -63,24 +63,33 @@ def test_c2_cham_phay_trong_query_term_phien():
     assert auth._ve_phien_hop_le({"uid": "u", "nc": sa, "ten": "t"}, "/term-phien/?arg=local")[0] is True
 
 
-# ---- C3: ttyd-one.sh (chay root) phai khoa tmux nhu phien-mo.sh
+# ---- C3: ttyd-one.sh (chay root) phai khoa tmux nhu phien-mo.sh, o MOI ket noi (microcom thoat -> ttyd tao lai phien)
 def test_c3_ttyd_one_khoa_tmux():
+    import re
     import shutil
     import subprocess
     import tempfile
     ma = open(os.path.join(os.path.dirname(__file__), "..", "src", "scripts", "ttyd-one.sh"), encoding="utf-8").read()
-    dong = [d for d in ma.splitlines() if d.startswith('tmux set-option -t "=$SESSION:"')]
-    assert len(dong) == 3 and ma.index(dong[-1]) < ma.index("exec /usr/local/bin/ttyd")
-    assert 'set-option -t "=$SESSION:" mouse off' not in ma            # van cuon duoc lich su bang chuot
+    mo = re.search(r"MO_PHIEN='(.*?)'\n", ma, re.S).group(1)
+    assert '/bin/bash -c "$MO_PHIEN"' in ma and "new-session -A" not in ma.split("exec /usr/local/bin/ttyd")[1]
+    assert "mouse off" not in mo                                     # van cuon duoc lich su bang chuot
+    assert mo.index("set-option") < mo.index("exec tmux attach")
     if not shutil.which("tmux"):
         return
-    sock = os.path.join(tempfile.mkdtemp(), "s")
-    t = ["tmux", "-S", sock]
-    subprocess.run(t + ["new-session", "-d", "-s", "console-ttyUSB9", "sleep 30"], check=True)
+    d = tempfile.mkdtemp()
+    sock = os.path.join(d, "s")
+    # tmux gia: chuyen moi lenh vao socket rieng, thay microcom bang `sleep` va khong attach (khong co terminal)
+    gia = os.path.join(d, "bin")
+    os.mkdir(gia)
+    with open(os.path.join(gia, "tmux"), "w") as f:
+        f.write('#!/bin/sh\nif [ "$1" = attach-session ]; then exit 0; fi\nexec /usr/bin/tmux -S %s "$@"\n' % sock)
+    os.chmod(os.path.join(gia, "tmux"), 0o755)
+    ct = mo.replace("/usr/bin/microcom -s \"$2\" -p \"/dev/$3\"", "sleep 30").replace("exec tmux attach", "tmux attach")
+    env = dict(os.environ, PATH=gia + ":" + os.environ["PATH"])
     try:
-        for d in dong:
-            subprocess.run(["bash", "-c", d.replace("tmux ", "tmux -S %s " % sock, 1).replace("$SESSION", "console-ttyUSB9")], check=True)
-        gt = lambda k: subprocess.run(t + ["show-options", "-t", "=console-ttyUSB9:", "-v", k], capture_output=True, text=True).stdout.strip()
+        for _ in range(2):                                          # lan 2: phien da co -> van khoa lai
+            subprocess.run(["/bin/bash", "-c", ct, "_", "console-ttyUSB9", "9600", "ttyUSB9"], check=True, env=env)
+        gt = lambda k: subprocess.run(["/usr/bin/tmux", "-S", sock, "show-options", "-t", "=console-ttyUSB9:", "-v", k], capture_output=True, text=True).stdout.strip()
         assert gt("prefix") == "None" and gt("prefix2") == "None" and gt("default-command") == "/bin/false"
     finally:
-        subprocess.run(t + ["kill-server"])
+        subprocess.run(["/usr/bin/tmux", "-S", sock, "kill-server"])
