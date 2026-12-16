@@ -709,10 +709,24 @@ def dat_lai_mfa(uid):
     _sua(f)
 
 
+_QT_CACHE = {}          # ten -> (ket qua, luc): giam quet nhom NSS/LDAP moi request (mfa_bat_buoc chay o moi request); chi nho ket qua thanh cong
+
+
 def linux_quan_tri(ten):
-    """root hoac thanh vien nhom sudo/wheel/admin that cua he dieu hanh. Loi tra nhom (NSS/LDAP) BAY RA cho nguoi goi tu quyet (cong quyen fail-closed)."""
+    """root hoac thanh vien nhom sudo/wheel/admin that cua he dieu hanh (nho 30 giay). Loi tra nhom (NSS/LDAP) BAY RA cho nguoi goi tu quyet (cong quyen fail-closed)."""
     if ten == "root":
         return True
+    c = _QT_CACHE.get(ten)
+    if c and time.time() - c[1] < 30:
+        return c[0]
+    kq = _quan_tri_that(ten)
+    if len(_QT_CACHE) > 512:
+        _QT_CACHE.clear()
+    _QT_CACHE[ten] = (kq, time.time())
+    return kq
+
+
+def _quan_tri_that(ten):
     import grp
     import pwd
     try:
