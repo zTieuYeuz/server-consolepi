@@ -316,3 +316,52 @@ def test_a2_cat_bot_khong_bao_gio_cat_muc_dang_khoa(monkeypatch):
     assert os.path.getsize(CD.FILE) <= 20_000
     _khoi_dong_lai()
     assert all(CD.thu("khoa%02d" % i, "3.3.3.3", t0)[0] > 0 for i in range(30))          # ca 30 khoa con nguyen
+
+
+# ---- A3: het han khi khong thao tac 8 gio ----
+def _cu(c, truoc):
+    with c.session_transaction() as s:
+        s["hoat_dong"] = time.time() - truoc
+
+
+def test_a3_nhan_roi_qua_8_gio_bi_dang_xuat_nhung_chua_8_gio_van_vao(app):
+    c, _ = dn(app, "nv.nhanroi", [])
+    assert c.get("/tai-khoan", environ_overrides=ENV).status_code == 200
+    _cu(c, 7 * 3600)                                                   # doi chung: 7 gio van song
+    assert c.get("/tai-khoan", environ_overrides=ENV).status_code == 200
+    _cu(c, 8 * 3600 + 5)
+    r = c.get("/tai-khoan", environ_overrides=ENV)
+    assert r.status_code == 302 and "/login" in r.headers["Location"]
+    with c.session_transaction() as s:
+        assert not s.get("user")
+
+
+def test_a3_poll_nen_khong_tinh_la_thao_tac_nhung_chuyen_trang_va_post_thi_co(app):
+    c, _ = dn(app, "nv.nhanroi", [])
+    _cu(c, 3600)
+    c.get("/healthz", environ_overrides=ENV)
+    c.get("/tai-khoan", headers={"Accept": "*/*"}, environ_overrides=ENV)   # fetch chay nen
+    with c.session_transaction() as s:
+        assert time.time() - s["hoat_dong"] > 3500
+    c.get("/tai-khoan", headers={"Accept": "text/html"}, environ_overrides=ENV)
+    with c.session_transaction() as s:
+        assert time.time() - s["hoat_dong"] < 60
+    _cu(c, 3600)
+    c.get("/tai-khoan", headers={"Accept": "*/*", "X-CS-Nav": "1"}, environ_overrides=ENV)
+    with c.session_transaction() as s:
+        assert time.time() - s["hoat_dong"] < 60
+
+
+def test_a3_phien_cu_khong_co_moc_khong_bi_da_ra_va_nhan_moc(app):
+    c, _ = dn(app, "nv.nhanroi", [])
+    with c.session_transaction() as s:
+        s.pop("hoat_dong", None)
+    assert c.get("/tai-khoan", environ_overrides=ENV).status_code == 200
+    with c.session_transaction() as s:
+        assert s["hoat_dong"] > time.time() - 60
+
+
+def test_a3_nginx_auth_khong_kiem_nhan_roi_de_terminal_dang_go_khong_dut(app):
+    c, _ = dn(app, "nv.nhanroi", [])
+    _cu(c, 9 * 3600)
+    assert c.get("/_auth", environ_overrides=ENV).status_code == 200

@@ -548,12 +548,33 @@ MFA_TEMPLATE = _taisan.doc("web/auth.MFA_TEMPLATE.html")
 _DUOC_PHEP_KHI_CHUA_CAI_MFA = ("/tai-khoan", "/logout", "/login", "/thuong-hieu", "/favicon.ico", "/static")
 
 
+NHAN_ROI_GIAY = 8 * 3600       # 2.0.15: khong thao tac 8 gio thi het phien (tran tuyet doi van 7 ngay o permanent_session_lifetime)
+
+
+def _la_thao_tac_that():
+    """Thao tac cua nguoi dung (bam lien ket, gui bieu mau, chuyen trang kieu SPA). Poll/tu lam moi chay nen (fetch Accept */*) thi KHONG tinh."""
+    return request.method != "GET" or bool(request.headers.get("X-CS-Nav")) or "text/html" in request.headers.get("Accept", "")
+
+
+def _het_nhan_roi():
+    """True = phien da bo khong 8 gio (da xoa phien). Phien cu chua co moc: coi nhu vua hoat dong (khong da ai ra hang loat khi nang cap)."""
+    import time as _t
+    bay_gio, truoc = _t.time(), session.get("hoat_dong")
+    if isinstance(truoc, (int, float)) and bay_gio - truoc > NHAN_ROI_GIAY:
+        session.clear()
+        return True
+    if not isinstance(truoc, (int, float)) or (_la_thao_tac_that() and bay_gio - truoc > 60):
+        session["hoat_dong"] = bay_gio                    # ghi toi da 1 lan/phut: khong viet lai cookie moi yeu cau
+    return False
+
+
 def _hoan_tat_phien(uid, ten=None, rec=None):
     """Tao phien Flask moi {user, uid, ver, mfa_ok} (uid=None: tai khoan he thong chua co ban ghi). Tra redirect: /tai-khoan/cai-mfa neu phai cai MFA, nguoc lai '/'."""
     from consolesystem.core import nguoidung as _nd
     from ui.errlog import ghi_thao_tac
     session.clear()
     session.permanent = True
+    session["hoat_dong"] = __import__("time").time()
     session["xac_thuc_luc"] = __import__("time").time()      # 2.0.15: moc xac thuc de trang Console may khach doi nhap lai ma 2 lop sau 30 phut
     if uid:
         rec = _nd.doc()["nguoi_dung"][uid]
@@ -613,6 +634,8 @@ def register_auth(app):
         if request.path in PUBLIC_PATHS:
             return None
         if session.get("user"):
+            if _het_nhan_roi():
+                return redirect("/login")
             try:
                 n = nguoi_hien_tai()      # 2.0.10: phien phai CON HIEU LUC (user khong bi chan/xoa, ver khop, MFA da qua) - Chan/xoa/doi mat khau/dat lai MFA co hieu luc ngay
             except Exception as e:        # loi xac dinh nguoi dung (NSS/LDAP...): FAIL-CLOSED 403, khong 500
@@ -758,6 +781,7 @@ def register_auth(app):
         Nho vay terminal dung CHUNG phien dang nhap cua dashboard, khong can
         mat khau rieng nua.
         """
+        # KHONG kiem nhan roi o day: tra loi cua subrequest khong lam moi duoc cookie, nen terminal dang go (noi lai websocket) se bi dut oan.
         try:
             n = nguoi_hien_tai()
         except Exception as e:
