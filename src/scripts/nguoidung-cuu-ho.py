@@ -51,7 +51,7 @@ def main(argv=None):
         with ND.kho_tai(file_nd, file_khoa):
             if a.liet_ke:
                 if ND.kho_hong():
-                    print("KHO HONG (khong doc duoc). Dung --ve-mac-dinh de dat lai; root/sudo van dang nhap duoc bang mat khau he thong.")
+                    print("KHO HONG (khong doc duoc). Dung --ve-mac-dinh de dat lai; Chua dat lai thi root/sudo cung KHONG dang nhap web duoc.")
                     return 1
                 d = ND.doc()
                 for uid, u in sorted(d["nguoi_dung"].items(), key=lambda x: x[1]["ten"]):
