@@ -100,12 +100,23 @@ def dat_hook(dev):
         pass
 
 
+def xoa_dem():
+    """Xoa bo dem dan cua tmux (chung ca may, con lai sau khi giet phien): nguoi sau khong bam chuot giua dan ra duoc doan nguoi truoc da chep."""
+    try:
+        r = subprocess.run(["tmux", "list-buffers", "-F", "#{buffer_name}"], capture_output=True, text=True, timeout=5)
+        for ten in r.stdout.split():
+            subprocess.run(["tmux", "delete-buffer", "-b", ten], capture_output=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def giet(dev):
     """Ngat moi ket noi dang gan vao cong + xoa man hinh/lich su (kill phien tmux)."""
     try:
         subprocess.run(["tmux", "kill-session", "-t", _tx(ten_tmux(dev))], capture_output=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         pass
+    xoa_dem()
 
 
 def chiem(dev, chu, ten):
@@ -192,4 +203,5 @@ def dong_cua(ten):
                 ra.append(ten_tmux(dev))
         if ra:
             _ghi(d)
+            xoa_dem()
     return ra

@@ -465,3 +465,31 @@ def test_arg_ma_hoa_la_khong_lach_khoa(app, gia, dong_ho, monkeypatch):
     monkeypatch.setenv("CONSOLE_RBAC_GHI_NHAN", "1")
     for q in ("arg=x%26arg%3Dserial-ttyUSB0", "arg=serial-ttyUSB0%26arg%3Dx", "arg=%73erial-ttyUSB0%26x"):
         assert auth_uri(c, "/term-phien/ws?" + q) == 403, q
+
+
+# ------------------------------------------------------------------------------------------ 3 loi NV8 tim ra
+def test_ve_phien_rieng_khong_mo_duoc_cong_serial(monkeypatch, capsys):
+    """Ban ghi SSH da mo ve roi bi sua sang serial: phien-chay (chay theo ve, --chu) khong duoc goi microcom."""
+    g = runpy.run_path(os.path.join(os.path.dirname(__file__), "..", "src", "scripts", "phien-chay.py"))
+    goi = []
+    monkeypatch.setattr(subprocess, "call", lambda a, *k, **kw: goi.append(a) or 0)
+    p = {"loai": "serial", "cong": DEV, "baud": 9600}
+    g["mot_lan"](p, chu="uid-b")
+    assert not goi
+    g["mot_lan"](p)                                        # duong hop le serial-<cong>: van mo
+    assert goi and goi[0][-1] == DEV
+
+
+def test_ban_giao_xoa_bo_dem_dan(gia, dong_ho):
+    assert KS.chiem(DEV, "uid-a", "An")[0]
+    gia.mo_phien()
+    subprocess.run(["tmux", "new-session", "-d", "-s", "giu-may-chu", "sleep", "60"], check=True)   # may chu tmux con song sau khi giet phien cong
+    subprocess.run(["tmux", "set-buffer", "mat-khau-cua-an"], check=True)
+    assert KS.nha(DEV, "uid-a")[0]
+    assert subprocess.run(["tmux", "list-buffers"], capture_output=True, text=True).stdout == ""
+
+
+def test_nha_va_thu_hoi_o_trang_console_khong_tai_lai_trang():
+    """Tai lai /console/<cong> se nhung lai terminal -> nguoi vua bam giu cong lai ngay."""
+    s = open(os.path.join(os.path.dirname(__file__), "..", "src", "consolesystem", "web", "home.py"), encoding="utf-8").read()
+    assert "return;}location.assign('/');" in s

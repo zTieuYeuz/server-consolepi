@@ -787,7 +787,7 @@ def register_home(app):
         _nut = lambda duoi, nhan, cls: (f'<button type="button" class="btn {cls}" onclick="csSerial(\'{devname}\',\'{duoi}\')">{nhan}</button>')
         _js = """<script>function csSerial(d,v){if(!confirm(v==='nha'?'Nhả cổng? Kết nối hiện tại sẽ bị ngắt.':'Thu hồi cổng? Người đang dùng sẽ bị ngắt ngay.'))return;
 fetch('/phien/api/serial/'+d+'/'+v,{method:'POST',headers:{'Content-Type':'application/json','X-Console-Pi':'fetch'},body:'{}'}).then(function(r){return r.json();})
-.then(function(j){if(!j.ok)alert(j.loi||'Không thực hiện được.');location.reload();}).catch(function(){alert('Lỗi mạng.');});}</script>"""
+.then(function(j){if(!j.ok){alert(j.loi||'Không thực hiện được.');location.reload();return;}location.assign('/');}).catch(function(){alert('Lỗi mạng.');});}</script>"""
         if _giu and not _cua_toi:
             thu_hoi = _nut("thu-hoi", "Thu hồi cổng", "") + _js if (_n and not _n.get("hong") and _n["nc"].super_admin) else ""
             return render_page(

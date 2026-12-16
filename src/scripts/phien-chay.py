@@ -213,6 +213,9 @@ def lenh_cua(p, chu=None, ip=None):
 def mot_lan(p, chu=None):
     loai = p.get("loai")
     ten = p.get("ten") or p.get("host") or p.get("cong")
+    if chu and loai == "serial":      # ve phien rieng khong qua khoa cong: ban ghi SSH bi sua sang serial khong duoc mo cong (cong serial chi mo qua serial-<cong>)
+        in_ra("Cổng console chỉ mở từ mục Cổng console (tên cổng), không mở bằng phiên này.", "do")
+        return
     if loai == "telnet":
         cong = int(p.get("port") or 23)
         in_ra(f"== Telnet {p['host']}:{cong}  ({ten}) ==", "xanh")
