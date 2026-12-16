@@ -77,6 +77,17 @@ def phien_cua(nguoi, gio=time.time, dang_chay=lambda t: True):
         return "ssh-" + ma, ten
 
 
+def dong_cua(nguoi):
+    """Go phien SSH, ma xem va khoa may cua `nguoi` (bi chan/xoa); tra tap ten tmux can giet (viec giet tmux do noi goi lam)."""
+    with _KHOA:
+        d = _doc()
+        tmux = {p["tmux"] for p in d["phien"].values() if p["chu"] == nguoi and not p.get("chi_xem")}
+        d["phien"] = {k: v for k, v in d["phien"].items() if v["chu"] != nguoi and v.get("cho") != nguoi}
+        d["khoa"] = {m: k for m, k in d["khoa"].items() if k.get("chu") != nguoi}
+        _ghi(d)
+    return tmux
+
+
 HAN_MA_XEM = 600          # ma xem terminal nguoi khac song 10 phut (rà soát bảo mật-04)
 
 

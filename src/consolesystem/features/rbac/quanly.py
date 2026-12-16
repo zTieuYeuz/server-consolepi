@@ -10,6 +10,7 @@ from consolesystem.core import chongdoan as CD
 from consolesystem.core import duongdan as DD
 from consolesystem.core import nguoidung as ND
 from consolesystem.core import phien_co_chu as PV
+from consolesystem.features.terminal import ssh_phien as SP
 from consolesystem.features.rbac import khung as KHUNG
 from consolesystem.web import csrf as CSRF
 from consolesystem.web.auth import la_quan_tri, nguoi_hien_tai
@@ -113,6 +114,16 @@ def _danh_muc():
     return {"chuc_nang": cn, "tuy_chon": tc, "co_dinh_super_admin": CO_DINH_SUPER_ADMIN}
 
 
+def _dong_phien(uid, ten):
+    """Dong moi terminal dang mo cua nguoi dung: phien thiet bi (PV) va terminal SSH rieng (ssh_phien)."""
+    PV.dong_tat_ca_cua(uid)
+    try:
+        for t in SP.dong_cua(ten):
+            PV.tmux_giet(t)
+    except Exception as e:                                # noqa: BLE001 - viec chinh (chan/xoa) da xong, chi bao
+        print("[quan-ly-nguoi-dung] khong dong duoc terminal SSH cua user: %s" % type(e).__name__, flush=True)
+
+
 def _xoa_du_lieu_phien(uid):
     f = os.path.join(DD.THU_MUC_DU_LIEU, "phien", uid + ".json")
     try:
@@ -204,18 +215,18 @@ def register_quanly(app):
                 if tu_minh:
                     return _loi("Không tự chặn chính mình.")
                 ND.chan(uid)
-                PV.dong_tat_ca_cua(uid)                         # chan = dong moi phien dang mo cua ho (muc 6.2 (7))
+                _dong_phien(uid, ten)                           # chan = dong moi phien dang mo cua ho (muc 6.2 (7))
             elif hanh_dong == "mo-chan":
                 ND.mo_chan(uid)
             elif hanh_dong == "xoa":
                 if tu_minh:
                     return _loi("Không tự xóa chính mình.")
                 ND.xoa_user(uid)
-                PV.dong_tat_ca_cua(uid)
+                _dong_phien(uid, ten)
                 _xoa_du_lieu_phien(uid)
             elif hanh_dong == "dat-lai-mfa":
                 ND.dat_lai_mfa(uid)
-                PV.dong_tat_ca_cua(uid)                         # rà soát bảo mật L-10: phien terminal dang chay cua ho cung bi dong
+                _dong_phien(uid, ten)                           # rà soát bảo mật L-10: phien terminal dang chay cua ho cung bi dong
             elif hanh_dong == "cap-ma-ghi-danh":
                 ma, het = ND.cap_ma_ghi_danh(uid)
                 _ghi("Quản lý người dùng: cấp mã ghi danh MFA", ten)               # KHONG ghi ma vao nhat ky
@@ -227,7 +238,7 @@ def register_quanly(app):
                 ND.dat_super_admin(uid, bat)
             elif hanh_dong == "mat-khau":
                 ND.dat_mat_khau(uid, b.get("mat_khau"))
-                PV.dong_tat_ca_cua(uid)
+                _dong_phien(uid, ten)
             else:
                 return _loi("Hành động không hợp lệ.", 404)
         except ND.LoiNguoiDung as ex:

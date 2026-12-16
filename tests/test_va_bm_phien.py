@@ -50,3 +50,27 @@ def test_l1_baud_can_quyen_serial(app, monkeypatch):
     cs, us = dn(app, "co.serial", [], super_admin=True)
     PH._ghi(us, {"phien": [{"ma": "sx1", "loai": "serial", "ten": "s", "cong": "ttyUSB0", "baud": 115200}]})
     assert pj(cs, "/phien/api/sx1/baud", {}).get_json()["ok"] is True and goi        # ca hop le van chay
+
+
+# ---- L2: ten rut gon trung nhau khong dung chung phien tmux
+def test_l2_ten_rut_gon_khac_nhau():
+    from consolesystem.features.terminal import ssh_phien as SP
+    assert SP._an_toan("john.doe") != SP._an_toan("johndoe")
+    assert SP._an_toan("admin") == SP._an_toan("admin")
+
+
+# ---- L3: chan/xoa nguoi dung dong luon terminal SSH cua ho
+def test_l3_dong_phien_ssh_cua_nguoi(tmp_path, monkeypatch):
+    from consolesystem.features.terminal import ssh_phien as SP
+    monkeypatch.setattr(SP, "FILE", str(tmp_path / "ssh-phien.json"))
+    ma, tm = SP.phien_cua("an")
+    mb, tb = SP.phien_cua("binh")
+    SP.lay_khoa("10.0.0.1", "an")
+    SP.lay_khoa("10.0.0.2", "binh")
+    mx = SP.ma_xem("binh", "an")
+    assert mx
+    assert SP.dong_cua("an") == {tm}
+    d = SP._doc()
+    assert ma not in d["phien"] and mx not in d["phien"] and mb in d["phien"]        # phien cua Binh con nguyen
+    assert "10.0.0.1:22" not in d["khoa"] and "10.0.0.2:22" in d["khoa"]
+    assert SP.dong_cua("khong-co") == set()
