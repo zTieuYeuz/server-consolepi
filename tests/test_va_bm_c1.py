@@ -119,3 +119,18 @@ def test_f14_dia_chi_hop_le_van_chay(monkeypatch, tmp_path):
     # chua phan giai duoc luc luu token (offline luc cai) van luu duoc
     monkeypatch.setattr(K.socket, "getaddrinfo", lambda *a, **k: (_ for _ in ()).throw(K.socket.gaierror()))
     assert K.luu_cauhinh("https://kho.example.com", "tok")[0] is True
+
+
+# ---- T1: CSV lich su cai dat chan cong thuc
+def test_t1_csv_lich_su_chan_cong_thuc():
+    import csv
+    import io
+    from consolesystem.features.deploy_os import lichsu as L
+    b = {"bat_dau": 1700000000, "trang_thai": "xong", "ten_may": "=cmd|' /C calc'!A0", "hang": "+SUM(1)", "model": "@x", "serial": "-2+3", "mac": "\tX",
+         "ip": "10.0.0.5", "kichban": "Văn phòng, \"A\"", "os": "Windows 11", "so_xong": 3, "so_loi": 0, "tong": 3, "driver": ["d1"]}
+    ra = list(csv.reader(io.StringIO(L.xuat_csv([b]).lstrip("﻿"))))[1]
+    for o in ra:
+        assert not o.startswith(("=", "+", "-", "@", "\t", "\r")), o
+    assert "'=cmd|' /C calc'!A0" in ra
+    # ca hop le khong doi
+    assert "10.0.0.5" in ra and 'Văn phòng, "A"' in ra and ra[15:18] == ["3", "0", "3"]

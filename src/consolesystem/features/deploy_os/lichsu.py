@@ -31,6 +31,8 @@ import secrets
 import threading
 import time
 
+from consolesystem.core.esc import o_csv
+
 from ui.duongdan import THU_MUC_DU_LIEU
 from consolesystem.core.esc import esc_html_rong as _esc
 
@@ -256,13 +258,13 @@ def xuat_csv(ds):
                 "Kịch bản", "Hệ điều hành", "Bước xong", "Bước lỗi", "Tổng bước",
                 "Gói driver theo model"])
     for b in ds:
-        w.writerow([gio(b.get("bat_dau")), gio(b.get("xong_luc")), thoi_luong(b),
+        w.writerow([o_csv(c) for c in [gio(b.get("bat_dau")), gio(b.get("xong_luc")), thoi_luong(b),
                     TRANG_THAI.get(b.get("trang_thai"), ("?",))[0], b.get("loi", ""),
                     b.get("ten_may", ""), b.get("hang", ""), b.get("model", ""),
                     b.get("phien_ban", ""), b.get("serial", ""), b.get("mac", ""),
                     b.get("ip", ""), b.get("nen_tang", ""), b.get("kichban", ""),
                     b.get("os", ""), b.get("so_xong", 0), b.get("so_loi", 0),
-                    b.get("tong", 0), " ".join(b.get("driver") or [])])
+                    b.get("tong", 0), " ".join(b.get("driver") or [])]])   # hang/model/serial/ten may do may PXE gui len
     return "\ufeff" + out.getvalue()
 
 
