@@ -213,6 +213,8 @@ thiet-bi-mang	POST	/phien/api/nhanh
 thiet-bi-mang	POST	/phien/api/nhom/doi-ten
 thiet-bi-mang	POST	/phien/api/nhom/tao
 thiet-bi-mang	POST	/phien/api/nhom/xoa
+thiet-bi-mang	POST	/phien/api/serial/<dev>/nha
+thiet-bi-mang	POST	/phien/api/serial/<dev>/thu-hoi
 thiet-bi-mang	POST	/phien/api/xoa
 thiet-bi-mang	POST	/remote-desktop/cai
 thiet-bi-mang	POST	/remote-desktop/ket-noi
