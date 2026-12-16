@@ -379,6 +379,9 @@ def _render_settings(msg="", ok=True):
     <div class="card"><h3>Chứng chỉ HTTPS</h3>
       <p style="margin:0 0 10px">Dùng <code>https://</code> mà không bị cảnh báo: tải chứng chỉ của Console và cài vào máy của bạn một lần.</p>
       <a class="btn" href="/cai-ca">Tải chứng chỉ và xem hướng dẫn cài</a></div>
+    <div class="card"><h3>Truy cập từ bên ngoài</h3>
+      <p style="margin:0 0 10px">Cloudflare Tunnel, mở cổng modem (tên miền + chứng chỉ Let's Encrypt), VPN hoặc Tailscale: chọn đường phù hợp.</p>
+      <a class="btn" href="/truy-cap-ngoai">Xem hướng dẫn</a></div>
     {screen_card}
 
     <div class="card">

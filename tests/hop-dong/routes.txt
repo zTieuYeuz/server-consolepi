@@ -349,6 +349,9 @@
 /terminal/paste	POST	terminal_paste
 /thuong-hieu/<ten>	GET	thuong_hieu
 /tk/tai/<tok>/<ten>	GET	tk_tai
+/truy-cap-ngoai	GET	truy_cap_ngoai
+/truy-cap-ngoai/lay-chung-chi	POST	truy_cap_ngoai_lay
+/truy-cap-ngoai/tat	POST	truy_cap_ngoai_tat
 /uem	GET	uem_tq
 /uem/agent/cai/<ma>.ps1	GET	uem_ag_cai
 /uem/agent/ketqua	POST	uem_ag_kq

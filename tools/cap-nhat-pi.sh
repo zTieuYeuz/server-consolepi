@@ -17,6 +17,7 @@ if [ "$CS_BO_CUC" = moi ]; then
     chown consolepi-deploy:consolepi-deploy "$CS_DATA/o-dia" "$CS_DATA/lich-su-bao" 2>/dev/null || true
     [ -f "$DST/tools/cai-vnc.sh" ] && bash "$DST/tools/cai-vnc.sh" || echo "Canh bao: chua bat duoc nginx cho VNC"
     command -v wixl >/dev/null 2>&1 || apt-get install -y -qq wixl >/dev/null 2>&1 || echo "Canh bao: khong cai duoc wixl"
+    command -v certbot >/dev/null 2>&1 || apt-get install -y -qq certbot >/dev/null 2>&1 || echo "Canh bao: khong cai duoc certbot (khong lay duoc chung chi Let's Encrypt cho ten mien)"
     [ -f "$DST/tools/cai-agent-tls.sh" ] && bash "$DST/tools/cai-agent-tls.sh" || echo "Canh bao: chua bat duoc cong mTLS 8443 cho agent"
     [ -f "$DST/tools/cai-web-tls.sh" ] && { bash "$DST/tools/cai-web-tls.sh" || echo "Canh bao: chua bat duoc HTTPS cong 443 (cong 80 van chay)"; }
     systemctl daemon-reload
@@ -102,6 +103,7 @@ for f in "$SRC"/tools/cai-*.sh; do [ -f "$f" ] && install -m 755 "$f" "$DST/tool
 [ -f "$DST/tools/cai-vnc.sh" ] && bash "$DST/tools/cai-vnc.sh" || echo "Canh bao: chua bat duoc nginx cho VNC (xem thong bao tren)"
 # wixl de tao file MSI cai agent (Quan ly may tram, Agent); thieu mang/goi thi bo qua, script PowerShell van tao duoc
 command -v wixl >/dev/null 2>&1 || apt-get install -y -qq wixl >/dev/null 2>&1 || echo "Canh bao: khong cai duoc wixl (khong tao duoc file MSI cai agent)"
+command -v certbot >/dev/null 2>&1 || apt-get install -y -qq certbot >/dev/null 2>&1 || echo "Canh bao: khong cai duoc certbot (khong lay duoc chung chi Let's Encrypt cho ten mien)"
 # Cong mTLS 8443 cho agent (CA rieng + chung chi may chu + nginx), loi thi tra ban cu
 [ -f "$DST/tools/cai-agent-tls.sh" ] && bash "$DST/tools/cai-agent-tls.sh" || echo "Canh bao: chua bat duoc cong mTLS 8443 cho agent (xem thong bao tren)"
 [ -f "$DST/tools/cai-web-tls.sh" ] && { bash "$DST/tools/cai-web-tls.sh" || echo "Canh bao: chua bat duoc HTTPS cong 443 (cong 80 van chay)"; }

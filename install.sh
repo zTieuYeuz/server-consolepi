@@ -197,6 +197,10 @@ fi
 if ! command -v wixl >/dev/null 2>&1; then
     apt-get install -y -qq wixl 2>/dev/null || warn "Khong cai duoc wixl (khong tao duoc file MSI cai agent; script PowerShell van dung duoc)"
 fi
+# certbot: chung chi Let's Encrypt khi dung ten mien rieng (Cai dat, Truy cap tu ben ngoai; chi Super Admin bat) - khong co thi chi mat tinh nang do, trang se bao
+if ! command -v certbot >/dev/null 2>&1; then
+    apt-get install -y -qq certbot 2>/dev/null || warn "Khong cai duoc certbot (khong lay duoc chung chi Let's Encrypt cho ten mien; cai sau: sudo apt install certbot)"
+fi
 
 # ------------------------------------------------- 3. Lay ma nguon
 say "Chuan bi ma nguon"

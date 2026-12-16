@@ -30,6 +30,7 @@ TIEN_TO = {
     # Thiet bi mang
     "/phien": "thiet-bi-mang", "/ssh": "thiet-bi-mang", "/remote-desktop": "thiet-bi-mang", "/commands": "thiet-bi-mang", "/console": "thiet-bi-mang",
     "/term-phien": "thiet-bi-mang", "/term-console": "thiet-bi-mang", "/serial-may-khach": "thiet-bi-mang",
+    "/truy-cap-ngoai": SUPER,                            # ten mien + chung chi Let's Encrypt + mo cong 80: chi Super Admin (ca xem lan bam)
     "/serial-may-khach/nhat-ky": SUPER,                  # nhat ky co the chua bi mat thiet bi: chi Super Admin xem
     # Quan ly may tram
     "/uem": "may-tram", "/uem/trien-khai": "ag-winget", "/uem/trien-khai/kho": "ag-kho", "/uem/trien-khai/kich-ban": "ag-kichban", "/uem/trien-khai/dot": "ag-dot",

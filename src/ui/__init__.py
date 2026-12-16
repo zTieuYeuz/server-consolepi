@@ -33,6 +33,7 @@ from consolesystem.features.rbac.nguoidung import register_rbac   # noqa: F401,E
 from consolesystem.features.rbac.taikhoan import register_taikhoan   # noqa: F401,E402  (2.0.10)
 from consolesystem.features.rbac.quanly import register_quanly   # noqa: F401,E402  (2.0.10)
 from consolesystem.features.settings.cai_ca import register_cai_ca   # noqa: F401,E402  (2.0.15 HTTPS)
+from consolesystem.features.settings.truy_cap_ngoai import register_truy_cap_ngoai   # noqa: F401,E402  (2.0.15)
 from consolesystem.features.terminal.serial_may_khach import register_serial_may_khach   # noqa: F401,E402  (2.0.15)
 
 
@@ -71,5 +72,6 @@ def register_all(app):
     register_rustdesk(app)
     register_capnhat(app)
     register_cai_ca(app)
+    register_truy_cap_ngoai(app)
     register_serial_may_khach(app)
     return app

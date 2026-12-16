@@ -243,12 +243,14 @@ def thong_tin():
 
 def nginx_conf():
     d = _dir()
+    # ten-mien.map (core/ten_mien.py) co mat -> chon chung chi theo SNI (ten mien that), mac dinh van CA noi bo; khong thi nhu cu
+    cert, khoa = ("$cs_ssl_cert", "$cs_ssl_key") if os.path.exists(DIR_SNIPPET + "/ten-mien.map") else (d + "/web-chain.pem", d + "/web.key")
     return f"""# Console System - HTTPS cong 443 (2.0.15). Tao tu dong boi core/web_tls.py - KHONG sua tay.
 # File nay duoc include tu khoi server cong 80. Loi chung chi -> file bi go (.hong), cong 80 van chay.
 listen 443 ssl;
 listen [::]:443 ssl;
-ssl_certificate     {d}/web-chain.pem;
-ssl_certificate_key {d}/web.key;
+ssl_certificate     {cert};
+ssl_certificate_key {khoa};
 ssl_protocols TLSv1.2 TLSv1.3;
 ssl_session_cache shared:cs_ssl:2m;
 ssl_session_timeout 1h;

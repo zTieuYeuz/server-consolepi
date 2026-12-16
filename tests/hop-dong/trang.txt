@@ -108,6 +108,7 @@
 /tai-khoan/cai-mfa	200	text/html	ee68b99f31
 /tai-nguyen	302	text/html	07faefdcbb
 /terminal	403	text/html	95acc82117
+/truy-cap-ngoai	403	text/html	cb57bd09a3
 /uem	200	text/html	b8fc089677
 /uem/agent/ping	403	text/html	1c519c0ffe
 /uem/bao-cao	200	text/html	acb426ad38
