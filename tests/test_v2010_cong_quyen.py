@@ -46,6 +46,9 @@ def kho(tmp_path, monkeypatch):
     # Linux that cua may test: khong ai la sudo tru root (khong phu thuoc may chay test)
     from consolesystem.web import auth
     monkeypatch.setattr(auth, "_linux_quan_tri", lambda ten: ten == "root" or ten.startswith("sudo."))
+    # 2.0.15: tai khoan goc (root/sudo) luon bi dan vao cai MFA (test rieng o test_v2015_public_a.py); bo test nay kiem QUYEN nen coi goc nhu da qua MFA
+    can_cai_mfa = ND.can_cai_mfa
+    monkeypatch.setattr(ND, "can_cai_mfa", lambda u: False if u.get("goc") else can_cai_mfa(u))
     yield
     CD.xoa_het()
 
