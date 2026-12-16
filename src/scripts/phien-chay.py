@@ -206,7 +206,7 @@ def lenh_cua(p, chu=None, ip=None):
         dich = ip or host                                  # IP da kiem tra (chon_dich); HostKeyAlias giu known_hosts theo ten thiet bi
         return ["ssh"] + CO_AN_TOAN + ["-o", "UserKnownHostsFile=" + kh, "-o", "HostKeyAlias=" + host, "-p", cong, "--", f"{user}@{dich}"]
     if loai == "serial":
-        return ["/usr/bin/microcom", "-s", str(int(p.get("baud") or 9600)), "-p", f"/dev/{p['cong']}"]
+        return ["/opt/console-pi/scripts/microcom-khoa.py", str(int(p.get("baud") or 9600)), p["cong"]]
     return None
 
 

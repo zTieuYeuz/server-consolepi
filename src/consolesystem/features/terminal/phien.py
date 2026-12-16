@@ -843,8 +843,8 @@ def register_phien(app):
             return jsonify({"ok": True})
         co = subprocess.run(["tmux", "has-session", "-t", _tx(tmux)], capture_output=True, timeout=5).returncode == 0
         if co and dang != baud:
-            subprocess.run(["tmux", "respawn-pane", "-k", "-t", _tx(tmux), "/usr/bin/microcom", "-s", baud,
-                            "-p", "/dev/" + p["cong"]], capture_output=True, timeout=5)
+            subprocess.run(["tmux", "respawn-pane", "-k", "-t", _tx(tmux), "/opt/console-pi/scripts/microcom-khoa.py", baud,
+                            p["cong"]], capture_output=True, timeout=5)
         if co:
             subprocess.run(["tmux", "set-option", "-t", _tx(tmux), "@baud", baud], capture_output=True, timeout=5)
         return jsonify({"ok": True})

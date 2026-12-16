@@ -84,7 +84,7 @@ def test_c3_ttyd_one_khoa_tmux():
     with open(os.path.join(gia, "tmux"), "w") as f:
         f.write('#!/bin/sh\nif [ "$1" = attach-session ]; then exit 0; fi\nexec /usr/bin/tmux -S %s "$@"\n' % sock)
     os.chmod(os.path.join(gia, "tmux"), 0o755)
-    ct = mo.replace("/usr/bin/microcom -s \"$2\" -p \"/dev/$3\"", "sleep 30").replace("exec tmux attach", "tmux attach")
+    ct = mo.replace("/opt/console-pi/scripts/microcom-khoa.py \"$2\" \"$3\"", "sleep 30").replace("exec tmux attach", "tmux attach")
     env = dict(os.environ, PATH=gia + ":" + os.environ["PATH"])
     try:
         for _ in range(2):                                          # lan 2: phien da co -> van khoa lai

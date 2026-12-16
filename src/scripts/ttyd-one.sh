@@ -40,7 +40,7 @@ THEME='{"background":"#0f1114","foreground":"#d5dae2","cursor":"#4CAF50","select
 # dich thanh phim Mui ten -> lan chuot de xem lai man hinh lai hoa ra goi lai
 # cac lenh cu. Bat roi thi banh xe cuon dung lich su man hinh.
 tmux new-session -A -d -s "$SESSION" \
-    /usr/bin/microcom -s "$BAUD" -p "/dev/$DEV" 2>/dev/null || true
+    /opt/console-pi/scripts/microcom-khoa.py "$BAUD" "$DEV" 2>/dev/null || true
 tmux set-option -g mouse on 2>/dev/null || true
 # Mo cung phien tren 2 man hinh khac kich thuoc (man cam ung + laptop): mac
 # dinh tmux thu theo man NHO NHAT -> thanh trang thai nam giua khung, phan
@@ -52,7 +52,7 @@ tmux set-option -g status off 2>/dev/null || true
 
 # Moi ket noi ttyd chay doan nay (root): tao phien neu microcom da thoat roi KHOA tmux (tat phim tien to Ctrl+B ... `:` = shell root,
 # shell mac dinh cua cua so moi = /bin/false, giong khoa_tmux o phien-mo.sh; khong tat chuot: banh xe cuon lich su van dung duoc), roi moi attach.
-MO_PHIEN='tmux new-session -d -s "$1" /usr/bin/microcom -s "$2" -p "/dev/$3" 2>/dev/null
+MO_PHIEN='tmux new-session -d -s "$1" /opt/console-pi/scripts/microcom-khoa.py "$2" "$3" 2>/dev/null
 tmux set-option -t "=$1:" prefix None; tmux set-option -t "=$1:" prefix2 None; tmux set-option -t "=$1:" default-command /bin/false
 exec tmux attach-session -t "=$1:"'
 
