@@ -23,8 +23,8 @@ KHOA_DAU = 30             # giay khoa o lan vuot nguong dau, nhan doi moi lan ti
 KHOA_TOI_DA = 300
 HAN_QUEN = 30 * 86400     # cap (ten, IP) da dang nhap dung duoc nho chung nay
 TOI_DA_MUC = 5000
-TOI_DA_TEP = 2_000_000    # byte: tep lon hon thi bo qua (khong nap)
-GHI_TOI_DA = 1_500_000    # byte: tep CHUNG TA ghi khong bao gio vuot muc nay (< TOI_DA_TEP)
+TOI_DA_TEP = 6_000_000    # byte: tep lon hon thi bo qua (khong nap)
+GHI_TOI_DA = 5_000_000    # byte: tep CHUNG TA ghi khong bao gio vuot muc nay (< TOI_DA_TEP)
 GHI_CACH = 5.0            # giay giua hai lan ghi (tru khi mot khoa vua bat dau)
 FILE = None               # None = <thu muc du lieu>/chong-doan.json (test/cuu ho dat duong dan khac)
 
@@ -108,10 +108,16 @@ def _luu(ngay):
         try:
             while True:                                          # tep ghi ra LUON nho hon gioi han doc (khong thi lan khoi dong sau bo ca tep = mat khoa)
                 obj = {"v": 1, "ds": dict(ds), "quen": [[t, i, luc] for (t, i), luc in quen]}
-                if len(json.dumps(obj)) <= GHI_TOI_DA or not (ds or quen):
+                if len(json.dumps(obj, ensure_ascii=False).encode("utf-8")) <= GHI_TOI_DA:
                     break
-                ds, quen = ds[:len(ds) * 4 // 5], quen[:len(quen) * 4 // 5]
-            ghi_json(_duong(), obj, mode=0o600)
+                n_khoa = sum(1 for _k, v in ds if v[2] > bay_gio)
+                if quen:                                         # cat truoc: danh sach "da dang nhap dung", roi muc chua khoa; KHONG BAO GIO cat muc dang khoa
+                    quen = quen[:len(quen) * 4 // 5]
+                elif len(ds) > n_khoa:
+                    ds = ds[:max(n_khoa, len(ds) * 4 // 5)]
+                else:
+                    break                                        # chi con muc dang khoa: toi da TOI_DA_MUC x ~330 byte (< TOI_DA_TEP)
+            ghi_json(_duong(), obj, mode=0o600, ensure_ascii=False)
             _ghi_cuoi[0] = time.monotonic()
             with _khoa_lock:
                 _mtime[0] = _mtime_tep()

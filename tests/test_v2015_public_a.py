@@ -300,3 +300,19 @@ def test_a2_muc_hong_bi_bo_rieng_muc_con_lai_van_nap():
     with open(CD.FILE, "w") as f:
         f.write('{"ds": {"p:xau|1.1.1.1": ["a"], "p:tot|1.1.1.1": [9, %d, %d]}, "quen": [[1], ["t", "9.9.9.9", %d]]}' % (t0, t0 + 100, t0))
     assert CD.thu("tot", "1.1.1.1", t0 + 1)[0] > 0 and CD._tin("t", "9.9.9.9", t0 + 2)
+
+
+def test_a2_cat_bot_khong_bao_gio_cat_muc_dang_khoa(monkeypatch):
+    from consolesystem.core import chongdoan as CD
+    monkeypatch.setattr(CD, "GHI_TOI_DA", 20_000)                            # ep gioi han nho de buoc phai cat
+    t0 = time.time()
+    with CD._khoa_lock:
+        for i in range(400):
+            CD._ds["p:chua.khoa%04d|1.1.1.1" % i] = [1, t0 - 10 - i, 0]
+            CD._quen[("nguoi%04d" % i, "2.2.2.2")] = t0 - i
+        for i in range(30):
+            CD._ds["p:khoa%02d|3.3.3.3" % i] = [9, t0 - 900 - i, t0 + 250]
+    CD._luu(True)
+    assert os.path.getsize(CD.FILE) <= 20_000
+    _khoi_dong_lai()
+    assert all(CD.thu("khoa%02d" % i, "3.3.3.3", t0)[0] > 0 for i in range(30))          # ca 30 khoa con nguyen
