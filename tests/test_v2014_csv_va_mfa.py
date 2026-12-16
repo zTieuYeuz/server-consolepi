@@ -104,7 +104,8 @@ def _vao(app, ten, goc):
     uid = ND.tao_user(ten, "local", MK, mfa_bat_buoc=False, goc=goc, super_admin=True)
     c = app.test_client()
     r = c.post("/login", data={"username": ten, "password": MK}, environ_overrides=ENV)
-    assert r.status_code == 302 and "mfa" not in r.headers["Location"]
+    assert r.status_code == 302 and "/login/mfa" not in r.headers["Location"]
+    assert r.headers["Location"].endswith("/tai-khoan/cai-mfa") is goc          # 2.0.15: tai khoan goc luon bi dan vao cai MFA (khong khoa ngoai)
     return c, uid
 
 
@@ -119,9 +120,9 @@ def test_goc_chua_mfa_thay_canh_bao_va_khong_bi_chan(app):
     t = _trang(c)
     than = t.split('<div id="ql-app"')[0]
     assert CANH in than and "chưa bật xác thực hai bước" in than
-    assert c.get("/", environ_overrides=ENV).status_code == 200
+    assert c.get("/", environ_overrides=ENV).headers["Location"].endswith("/tai-khoan/cai-mfa")          # 2.0.15: chua cai MFA thi chua dung duoc gi khac
     j = c.get("/tai-khoan/api", environ_overrides=ENV).get_json()
-    assert j["ok"] and j["cho_cai_mfa"] is False and j["mfa"]["da_cai"] is False
+    assert j["ok"] and j["cho_cai_mfa"] is True and j["mfa"]["da_cai"] is False
     c.set_cookie("cs-lang", "en")
     en = _trang(c)
     assert "This root account does not have two-step verification" in en and "Tài khoản gốc này chưa bật" not in en
@@ -156,7 +157,7 @@ def test_goc_tai_khoan_he_dieu_hanh_dang_nhap_nhu_cu_va_thay_canh_bao(app, monke
     monkeypatch.setattr(auth, "_xac_thuc_pam", lambda ten, mk: (ten == "root" and mk == MK, ""))
     c = app.test_client()
     r = c.post("/login", data={"username": "root", "password": MK}, environ_overrides=ENV)
-    assert r.status_code == 302 and "mfa" not in r.headers["Location"]
+    assert r.status_code == 302 and r.headers["Location"].endswith("/tai-khoan/cai-mfa")
     assert CANH in _trang(c)
 
 

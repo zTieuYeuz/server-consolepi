@@ -84,7 +84,7 @@ def _tao_kho_tu_rbac(du_lieu, tt, root):
     da = set()
     for ten in dict.fromkeys(goc):                       # tai khoan he thong: goc + Super Admin (luon vao duoc bang PAM, duong cuu ho)
         try:
-            ND.tao_user(ten, "linux", mfa_bat_buoc=False, goc=True, super_admin=True)
+            ND.tao_user(ten, "linux", mfa_bat_buoc=True, goc=True, super_admin=True)
             da.add(ten.casefold())
             tt["user_moi"] += 1
         except ND.LoiNguoiDung as e:

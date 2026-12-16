@@ -47,7 +47,7 @@ def main(argv=None):
                 d = ND.doc()
                 for uid, u in sorted(d["nguoi_dung"].items(), key=lambda x: x[1]["ten"]):
                     print("%-24s %-6s %-10s %s%s mfa=%s" % (u["ten"], u["loai"], u["trang_thai"], "super-admin " if u["super_admin"] else "", "goc " if u["goc"] else "",
-                                                           "da-cai" if u["mfa"]["da_cai"] else ("bat-buoc-chua-cai" if u["mfa"]["bat_buoc"] else "khong")))
+                                                           "da-cai" if u["mfa"]["da_cai"] else ("bat-buoc-chua-cai" if ND.mfa_bat_buoc(u) else "khong")))
                 return 0
             if a.ve_mac_dinh:
                 for f in (file_nd, os.path.join(CN.thu_muc_du_lieu(root), "rbac.json")):
@@ -68,6 +68,8 @@ def main(argv=None):
                 ND._sua(lambda d: d["nguoi_dung"][uid]["mfa"].update(bat_buoc=False))
                 dichuyen._nhat_ky(root, viec="cuu-ho-nguoi-dung", lenh="tat-mfa", nguoi=u["ten"])
                 print("Da tat MFA cua %s (phien dang mo cua ho het hieu luc)." % u["ten"])
+                if u.get("goc"):
+                    print("Luu y: %s la tai khoan goc nen MFA luon bat buoc: lan dang nhap sau se duoc dan vao cai lai MFA (khong can ma ghi danh)." % u["ten"])
             elif a.mo_chan:
                 ND.mo_chan(uid)
                 dichuyen._nhat_ky(root, viec="cuu-ho-nguoi-dung", lenh="mo-chan", nguoi=u["ten"])

@@ -63,7 +63,7 @@ def test_chuyen_dung_nguoi_dung_nhom_phien_va_khong_con_mat_khau(tmp_path, moi):
     assert set(ten) == {"root", "pi", "admin2", "ql", "vh1", "xem1", "Ma.Con"}                  # 'ten sai!' va vai tro la bi bo qua, 'pi' khong trung
     assert {b[0] for b in tt["bo_qua"]} == {"ten sai!", "la"}
     for g in ("root", "pi", "admin2"):
-        assert ten[g]["goc"] and ten[g]["super_admin"] and ten[g]["loai"] == "linux" and not ten[g]["mfa"]["bat_buoc"]          # tai khoan goc KHONG bi ep MFA
+        assert ten[g]["goc"] and ten[g]["super_admin"] and ten[g]["loai"] == "linux" and ten[g]["mfa"]["bat_buoc"]          # 2.0.15: tai khoan goc bi ep MFA (khong can ma ghi danh, khong bi khoa ngoai)
     assert ten["ql"]["super_admin"] and not ten["ql"]["goc"]
     nhom = {r["tao_san"]: rid for rid, r in d["nhom_vai_tro"].items()}
     assert ten["vh1"]["nhom_vai_tro"] == [nhom["vanhanh"]] and ten["xem1"]["nhom_vai_tro"] == [nhom["chixem"]] and ten["Ma.Con"]["nhom_vai_tro"] == [nhom["chixem"]]

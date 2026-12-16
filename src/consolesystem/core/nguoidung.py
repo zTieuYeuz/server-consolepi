@@ -343,6 +343,8 @@ def sua_user(uid, ten=None, nhom_vai_tro=None, mfa_bat_buoc=None):
                 raise LoiNguoiDung("Nhóm vai trò không tồn tại.")
             u["nhom_vai_tro"] = nv
         if mfa_bat_buoc is not None:
+            if u["goc"] and not mfa_bat_buoc:
+                raise LoiNguoiDung("Tài khoản gốc (root/sudo) luôn bắt buộc xác thực hai lớp.")
             u["mfa"]["bat_buoc"] = bool(mfa_bat_buoc)
     _sua(f)
 
@@ -707,8 +709,13 @@ def dat_lai_mfa(uid):
     _sua(f)
 
 
+def mfa_bat_buoc(u):
+    """Tai khoan goc (root/sudo tu tao) LUON bat buoc MFA, ke ca ban ghi cu luu bat_buoc=False (2.0.15 vá trước khi public). Tai khoan goc khong can ma ghi danh nen khong bi khoa ngoai."""
+    return bool(u["mfa"]["bat_buoc"] or u.get("goc"))
+
+
 def can_cai_mfa(u):
-    return bool(u["mfa"]["bat_buoc"] and not u["mfa"]["da_cai"])
+    return bool(mfa_bat_buoc(u) and not u["mfa"]["da_cai"])
 
 
 def mo_ta_cong_khai(uid, d=None):
@@ -716,6 +723,6 @@ def mo_ta_cong_khai(uid, d=None):
     d = d or doc()
     u = d["nguoi_dung"][uid]
     return {"uid": uid, "ten": u["ten"], "loai": u["loai"], "trang_thai": u["trang_thai"], "goc": u["goc"], "super_admin": u["super_admin"],
-            "nhom_vai_tro": list(u["nhom_vai_tro"]), "mfa_bat_buoc": u["mfa"]["bat_buoc"], "mfa_da_cai": u["mfa"]["da_cai"], "can_ma_ghi_danh": can_ma_ghi_danh(u),
+            "nhom_vai_tro": list(u["nhom_vai_tro"]), "mfa_bat_buoc": mfa_bat_buoc(u), "mfa_da_cai": u["mfa"]["da_cai"], "can_ma_ghi_danh": can_ma_ghi_danh(u),
             "ma_ghi_danh_con_han": bool((u["mfa"].get("ghi_danh") or {}).get("het", 0) >= time.time()),
             "nhom_nguoi_dung": [g for g, x in d["nhom_nguoi_dung"].items() if uid in x["thanh_vien"]], "dang_nhap_cuoi": u["dang_nhap_cuoi"]}

@@ -583,7 +583,7 @@ def _bat_dau_phien(username):
             return "Tài khoản này chưa được cấp quyền. Nhờ quản trị thêm vào Quản lý người dùng."
         try:
             _nd.khoi_tao_mac_dinh()
-            uid = _nd.tao_user(username, "linux", mfa_bat_buoc=False, goc=True, super_admin=True)
+            uid = _nd.tao_user(username, "linux", mfa_bat_buoc=True, goc=True, super_admin=True)
         except Exception as _loi:           # kho hong/ghi loi: root/sudo van vao duoc (khong co ban ghi)
             _bo_qua(_loi)
             return _hoan_tat_phien(None, ten=username)
