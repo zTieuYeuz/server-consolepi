@@ -12,6 +12,7 @@ from consolesystem.core import rbac as RB
 SUPER = "super"           # co dinh, khong giao duoc
 DANG_NHAP = "dang-nhap"   # moi user da dang nhap, khong can quyen chuc nang
 SERIAL = "thiet-bi-mang.serial"    # tuy_chon trong nhom vai tro (mac dinh TAT)
+SERIAL_MAY_KHACH = "thiet-bi-mang.serial-may-khach"    # 2.0.15: cam day console vao MAY NGUOI DUNG, go lenh tren web (Web Serial). Mac dinh TAT; Super Admin luon co
 REMOTE_FILE = "thiet-bi-mang.remote-file"    # 2.0.11: truyen file qua Remote Desktop (mac dinh TAT; Super Admin luon co). Kiem o features/network/rdp_tep.py
 
 # tien to -> chuc nang | SUPER | DANG_NHAP. Tien to DAI NHAT thang (cung quy tac RB._khop: khop nguyen doan hoac dau '-').
@@ -28,7 +29,8 @@ TIEN_TO = {
     "/gopy": DANG_NHAP, "/tai-khoan": DANG_NHAP, "/cai-ca": DANG_NHAP,
     # Thiet bi mang
     "/phien": "thiet-bi-mang", "/ssh": "thiet-bi-mang", "/remote-desktop": "thiet-bi-mang", "/commands": "thiet-bi-mang", "/console": "thiet-bi-mang",
-    "/term-phien": "thiet-bi-mang", "/term-console": "thiet-bi-mang",
+    "/term-phien": "thiet-bi-mang", "/term-console": "thiet-bi-mang", "/serial-may-khach": "thiet-bi-mang",
+    "/serial-may-khach/nhat-ky": SUPER,                  # nhat ky co the chua bi mat thiet bi: chi Super Admin xem
     # Quan ly may tram
     "/uem": "may-tram", "/uem/trien-khai": "ag-winget", "/uem/trien-khai/kho": "ag-kho", "/uem/trien-khai/kich-ban": "ag-kichban", "/uem/trien-khai/dot": "ag-dot",
     "/uem/trien-khai/tt": "ag-dot", "/uem/trien-khai/lich-su": "ag-lichsu", "/rustdesk": "ho-tro-tu-xa", "/uem-vnc-ws": "ho-tro-tu-xa", "/uem/profiles": "cau-hinh-profile",
@@ -149,6 +151,8 @@ def phan_loai(method, path, tham_so=None):
             tc = SERIAL
     elif path == "/term-console" or path.startswith("/term-console/"):
         tc = SERIAL
+    elif path == "/serial-may-khach" or path.startswith("/serial-may-khach/"):
+        tc = SERIAL_MAY_KHACH
     elif cn == "ag-winget" and path == "/uem/trien-khai/chay" and method != "GET":        # tab theo hanh_dong
         hd = (tham_so("hanh_dong") if tham_so else "") or ""
         cn = {"cai": "ag-winget", "go": "ag-winget", "nang": "ag-winget", "kho": "ag-kho", "ungdung": "ag-kho"}.get(hd)

@@ -17,7 +17,7 @@ def _sinh(ra):
 MOI_2_0_10 = ("/tai-khoan", "/login/mfa", "/quan-ly-nguoi-dung", "/phien/api/dang-mo", "/phien/api/",
               "/remote-desktop/phien",                                     # 2.0.11: phien RDP da luu (cung chuc nang thiet-bi-mang)
               "/uem/cap-nhat-windows",                                     # 2.0.13: Cap nhat Windows (quyen rieng ag-capnhatwin, 2.0.9 khong co)
-              "/cai-ca")                                                   # 2.0.15: tai CA HTTPS cua web (moi nguoi da dang nhap)
+              "/cai-ca", "/serial-may-khach")                                                   # 2.0.15: tai CA HTTPS cua web; Console may khach (tuy chon rieng, mac dinh TAT)
 BO_2_0_10 = ("/nguoi-dung/luu", "/nguoi-dung/xoa")
 
 

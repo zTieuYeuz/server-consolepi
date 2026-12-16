@@ -307,6 +307,14 @@
 /rustdesk/vnc/api/may	GET	remote_vnc_may
 /rustdesk/vnc/api/tt/<ma>	GET	remote_vnc_tt
 /rustdesk/vnc/tai/<bits>	GET	remote_vnc_tai
+/serial-may-khach	GET	smk_trang
+/serial-may-khach/nhat-ky	GET	smk_ds
+/serial-may-khach/nhat-ky/<uid>/<tep>	GET	smk_xem
+/serial-may-khach/phien/<sid>/dong	POST	smk_dong
+/serial-may-khach/phien/<sid>/ghi	POST	smk_ghi
+/serial-may-khach/phien/mo	POST	smk_mo
+/serial-may-khach/tinh/<path:ten>	GET	smk_tinh
+/serial-may-khach/xac-thuc	POST	smk_xac_thuc
 /settings	GET	settings_page
 /settings/api/xem-mat-khau-terminal	POST	xem_mat_khau_terminal
 /settings/don-rac	POST	settings_don_rac

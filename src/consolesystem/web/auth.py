@@ -554,6 +554,7 @@ def _hoan_tat_phien(uid, ten=None, rec=None):
     from ui.errlog import ghi_thao_tac
     session.clear()
     session.permanent = True
+    session["xac_thuc_luc"] = __import__("time").time()      # 2.0.15: moc xac thuc de trang Console may khach doi nhap lai ma 2 lop sau 30 phut
     if uid:
         rec = _nd.doc()["nguoi_dung"][uid]
         session.update(user=rec["ten"], uid=uid, ver=rec["ver"], mfa_ok=not _nd.can_cai_mfa(rec))

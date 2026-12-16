@@ -219,6 +219,10 @@ thiet-bi-mang	POST	/phien/api/xoa
 thiet-bi-mang	POST	/remote-desktop/cai
 thiet-bi-mang	POST	/remote-desktop/ket-noi
 thiet-bi-mang	POST	/remote-desktop/phien/<ma>/mo
+thiet-bi-mang	POST	/serial-may-khach/phien/<sid>/dong
+thiet-bi-mang	POST	/serial-may-khach/phien/<sid>/ghi
+thiet-bi-mang	POST	/serial-may-khach/phien/mo
+thiet-bi-mang	POST	/serial-may-khach/xac-thuc
 thiet-bi-mang	POST	/ssh/connect
 thiet-bi-mang	POST	/ssh/nhuong
 thiet-bi-mang	POST	/ssh/paste

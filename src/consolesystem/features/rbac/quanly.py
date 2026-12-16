@@ -40,7 +40,9 @@ HIEN_THI = {
 HIEN_THI_TUY_CHON = {"thiet-bi-mang.serial": ("Gồm cổng console (serial)", "thiet-bi-mang",
                                               "Nhiều thiết bị mạng không có mật khẩu console: cổng serial tương đương quyền quản trị thiết bị đó."),
                      "thiet-bi-mang.remote-file": ("Truyền file qua Remote Desktop", "thiet-bi-mang",
-                                                   "File đi hai chiều giữa máy người dùng và máy remote: có thể mang mã độc. Mọi file được ghi nhật ký (tên, cỡ, SHA-256).")}
+                                                   "File đi hai chiều giữa máy người dùng và máy remote: có thể mang mã độc. Mọi file được ghi nhật ký (tên, cỡ, SHA-256)."),
+                     "thiet-bi-mang.serial-may-khach": ("Console máy khách (cắm dây vào máy người dùng)", "thiet-bi-mang",
+                                                        "Gõ lệnh vào thiết bị mạng qua dây console cắm ở máy của chính người dùng. Bắt buộc xác thực 2 lớp, nhập lại mã sau 30 phút. Chữ thiết bị trả về được ghi nhật ký trên Console, chỉ Super Admin xem.")}
 CO_DINH_SUPER_ADMIN = ["Cập nhật", "Sao lưu / khôi phục", "Nguồn điện", "Terminal máy này", "Quản lý người dùng"]
 
 
