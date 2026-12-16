@@ -2,10 +2,18 @@
 """Chong doan mat khau dang nhap (2.0.8 V2-1): dem that bai theo TEN dang nhap va theo IP, khoa tam co he so tang dan.
 Khoa theo CAP (ten, IP) va theo IP; khoa theo TEN chi la lop phu (nguong cao) va KHONG chan cap (ten, IP) da tung dang nhap thanh cong, de ke ngoai biet ten khong khoa duoc nguoi that.
 Giu cho (thu/xong) trong cung khoa de N yeu cau song song khong cung qua kiem tra. Khong ngu (sleep) trong worker; tu choi ngay kem so giay cho. Khoa chi la TAM THOI (toi da 5 phut) de khong bien thanh tu choi dich vu vinh vien.
-Luu trong bo nho: khoi dong lai dich vu la xoa (chap nhan duoc)."""
+2.0.15 (truoc khi public): trang thai LUU XUONG DIA (chong-doan.json, 0600) de khoi dong lai dich vu khong xoa khoa. Doc luc dung dau tien, co gioi han kich thuoc,
+bo muc hong, ep han khoa <= KHOA_TOI_DA (tep sua/dong ho nhay khong tao khoa dai); loi doc/ghi chi ghi nhat ky, dang nhap van chay (bo nho). Ghi giam tai (5 giay/lan,
+nhung ghi NGAY khi mot khoa bat dau). Quan tri tai may: `nguoidung-cuu-ho.py --mo-khoa-dang-nhap` xoa tep; dich vu dang chay thay tep doi/mat thi doc lai/bo nho."""
 import ipaddress
+import json
+import os
 import threading
 import time
+
+from consolesystem.core import duongdan as DD
+from consolesystem.core.nhatky import bo_qua as _bo_qua
+from consolesystem.core.store import ghi_json
 
 NGUONG_CAP = 5            # that bai truoc khi khoa tam theo cap (ten, IP)
 NGUONG_IP = 15            # theo IP (nhieu ten tu mot may)
@@ -15,10 +23,87 @@ KHOA_DAU = 30             # giay khoa o lan vuot nguong dau, nhan doi moi lan ti
 KHOA_TOI_DA = 300
 HAN_QUEN = 30 * 86400     # cap (ten, IP) da dang nhap dung duoc nho chung nay
 TOI_DA_MUC = 5000
+TOI_DA_TEP = 2_000_000    # byte: tep lon hon thi bo qua (khong nap)
+GHI_CACH = 5.0            # giay giua hai lan ghi (tru khi mot khoa vua bat dau)
+FILE = None               # None = <thu muc du lieu>/chong-doan.json (test/cuu ho dat duong dan khac)
 
 _khoa_lock = threading.Lock()
 _ds = {}                  # khoa -> [so_that_bai (ke ca dang thu), lan_cuoi, den_luc_khoa]
 _quen = {}                # (ten, ip) -> luc dang nhap dung gan nhat
+_ghi_lock = threading.Lock()
+_mtime = ["chua-nap"]     # mtime_ns tep lan cuoi thay (None = khong co tep); khac gia tri hien tai = quan tri sua/xoa tu ben ngoai -> doc lai
+_ghi_cuoi = [0.0]
+
+
+def _duong():
+    return FILE or os.path.join(DD.THU_MUC_DU_LIEU, "chong-doan.json")
+
+
+def _mtime_tep():
+    try:
+        return os.stat(_duong()).st_mtime_ns
+    except FileNotFoundError:
+        return None
+
+
+def _doc_tep(bay_gio):
+    """Nap tu tep vao _ds/_quen (da giu _khoa_lock). Moi loi -> bo qua, giu rong."""
+    _ds.clear()
+    _quen.clear()
+    try:
+        with open(_duong(), "rb") as f:
+            tho = f.read(TOI_DA_TEP + 1)
+        if len(tho) > TOI_DA_TEP:
+            raise ValueError("tep chong-doan qua lon, bo qua")
+        d = json.loads(tho.decode("utf-8"))
+        for k, v in list(d.get("ds", {}).items())[:TOI_DA_MUC]:
+            n, cuoi, den = (float(x) for x in v)
+            if isinstance(k, str) and len(k) <= 200 and all(x == x and abs(x) < 1e12 for x in (n, cuoi, den)):
+                cuoi = min(cuoi, bay_gio)
+                den = min(den, bay_gio + KHOA_TOI_DA)
+                if den > bay_gio or bay_gio - cuoi <= CUA_SO:
+                    _ds[k] = [max(0, min(int(n), 10_000)), cuoi, den if den > bay_gio else 0]
+        for t, ip, luc in list(d.get("quen", []))[:TOI_DA_MUC]:
+            if isinstance(t, str) and isinstance(ip, str) and 0 < float(luc) <= bay_gio and bay_gio - float(luc) < HAN_QUEN:
+                _quen[(t[:64], ip[:64])] = float(luc)
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, TypeError, AttributeError, UnicodeDecodeError) as e:
+        _ds.clear()
+        _quen.clear()
+        _bo_qua(e, "chongdoan")
+    _mtime[0] = _mtime_tep()
+
+
+def _dong_bo(bay_gio):
+    """Goi dau moi thu()/xong() (giu _khoa_lock): lan dau nap tep; sau do tep bi sua/xoa ben ngoai (quan tri go khoa) thi nap lai."""
+    if _ghi_lock.locked():                                       # chinh minh dang ghi (mtime doi truoc khi ghi nho): khong coi la sua tu ben ngoai
+        return
+    try:
+        m = _mtime_tep()
+    except OSError as e:
+        _bo_qua(e, "chongdoan")
+        return
+    if _mtime[0] != m:
+        _doc_tep(bay_gio)
+
+
+def _luu(ngay):
+    """Ghi trang thai xuong dia (goi SAU khi nha _khoa_lock). ngay=False: toi da mot lan / GHI_CACH. Loi chi ghi nhat ky."""
+    if not ngay and time.monotonic() - _ghi_cuoi[0] < GHI_CACH:
+        return
+    with _ghi_lock:                                              # chup trang thai TRONG khoa ghi: hai luong khong ghi de ban cu len ban moi
+        with _khoa_lock:
+            ds = dict(sorted(_ds.items(), key=lambda kv: kv[1][1], reverse=True)[:TOI_DA_MUC])
+            quen = sorted(_quen.items(), key=lambda kv: kv[1], reverse=True)[:TOI_DA_MUC]
+        try:
+            ghi_json(_duong(), {"v": 1, "ds": ds, "quen": [[t, i, luc] for (t, i), luc in quen]}, mode=0o600)
+            _ghi_cuoi[0] = time.monotonic()
+            with _khoa_lock:
+                _mtime[0] = _mtime_tep()
+        except OSError as e:
+            _ghi_cuoi[0] = time.monotonic()                      # dung ghi lai moi yeu cau khi dia hong
+            _bo_qua(e, "chongdoan")
 
 
 def _bo_loopback(ip):
@@ -82,7 +167,9 @@ def thu(ten, ip, bay_gio=None):
     (giu cho nguyen tu trong cung khoa) -> N yeu cau song song khong cung qua; goi xong(the, ...) de hoan lai khi dung/loi he thong."""
     bay_gio = time.time() if bay_gio is None else bay_gio
     tin = None
+    khoa_moi = False
     with _khoa_lock:
+        _dong_bo(bay_gio)
         tin = _tin(ten, ip, bay_gio)
         _quet(bay_gio)
         cho = 0
@@ -104,9 +191,12 @@ def thu(ten, ip, bay_gio=None):
             v[1] = bay_gio
             if v[0] >= ng:
                 v[2] = bay_gio + min(KHOA_TOI_DA, KHOA_DAU * (2 ** min(v[0] - ng, 10)))
+                khoa_moi = True
             _ds[k] = v
             da.append((k, ng))
-        return 0, (ten, ip, da)
+        the = (ten, ip, da)
+    _luu(khoa_moi)
+    return 0, the
 
 
 def xong(the, ket_qua, bay_gio=None):
@@ -116,6 +206,7 @@ def xong(the, ket_qua, bay_gio=None):
     bay_gio = time.time() if bay_gio is None else bay_gio
     ten, ip, da = the
     with _khoa_lock:
+        _dong_bo(bay_gio)
         for k, ng in da:
             v = _ds.get(k)
             if not v:
@@ -128,9 +219,18 @@ def xong(the, ket_qua, bay_gio=None):
                 v[2] = 0
         if ket_qua == "dung" and ip and not _bo_loopback(ip):
             _quen[(_n(ten), ip)] = bay_gio
+    _luu(False)
 
 
 def xoa_het():
-    with _khoa_lock:
+    """Xoa sach (bo nho + tep). Cuu ho tai may va test dung."""
+    with _ghi_lock, _khoa_lock:
         _ds.clear()
         _quen.clear()
+        try:
+            os.remove(_duong())
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            _bo_qua(e, "chongdoan")
+        _mtime[0] = _mtime_tep()

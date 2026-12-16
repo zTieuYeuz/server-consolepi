@@ -159,3 +159,119 @@ def test_a1_kiosk_co_cookie_phien_goc_cu_bi_dan_vao_cai_mfa(app, monkeypatch):
     c.post("/login", data={"username": "root", "password": MK}, environ_overrides=ENV)
     r = c.get("/nettools", headers={"X-ConsolePi-Local": "1"}, environ_overrides={"REMOTE_ADDR": "127.0.0.1"})
     assert r.status_code == 302 and r.headers["Location"].endswith(CAI)
+
+
+# ------------------------------------------------------------------------------------------------ A2 chong doan luu xuong dia
+def _khoi_dong_lai():
+    """Gia lap dich vu khoi dong lai: bo nho sach, chua nap tep."""
+    from consolesystem.core import chongdoan as CD
+    CD._ds.clear()
+    CD._quen.clear()
+    CD._mtime[0] = "chua-nap"
+
+
+def _khoa_cap(CD, ten="ke.tan.cong", ip="198.51.100.7", t0=1_800_000_000):
+    for _ in range(CD.NGUONG_CAP):
+        CD.thu(ten, ip, t0)
+    return t0
+
+
+def test_a2_khoa_con_sau_khoi_dong_lai_va_tep_0600():
+    from consolesystem.core import chongdoan as CD
+    t0 = _khoa_cap(CD)
+    assert CD.thu("ke.tan.cong", "198.51.100.7", t0 + 1)[0] > 0
+    assert (os.stat(CD.FILE).st_mode & 0o777) == 0o600
+    _khoi_dong_lai()
+    cho, the = CD.thu("ke.tan.cong", "198.51.100.7", t0 + 2)
+    assert cho > 0 and the is None                                           # van bi khoa
+    assert CD.thu("nguoi.khac", "198.51.100.8", t0 + 2)[0] == 0              # doi chung: nguoi khac khong bi anh huong
+
+
+def test_a2_doi_chung_khong_luu_thi_mat_khi_khoi_dong_lai(monkeypatch):
+    from consolesystem.core import chongdoan as CD
+    monkeypatch.setattr(CD, "_luu", lambda ngay: None)                       # hanh vi CU (chi bo nho)
+    t0 = _khoa_cap(CD)
+    _khoi_dong_lai()
+    assert CD.thu("ke.tan.cong", "198.51.100.7", t0 + 2)[0] == 0
+
+
+def test_a2_nho_cap_da_dang_nhap_dung_cung_con_sau_khoi_dong_lai():
+    from consolesystem.core import chongdoan as CD
+    t0 = 1_800_000_000
+    CD.xong(CD.thu("chu", "203.0.113.5", t0)[1], "dung", t0)
+    CD._ghi_cuoi[0] = 0.0
+    CD._luu(True)
+    _khoi_dong_lai()
+    CD.thu("nguoi.khac", "203.0.113.9", t0 + 5)                              # yeu cau dau tien sau khoi dong nap tep
+    assert CD._tin("chu", "203.0.113.5", t0 + 10)
+
+
+def test_a2_gioi_han_kich_thuoc_tep_lon_bi_bo_qua_va_dang_nhap_van_chay():
+    from consolesystem.core import chongdoan as CD
+    with open(CD.FILE, "w") as f:
+        f.write('{"ds": {"p:x|1.1.1.1": [99, 1799999999, 1900000000]}, "pad": "%s"}' % ("a" * (CD.TOI_DA_TEP + 10)))
+    assert CD.thu("x", "1.1.1.1", 1_800_000_000)[0] == 0                     # tep qua lon: khong nap, khong khoa
+
+
+@pytest.mark.parametrize("noi_dung", ["khong phai json", "[1,2,3]", '{"ds": 5}', '{"ds": {"k": "xau"}}', '{"ds": {"k": [1]}, "quen": [[1,2]]}', "", '{"ds": {"p:a|1.1.1.1": [NaN, 1, 2]}}'])
+def test_a2_tep_hong_hoac_la_thi_bo_qua_khong_nem_loi(noi_dung):
+    from consolesystem.core import chongdoan as CD
+    with open(CD.FILE, "w") as f:
+        f.write(noi_dung)
+    assert CD.thu("a", "1.1.1.1", 1_800_000_000)[0] == 0
+
+
+def test_a2_tep_bi_sua_khoa_qua_dai_bi_ep_ve_toi_da():
+    from consolesystem.core import chongdoan as CD
+    t0 = 1_800_000_000
+    with open(CD.FILE, "w") as f:
+        f.write('{"ds": {"p:a|1.1.1.1": [9, %d, %d]}}' % (t0, t0 + 10 ** 9))          # khoa "30 nam" do tep bi sua / dong ho nhay
+    cho = CD.thu("a", "1.1.1.1", t0 + 1)[0]
+    assert 0 < cho <= CD.KHOA_TOI_DA + 1
+    assert CD.thu("a", "1.1.1.1", t0 + CD.KHOA_TOI_DA + 5)[0] == 0
+
+
+def test_a2_loi_ghi_khong_lam_hong_dang_nhap(monkeypatch, app, kho):
+    from consolesystem.core import chongdoan as CD
+    from consolesystem.web import auth
+
+    def hong(*a, **k):
+        raise OSError("het cho")
+    monkeypatch.setattr(CD, "ghi_json", hong)
+    monkeypatch.setattr(auth, "_xac_thuc_pam", lambda ten, mk: (mk == "dung", "" if mk == "dung" else "Sai tài khoản hoặc mật khẩu."))
+    monkeypatch.setattr(auth, "_linux_quan_tri", lambda ten: True)
+    c = app.test_client()
+    for _ in range(CD.NGUONG_CAP):
+        assert c.post("/login", data={"username": "u1", "password": "sai"}, environ_overrides=ENV).status_code in (200, 401, 403)
+    r = c.post("/login", data={"username": "u2", "password": "dung"}, environ_overrides=ENV)           # nguoi khac van vao duoc du khong ghi duoc tep
+    assert r.status_code == 302
+
+
+def test_a2_ghi_giam_tai_nhung_ghi_ngay_khi_khoa_bat_dau(monkeypatch):
+    from consolesystem.core import chongdoan as CD
+    n = []
+    ghi_that = CD.ghi_json
+    monkeypatch.setattr(CD, "ghi_json", lambda *a, **k: (n.append(1), ghi_that(*a, **k))[1])
+    t0 = 1_800_000_000
+    for i in range(CD.NGUONG_CAP - 1):
+        CD.thu("a", "1.1.1.1", t0 + i)
+    assert len(n) == 1                                                       # 4 lan sai duoi nguong: chi 1 lan ghi (giam mon the SD)
+    CD.thu("a", "1.1.1.1", t0 + 10)                                          # lan thu 5: khoa bat dau -> ghi NGAY
+    assert len(n) == 2
+
+
+def test_a2_quan_tri_go_khoa_tai_may_dich_vu_dang_chay_thay_ngay(tmp_path, monkeypatch):
+    import subprocess
+    from consolesystem.core import chongdoan as CD
+    root = tmp_path / "goc"
+    (root / "data").mkdir(parents=True)
+    (root / ".bo-cuc-moi").write_text("")
+    monkeypatch.setattr(CD, "FILE", str(root / "data" / "chong-doan.json"))
+    CD._mtime[0] = "chua-nap"
+    t0 = _khoa_cap(CD, t0=__import__("time").time())
+    assert os.path.exists(CD.FILE) and CD.thu("ke.tan.cong", "198.51.100.7", t0 + 1)[0] > 0
+    r = subprocess.run([sys.executable, os.path.join(GOC, "src", "scripts", "nguoidung-cuu-ho.py"), "--thu-muc", str(root), "--mo-khoa-dang-nhap"], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and not os.path.exists(CD.FILE), r.stdout + r.stderr
+    assert "mo-khoa-dang-nhap" in (root / "migrate.log").read_text()
+    assert CD.thu("ke.tan.cong", "198.51.100.7", t0 + 2)[0] == 0              # dich vu KHONG khoi dong lai van thay khoa da go (khong ghi de lai tu bo nho)
+    assert CD.thu("ke.tan.cong", "198.51.100.7", t0 + 3)[0] == 0

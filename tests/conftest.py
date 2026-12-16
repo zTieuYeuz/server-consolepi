@@ -11,6 +11,20 @@ import pytest  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
+def _cach_ly_chongdoan(tmp_path_factory, monkeypatch):
+    """Chong doan (2.0.15) luu xuong dia: moi test mot tep rieng trong thu muc tam, khong bao gio dung toi thu muc du lieu cua may chay test."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+    from consolesystem.core import chongdoan as cd
+    monkeypatch.setattr(cd, "FILE", str(tmp_path_factory.mktemp("cd") / "chong-doan.json"))
+    cd._mtime[0] = "chua-nap"
+    cd._ghi_cuoi[0] = 0.0
+    cd._ds.clear()
+    cd._quen.clear()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _cach_ly_khoa_serial(tmp_path_factory, monkeypatch):
     """Khoa cong console (core/khoa_serial) ghi du lieu + goi tmux: ep vao thu muc tam va may chu tmux RIENG, khong dung toi tmux/du lieu that cua may chay test."""
     import sys

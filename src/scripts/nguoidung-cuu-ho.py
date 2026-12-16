@@ -5,6 +5,7 @@
     sudo python3 .../nguoidung-cuu-ho.py --tat-mfa <ten>        tat va xoa MFA cua mot nguoi (mat dien thoai, lech gio)
     sudo python3 .../nguoidung-cuu-ho.py --mo-chan <ten>        mo chan
     sudo python3 .../nguoidung-cuu-ho.py --dat-mat-khau <ten>   dat mat khau moi cho user local (hoi o nhap AN hoac doc bien CS_MAT_KHAU_MOI; KHONG nhan qua tham so dong lenh)
+    sudo python3 .../nguoidung-cuu-ho.py --mo-khoa-dang-nhap    go MOI khoa chong do mat khau (xoa chong-doan.json; dich vu dang chay tu doc lai, khong can khoi dong lai)
     sudo python3 .../nguoidung-cuu-ho.py --ve-mac-dinh          xoa kho nguoi dung + rbac.json: root/sudo = Super Admin, nguoi khac mat quyen (nhu rbac-reset.py)
     --thu-muc DUONG   thu muc du lieu goc (mac dinh $CONSOLE_PI_DATA hoac /var/lib/console-system | /var/lib/console-pi)"""
 import argparse
@@ -13,6 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from consolesystem.core import chongdoan as CD  # noqa: E402
 from consolesystem.core import chuyen_nguoidung as CN  # noqa: E402
 from consolesystem.core import dichuyen  # noqa: E402
 from consolesystem.core import nguoidung as ND  # noqa: E402
@@ -35,9 +37,16 @@ def main(argv=None):
     g.add_argument("--mo-chan", metavar="TEN")
     g.add_argument("--dat-mat-khau", metavar="TEN")
     g.add_argument("--ve-mac-dinh", action="store_true")
+    g.add_argument("--mo-khoa-dang-nhap", action="store_true")
     a = ap.parse_args(argv)
     root = a.thu_muc
     file_nd, file_khoa = CN.duong_kho(root)
+    if a.mo_khoa_dang_nhap:
+        CD.FILE = os.path.join(CN.thu_muc_du_lieu(root), "chong-doan.json")
+        CD.xoa_het()
+        dichuyen._nhat_ky(root, viec="cuu-ho-nguoi-dung", lenh="mo-khoa-dang-nhap")
+        print("Da go moi khoa chong do mat khau (%s)." % CD.FILE)
+        return 1 if os.path.exists(CD.FILE) else 0
     try:
         with ND.kho_tai(file_nd, file_khoa):
             if a.liet_ke:
