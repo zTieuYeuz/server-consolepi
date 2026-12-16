@@ -22,7 +22,7 @@ def _duoc_quan_ly():
         return False
 
 
-def trang(ten, tieu_de, active, subtitle=""):
+def trang(ten, tieu_de, active, subtitle="", canh_bao=""):
     html = re.sub(r"<!--.*?-->", "", _taisan.doc(_DIR + MAU[ten]), flags=re.S)       # bo chu thich huong dan cua giao diện (khong gui ra trinh duyet)
     # bo cac chu thich HTML huong dan cua giao diện khoi ban gui di; the {{...}} duoc the bang noi dung (CSS/JS tinh, khong chua du lieu nguoi dung)
     html = html.replace("{{CSRF}}", _e(CSRF.token(), quote=True))
@@ -30,4 +30,5 @@ def trang(ten, tieu_de, active, subtitle=""):
     if "{{QL_QR}}" in html:
         html = html.replace("{{QL_QR}}", _taisan.doc(_DIR + "qrcode.min.js"))
     html = html.replace('id="ql-app"', 'id="ql-app" data-quan-ly="%s"' % ("1" if _duoc_quan_ly() else "0"), 1)
+    html = html.replace('<div id="ql-app"', canh_bao + '<div id="ql-app"', 1)             # canh_bao: HTML tinh cua may chu, dung ngoai phan JS ve lai
     return render_page(html, active=active, title=tieu_de, subtitle=subtitle)

@@ -18,6 +18,7 @@ from flask import Response, abort, jsonify, redirect, request, send_file
 from ui import duongdan as _DD
 from ui import tk_dongco as DC
 from ui import tk_dulieu as DL
+from consolesystem.core.esc import o_csv
 from ui import uem_baocao as UBC
 from ui import uem_buoc as UB
 from ui import uem_dulieu as UD
@@ -158,7 +159,7 @@ def _csv(ten, cot, hang):
     s = io.StringIO()
     w = csv.writer(s)
     w.writerow(cot)
-    w.writerows(hang)
+    w.writerows([o_csv(v) for v in dong] for dong in hang)     # ten phan mem, may in... do may tram gui len
     return Response("﻿" + s.getvalue(), mimetype="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{ten}"'})
 
 

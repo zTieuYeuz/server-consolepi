@@ -464,6 +464,7 @@
     function ve() {
       xoaCon(root);
       root.appendChild(dieuHuong('tai-khoan', root));
+      var canhGoc = document.getElementById('ql-canh-goc'); if (canhGoc) canhGoc.hidden = T.mfa.da_cai;
       var mfaTT = T.mfa.da_cai ? tag('Đã bật', 'xanh') : (T.mfa.bat_buoc ? tag('Bắt buộc, chưa cài', 'vang') : tag('Chưa bật', ''));
       root.appendChild(h('div', { class: 'card ql-the-tk' }, h('h3', { text: 'Thông tin' }), h('p', {}, 'Đăng nhập với tên ', h('b', { text: T.ten }), ' · ', T.loai === 'linux' ? 'tài khoản hệ điều hành' : 'tài khoản Local')));
       if (T.doi_mat_khau_duoc) {

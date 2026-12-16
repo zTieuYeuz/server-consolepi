@@ -37,6 +37,7 @@ from flask import Response, jsonify, request
 
 from consolesystem.core import kho_phien as KP
 from consolesystem.core import mat_khau_thiet_bi as MKTB
+from consolesystem.core.esc import o_csv
 from consolesystem.core import phien_co_chu as PV
 from ui.layout import render_page
 
@@ -419,13 +420,11 @@ def go_mat_khau(chu, ma, mk=None, cho_giay=15):
 COT_CSV = ("ten", "nhom", "loai", "host", "port", "user", "domain", "security", "ghi_chu")
 CSV_TOI_DA_BYTE = 1024 * 1024
 CSV_TOI_DA_DONG = 2000
-_DAU_CONG_THUC = ("=", "+", "-", "@", "\t", "\r")
 
 
 def _o_an_toan(v):
     """Chan chen cong thuc khi mo bang Excel/LibreOffice: o bat dau bang = + - @ Tab CR -> them ' o dau."""
-    v = "" if v is None else str(v)
-    return "'" + v if v.startswith(_DAU_CONG_THUC) else v
+    return o_csv("" if v is None else str(v))
 
 
 def xuat_csv(chu):

@@ -1432,6 +1432,7 @@
 "Báo cáo lúc": "Reported at",
 "Đã bật": "Enabled",
 "Chưa bật": "Not enabled",
+"Tài khoản gốc này chưa bật xác thực hai bước (MFA), hiện chỉ được bảo vệ bằng mật khẩu. Nên bấm “Cài MFA” bên dưới, nhất là khi cho truy cập qua Internet.": "This root account does not have two-step verification (MFA) enabled and is protected by its password only. Use the “Cài MFA” (set up MFA) button below, especially if it is reachable from the Internet.",
 "Không hỗ trợ / không đọc được": "Not supported / unreadable",
 "Chạy một lần": "Run once",
 "Chạy lại mỗi chu kỳ": "Run again every cycle",

@@ -37,10 +37,25 @@ def _ip():
         return ""
 
 
+CANH_BAO_GOC = ("Tài khoản gốc này chưa bật xác thực hai bước (MFA), hiện chỉ được bảo vệ bằng mật khẩu. "
+                "Nên bấm “Cài MFA” bên dưới, nhất là khi cho truy cập qua Internet.")
+
+
+def _canh_bao_goc():
+    """Dong canh bao (khong chan gi) khi chinh tai khoan goc dang xem chua bat MFA. HTML do may chu viet de duoc dich theo ngon ngu."""
+    try:
+        u = _toi()[1]
+        if u and u.get("goc") and not u["mfa"]["da_cai"]:
+            return '<div class="msg warn" id="ql-canh-goc" role="alert">%s</div>' % CANH_BAO_GOC
+    except Exception as e:                      # noqa: BLE001 - canh bao hong thi trang van mo nhu cu
+        print("[tai-khoan] khong kiem duoc canh bao MFA: %s" % type(e).__name__, flush=True)
+    return ""
+
+
 def register_taikhoan(app):
     @app.route("/tai-khoan")
     def tai_khoan_trang():
-        return KHUNG.trang("tai-khoan", "Tài khoản", "/tai-khoan")
+        return KHUNG.trang("tai-khoan", "Tài khoản", "/tai-khoan", canh_bao=_canh_bao_goc())
 
     @app.route("/tai-khoan/cai-mfa")
     def tai_khoan_cai_mfa():
