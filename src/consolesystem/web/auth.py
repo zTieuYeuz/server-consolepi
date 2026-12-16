@@ -316,6 +316,8 @@ def _ve_phien_hop_le(n, uri):
             nguoi = (p or {}).get("cho") if (p or {}).get("chi_xem") else (p or {}).get("chu")
             if not p or nguoi != n.get("ten"):
                 return False, "ma-ssh-khong-thuoc-ban"
+            if p.get("chi_xem") and not n["nc"].super_admin:
+                return False, "ma-xem-chi-super-admin"     # L6: ma xem cap truoc khi bi ha quyen cung het hieu luc
             continue
         return False, "ma-phien-khong-hop-le"
     return True, ""

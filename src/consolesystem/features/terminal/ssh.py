@@ -202,6 +202,8 @@ def _nguoi():
 
 def _khoi_trang_thai_html(nguoi):
     """Danh sach may dang co nguoi dieu khien + nut Xin dieu khien / Nhuong / Thoi (cap nhat moi 5 giay bang JS)."""
+    from consolesystem.web.auth import la_quan_tri
+    la_sa = la_quan_tri()       # L6: nut Xem chi cho Super Admin
     ds = SP.trang_thai(nguoi)
     if not ds:
         return '<p class="tk-ghi" style="margin:0;">Chưa có máy nào đang được điều khiển qua SSH.</p>'
@@ -216,7 +218,8 @@ def _khoi_trang_thai_html(nguoi):
             ra += '<div>%s: <b>bạn đang điều khiển</b> %s</div>' % (may, nut)
         else:
             ra += ('<div>%s: <b>%s</b> đang điều khiển (bạn chỉ xem) <form method="POST" action="/ssh/xin" style="display:inline"><input type="hidden" name="may" value="%s">'
-                   '<button class="small">Xin điều khiển</button></form> <a class="tk-nut" href="/ssh?xem=%s">Xem</a></div>' % (may, _esc(k["chu"]), may, _esc(k["chu"])))
+                   '<button class="small">Xin điều khiển</button></form>%s</div>' % (may, _esc(k["chu"]), may,
+                   ' <a class="tk-nut" href="/ssh?xem=%s">Xem</a>' % _esc(k["chu"]) if la_sa else ""))
     return ra
 
 
@@ -224,9 +227,8 @@ def _render(msg="", ok=True, prefill="", xem=""):
     nguoi = _nguoi()
     try:
         if xem and xem != nguoi:
-            from consolesystem.core import rbac as _RB
             from consolesystem.web.auth import la_quan_tri as _lqt
-            if _RB.vai_tro_cua(nguoi, _lqt) not in ("quan_tri", "van_hanh"):
+            if not _lqt():     # L6: chi Super Admin xem terminal nguoi khac
                 msg, ok, ma = "Bạn không có quyền xem terminal của người khác.", False, None
             else:
                 ma = SP.ma_xem(xem, nguoi, dang_chay=tmux_session_exists)

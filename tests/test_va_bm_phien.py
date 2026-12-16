@@ -105,3 +105,28 @@ def test_l4_surrogate_khong_lam_hong_tien_trinh(app, tmp_path, monkeypatch):
     # ca hop le (tieng Viet, emoji) giu nguyen
     c.post("/api/tiendo/batdau", data=json.dumps({"may": "Máy-Kế-Toán 😀", "kichban": "Văn phòng", "buoc": ["Cài Office"]}), headers=h, environ_overrides=ENV)
     assert any(m["ten_may"].startswith("Máy-Kế-Toán 😀") for m in T.danh_sach())
+
+
+# ---- L6: chi Super Admin xem terminal SSH cua nguoi khac (khong con doc rbac.json cu)
+def test_l6_trang_ssh_xem_chi_super_admin(app, monkeypatch):
+    from consolesystem.features.terminal import ssh_phien as SP
+    goi = []
+    monkeypatch.setattr(SP, "ma_xem", lambda chu, nguoi, **k: goi.append((chu, nguoi)) or "xem-0123456789abcdef")
+    c, _ = dn(app, "van.hanh", [vh()])
+    r = c.get("/ssh?xem=binh", environ_overrides=ENV)
+    assert "không có quyền xem terminal" in r.get_data(as_text=True) and not goi
+    c2, _ = dn(app, "sa.xem", [], super_admin=True)
+    r = c2.get("/ssh?xem=binh", environ_overrides=ENV)
+    assert goi == [("binh", "sa.xem")] and "không có quyền" not in r.get_data(as_text=True)
+
+
+def test_l6_cong_ttyd_ma_xem_chi_super_admin(monkeypatch):
+    from consolesystem.core import phan_quyen as PQ
+    from consolesystem.core import phien_co_chu as PV
+    from consolesystem.web import auth
+    ma = "xem-0123456789abcdef"
+    monkeypatch.setattr(PV, "tra_ma_ssh", lambda m: {"chi_xem": True, "chu": "binh", "cho": "t"})
+    tb = {"uid": "u", "nc": PQ.NguCanh(False, {}), "ten": "t"}
+    sa = {"uid": "u", "nc": PQ.NguCanh(True, {}), "ten": "t"}
+    assert auth._ve_phien_hop_le(tb, "/term-phien/?arg=" + ma)[0] is False
+    assert auth._ve_phien_hop_le(sa, "/term-phien/?arg=" + ma)[0] is True
