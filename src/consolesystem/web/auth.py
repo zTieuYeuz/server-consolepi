@@ -771,8 +771,10 @@ def register_auth(app):
                 return ("", 403) if _rbac_dang_chan_an_toan() else ("", 200)     # fail-closed
             if ok:
                 ok, ly = _ve_phien_hop_le(n, goc)           # 2.0.10 GD6: ve/ma phien PHAI thuoc ve nguoi dang vao (khong con la bearer token)
-            if ok:
-                ok, ly = _cong_serial_hop_le(n, goc)        # 2.0.14: cong console chi cho nguoi giu (khoa theo cong vat ly)
+            if ok or not _pq.dang_chan():                   # che do chi-ghi-nhan: RBAC khong chan, nhung khoa cong van phai chay
+                ok2, ly2 = _cong_serial_hop_le(n, goc)      # 2.0.14: cong console chi cho nguoi giu (khoa theo cong vat ly)
+                if not ok2:
+                    ok, ly = False, ly2
             if not ok:
                 _pq.ghi_tu_choi(n["ten"], "GET", goc, ly)
                 if ly in ("serial-dang-dung", "cong-serial-la") or _pq.dang_chan():

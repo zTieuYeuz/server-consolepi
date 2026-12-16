@@ -442,3 +442,10 @@ def test_nha_cua_nguoi_khac_khong_xoa_khoa_nguoi_vua_lay(gia, dong_ho):
     KS.chiem(DEV, "uid-a", "An")
     assert KS.nha(DEV, "uid-b") == (False, "Bạn không phải người đang giữ cổng này.")
     assert KS.nguoi_giu(DEV)["chu"] == "uid-a"
+
+
+def test_che_do_ghi_nhan_nguoi_khong_du_quyen_van_khong_lach_khoa(app, gia, dong_ho, monkeypatch):
+    a, c = dn(app, "anh.a"), dn(app, "anh.c", serial=False)                 # c khong co quyen serial (RBAC se tu choi)
+    assert auth_uri(a, "/term-console/ttyUSB0/ws") == 200
+    monkeypatch.setenv("CONSOLE_RBAC_GHI_NHAN", "1")
+    assert auth_uri(c, "/term-console/ttyUSB0/ws") == 403
