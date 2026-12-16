@@ -347,9 +347,11 @@ def _cong_serial_hop_le(n, uri):
             return False, "cong-serial-la"
         dev = m.group(1)
     elif _pq.RB._khop(duong, "/term-phien"):
-        for a in parse_qs(query, keep_blank_values=True).get("arg", []):
-            if _MAU_ARG_SERIAL.fullmatch(a):
-                dev = a[len("serial-"):]
+        args = parse_qs(query, keep_blank_values=True).get("arg", [])
+        if len(args) > 1 or ";" in query:                 # ttyd chi dua $1 cho phien-mo.sh nhung gom MOI arg: khong the khoa het -> tu choi (nguoi that chi gui 1 arg)
+            return False, "cong-serial-la"
+        if args and _MAU_ARG_SERIAL.fullmatch(args[0]):
+            dev = args[0][len("serial-"):]
     if dev is None:
         low = (uri or "").lower()
         return (False, "cong-serial-la") if lat and ("term-console" in low or "serial-" in low) else (True, "")

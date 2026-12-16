@@ -449,3 +449,11 @@ def test_che_do_ghi_nhan_nguoi_khong_du_quyen_van_khong_lach_khoa(app, gia, dong
     assert auth_uri(a, "/term-console/ttyUSB0/ws") == 200
     monkeypatch.setenv("CONSOLE_RBAC_GHI_NHAN", "1")
     assert auth_uri(c, "/term-console/ttyUSB0/ws") == 403
+
+
+def test_nhieu_arg_khong_lach_khoa_ke_ca_che_do_ghi_nhan(app, gia, dong_ho, monkeypatch):
+    a, c = dn(app, "anh.a"), dn(app, "anh.c", serial=False)
+    assert auth_uri(a, "/term-phien/ws?arg=serial-ttyUSB0") == 200
+    monkeypatch.setenv("CONSOLE_RBAC_GHI_NHAN", "1")
+    for q in ("arg=serial-ttyUSB0&arg=x", "arg=x&arg=serial-ttyUSB0", "arg=serial-ttyUSB0&arg=serial-ttyUSB1"):
+        assert auth_uri(c, "/term-phien/ws?" + q) == 403, q
