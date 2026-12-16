@@ -144,3 +144,6 @@ def test_la_quan_tri_goi_mot_lan_moi_request(app, monkeypatch, tmp_path):
         session["user"] = "nguoi_la"
         auth.la_quan_tri()
     assert len(dem) == 2
+
+
+pytestmark = pytest.mark.usefixtures("goc_da_mfa")

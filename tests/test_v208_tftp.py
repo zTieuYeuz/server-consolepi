@@ -158,3 +158,6 @@ def test_don_vi_dung_wrapper_va_giu_create():
 
 def test_B3_nhip_kiem_dung_luong_5_giay():
     assert _chay().NHIP <= 5.0
+
+
+pytestmark = pytest.mark.usefixtures("goc_da_mfa")

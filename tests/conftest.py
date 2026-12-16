@@ -35,3 +35,11 @@ def _cach_ly_khoa_serial(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("TMUX_TMPDIR", str(d))
     yield
     os.system("tmux kill-server >/dev/null 2>&1")      # khong dung subprocess: nhieu test thay Popen bang gia (TMUX_TMPDIR van con hieu luc o day)
+
+
+@pytest.fixture
+def goc_da_mfa(monkeypatch):
+    """2.0.15: root/sudo luon bi dan vao cai MFA (test o test_v2015_public_a.py); bo test kiem chuc nang khac thi coi nhu goc da qua MFA."""
+    from consolesystem.core import nguoidung as ND
+    that = ND.can_cai_mfa
+    monkeypatch.setattr(ND, "can_cai_mfa", lambda u: False if u.get("goc") else that(u))

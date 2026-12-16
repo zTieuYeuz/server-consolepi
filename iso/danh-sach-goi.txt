@@ -26,6 +26,8 @@ python3-scapy
 # --apt-recommends false. ui/khotrungtam.py dung requests de goi API kho.
 python3-requests
 nginx
+# certbot: ten mien + chung chi Let's Encrypt (trang Truy cap tu ben ngoai)
+certbot
 tmux
 git
 curl

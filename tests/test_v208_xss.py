@@ -94,3 +94,6 @@ def test_chip_ssid_va_tieu_de_console_duoc_thoat():
 def test_loc_uem_khong_dung_innerhtml_voi_van_ban_option():
     s = _doc("features/uem/uem_trang.py")
     assert "b.innerHTML = w.querySelector" not in s and "tx.textContent" in s
+
+
+pytestmark = pytest.mark.usefixtures("goc_da_mfa")

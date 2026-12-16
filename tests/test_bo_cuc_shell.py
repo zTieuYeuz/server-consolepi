@@ -103,6 +103,10 @@ def test_mau_cau_hinh_o_bo_cuc_cu_giong_het_ban_1_9_5(mt):
             trong = False
         elif not trong:
             ra2.append(x)
+    # 2.0.15: khoi geo (nguon cong cong hay noi bo) va include *.map cua ten mien, khong lien quan bo cuc
+    a = next(n for n, x in enumerate(ra2) if x.startswith("geo $cs_nguon_cong_cong"))
+    del ra2[a:ra2.index("}", a) + 1]
+    ra2.remove("include /etc/nginx/console-pi-web-tls/*.map;")
     ra2 = [x.replace("client_max_body_size 16m;", "client_max_body_size 8g;") for x in ra2 if not x.strip().startswith("# 2.0.8 (V1-4)") and not x.strip().startswith("# Chi cac route TAI LEN")
            and x.strip() != "client_max_body_size 8g;"
            and x.strip() != "include /etc/nginx/console-pi-web-tls/*.conf;"]     # 2.0.15: HTTPS 443, khong lien quan bo cuc                    # 2.0.8: nguong mac dinh doi, nang rieng trong khoi tai len (xem test_v208_upload)

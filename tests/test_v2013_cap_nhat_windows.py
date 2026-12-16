@@ -464,3 +464,6 @@ def test_ban_tieng_anh_khong_con_chu_viet(web):
         # "N máy" cua o chon group la phan dung chung voi trang Trien khai, co tu truoc: khong thuoc trang nay
         con = [t.strip() for t in re.findall(r">([^<]+)<", than) if viet.search(t) and not re.fullmatch(r"\d+ máy", t.strip())]
         assert not con, (duoi, con)
+
+
+pytestmark = pytest.mark.usefixtures("goc_da_mfa")

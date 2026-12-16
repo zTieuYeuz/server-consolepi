@@ -76,3 +76,6 @@ def test_che_do_cuu_ho_ghi_nhan_thi_cho_qua(app, monkeypatch):
     monkeypatch.setenv("CONSOLE_RBAC_GHI_NHAN", "1")
     assert _client(app, "root").get("/ssh", environ_overrides=ENV).status_code == 200
     assert _client(app, "root").get("/_auth", headers={"X-Original-URI": "/term-phien/ssh-a/"}, environ_overrides=ENV).status_code == 200
+
+
+pytestmark = pytest.mark.usefixtures("goc_da_mfa")
