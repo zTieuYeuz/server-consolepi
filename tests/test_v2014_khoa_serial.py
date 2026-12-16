@@ -457,3 +457,11 @@ def test_nhieu_arg_khong_lach_khoa_ke_ca_che_do_ghi_nhan(app, gia, dong_ho, monk
     monkeypatch.setenv("CONSOLE_RBAC_GHI_NHAN", "1")
     for q in ("arg=serial-ttyUSB0&arg=x", "arg=x&arg=serial-ttyUSB0", "arg=serial-ttyUSB0&arg=serial-ttyUSB1"):
         assert auth_uri(c, "/term-phien/ws?" + q) == 403, q
+
+
+def test_arg_ma_hoa_la_khong_lach_khoa(app, gia, dong_ho, monkeypatch):
+    a, c = dn(app, "anh.a"), dn(app, "anh.c", serial=False)
+    assert auth_uri(a, "/term-phien/ws?arg=serial-ttyUSB0") == 200
+    monkeypatch.setenv("CONSOLE_RBAC_GHI_NHAN", "1")
+    for q in ("arg=x%26arg%3Dserial-ttyUSB0", "arg=serial-ttyUSB0%26arg%3Dx", "arg=%73erial-ttyUSB0%26x"):
+        assert auth_uri(c, "/term-phien/ws?" + q) == 403, q

@@ -334,7 +334,7 @@ def ten_hien_nguoi(n):
 def _cong_serial_hop_le(n, uri):
     """Khoa cong console (core/khoa_serial): /term-console/<cong> va /term-phien/?arg=serial-<cong> CHI cho nguoi giu cong (nguoi dau tien xin duoc thi giu).
     Ly do 'serial-dang-dung' luon bi chan, ke ca khi CONSOLE_RBAC_GHI_NHAN=1 (day la quyen rieng tu, khong phai phan quyen)."""
-    from urllib.parse import parse_qs
+    from urllib.parse import parse_qs, unquote
 
     from consolesystem.core import khoa_serial as _ks
     from consolesystem.core import phan_quyen as _pq
@@ -352,6 +352,8 @@ def _cong_serial_hop_le(n, uri):
             return False, "cong-serial-la"
         if args and _MAU_ARG_SERIAL.fullmatch(args[0]):
             dev = args[0][len("serial-"):]
+        elif "serial-" in unquote(unquote(query)).lower():   # '%26', '%3d'...: parse_qs va lws co the tach khac nhau -> khong chac = tu choi
+            return False, "cong-serial-la"
     if dev is None:
         low = (uri or "").lower()
         return (False, "cong-serial-la") if lat and ("term-console" in low or "serial-" in low) else (True, "")
