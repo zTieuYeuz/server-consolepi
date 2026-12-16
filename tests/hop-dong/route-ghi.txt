@@ -125,6 +125,7 @@ dang-nhap	POST	/tai-khoan/api/mat-khau
 dang-nhap	POST	/tai-khoan/api/mfa/cai
 dang-nhap	POST	/tai-khoan/api/mfa/doi
 dang-nhap	POST	/tai-khoan/api/mfa/xac-nhan
+dang-nhap	POST	/tai-khoan/api/nhip
 ho-tro-tu-xa	POST	/rustdesk/api/ap-cau-hinh
 ho-tro-tu-xa	POST	/rustdesk/api/cai
 ho-tro-tu-xa	POST	/rustdesk/api/cai-client
