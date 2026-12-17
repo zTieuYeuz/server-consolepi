@@ -1268,3 +1268,14 @@ def test_push_khong_chuyen_upgrade_va_giu_x_content_type():
     c = GS.nginx_conf()
     push = c[c.index("api/push"):c.index("location ^~")]
     assert "Upgrade" not in push and "proxy_hide_header X-Content-Type-Options" in c
+
+
+def test_tat_bao_loi_khi_khong_xoa_duoc_conf_nginx(monkeypatch, tmp_path):
+    f = tmp_path / "giamsat.conf"; f.write_text("x")
+    monkeypatch.setattr(GS, "FILE_NGINX", str(f)); monkeypatch.setattr(GS, "FILE_NGINX_CU", str(tmp_path / "khong-co"))
+    monkeypatch.setattr(GS, "_file_bat", lambda: str(tmp_path / "bat")); monkeypatch.setattr(GS.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(GS, "_chay", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    real = os.remove
+    monkeypatch.setattr(GS.os, "remove", lambda p: (_ for _ in ()).throw(PermissionError()) if p == str(f) else real(p))
+    ok, tb = GS.tat()
+    assert not ok and "VẪN CÒN" in tb

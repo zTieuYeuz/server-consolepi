@@ -324,6 +324,7 @@ def _ghi_nginx():
     t = _chay(["nginx", "-t"])
     if t.returncode != 0:
         _go_nginx()
+        _chay(["nginx", "-s", "reload"])
         return False, "Cấu hình nginx cho Giám sát bị lỗi, đã gỡ: " + (t.stderr or t.stdout)[-300:]
     if cu == moi and not da_don:
         return True, ""
@@ -337,8 +338,14 @@ def _ghi_nginx():
 
 
 def _go_nginx():
-    with contextlib.suppress(OSError):
+    """Xoa conf Giam sat. Tra False neu xoa that bai (khong phai 'khong co tep'): duong vao van con, nguoi goi phai bao."""
+    try:
         os.remove(FILE_NGINX)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return False
+    return True
 
 
 def _go_nginx_cu():
@@ -354,7 +361,8 @@ def _lui(tb):
     """Bat that bai: tra he thong ve nhu truoc (khong con location, dich vu dung, khong danh dau bat)."""
     with contextlib.suppress(OSError):
         os.remove(_file_bat())
-    _go_nginx()
+    if not _go_nginx():
+        tb += " (CẢNH BÁO: không xóa được %s, đường vào Giám sát còn mở.)" % FILE_NGINX
     _chay(["systemctl", "reload", "nginx"])
     _chay(["systemctl", "disable", "--now", DICH_VU])
     return False, tb
@@ -393,9 +401,11 @@ def tat():
         return False, "Cần chạy bằng root."
     with contextlib.suppress(OSError):
         os.remove(_file_bat())
-    _go_nginx()
+    go_duoc = _go_nginx()
     _go_nginx_cu()
     _chay(["systemctl", "reload", "nginx"])
+    if not go_duoc:
+        return False, "Không xóa được %s: đường vào Giám sát VẪN CÒN. Xóa tệp này rồi chạy: sudo systemctl reload nginx." % FILE_NGINX
     ngat = None
     try:
         _chay(["systemctl", "disable", "--now", DICH_VU], timeout=120)
