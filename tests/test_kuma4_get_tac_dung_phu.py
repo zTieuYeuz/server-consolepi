@@ -24,7 +24,7 @@ def c():
 def test_chan_tu_the_nhung_va_trang_giam_sat(c, d):
     for dest in ("image", "style", "font", "script", "iframe", "empty", "embed"):
         assert c.get(d, headers={"Sec-Fetch-Dest": dest, **NAV}).status_code == 403, dest          # https: trinh duyet gui Sec-Fetch
-    assert c.get(d, headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "same-origin", **NAV}).status_code == 403      # meta refresh / noreferrer: khong co nguoi dung bam
+    assert c.get(d, headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "same-origin", **NAV}).status_code == 403      # dieu huong document khong co Sec-Fetch-User
     for ref in ("http://pi.lan/giam-sat/app/status/x", "https://pi.lan/giam-sat/app/"):
         assert c.get(d, headers={"Referer": ref, **NAV}).status_code == 403, ref                  # http (khong co Sec-Fetch): dua vao Referer
     if "agent" not in d:
