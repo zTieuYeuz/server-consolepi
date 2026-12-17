@@ -8,7 +8,10 @@
   ghi de cookie Secure CUNG TEN -> neu https va http dung chung ten thi sau khi vao https, dang nhap http cung dia chi bi hong. Hai ten song song.
   nginx /_auth phai gui X-Forwarded-Proto (ProxyFix doc no) thi moi chon dung cookie.
 """
-from flask import request
+import re
+from urllib.parse import urlsplit
+
+from flask import abort, request
 from flask.sessions import SecureCookieSessionInterface
 
 TEN_COOKIE_HTTPS = "__Host-cs-session"
@@ -29,8 +32,37 @@ class PhienTheoGiaoThuc(SecureCookieSessionInterface):
         return request.is_secure
 
 
+# GET co TAC DUNG PHU (dang xuat, tao/tai goi, ghi nhat ky, dot ma cai...). Trang cung nguon (vd status page Kuma duoi /giam-sat/app/, noi dung do nguoi dung nhap) co the nhung
+# <img src=/logout>, CSS url(), iframe de goi chung bang phien cua nguoi xem. Chi cho DIEU HUONG that (go dia chi, bam lien ket/nut, tai ve).
+_GET_PHU = re.compile(r"^/(logout|settings/sao-luu|uem/may/[^/]+/duyet-file/tai|rustdesk/vnc/tai/[^/]+|phien/api/csv/xuat|deployos/wizard/bat-dau)$")
+_GET_PHU_AGENT = re.compile(r"^/uem/agent/cai/[^/]+\.ps1$")      # PowerShell tren may Windows goi (khong co Accept/Sec-Fetch): chi chan theo Sec-Fetch + Referer
+_TIEN_TO_GIAM_SAT = "/giam-sat/app/"
+
+
+def _chan_get_tac_dung_phu():
+    """403 neu GET nhay cam den tu the nhung / trang Giam sat. Lop 1 (https, trinh duyet gui Sec-Fetch-Dest): chi 'document' duoc qua. Lop 2 (http LAN cong 80 khong co Sec-Fetch):
+    Referer tu /giam-sat/app/ -> chan; khong Sec-Fetch ma Accept khong xin text/html (the img/css) -> chan.
+    GIOI HAN: http + trang tu dat referrerpolicy=no-referrer + iframe (Accept giong dieu huong) van lot qua; chan duoc het chi khi dung https (Sec-Fetch)."""
+    if request.method not in ("GET", "HEAD"):
+        return None
+    agent = _GET_PHU_AGENT.match(request.path)
+    if not agent and not _GET_PHU.match(request.path):
+        return None
+    dest = request.headers.get("Sec-Fetch-Dest")
+    if dest is not None:
+        if dest != "document":
+            abort(403)
+    elif not agent and "text/html" not in request.headers.get("Accept", "text/html"):
+        abort(403)
+    ref = request.headers.get("Referer")
+    if ref and urlsplit(ref).path.startswith(_TIEN_TO_GIAM_SAT):
+        abort(403)
+    return None
+
+
 def dang_ky(app):
     app.session_interface = PhienTheoGiaoThuc()
+    app.before_request(_chan_get_tac_dung_phu)
 
     @app.after_request
     def _header_bao_mat(r):
