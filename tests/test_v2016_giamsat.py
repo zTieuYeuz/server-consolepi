@@ -324,6 +324,7 @@ def test_3_nap_tuong_lua_dung_nft_f_stdin_va_bao_loi(monkeypatch):
         return type("R", (), {"returncode": 1, "stdout": "", "stderr": "Error: boom"})()
     monkeypatch.setattr(GS.subprocess, "run", gia)
     monkeypatch.setattr(GS, "_uid_nginx", lambda: 33)
+    monkeypatch.setattr(GS.pwd, "getpwnam", lambda ten: type("P", (), {"pw_uid": 777})())
     ok, tb = GS.nap_tuong_lua()
     assert not ok and "boom" in tb and goi["c"] == ["nft", "-f", "-"] and "console_kuma" in goi["in"]
     monkeypatch.setattr(GS.subprocess, "run", lambda c, **kw: type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())
