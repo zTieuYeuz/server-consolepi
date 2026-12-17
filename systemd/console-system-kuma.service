@@ -1,7 +1,10 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
 [Unit]
-Description=Console System - Giam sat (Uptime Kuma nguyen ban, chi 127.0.0.1:3001)
-# MAC DINH TAT: install.sh chi chep file nay. Super Admin bat o Cai dat > Giam sat (core/giamsat.py: enable --now + mo cong ngoai SAU khi Kuma da thiet lap).
+Description=Console System - Giam sat (Uptime Kuma 2.5.13 + ban va duong dan con, chi 127.0.0.1:3001)
+# MAC DINH TAT: install.sh chi chep file nay. Super Admin bat o Cai dat > Giam sat (core/giamsat.py: enable --now + them location nginx SAU khi Kuma da thiet lap).
+# LUI BAN (ve Console khong co Giam sat): hai tep duoi khong con -> don vi tu bo qua (khong chay, khong bao loi), nginx cu khong co include nen khong lo ra ngoai. Neu dich vu dang chay san thi dung tay: sudo systemctl disable --now console-system-kuma; sudo nft delete table inet console_kuma
+ConditionPathExists=/opt/console-pi/scripts/kuma-dich-vu.py
+ConditionPathExists=/opt/uptime-kuma/app/server/cs-base.js
 After=network.target
 # Khong gioi han tan suat bat: moi lan thu quyen (khoa/xoa nguoi dung) Console khoi dong lai Kuma; gioi han mac dinh (5 lan/10 giay-300 giay) se bo Kuma o trang thai failed. Vong lap loi van cach nhau RestartSec.
 StartLimitIntervalSec=0

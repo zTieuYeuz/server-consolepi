@@ -594,6 +594,8 @@ if [[ -f "$SRC_DIR/config/nginx-console-pi.conf" ]]; then
     ln -sf /etc/nginx/sites-available/console-pi.conf \
            /etc/nginx/sites-enabled/console-pi.conf
     rm -f /etc/nginx/sites-enabled/default
+    # 2.0.16 Giam sat (Uptime Kuma) nam trong Console duoi /giam-sat/app/: don conf cong rieng cua ban thu chang 1 (neu con) truoc khi thu nginx; conf moi do Console tu ghi khi admin bat
+    rm -f /etc/nginx/conf.d/console-pi-giamsat.conf
     if nginx -t >/dev/null 2>&1; then
         ok "Cau hinh nginx hop le"
     else

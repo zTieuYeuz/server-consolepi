@@ -39,6 +39,7 @@ done
 # don gian la khong con Console Pi nua.
 if [[ -f /etc/nginx/sites-enabled/console-pi.conf || -f /etc/nginx/sites-available/console-pi.conf ]]; then
     rm -f /etc/nginx/sites-enabled/console-pi.conf /etc/nginx/sites-available/console-pi.conf
+    rm -f /etc/nginx/conf.d/console-pi-giamsat.conf /etc/nginx/console-pi-giamsat/giamsat.conf; rmdir /etc/nginx/console-pi-giamsat 2>/dev/null || true   # Giam sat (2.0.16)
     rm -f /etc/nginx/console-pi-web-tls/https.conf /etc/nginx/console-pi-web-tls/https.conf.hong; rmdir /etc/nginx/console-pi-web-tls 2>/dev/null || true   # HTTPS 443 (2.0.15)
     systemctl reload nginx 2>/dev/null || true
     echo "    Da go site nginx cua Console Pi (nginx van chay, khong con site nao duoc bat)"

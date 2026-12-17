@@ -2,6 +2,7 @@
 # Console System - dung Uptime Kuma 2.5.13 CHAY DUOI DUONG DAN CON /giam-sat/app/ (nam trong Console, cung nguon). Dung: tools/cai-uptime-kuma.sh [thu-muc-dich] (mac dinh /opt/uptime-kuma)
 # CHAY LUC DONG GOI ISO / goi cap nhat (can mang, Node >= 20.4, npm, patch, curl, tar; ~2 GB RAM, vai phut): thu muc ket qua <dich>/app duoc dong goi san, MAY NGUOI DUNG KHONG CHAY SCRIPT NAY va khong can mang.
 #   1) ma nguon Kuma: tai tu GitHub, KIEM SHA256 da ghim.  2) ap tools/kuma-ban-va/duong-dan-con.patch (ban va cua Console; thieu patch/khong ap duoc -> DUNG, khong cai gi).
+#   (Ngoai tuyen: KUMA_SRC_TGZ=<tep ma nguon> va KUMA_NPM_CACHE=<thu muc cache npm da nap san>: khong can mang; ma nguon van kiem SHA256.)
 #   3) npm ci theo package-lock.json cua Kuma (npm kiem integrity tung goi), build giao dien (vite) voi base /giam-sat/app/, bo goi dev.
 # GHIM: ma nguon (SHA256) + patch + lockfile. KHONG ghim duoc SHA cua dist (build khong bat buoc giong het giua may/Node); hash cay dist ghi vao .da-cai-* de doi chieu. Dist bo san cua Kuma KHONG dung duoc (duong dan goc /).
 # Kien truc: node_modules co goi nhi phan theo kien truc may dong goi (x64 / arm64) - dong goi tren may cung kien truc voi may dich.
@@ -22,7 +23,9 @@ DAU="$VER-$(sha256sum "$BAN_VA" | cut -c1-16)"                  # doi patch -> c
 if [ -f "$DICH/app/.da-cai-$DAU" ] && [ -f "$DICH/app/dist/index.html" ] && [ -d "$DICH/app/node_modules" ]; then echo "Uptime Kuma $VER (duong dan con) da co trong $DICH/app"; exit 0; fi
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-curl -fsSL --retry 3 -o "$TMP/src.tgz" "$URL/archive/refs/tags/$VER.tar.gz"
+if [ -n "${KUMA_SRC_TGZ:-}" ]; then cp "$KUMA_SRC_TGZ" "$TMP/src.tgz"            # NGOAI TUYEN: dung tep ma nguon da co san (van kiem SHA256 ghim ben duoi)
+else curl -fsSL --retry 3 -o "$TMP/src.tgz" "$URL/archive/refs/tags/$VER.tar.gz"; fi
+NPM_CA=(); [ -n "${KUMA_NPM_CACHE:-}" ] && NPM_CA=(--offline --cache "$KUMA_NPM_CACHE")      # NGOAI TUYEN: npm ci chi dung cache da nap san (thu muc cache cua npm)
 echo "$SHA_SRC  $TMP/src.tgz" | sha256sum -c - >/dev/null || { echo "LOI: ma nguon Kuma sai SHA256 (khong cai)." >&2; exit 3; }
 
 mkdir -p "$DICH"
@@ -31,7 +34,7 @@ trap 'rm -rf "$TMP" "$MOI"' EXIT                                 # that bai o bu
 tar -xzf "$TMP/src.tgz" -C "$MOI" --strip-components=1
 ( cd "$MOI" && patch -p1 --dry-run -s < "$BAN_VA" && patch -p1 -s < "$BAN_VA" ) \
   || { echo "LOI: khong ap duoc ban va duong dan con len Kuma $VER (khong cai)." >&2; exit 5; }
-( cd "$MOI" && NODE_OPTIONS="--max-old-space-size=2048" npm ci --no-audit --no-fund --loglevel=error && NODE_OPTIONS="--max-old-space-size=2048" npm run build >"$TMP/build.log" 2>&1 ) \
+( cd "$MOI" && NODE_OPTIONS="--max-old-space-size=2048" npm ci "${NPM_CA[@]}" --no-audit --no-fund --loglevel=error && NODE_OPTIONS="--max-old-space-size=2048" npm run build >"$TMP/build.log" 2>&1 ) \
   || { tail -20 "$TMP/build.log" 2>/dev/null >&2; echo "LOI: npm ci / build giao dien Kuma that bai (khong cai)." >&2; exit 4; }
 grep -q '/giam-sat/app/assets/' "$MOI/dist/index.html" || { echo "LOI: dist khong co duong dan con (/giam-sat/app/assets/) - build sai (khong cai)." >&2; exit 4; }
 ( cd "$MOI" && npm prune --omit=dev --no-audit --no-fund --loglevel=error && rm -rf node_modules/.cache tmp ) || { echo "LOI: npm prune that bai (khong cai)." >&2; exit 4; }

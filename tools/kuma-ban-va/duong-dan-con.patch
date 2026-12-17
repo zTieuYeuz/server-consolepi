@@ -1,5 +1,5 @@
 diff --git a/config/vite.config.js b/config/vite.config.js
-index 67cd641..dead025 100644
+index 67cd641..af8db5e 100644
 --- a/config/vite.config.js
 +++ b/config/vite.config.js
 @@ -10,6 +10,7 @@ const viteCompressionFilter = /\.(js|mjs|json|css|html|svg)$/i;
@@ -10,6 +10,24 @@ index 67cd641..dead025 100644
      server: {
          port: 3000,
      },
+@@ -18,6 +19,17 @@ export default defineConfig({
+         "process.env": {},
+     },
+     plugins: [
++        {
++            // Console System: CSP khong cho eval. Shim "global" cua goi UMD (vue-image-crop-upload...) goi new Function("return this") -> doi bang window (cung ket qua tren trinh duyet)
++            name: "cs-khong-eval",
++            enforce: "pre",
++            transform(code) {
++                if (code.includes('new Function("return this")')) {
++                    return { code: code.split('new Function("return this")()').join("window"), map: null };
++                }
++                return null;
++            },
++        },
+         vue(),
+         visualizer({
+             filename: "tmp/dist-stats.html",
 diff --git a/public/manifest.json b/public/manifest.json
 index faf3f70..1b793b9 100644
 --- a/public/manifest.json
