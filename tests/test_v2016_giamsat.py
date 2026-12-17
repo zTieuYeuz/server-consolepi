@@ -1295,7 +1295,7 @@ def test_cai_npm_khong_chay_bang_root(tmp_path):
         shim = os.path.join(w, "bin"); os.mkdir(shim); os.chmod(shim, 0o755)      # umask 077 de lai boi test khac
         log = os.path.join(w, "uid.log"); open(log, "w").close(); os.chmod(log, 0o666)
         with open(os.path.join(shim, "npm"), "w") as f: f.write(
-            f'#!/bin/bash\necho "$1 uid=$(id -u) home=$HOME" >> {log}\n'
+            f'#!/bin/bash\n[ -e {w}/fail ] && exit 1\necho "$1 uid=$(id -u) home=$HOME" >> {log}\n'
             'case "$1" in run) mkdir -p dist; echo /giam-sat/app/assets/ > dist/index.html;; ci) mkdir -p node_modules/express; touch server/x;; esac\n')
         os.chmod(os.path.join(shim, "npm"), 0o755)
         dich = os.path.join(w, "dich")
@@ -1307,5 +1307,9 @@ def test_cai_npm_khong_chay_bang_root(tmp_path):
         assert all("uid=0" not in x for x in lines if x), lines
         st = os.stat(os.path.join(dich, "app", "server", "server.js"))
         assert st.st_uid == 0 and os.path.isdir(os.path.join(dich, "app", "node_modules", "express"))
+        open(os.path.join(w, "fail"), "w").close()        # npm hong -> thoat 4, khong de lai app/ app.moi/ trong dich moi
+        d2 = os.path.join(w, "dich2")
+        r = subprocess.run(["sudo", "-n", "env"] + [f"{k}={v}" for k, v in env.items()] + ["bash", SH, d2], capture_output=True, text=True)
+        assert r.returncode == 4 and "LOI" in r.stderr and not os.path.exists(os.path.join(d2, "app")) and not os.path.exists(os.path.join(d2, "app.moi")), r.stderr
     finally:
         subprocess.run(["sudo", "-n", "rm", "-rf", w])
