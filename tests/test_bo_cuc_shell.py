@@ -107,6 +107,10 @@ def test_mau_cau_hinh_o_bo_cuc_cu_giong_het_ban_1_9_5(mt):
     a = next(n for n, x in enumerate(ra2) if x.startswith("geo $cs_nguon_cong_cong"))
     del ra2[a:ra2.index("}", a) + 1]
     ra2.remove("include /etc/nginx/console-pi-web-tls/*.map;")
+    # 2.0.16: luat chan Origin khac host (map + khoi set/if), khong lien quan bo cuc
+    ra2 = [x for x in ra2 if not x.startswith("map $http_origin $cs_origin_host")]
+    a = ra2.index('    set $cs_ori "";')
+    del ra2[a:ra2.index("    if ($cs_ori) { return 403; }", a) + 2]      # + 2: ca dong trong sau khoi
     ra2 = [x.replace("client_max_body_size 16m;", "client_max_body_size 8g;") for x in ra2 if not x.strip().startswith("# 2.0.8 (V1-4)") and not x.strip().startswith("# Chi cac route TAI LEN")
            and x.strip() != "client_max_body_size 8g;"
            and x.strip() != "include /etc/nginx/console-pi-web-tls/*.conf;"]     # 2.0.15: HTTPS 443, khong lien quan bo cuc                    # 2.0.8: nguong mac dinh doi, nang rieng trong khoi tai len (xem test_v208_upload)
