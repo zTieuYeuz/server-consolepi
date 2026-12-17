@@ -26,7 +26,6 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from consolesystem.core import giamsat as GS  # noqa: E402
 from consolesystem.core import nguoidung as ND  # noqa: E402
-from consolesystem.core import web_tls as W  # noqa: E402
 from test_v2011_rdp_phien import ENV, MK, app, csrf, dn, kho, vh  # noqa: E402,F401
 
 
@@ -212,7 +211,7 @@ def test_5_trang_bat_tat_chi_super_admin(app, kho, gs, monkeypatch):
     assert c.post("/settings/giam-sat/tat", data={"csrf": csrf(c)}, environ_overrides=ENV).status_code == 403
     sa, _ = dn(app, "sa.trang", [], super_admin=True)
     r = sa.get("/settings/giam-sat", environ_overrides=ENV)
-    assert r.status_code == 200 and "khóa" in r.get_data(as_text=True) and "8444" in r.get_data(as_text=True)
+    assert r.status_code == 200 and "khóa" in r.get_data(as_text=True) and "/giam-sat/app/api/push" in r.get_data(as_text=True) and "8444" not in r.get_data(as_text=True)
 
 
 def test_5_bat_tat_can_csrf(app, kho, gs, monkeypatch):
@@ -226,31 +225,55 @@ def test_5_bat_tat_can_csrf(app, kho, gs, monkeypatch):
     assert goi == ["bat", "tat"]
 
 
-# ------------------------------------------------------------ menu + chuyen sang cong ngoai
-def test_6_menu_chi_hien_khi_bat_va_co_quyen_mo_the_moi(app, kho, gs):
+# ------------------------------------------------------------ menu + trang /giam-sat (khung cung nguon)
+def test_6_menu_chi_hien_khi_bat_va_co_quyen_mo_cung_tab(app, kho, gs):
     rid = _tick()
     c, _ = dn(app, "nv.menu", [rid])
     html = c.get("/tai-khoan", environ_overrides=ENV).get_data(as_text=True)
-    assert 'href="/giam-sat" target="_blank"' in html
+    assert 'href="/giam-sat"' in html and 'href="/giam-sat" target' not in html           # cung tab, khong the moi
     c2, _ = dn(app, "nv.khongquyen", [vh()])
     assert 'href="/giam-sat"' not in c2.get("/tai-khoan", environ_overrides=ENV).get_data(as_text=True)       # doi chung: khong quyen -> an
     os.remove(os.path.join(GS.DD.THU_MUC_DU_LIEU, "giamsat.bat"))
     assert 'href="/giam-sat"' not in c.get("/tai-khoan", environ_overrides=ENV).get_data(as_text=True)         # tat -> an
-    assert c.get("/giam-sat", environ_overrides=ENV).status_code == 404
 
 
-def test_6_muc_giam_sat_chuyen_sang_cung_host_cong_8444(app, kho, gs):
-    ND.tao_user("sa.vao", "local", MK, mfa_bat_buoc=False, super_admin=True)
-    for host, mong in (("pi.lan", "https://pi.lan:8444/"), ("pi.lan:443", "https://pi.lan:8444/"), ("[fd00::5]:443", "https://[fd00::5]:8444/"), ("192.168.1.9", "https://192.168.1.9:8444/")):
-        sa = app.test_client()                                                      # cookie phien gan theo host: dang nhap bang chinh host do
-        assert sa.post("/login", data={"username": "sa.vao", "password": MK}, base_url="http://" + host, environ_overrides=ENV).status_code == 302
-        r = sa.get("/giam-sat", base_url="http://" + host, environ_overrides=ENV)
-        assert r.status_code == 302 and r.headers["Location"] == mong, (host, r.headers.get("Location"))
+def test_6_trang_giam_sat_co_khung_cung_nguon_trong_layout_console(app, kho, gs):
+    rid = _tick()
+    c, _ = dn(app, "nv.khung", [rid])
+    r = c.get("/giam-sat", environ_overrides=ENV)
+    h = r.get_data(as_text=True)
+    assert r.status_code == 200 and 'class="side"' in h and 'id="mo-tim"' in h                            # co menu Console
+    assert '<iframe src="/giam-sat/app/"' in h and 'requestFullscreen' in h and "sandbox" not in h.split("<iframe")[1].split(">")[0]
+    assert "http" not in h.split("<iframe")[1].split(">")[0]                                              # khung CUNG nguon: khong cong/ten mien khac
+    assert 'Giám sát đang tắt' not in h
 
 
-def test_6_cong_ngoai_khac_8443_cua_agent():
-    from consolesystem.features.uem import uem_pki
-    assert GS.CONG_NGOAI != uem_pki.CONG_TLS == 8443
+def test_6_trang_giam_sat_tat_hoac_kuma_chua_san_sang_thi_thong_bao_ro_khong_co_khung(app, kho, gs, monkeypatch):
+    rid = _tick()
+    c, _ = dn(app, "nv.tat", [rid])
+    monkeypatch.setattr(GS, "san_sang", lambda: False)
+    r = c.get("/giam-sat", environ_overrides=ENV)
+    h = r.get_data(as_text=True)
+    assert r.status_code == 200 and "chưa sẵn sàng" in h and '<iframe src=' not in h and 'class="side"' in h and 'http-equiv="refresh"' not in h.lower()
+    os.remove(os.path.join(GS.DD.THU_MUC_DU_LIEU, "giamsat.bat"))
+    h = c.get("/giam-sat", environ_overrides=ENV).get_data(as_text=True)
+    assert "Giám sát đang tắt" in h and '<iframe src=' not in h and 'href="/settings/giam-sat"' not in h                # khong phai Super Admin: khong ve link bat
+    ND.tao_user("sa.tat", "local", MK, mfa_bat_buoc=False, super_admin=True)
+    sa = app.test_client()
+    assert sa.post("/login", data={"username": "sa.tat", "password": MK}, environ_overrides=ENV).status_code == 302
+    assert 'href="/settings/giam-sat"' in sa.get("/giam-sat", environ_overrides=ENV).get_data(as_text=True)         # Super Admin: co link bat
+
+
+def test_6_kiosk_man_hinh_cuc_bo_khong_mo_duoc_giam_sat(app, kho, gs):
+    r = app.test_client().get("/giam-sat", environ_overrides=dict(ENV, HTTP_X_CONSOLEPI_LOCAL="1"))
+    h = r.get_data(as_text=True)
+    assert '<iframe src=' not in h and ("Màn hình gắn trên thiết bị" in h or r.status_code in (302, 401, 403))
+
+
+def test_6_khong_con_cong_8444_o_dau_trong_ma_nguon():
+    import subprocess as sp
+    r = sp.run(["git", "grep", "-n", "8444", "--", "src", "config", "systemd", "tools", "install.sh", "uninstall.sh"], cwd=GOC, capture_output=True, text=True).stdout
+    assert r.strip() == "", r
 
 
 # ------------------------------------------------------------ thu quyen -> khoi dong lai Kuma
@@ -392,8 +415,8 @@ def test_2_thu_muc_du_lieu_phai_co_truoc_khi_dich_vu_chay(tmp_path, monkeypatch)
 
 def test_2_chi_nghe_127_0_0_1_trong_conf_nginx_va_don_vi():
     c = GS.nginx_conf()
-    assert "0.0.0.0:3001" not in c and c.count("127.0.0.1:3001") == 2
-    assert "listen 8444 ssl;" in c and "8443" not in c
+    assert "0.0.0.0:3001" not in c and c.count("127.0.0.1:3001") == 3          # push, upload, con lai
+    assert "listen" not in c and "8444" not in c and "server_name" not in c        # khong co cong/may chu rieng: chi la location trong server cua Console
 
 
 # ============================================================ 4. NGINX THAT
@@ -409,6 +432,7 @@ class _May:
     """May chu gia toi thieu (socket tho): ghi lai moi request. che do: 'auth' (theo Cookie) hoac 'kuma' (200 / 101 neu Upgrade)."""
     def __init__(self, loai):
         self.loai, self.hits, self.port, self.sock, self.chay = loai, [], _cong_trong(), None, False
+        self.them_header = ""
 
     def bat(self):
         self.sock = socket.socket()
@@ -452,75 +476,87 @@ class _May:
                     a, _, v = x.partition(":")
                     h[a.strip().lower()] = v.strip()
             self.hits.append((dong[0], h))
-            if self.loai == "auth":
+            if self.loai == "auth" and dong[0].split(" ")[1].startswith("/_auth"):
                 ck = h.get("cookie", "")
                 ma = 200 if "cs=ok" in ck else 403 if "cs=cam" in ck else 401
                 k.sendall(("HTTP/1.1 %d X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % ma).encode())
+            elif self.loai == "auth":                       # moi duong khac cua Console (Flask gia)
+                k.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 7\r\nConnection: close\r\n\r\nCONSOLE")
             elif "upgrade" in h:
                 k.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
                 time.sleep(0.3)
             else:
-                k.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nSet-Cookie: cs_phien=KUMA-GHI-DE; Path=/\r\nContent-Length: 4\r\nConnection: close\r\n\r\nKUMA")
+                k.sendall(("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nSet-Cookie: cs_phien=KUMA-GHI-DE; Path=/\r\n%sContent-Length: 4\r\nConnection: close\r\n\r\nKUMA" % self.them_header).encode())
         except OSError:
             pass
         finally:
             k.close()
 
 
+PRE = "/giam-sat/app"            # PHAI trung voi tools/kuma-ban-va (cs-base.js, vite base), giamsat.TIEN_TO va map $cs_gs_push_ok trong config/nginx-console-pi.conf (test_prefix_khop_o_moi_noi)
+
+
 @pytest.fixture(scope="module")
 def ng(tmp_path_factory):
+    """nginx THAT chay conf THAT cua repo (config/nginx-console-pi.conf, doi cong) + giamsat.conf do GS.nginx_conf() sinh + Console gia ('auth': /_auth* theo Cookie, con lai tra CONSOLE) + Kuma gia."""
     if not shutil.which("nginx"):
         pytest.skip("khong co nginx")
     d = tmp_path_factory.mktemp("ng")
-    from cryptography import x509
-    from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import ec
-    from cryptography.x509.oid import NameOID
-    k = ec.generate_private_key(ec.SECP256R1())
-    n = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "t")])
-    import datetime
-    c = (x509.CertificateBuilder().subject_name(n).issuer_name(n).public_key(k.public_key()).serial_number(1)
-         .not_valid_before(datetime.datetime(2020, 1, 1)).not_valid_after(datetime.datetime(2040, 1, 1)).sign(k, hashes.SHA256()))
-    (d / "c.pem").write_bytes(c.public_bytes(serialization.Encoding.PEM))
-    (d / "k.pem").write_bytes(k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    from test_v2016_origin import _chung_chi
+    _chung_chi(d)
     auth, kuma = _May("auth"), _May("kuma")
     auth.bat()
     kuma.bat()
-    cong = _cong_trong()
+    p443, p80, p8880 = _cong_trong(), _cong_trong(), _cong_trong()
+    snip, gsd = d / "snip", d / "gsd"
+    snip.mkdir()
+    gsd.mkdir()
+    (snip / "https.conf").write_text("listen %d ssl;\nssl_certificate %s;\nssl_certificate_key %s;\n" % (p443, d / "c.pem", d / "k.pem"))
     mp = pytest.MonkeyPatch()
-    mp.setattr(W, "ssl_chi_thi", lambda: "ssl_certificate %s;\nssl_certificate_key %s;" % (d / "c.pem", d / "k.pem"))
-    mp.setattr(GS, "CONG_NGOAI", cong)
     mp.setattr(GS, "CONG_NOI_BO", kuma.port)
     mp.setattr(GS, "CONG_CONSOLE", auth.port)
+    snippet = GS.nginx_conf()
+    mp.undo()
+    (gsd / "giamsat.conf").write_text(snippet)
+    t = open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8").read()
+    t = t.replace("/etc/nginx/console-pi-web-tls/", str(snip) + "/").replace("/etc/nginx/console-pi-giamsat/", str(gsd) + "/")
+    t = t.replace("listen 80 default_server;", "listen %d default_server;" % p80).replace("    listen [::]:80 default_server;\n", "").replace("listen 127.0.0.1:8880;", "listen 127.0.0.1:%d;" % p8880)
+    t = t.replace("127.0.0.1:5000", "127.0.0.1:%d" % auth.port)
+    t = t.replace('map $server_port $cs_login_khoa { 8880 ""; default $cs_ip_that; }', 'map $server_port $cs_login_khoa { %d ""; default $cs_ip_that; }' % p8880).replace('    8880    "1";', '    %d    "1";' % p8880)
+    (d / "cs.conf").write_text(t)
     conf = f"""worker_processes 1; pid {d}/n.pid; error_log {d}/err.log info; daemon off;
 events {{ worker_connections 64; }}
 http {{ access_log off; client_body_temp_path {d}/cb; proxy_temp_path {d}/pt; fastcgi_temp_path {d}/fc; uwsgi_temp_path {d}/uw; scgi_temp_path {d}/sc;
-{GS.nginx_conf()}
+include {d}/cs.conf;
 }}"""
-    mp.undo()
     (d / "n.conf").write_text(conf)
     t = subprocess.run(["nginx", "-t", "-p", str(d), "-c", str(d / "n.conf")], capture_output=True, text=True)
     assert t.returncode == 0, t.stderr
     p = subprocess.Popen(["nginx", "-p", str(d), "-c", str(d / "n.conf")], stderr=subprocess.DEVNULL)
     for _ in range(50):
         try:
-            socket.create_connection(("127.0.0.1", cong), timeout=0.2).close()
+            socket.create_connection(("127.0.0.1", p443), timeout=0.2).close()
             break
         except OSError:
             time.sleep(0.1)
-    yield type("NG", (), {"cong": cong, "auth": auth, "kuma": kuma, "dir": d, "conf": conf})
+    yield type("NG", (), {"cong": p443, "p80": p80, "p8880": p8880, "auth": auth, "kuma": kuma, "dir": d, "conf": snippet})
     p.terminate()
     p.wait(10)
     auth.tat()
     kuma.tat()
 
 
-def _gui(ng, dong_dau, headers=None, ws=False):
-    """Gui request THO (duong dan nguyen van, khong chuan hoa). Tra (status, headers_thuong, body)."""
+def _gui(ng, dong_dau, headers=None, ws=False, tho=False, cong=None, tls=True):
+    """Gui request THO (duong dan nguyen van, khong chuan hoa). Mac dinh them tien to /giam-sat/app vao duong dan (tho=True: gui nguyen). Tra (status, headers_thuong, body)."""
+    if not tho:
+        m, _, d = dong_dau.partition(" ")
+        dong_dau = m + " " + PRE + d
     ctx = ssl.create_default_context()
     ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
-    s = ctx.wrap_socket(socket.create_connection(("127.0.0.1", ng.cong), timeout=5))
-    h = {"Host": "pi.lan:%d" % ng.cong, "Connection": "close"}
+    cong = cong or ng.cong
+    s = socket.create_connection(("127.0.0.1", cong), timeout=5)
+    s = ctx.wrap_socket(s) if tls else s
+    h = {"Host": "pi.lan:%d" % cong, "Connection": "close"}
     h.update(headers or {})
     s.sendall((dong_dau + " HTTP/1.1\r\n" + "".join("%s: %s\r\n" % kv for kv in h.items()) + "\r\n").encode("latin-1"))
     du = b""
@@ -551,7 +587,7 @@ def _kuma_thay(ng):
 def test_4_chua_dang_nhap_bi_chan_trang_va_khong_cham_toi_kuma(ng):
     ng.kuma.hits.clear()
     st, h, _ = _gui(ng, "GET /")
-    assert st == 302 and h["location"] == "https://pi.lan/login" and ng.kuma.hits == []
+    assert st == 302 and h["location"].startswith("https://pi.lan") and h["location"].endswith("/login") and ng.kuma.hits == []
     for p in ("/settings", "/socket.io/?EIO=4&transport=polling", "/status/abc", "/api/badge/1/status", "/metrics", "/upload/x", "/dashboard"):
         st, _, _ = _gui(ng, "GET " + p)
         assert st == 302, p
@@ -602,7 +638,7 @@ def test_4_websocket_chua_dang_nhap_bi_chan_co_phien_thi_len_sai_origin_bi_chan(
     assert st == 101 and len(ng.kuma.hits) == 1                                                        # DOI CHUNG: co quyen + Origin dung -> len duoc
     assert ng.kuma.hits[0][1]["upgrade"].lower() == "websocket"
     n = len(ng.kuma.hits)
-    for xau in ("https://evil.example", "https://pi.lan", "http://pi.lan:%d" % ng.cong, "https://pi.lan:%d.evil.example" % ng.cong, "null"):
+    for xau in ("https://evil.example", "https://pi.lan", "https://pi.lan:%d.evil.example" % ng.cong, "null"):                   # (khong so scheme: Cloudflare Tunnel, xem kuma-2 C1)
         st, _, _ = _gui(ng, "GET /socket.io/?EIO=4&transport=websocket", dict(ws, Cookie="cs=ok", Origin=xau), ws=True)
         assert st == 403, xau
     assert len(ng.kuma.hits) == n                                                                      # Origin la: khong toi Kuma
@@ -643,7 +679,7 @@ def test_4_lach_push_khong_vao_duoc_kuma_khi_chua_dang_nhap(ng, duong):
     ng.kuma.hits.clear()
     st, _, body = _gui(ng, "GET " + duong)
     assert "KUMA" not in body and ng.kuma.hits == [], (duong, st)
-    assert st in (302, 400, 404), (duong, st)
+    assert st in (302, 400, 404) or body == "CONSOLE", (duong, st)             # hoac Console tu xu ly (duong da thoat khoi tien to /giam-sat/app, khong phai cua Kuma)
 
 
 def test_4_doi_chung_cac_duong_lach_do_la_duong_dang_nhap_binh_thuong_khi_co_phien(ng):
@@ -683,13 +719,76 @@ def test_4_console_khong_tra_loi_thi_fail_closed(ng):
 
 def test_4_cau_hinh_khong_co_duong_cong_khai_nao_khac():
     c = GS.nginx_conf()
-    import re
-    locs = re.findall(r"^\s*location\s+(?:[=~]\s+)?(\S+)", c, re.M)
-    assert [x for x in locs if not x.startswith("@")] == ['/_cs_auth', '"^/api/push/(?<cs_gs_ma>[A-Za-z0-9]{1,64})$"', '/']
+    locs = re.findall(r"^location\s+((?:[=~]|\^~)\s+)?(\S+)", c, re.M)
+    assert [(m.strip(), x) for m, x in locs if not x.startswith("@")] == [
+        ("=", "/_cs_gs_auth"), ("=", PRE), ("~", '"^%s/api/push/(?<cs_gs_ma>[A-Za-z0-9]{1,64})$"' % PRE), ("^~", PRE + "/upload/"), ("", PRE + "/")]
     assert "healthz" not in c and "/status" not in c and "badge" not in c
-    cho_qua = c.split("location / {")[1]
-    assert "auth_request /_cs_auth;" in cho_qua                                                       # luong mac dinh CO auth_request
-    assert c.count("auth_request ") == 1
+    assert c.count("auth_request /_cs_gs_auth;") == 2                                                 # upload + con lai; push la ngoai le duy nhat
+    push = c.split("location ~")[1].split("location ^~")[0]
+    assert "auth_request" not in push and "limit_except GET POST" in push
+    for khoi in (c.split("location ^~")[1], c.split("location " + PRE + "/ {")[1]):
+        assert "error_page 401 = @go_login;" in khoi and "error_page 403 = @cs_gs_cam;" in khoi and "error_page 500 502 503 504 = @cs_gs_loi;" in khoi
+
+
+def test_prefix_khop_o_moi_noi():
+    """Tien to duong dan con phai GIONG HET o: ban va Kuma (cs-base.js + vite base), giamsat.TIEN_TO, map push trong nginx chinh."""
+    assert GS.TIEN_TO == PRE
+    patch = open(os.path.join(GOC, "tools", "kuma-ban-va", "duong-dan-con.patch"), encoding="utf-8").read()
+    assert 'CS_BASE: "%s"' % PRE in patch and 'base: "%s/"' % PRE in patch
+    assert "^%s/api/push/" % PRE in open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8").read()
+
+
+def test_csp_chat_cho_moi_phan_hoi_kuma_va_tep_tai_len_khong_chay_duoc(ng):
+    def csp(dong, **kw):
+        st, h, _ = _gui(ng, dong, {"Cookie": "cs=ok"}, **kw)
+        return st, h
+    st, h = csp("GET /dashboard")
+    c = h["content-security-policy"]
+    assert st == 200 and "script-src 'self'" in c and "unsafe-inline" not in c.split("style-src")[0] and "unsafe-eval" not in c
+    for muc in ("object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'", "form-action 'none'", "default-src 'none'", "connect-src 'self'"):
+        assert muc in c, muc
+    assert "script-src 'self' 'unsafe" not in c and "script-src 'unsafe" not in c
+    assert h["x-content-type-options"] == "nosniff" and h["x-frame-options"] == "SAMEORIGIN"
+    st, h = csp("GET /upload/logo1.png")                                                              # tep nguoi dung tai len
+    assert "sandbox" in h["content-security-policy"] and "script-src" not in h["content-security-policy"] and h["x-content-type-options"] == "nosniff" and h["content-disposition"] == "attachment"
+    st, h = _gui(ng, "GET /api/push/AbC123xyz")[:2]                                                    # ca push (khong qua auth) cung co CSP
+    assert "default-src 'none'" in h["content-security-policy"] and h["x-content-type-options"] == "nosniff"
+
+
+def test_csp_cua_kuma_va_cors_bi_bo_dat_lai_cua_console(ng):
+    """Kuma (bi chiem) khong the noi long CSP: header CSP/X-Frame-Options/ACAO tu Kuma bi bo, chi con ban cua nginx."""
+    ng.kuma.them_header = "Content-Security-Policy: script-src *\r\nX-Frame-Options: ALLOWALL\r\nAccess-Control-Allow-Origin: *\r\n"
+    try:
+        st, h, _ = _gui(ng, "GET /dashboard", {"Cookie": "cs=ok"})
+    finally:
+        ng.kuma.them_header = ""
+    assert st == 200 and "script-src 'self'" in h["content-security-policy"] and "*" not in h["content-security-policy"]
+    assert h["x-frame-options"] == "SAMEORIGIN" and "access-control-allow-origin" not in h
+
+
+def test_duong_ngoai_tien_to_va_lach_tien_to_khong_toi_kuma_ke_ca_co_phien(ng):
+    """/giam-sat/app khong phai ^~ : dam bao khong location regex nao cua Console 'an' nham duong Kuma, va duong thoat khoi tien to khong bao gio toi Kuma."""
+    ng.kuma.hits.clear()
+    for duong in ("/storage/len", "/term-local/x", "/uem-vnc-ws/x", "/login", "/settings"):                 # duong cua Console (khong tien to): Kuma khong thay
+        st, _, body = _gui(ng, "GET " + duong, {"Cookie": "cs=ok"}, tho=True)
+        assert body == "CONSOLE" or st in (302, 400, 404), (duong, st)
+    for duong in (PRE + "/../storage/len", PRE + "/%2e%2e/storage/len", PRE + "/upload/../../login", PRE + "//..//settings", "/giam-sat/appx/api/push/abc", "/giam-sat/app%2fapi/push/abc",
+                  "/giam-sat/App/dashboard", "/giam-sat//app/dashboard", "/giam-sat/./app/dashboard", "/giam-sat/app"):
+        st, _, body = _gui(ng, "GET " + duong, tho=True)                                                  # CHUA dang nhap: khong duong nao toi Kuma
+        assert "KUMA" not in body and ng.kuma.hits == [], (duong, st)
+    assert all(not x[0].split(" ")[1].startswith(("/storage", "/login", "/settings", "/term")) for x in ng.kuma.hits)
+    st, h, _ = _gui(ng, "GET " + PRE, tho=True)                                                        # khong dau / cuoi: chuyen huong, khong toi Kuma
+    assert st == 302 and h["location"].endswith(PRE + "/")
+
+
+def test_giam_sat_qua_ca_cong_80_va_8880_cung_vao_duoc_va_kiosk_khong_duoc_mien(ng):
+    ng.kuma.hits.clear()
+    st, _, body = _gui(ng, "GET /dashboard", {"Cookie": "cs=ok"}, cong=ng.p80, tls=False)
+    assert st == 200 and body == "KUMA"                                                                # LAN HTTP
+    st, _, body = _gui(ng, "GET /dashboard", {"Cookie": "cs=ok"}, cong=ng.p8880, tls=False)           # man hinh Pi: auth gui X-ConsolePi-Local (Console that tra 401 cho cuc bo)
+    assert st == 200                                                                                    # (Console gia khong xet header; xem test_5_man_hinh_cuc_bo...)
+    assert "x-consolepi-local" in ng.auth.hits[-1][1] and ng.auth.hits[-1][1]["x-consolepi-local"] == "1"
+    assert ng.kuma.hits[0][0].startswith("GET /dashboard ")
 
 
 # ============================================================ 8. SAO LUU / KHOI PHUC
@@ -765,8 +864,9 @@ SH = os.path.join(GOC, "tools", "cai-uptime-kuma.sh")
 
 def test_1_script_ghim_phien_ban_va_sha256_khong_dong_vao_repo():
     r = subprocess.run(["bash", SH], env=dict(os.environ, KUMA_KIEM_SHA="1"), capture_output=True, text=True)
-    v, a, b = r.stdout.split()
-    assert v == "2.5.13" and len(a) == 64 and len(b) == 64 and a != b
+    v, a = r.stdout.split()
+    assert v == "2.5.13" and len(a) == 64
+    assert os.path.isfile(os.path.join(GOC, "tools", "kuma-ban-va", "duong-dan-con.patch"))
     ls = subprocess.run(["git", "ls-files", "--", "node_modules", "dist", "server"], cwd=GOC, capture_output=True, text=True).stdout
     assert "uptime-kuma" not in ls
     tracked = subprocess.run(["git", "ls-files"], cwd=GOC, capture_output=True, text=True).stdout
@@ -936,14 +1036,15 @@ def he_thong(tmp_path, monkeypatch):
     """Gia moi lenh he thong + thu muc: ghi lai THU TU de kiem 'Kuma len va thiet lap xong TRUOC khi cong ngoai mo'."""
     nk = []
     monkeypatch.setattr(GS.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
-    monkeypatch.setattr(GS, "FILE_NGINX", str(tmp_path / "giamsat.conf"))
+    monkeypatch.setattr(GS, "DIR_NGINX", str(tmp_path / "ngd"))
+    monkeypatch.setattr(GS, "FILE_NGINX", str(tmp_path / "ngd" / "giamsat.conf"))
+    monkeypatch.setattr(GS, "FILE_NGINX_CU", str(tmp_path / "cu-8444.conf"))
     monkeypatch.setattr(GS.os, "geteuid", lambda: 0)
     monkeypatch.setattr(GS, "dieu_kien", lambda: [])
     monkeypatch.setattr(GS, "_tai_khoan", lambda: True)
     monkeypatch.setattr(GS, "bao_dam_thu_muc", lambda: os.makedirs(GS.dir_du_lieu(), exist_ok=True))
     monkeypatch.setattr(GS, "nginx_conf", lambda: "server {}\n")
     monkeypatch.setattr(GS, "go_tuong_lua", lambda: nk.append("go-nft"))
-    monkeypatch.setattr(GS.web_tls, "dang_nghe", lambda cong=443: os.path.exists(GS.FILE_NGINX))
     cau = {"dich_vu_ok": True, "nginx_t_ok": True, "khong_dung_duoc": False}
     dung = []
 
@@ -967,17 +1068,17 @@ def he_thong(tmp_path, monkeypatch):
     return nk, cau
 
 
-def test_bat_dich_vu_len_truoc_roi_moi_ghi_conf_nginx_cong_ngoai(he_thong):
+def test_bat_dich_vu_len_truoc_roi_moi_ghi_conf_nginx(he_thong):
     nk, _ = he_thong
     ok, tb = GS.bat()
     assert ok, tb
     i_dv = next(i for i, x in enumerate(nk) if x.startswith("systemctl enable --now"))
     i_ng = next(i for i, x in enumerate(nk) if x.startswith("nginx -t"))
-    assert i_dv < i_ng                                                                 # Kuma (ExecStartPost da thiet lap) xong truoc khi cong ngoai ton tai
+    assert i_dv < i_ng                                                                 # Kuma (ExecStartPost da thiet lap) xong truoc khi location nginx ton tai
     assert nk[i_ng + 1] == "conf-ton-tai=True" and GS.dang_bat() and os.path.exists(GS.FILE_NGINX)
 
 
-def test_bat_that_bai_o_dich_vu_thi_hoan_tac_het_khong_mo_cong(he_thong):
+def test_bat_that_bai_o_dich_vu_thi_hoan_tac_het_khong_mo_duong_vao(he_thong):
     nk, cau = he_thong
     cau["dich_vu_ok"] = False
     ok, tb = GS.bat()
@@ -995,22 +1096,57 @@ def test_bat_that_bai_o_nginx_t_thi_go_conf_va_tat_dich_vu(he_thong):
     assert any(x.startswith("systemctl disable --now") for x in nk)
 
 
-def test_bat_khong_chay_neu_dieu_kien_chua_du_https_chua_bat(he_thong, monkeypatch):
+def test_bat_khong_chay_neu_dieu_kien_chua_du(he_thong, monkeypatch):
     nk, _ = he_thong
-    monkeypatch.setattr(GS, "dieu_kien", lambda: ["HTTPS (cổng 443) chưa bật."])
+    monkeypatch.setattr(GS, "dieu_kien", lambda: ["Chưa có Uptime Kuma trên máy."])
     ok, tb = GS.bat()
-    assert not ok and "HTTPS" in tb and nk == [] and not GS.dang_bat()                 # khong dong vao he thong
+    assert not ok and "Uptime Kuma" in tb and nk == [] and not GS.dang_bat()                 # khong dong vao he thong
 
 
-def test_dieu_kien_https_chua_bat_thi_khong_cho_bat_bat_roi_thi_duoc(tmp_path, monkeypatch):
-    monkeypatch.setattr(GS, "_kuma_co_san", lambda: True)
+def test_dieu_kien_nginx_chinh_phai_co_include_kuma_phai_la_ban_va_duong_dan_con(tmp_path, monkeypatch):
+    chinh = tmp_path / "console-pi.conf"
+    monkeypatch.setattr(GS, "FILE_NGINX_CHINH", str(chinh))
     monkeypatch.setattr(GS.os.path, "exists", lambda p: True)
-    monkeypatch.setattr(GS.web_tls, "dang_nghe", lambda cong=443: False)
-    assert any("HTTPS" in x for x in GS.dieu_kien())
-    monkeypatch.setattr(GS.web_tls, "dang_nghe", lambda cong=443: True)
-    assert not any("HTTPS" in x for x in GS.dieu_kien())
+    monkeypatch.setattr(GS, "_kuma_co_san", lambda: True)
+    assert any("nginx" in x for x in GS.dieu_kien())                                          # khong doc duoc / khong co dong include
+    chinh.write_text("server { }\n")
+    assert any("chưa có phần Giám sát" in x for x in GS.dieu_kien())                           # nginx chinh ban cu (chua co include)
+    chinh.write_text("server { include %s/*.conf; }\n" % GS.DIR_NGINX)
+    assert GS.dieu_kien() == []                                                                # DOI CHUNG: du thi bat duoc
     monkeypatch.setattr(GS, "_kuma_co_san", lambda: False)
-    assert any("cai-uptime-kuma.sh" in x for x in GS.dieu_kien())                      # chua co Kuma tren may
+    assert any("cai-uptime-kuma.sh" in x for x in GS.dieu_kien())                              # chua co Kuma tren may
+
+
+def test_kuma_co_san_chi_nhan_ban_va_duong_dan_con_khong_nhan_kuma_goc_hay_chang_1(tmp_path, monkeypatch):
+    app = tmp_path / "app"
+    for f in ("server/server.js", "server/cs-base.js", "dist/index.html"):
+        (app / f).parent.mkdir(parents=True, exist_ok=True)
+        (app / f).write_text("x")
+    (app / "node_modules").mkdir()
+    monkeypatch.setattr(GS, "DIR_APP", str(app))
+    assert GS._kuma_co_san() is False                                                          # dist goc (base /)
+    (app / "dist/index.html").write_text('<script src="/assets/index-1.js"></script>')
+    assert GS._kuma_co_san() is False
+    (app / "dist/index.html").write_text('<script src="%s/assets/index-1.js"></script>' % GS.TIEN_TO)
+    assert GS._kuma_co_san() is True                                                           # DOI CHUNG: ban da va
+    (app / "server/cs-base.js").unlink()
+    assert GS._kuma_co_san() is False                                                          # may chu chua va (dist da va nhung server khac)
+
+
+def test_don_conf_cong_rieng_cua_chang_1_khi_bat_tat_khoi_dong(he_thong, tmp_path, monkeypatch):
+    nk, _ = he_thong
+    cu = tmp_path / "cu-8444.conf"
+    cu.write_text("server { listen 1; }")
+    assert GS.bat()[0] and not cu.exists() and "systemctl reload nginx" in nk                   # bat: don + nap lai
+    cu.write_text("server { listen 1; }")
+    nk.clear()
+    assert GS.tat()[0] and not cu.exists()                                                      # tat: don
+    cu.write_text("server { listen 1; }")
+    nk.clear()
+    monkeypatch.setattr(GS.os, "geteuid", lambda: 0)
+    monkeypatch.delenv("CONSOLE_PI_DATA", raising=False)
+    GS.khoi_dong()                                                                              # Console khoi dong khi Giam sat TAT: van don + nap lai
+    assert not cu.exists() and "systemctl reload nginx" in nk
 
 
 def test_bat_tu_choi_neu_khong_phai_root(monkeypatch):
@@ -1065,7 +1201,8 @@ def test_3_sau_chi_tin_cong_3001_do_tai_khoan_kuma_mo():
 # ============================================================ kuma-2: L2, L7, M1, L4, L3
 def test_l2_l7_luat_nft_chan_uid_kuma_toi_nginx_guacd_kiosk_va_moi_cong_loopback_cua_console():
     r = GS.nft_luat(33, 998)
-    for cong in ("80", "443", "4822", "5000", "8444", "8880", "8895", "9222", "8001-8012"):
+    assert "8444" not in r
+    for cong in ("80", "443", "4822", "5000", "8880", "8895", "9222", "8001-8012"):
         assert re.search(r"tcp dport \{[^}]*\b%s\b[^}]*\} ip daddr 127\.0\.0\.0/8 meta skuid 998 reject" % cong, r), cong
     assert re.search(r"tcp dport \{[^}]*\b4822\b[^}]*\} ip6 daddr ::1 meta skuid 998 reject", r)
     assert "tcp dport 3001 ip daddr 127.0.0.0/8 meta skuid != { 0, 33 } reject" in r              # DOI CHUNG: 3001 van cho root + nginx

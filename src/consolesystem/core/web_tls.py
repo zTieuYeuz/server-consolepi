@@ -271,22 +271,17 @@ def thong_tin():
             "da_doi": os.path.exists(_p("web-ca.cu.pem")), "dang_nghe": dang_nghe()}
 
 
-def ssl_chi_thi():
-    """3 dong ssl_certificate/_key/protocols (dung chung cho cong 443 va cac cong HTTPS khac cua Console, vd Giam sat)."""
+def nginx_conf():
     d = _dir()
     # ten-mien.map (core/ten_mien.py) co mat -> chon chung chi theo SNI (ten mien that), mac dinh van CA noi bo; khong thi nhu cu
     cert, khoa = ("$cs_ssl_cert", "$cs_ssl_key") if os.path.exists(DIR_SNIPPET + "/ten-mien.map") else (d + "/web-chain.pem", d + "/web.key")
-    return f"""ssl_certificate     {cert};
-ssl_certificate_key {khoa};
-ssl_protocols TLSv1.2 TLSv1.3;"""
-
-
-def nginx_conf():
     return f"""# Console System - HTTPS cong 443 (2.0.15). Tao tu dong boi core/web_tls.py - KHONG sua tay.
 # File nay duoc include tu khoi server cong 80. Loi chung chi -> file bi go (.hong), cong 80 van chay.
 listen 443 ssl;
 listen [::]:443 ssl;
-{ssl_chi_thi()}
+ssl_certificate     {cert};
+ssl_certificate_key {khoa};
+ssl_protocols TLSv1.2 TLSv1.3;
 ssl_session_cache shared:cs_ssl:2m;
 ssl_session_timeout 1h;
 """

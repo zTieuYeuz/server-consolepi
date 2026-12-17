@@ -173,7 +173,7 @@ def test_origin_khac_cong_bi_403_cung_nguon_van_chay(ng, duong, ws):
         assert _gui(cong, "GET " + duong, host, None, tls, ws=ws) == ok, (k, host, "khong co Origin")            # DOI CHUNG: GET thuong / agent
         assert _gui(cong, "GET " + duong, host, cung, tls, ws=ws) == ok, (k, host, "cung nguon")                 # DOI CHUNG: trinh duyet that
         assert _gui(cong, "GET " + duong, host, "https://" + host.split(":")[0], tls, ws=ws) in ((ok,) if ":" not in host else (403,)), (k, host)
-        for xau in ("https://pi.lan:8444", "http://%s:8444" % host.split(":")[0], "null", "https://evil.example", "http://pi.lan|pi.lan", "https://", "pi.lan", "https://" + host + "x"):
+        for xau in ("https://pi.lan:8999", "http://%s:8999" % host.split(":")[0], "null", "https://evil.example", "http://pi.lan|pi.lan", "https://", "pi.lan", "https://" + host + "x"):
             if xau == "https://" + host or xau == "http://" + host:
                 continue
             assert _gui(cong, "GET " + duong, host, xau, tls, ws=ws) == 403, (k, host, xau)
@@ -186,7 +186,7 @@ def test_post_origin_khac_cong_bi_403_cung_nguon_van_chay(ng, duong):
         cung = ("https://" if tls else "http://") + host
         assert _gui(cong, "POST " + duong, host, None, tls) == 200
         assert _gui(cong, "POST " + duong, host, cung, tls) == 200
-        assert _gui(cong, "POST " + duong, host, "https://" + host.split(":")[0] + ":8444", tls) == 403
+        assert _gui(cong, "POST " + duong, host, "https://" + host.split(":")[0] + ":8999", tls) == 403
         assert _gui(cong, "POST " + duong, host, "null", tls) == 403
 
 
@@ -198,7 +198,7 @@ def test_cloudflare_tunnel_nginx_thay_http_trinh_duyet_gui_https(ng):
 
 def test_ipv6_literal(ng):
     assert _gui(ng.c["p80"], "POST /x", "[fd00::1]:8080", "http://[fd00::1]:8080") == 200
-    assert _gui(ng.c["p80"], "POST /x", "[fd00::1]:8080", "http://[fd00::1]:8444") == 403
+    assert _gui(ng.c["p80"], "POST /x", "[fd00::1]:8080", "http://[fd00::1]:8999") == 403
 
 
 def test_healthz_origin_null_cua_kiosk_van_qua_nhung_duong_khac_thi_khong(ng):
@@ -291,7 +291,7 @@ def test_ttyd_that_qua_nginx_80_va_443(tmp_path):
             st, out = _ws_ttyd(c[k], host, cung, tls)
             assert st == 101 and b"CS_42_OK" in out.replace(b"echo CS_$((6*7))_OK", b""), (k, host, st, out[:200])      # DOI CHUNG: go phim duoc
             assert _ws_ttyd(c[k], host, None, tls)[0] == 101
-            for xau in ("https://" + host.split(":")[0] + ":8444", "null", "https://evil.example"):
+            for xau in ("https://" + host.split(":")[0] + ":8999", "null", "https://evil.example"):
                 assert _ws_ttyd(c[k], host, xau, tls)[0] == 403, (k, host, xau)
     finally:
         tt.terminate()

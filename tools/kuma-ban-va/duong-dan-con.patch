@@ -1,0 +1,696 @@
+diff --git a/config/vite.config.js b/config/vite.config.js
+index 67cd641..dead025 100644
+--- a/config/vite.config.js
++++ b/config/vite.config.js
+@@ -10,6 +10,7 @@ const viteCompressionFilter = /\.(js|mjs|json|css|html|svg)$/i;
+ 
+ // https://vitejs.dev/config/
+ export default defineConfig({
++    base: "/giam-sat/app/", // Console System: Kuma chay duoi duong dan con
+     server: {
+         port: 3000,
+     },
+diff --git a/public/manifest.json b/public/manifest.json
+index faf3f70..1b793b9 100644
+--- a/public/manifest.json
++++ b/public/manifest.json
+@@ -3,7 +3,7 @@
+     "short_name": "Uptime Kuma",
+     "description": "An easy-to-use self-hosted monitoring tool.",
+     "theme_color": "#5cdd8b",
+-    "start_url": "/",
++    "start_url": "./",
+     "background_color": "#fff",
+     "display": "standalone",
+     "icons": [
+@@ -23,7 +23,7 @@
+             "name": "Dashboard",
+             "short_name": "Dashboard",
+             "description": "View monitoring dashboard",
+-            "url": "/dashboard",
++            "url": "dashboard",
+             "icons": [
+                 {
+                     "src": "icon-192x192.png",
+@@ -36,7 +36,7 @@
+             "name": "Add Monitor",
+             "short_name": "Add Monitor",
+             "description": "Add a new monitor",
+-            "url": "/add",
++            "url": "add",
+             "icons": [
+                 {
+                     "src": "icon-192x192.png",
+@@ -49,7 +49,7 @@
+             "name": "Monitor List",
+             "short_name": "List",
+             "description": "View all monitors",
+-            "url": "/list",
++            "url": "list",
+             "icons": [
+                 {
+                     "src": "icon-192x192.png",
+@@ -62,7 +62,7 @@
+             "name": "Settings",
+             "short_name": "Settings",
+             "description": "Open settings",
+-            "url": "/settings",
++            "url": "settings",
+             "icons": [
+                 {
+                     "src": "icon-192x192.png",
+@@ -75,7 +75,7 @@
+             "name": "Maintenance",
+             "short_name": "Maintenance",
+             "description": "Manage maintenance windows",
+-            "url": "/maintenance",
++            "url": "maintenance",
+             "icons": [
+                 {
+                     "src": "icon-192x192.png",
+diff --git a/server/cs-base.js b/server/cs-base.js
+new file mode 100644
+index 0000000..6a98e72
+--- /dev/null
++++ b/server/cs-base.js
+@@ -0,0 +1,2 @@
++// Console System: duong dan con Kuma chay duoi (nginx cat tien to nay truoc khi toi Kuma; Kuma tu sinh URL tuyet doi thi phai them lai)
++module.exports = { CS_BASE: "/giam-sat/app" };
+diff --git a/server/model/status_page.js b/server/model/status_page.js
+index 66728d3..cab9515 100644
+--- a/server/model/status_page.js
++++ b/server/model/status_page.js
+@@ -2,8 +2,7 @@ const { BeanModel } = require("redbean-node/dist/bean-model");
+ const { R } = require("redbean-node");
+ const cheerio = require("cheerio");
+ const { UptimeKumaServer } = require("../uptime-kuma-server");
+-const jsesc = require("jsesc");
+-const analytics = require("../analytics/analytics");
++const { CS_BASE } = require("../cs-base");
+ const { marked } = require("marked");
+ const { Feed } = require("feed");
+ const config = require("../config");
+@@ -141,14 +140,14 @@ class StatusPage extends BeanModel {
+                 host = request.headers["x-forwarded-host"];
+             }
+ 
+-            return `${proto}://${host}/status/${slug}`;
++            return `${proto}://${host}${CS_BASE}/status/${slug}`;
+         }
+ 
+         // Fallback to config values
+         const proto = config.isSSL ? "https" : "http";
+         const host = config.hostname || "localhost";
+         const port = config.port;
+-        return `${proto}://${host}:${port}/status/${slug}`;
++        return `${proto}://${host}:${port}${CS_BASE}/status/${slug}`;
+     }
+ 
+     /**
+@@ -169,17 +168,14 @@ class StatusPage extends BeanModel {
+         $("meta[name=description]").attr("content", description155);
+ 
+         if (statusPage.icon) {
+-            $("link[rel=icon]").attr("href", statusPage.icon).removeAttr("type");
++            $("link[rel=icon]").attr("href", CS_BASE + statusPage.icon).removeAttr("type");
+ 
+             $("link[rel=apple-touch-icon]").remove();
+         }
+ 
+         const head = $("head");
+ 
+-        if (analytics.isValidAnalyticsConfig(statusPage)) {
+-            let escapedAnalyticsScript = analytics.getAnalyticsScript(statusPage);
+-            head.append($(escapedAnalyticsScript));
+-        }
++        // Console System: KHONG chen script phan tich (analytics) vao trang trang thai.
+ 
+         // OG Meta Tags
+         let ogTitle = $('<meta property="og:title" content="" />').attr("content", statusPage.title);
+@@ -193,20 +189,15 @@ class StatusPage extends BeanModel {
+ 
+         // Preload data
+         // Add jsesc, fix https://github.com/louislam/uptime-kuma/issues/2186
+-        const escapedJSONObject = jsesc(await StatusPage.getStatusPageData(statusPage), {
+-            isScriptContext: true,
+-        });
+-
+-        const script = $(`
+-            <script id="preload-data" data-json="{}">
+-                window.preloadData = ${escapedJSONObject};
+-            </script>
+-        `);
++        // Console System: CSP khong cho script noi tuyen -> dua du lieu qua the JSON khong chay duoc; src/pages/StatusPage.vue doc lai
++        const script = $('<script id="preload-data" type="application/json"></script>').text(
++            JSON.stringify(await StatusPage.getStatusPageData(statusPage)).replace(/</g, "\\u003c")
++        );
+ 
+         head.append(script);
+ 
+         // manifest.json
+-        $("link[rel=manifest]").attr("href", `/api/status-page/${statusPage.slug}/manifest.json`);
++        $("link[rel=manifest]").attr("href", `${CS_BASE}/api/status-page/${statusPage.slug}/manifest.json`);
+ 
+         return $.root().html();
+     }
+diff --git a/server/routers/status-page-router.js b/server/routers/status-page-router.js
+index 4b5ca89..3863d1b 100644
+--- a/server/routers/status-page-router.js
++++ b/server/routers/status-page-router.js
+@@ -8,6 +8,8 @@ const { badgeConstants } = require("../../src/util");
+ const { makeBadge } = require("badge-maker");
+ const { UptimeCalculator } = require("../uptime-calculator");
+ 
++const { CS_BASE } = require("../cs-base");
++
+ let router = express.Router();
+ 
+ let cache = apicache.middleware;
+@@ -127,11 +129,11 @@ router.get("/api/status-page/:slug/manifest.json", cache("1440 minutes"), async
+         // Response
+         response.json({
+             name: statusPage.title,
+-            start_url: "/status/" + statusPage.slug,
++            start_url: CS_BASE + "/status/" + statusPage.slug,
+             display: "standalone",
+             icons: [
+                 {
+-                    src: statusPage.icon,
++                    src: CS_BASE + (statusPage.icon || "/icon.svg"),
+                     sizes: "128x128",
+                     type: "image/png",
+                 },
+diff --git a/server/server.js b/server/server.js
+index 2df244b..6715ce5 100644
+--- a/server/server.js
++++ b/server/server.js
+@@ -95,6 +95,7 @@ log.info("server", "Loading modules");
+ log.debug("server", "Importing express");
+ const express = require("express");
+ const expressStaticGzip = require("express-static-gzip");
++const { CS_BASE } = require("./cs-base");
+ log.debug("server", "Importing redbean-node");
+ const { R } = require("redbean-node");
+ log.debug("server", "Importing jsonwebtoken");
+@@ -279,9 +280,9 @@ let needSetup = false;
+             let slug = StatusPage.domainMappingList[hostname];
+             await StatusPage.handleStatusPageResponse(response, server.indexHTML, slug);
+         } else if (uptimeKumaEntryPage && uptimeKumaEntryPage.startsWith("statusPage-")) {
+-            response.redirect("/status/" + uptimeKumaEntryPage.replace("statusPage-", ""));
++            response.redirect(CS_BASE + "/status/" + uptimeKumaEntryPage.replace("statusPage-", ""));
+         } else {
+-            response.redirect("/dashboard");
++            response.redirect(CS_BASE + "/dashboard");
+         }
+     });
+ 
+@@ -358,11 +359,12 @@ let needSetup = false;
+         "/",
+         expressStaticGzip("dist", {
+             enableBrotli: true,
++            serveStatic: { redirect: false }, // Console System: khong tu chuyen huong thu muc (Location tuyet doi mat tien to)
+         })
+     );
+ 
+     // ./data/upload
+-    app.use("/upload", express.static(Database.uploadDir));
++    app.use("/upload", express.static(Database.uploadDir, { redirect: false, dotfiles: "deny" }));
+ 
+     app.get("/.well-known/change-password", async (_, response) => {
+         response.redirect("https://github.com/louislam/uptime-kuma/wiki/Reset-Password-via-CLI");
+diff --git a/server/settings.js b/server/settings.js
+index b356712..76f55d0 100644
+--- a/server/settings.js
++++ b/server/settings.js
+@@ -1,5 +1,6 @@
+ const { R } = require("redbean-node");
+ const { log } = require("../src/util");
++const { CS_BASE } = require("./cs-base");
+ 
+ class Settings {
+     /**
+@@ -42,7 +43,7 @@ class Settings {
+         // Query from cache
+         if (key in Settings.cacheList) {
+             const v = Settings.cacheList[key].value;
+-            return v;
++            return Settings.csFix(key, v);
+         }
+ 
+         let value = await R.getCell("SELECT `value` FROM setting WHERE `key` = ? ", [key]);
+@@ -55,10 +56,28 @@ class Settings {
+                 timestamp: Date.now(),
+             };
+ 
+-            return v;
++            return Settings.csFix(key, v);
+         } catch (e) {
+-            return value;
++            return Settings.csFix(key, value);
++        }
++    }
++
++    /**
++     * Console System: primaryBaseURL (https://host) luon duoc tra kem duong dan con, de moi lien ket Kuma tu sinh (thong bao, URL push) dung.
++     * Nguoi dung go co hay khong co duong dan con deu duoc.
++     * @param {string} key Setting key
++     * @param {any} v Value
++     * @returns {any} Value
++     */
++    static csFix(key, v) {
++        if (key !== "primaryBaseURL" || typeof v !== "string" || v.trim() === "") {
++            return v;
++        }
++        let u = v.trim().replace(/\/+$/, "");
++        if (u.endsWith(CS_BASE)) {
++            u = u.slice(0, -CS_BASE.length);
+         }
++        return u + CS_BASE;
+     }
+ 
+     /**
+diff --git a/src/components/BadgeLinkGeneratorDialog.vue b/src/components/BadgeLinkGeneratorDialog.vue
+index 066d920..20241e0 100644
+--- a/src/components/BadgeLinkGeneratorDialog.vue
++++ b/src/components/BadgeLinkGeneratorDialog.vue
+@@ -288,7 +288,7 @@ export default {
+             if (!this.monitor.id || !this.badge.type) {
+                 return;
+             }
+-            let badgeURL = new URL(this.$root.baseURL).origin + "/api/badge/" + this.monitor.id + "/" + this.badge.type;
++            let badgeURL = this.$root.baseURL.replace(/\/$/, "") + "/api/badge/" + this.monitor.id + "/" + this.badge.type;
+ 
+             let parameterList = {};
+ 
+diff --git a/src/components/settings/About.vue b/src/components/settings/About.vue
+index 0ae4b22..deedf7e 100644
+--- a/src/components/settings/About.vue
++++ b/src/components/settings/About.vue
+@@ -1,7 +1,7 @@
+ <template>
+     <div class="d-flex justify-content-center align-items-center">
+         <div class="logo d-flex flex-column justify-content-center align-items-center">
+-            <object class="my-4" width="200" height="200" data="/icon.svg" />
++            <img class="my-4" width="200" height="200" :src="$root.csBase + '/icon.svg'" alt="" />
+             <div class="fs-4 fw-bold">Uptime Kuma</div>
+             <div>{{ $t("versionIs", { version: $root.info.version }) }}</div>
+             <div class="frontend-version">{{ $t("frontendVersionIs", { version: $root.frontendVersion }) }}</div>
+diff --git a/src/layouts/Layout.vue b/src/layouts/Layout.vue
+index 70480cd..e95afe1 100644
+--- a/src/layouts/Layout.vue
++++ b/src/layouts/Layout.vue
+@@ -18,7 +18,7 @@
+                 to="/dashboard"
+                 class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-dark text-decoration-none"
+             >
+-                <object class="bi me-2 ms-4" width="40" height="40" data="/icon.svg" />
++                <img class="bi me-2 ms-4" width="40" height="40" :src="$root.csBase + '/icon.svg'" alt="" />
+                 <span class="fs-4 title">{{ $t("Uptime Kuma") }}</span>
+             </router-link>
+ 
+@@ -120,7 +120,7 @@
+         <!-- Mobile header -->
+         <header v-else class="d-flex flex-wrap justify-content-center pt-2 pb-2 mb-3">
+             <router-link to="/dashboard" class="d-flex align-items-center text-dark text-decoration-none">
+-                <object class="bi" width="40" height="40" data="/icon.svg" />
++                <img class="bi" width="40" height="40" :src="$root.csBase + '/icon.svg'" alt="" />
+                 <span class="fs-4 title ms-2">Uptime Kuma</span>
+             </router-link>
+         </header>
+diff --git a/src/main.js b/src/main.js
+index 4c88583..cd2daca 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -20,7 +20,7 @@ import dayjs from "dayjs";
+ import timezone from "./modules/dayjs/plugin/timezone";
+ import utc from "dayjs/plugin/utc";
+ import relativeTime from "dayjs/plugin/relativeTime";
+-import { loadToastSettings } from "./util-frontend";
++import { loadToastSettings, CS_BASE } from "./util-frontend";
+ dayjs.extend(utc);
+ dayjs.extend(timezone);
+ dayjs.extend(relativeTime);
+@@ -30,6 +30,7 @@ const app = createApp({
+     data() {
+         return {
+             appName: appName,
++            csBase: CS_BASE,
+         };
+     },
+     render: () => h(App),
+@@ -47,7 +48,7 @@ app.mount("#app");
+ // Service Worker
+ // Mainly for Webpush notification
+ if ("serviceWorker" in navigator) {
+-    navigator.serviceWorker.register("/serviceWorker.js", { scope: "/" }).catch((error) => {
++    navigator.serviceWorker.register(CS_BASE + "/serviceWorker.js", { scope: CS_BASE + "/" }).catch((error) => {
+         console.error("Service worker registration failed:", error);
+     });
+ }
+diff --git a/src/mixins/public.js b/src/mixins/public.js
+index 628a0fc..613034c 100644
+--- a/src/mixins/public.js
++++ b/src/mixins/public.js
+@@ -1,5 +1,5 @@
+ import axios from "axios";
+-import { getDevContainerServerHostname, isDevContainer } from "../util-frontend";
++import { getDevContainerServerHostname, isDevContainer, CS_BASE } from "../util-frontend";
+ 
+ const env = process.env.NODE_ENV || "production";
+ 
+@@ -8,6 +8,9 @@ if (env === "development" && isDevContainer()) {
+     axios.defaults.baseURL = location.protocol + "//" + getDevContainerServerHostname();
+ } else if (env === "development" || localStorage.dev === "dev") {
+     axios.defaults.baseURL = location.protocol + "//" + location.hostname + ":3001";
++} else {
++    // Console System: moi URL tuyet doi "/api/..." di qua duong dan con
++    axios.defaults.baseURL = location.protocol + "//" + location.host + CS_BASE;
+ }
+ 
+ export default {
+@@ -48,7 +51,7 @@ export default {
+             if (env === "development" || localStorage.dev === "dev") {
+                 return axios.defaults.baseURL;
+             } else {
+-                return location.protocol + "//" + location.host;
++                return location.protocol + "//" + location.host + CS_BASE;
+             }
+         },
+     },
+diff --git a/src/mixins/socket.js b/src/mixins/socket.js
+index fc81d64..328267e 100644
+--- a/src/mixins/socket.js
++++ b/src/mixins/socket.js
+@@ -11,6 +11,7 @@ import {
+     isDevContainer,
+     getToastSuccessTimeout,
+     getToastErrorTimeout,
++    CS_BASE,
+ } from "../util-frontend.js";
+ const toast = useToast();
+ 
+@@ -89,16 +90,17 @@ export default {
+             }
+ 
+             // No need to connect to the socket.io for status page
++            const csPath = location.pathname.startsWith(CS_BASE) ? location.pathname.substring(CS_BASE.length) || "/" : location.pathname;
+             if (!bypass && location.pathname) {
+                 for (let page of noSocketIOPages) {
+-                    if (location.pathname.match(page)) {
++                    if (csPath.match(page)) {
+                         return;
+                     }
+                 }
+             }
+ 
+             // Also don't need to connect to the socket.io for setup database page
+-            if (location.pathname === "/setup-database") {
++            if (csPath === "/setup-database") {
+                 return;
+             }
+ 
+@@ -117,7 +119,7 @@ export default {
+                 url = undefined;
+             }
+ 
+-            socket = io(url);
++            socket = io(url, { path: CS_BASE + "/socket.io" });
+ 
+             socket.on("info", (info) => {
+                 this.info = info;
+diff --git a/src/pages/AddStatusPage.vue b/src/pages/AddStatusPage.vue
+index 83d67fe..afccba6 100644
+--- a/src/pages/AddStatusPage.vue
++++ b/src/pages/AddStatusPage.vue
+@@ -70,6 +70,7 @@
+ </template>
+ 
+ <script>
++import { CS_BASE } from "../util-frontend";
+ export default {
+     components: {},
+     data() {
+@@ -91,7 +92,7 @@ export default {
+                 this.processing = false;
+ 
+                 if (res.ok) {
+-                    location.href = "/status/" + res.slug + "?edit";
++                    location.href = CS_BASE + "/status/" + res.slug + "?edit";
+                 } else {
+                     if (res.msg.includes("UNIQUE constraint")) {
+                         this.$root.toastError("The slug is already taken. Please choose another slug.");
+diff --git a/src/pages/ManageMaintenance.vue b/src/pages/ManageMaintenance.vue
+index acfcf1a..a6877ae 100644
+--- a/src/pages/ManageMaintenance.vue
++++ b/src/pages/ManageMaintenance.vue
+@@ -154,11 +154,7 @@ export default {
+          * @returns {string} Correctly formatted path including port numbers
+          */
+         icon(icon) {
+-            if (icon === "/icon.svg") {
+-                return icon;
+-            } else {
+-                return getResBaseURL() + icon;
+-            }
++            return getResBaseURL() + icon; // Console System: ca /icon.svg cung phai co tien to duong dan con
+         },
+ 
+         /**
+diff --git a/src/pages/ManageStatusPage.vue b/src/pages/ManageStatusPage.vue
+index d239810..a2b4c81 100644
+--- a/src/pages/ManageStatusPage.vue
++++ b/src/pages/ManageStatusPage.vue
+@@ -25,7 +25,7 @@
+                     <a
+                         v-for="statusPage in $root.statusPageList"
+                         :key="statusPage.slug"
+-                        :href="'/status/' + statusPage.slug"
++                        :href="csBase + '/status/' + statusPage.slug"
+                         class="item"
+                     >
+                         <img :src="icon(statusPage.icon)" alt class="logo me-2" />
+@@ -63,7 +63,7 @@
+ 
+ <script>
+ import Confirm from "../components/Confirm.vue";
+-import { getResBaseURL } from "../util-frontend";
++import { getResBaseURL, CS_BASE } from "../util-frontend";
+ 
+ export default {
+     components: {
+@@ -71,6 +71,7 @@ export default {
+     },
+     data() {
+         return {
++            csBase: CS_BASE,
+             selectedStatusSlug: "",
+         };
+     },
+@@ -83,11 +84,7 @@ export default {
+          * @returns {string} Correctly formatted path including port numbers
+          */
+         icon(icon) {
+-            if (icon === "/icon.svg") {
+-                return icon;
+-            } else {
+-                return getResBaseURL() + icon;
+-            }
++            return getResBaseURL() + icon; // Console System: ca /icon.svg cung phai co tien to duong dan con
+         },
+         deleteDialog(slug) {
+             this.$data.selectedStatusSlug = slug;
+diff --git a/src/pages/NotFound.vue b/src/pages/NotFound.vue
+index 1fbd006..3d7e867 100644
+--- a/src/pages/NotFound.vue
++++ b/src/pages/NotFound.vue
+@@ -6,7 +6,7 @@
+                 to="/"
+                 class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-dark text-decoration-none"
+             >
+-                <object class="bi me-2 ms-4" width="40" height="40" data="/icon.svg" />
++                <img class="bi me-2 ms-4" width="40" height="40" :src="$root.csBase + '/icon.svg'" alt="" />
+                 <span class="fs-4 title">Uptime Kuma</span>
+             </router-link>
+         </header>
+@@ -14,7 +14,7 @@
+         <!-- Mobile header -->
+         <header v-else class="d-flex flex-wrap justify-content-center pt-2 pb-2 mb-3">
+             <router-link to="/dashboard" class="d-flex align-items-center text-dark text-decoration-none">
+-                <object class="bi" width="40" height="40" data="/icon.svg" />
++                <img class="bi" width="40" height="40" :src="$root.csBase + '/icon.svg'" alt="" />
+                 <span class="fs-4 title ms-2">Uptime Kuma</span>
+             </router-link>
+         </header>
+diff --git a/src/pages/Setup.vue b/src/pages/Setup.vue
+index 0e5b09a..be65855 100644
+--- a/src/pages/Setup.vue
++++ b/src/pages/Setup.vue
+@@ -3,7 +3,7 @@
+         <div class="form">
+             <form @submit.prevent="submit">
+                 <div>
+-                    <object width="64" height="64" data="/icon.svg" />
++                    <img width="64" height="64" :src="$root.csBase + '/icon.svg'" alt="" />
+                     <div style="font-size: 28px; font-weight: bold; margin-top: 5px">Uptime Kuma</div>
+                 </div>
+ 
+diff --git a/src/pages/SetupDatabase.vue b/src/pages/SetupDatabase.vue
+index 264bf82..d444f86 100644
+--- a/src/pages/SetupDatabase.vue
++++ b/src/pages/SetupDatabase.vue
+@@ -2,7 +2,7 @@
+     <div v-if="show" class="form-container">
+         <form @submit.prevent="submit">
+             <div>
+-                <object width="64" height="64" data="/icon.svg" />
++                <img width="64" height="64" :src="$root.csBase + '/icon.svg'" alt="" />
+                 <div style="font-size: 28px; font-weight: bold; margin-top: 5px">Uptime Kuma</div>
+             </div>
+ 
+@@ -179,6 +179,7 @@
+ import axios from "axios";
+ import { useToast } from "vue-toastification";
+ import { sleep } from "../util.ts";
++import { CS_BASE } from "../util-frontend";
+ const toast = useToast();
+ 
+ export default {
+@@ -215,7 +216,7 @@ export default {
+         this.info = res.data;
+ 
+         if (this.info && this.info.needSetup === false) {
+-            location.href = "/setup";
++            location.href = CS_BASE + "/setup";
+         } else {
+             this.show = true;
+         }
+@@ -243,7 +244,7 @@ export default {
+                 let res = await axios.get("/setup-database-info");
+                 if (res.data && res.data.needSetup === false) {
+                     this.show = false;
+-                    location.href = "/setup";
++                    location.href = CS_BASE + "/setup";
+                 } else {
+                     if (res.data) {
+                         this.info = res.data;
+diff --git a/src/pages/StatusPage.vue b/src/pages/StatusPage.vue
+index d310ca1..7eabacd 100644
+--- a/src/pages/StatusPage.vue
++++ b/src/pages/StatusPage.vue
+@@ -280,7 +280,7 @@
+                         {{ $t("Edit Status Page") }}
+                     </button>
+ 
+-                    <a href="/manage-status-page" class="btn btn-primary mb-2">
++                    <a :href="csBase + '/manage-status-page'" class="btn btn-primary mb-2">
+                         <font-awesome-icon icon="tachometer-alt" />
+                         {{ $t("Go to Dashboard") }}
+                     </a>
+@@ -623,7 +623,7 @@ import MaintenanceTime from "../components/MaintenanceTime.vue";
+ import IncidentHistory from "../components/IncidentHistory.vue";
+ import IncidentManageModal from "../components/IncidentManageModal.vue";
+ import IncidentEditForm from "../components/IncidentEditForm.vue";
+-import { getResBaseURL } from "../util-frontend";
++import { getResBaseURL, CS_BASE } from "../util-frontend";
+ import {
+     STATUS_PAGE_ALL_DOWN,
+     STATUS_PAGE_ALL_UP,
+@@ -685,6 +685,7 @@ export default {
+ 
+     data() {
+         return {
++            csBase: CS_BASE,
+             slug: null,
+             enableEditMode: false,
+             enableEditIncidentMode: false,
+@@ -1010,7 +1011,7 @@ export default {
+             })
+             .catch(function (error) {
+                 if (error.response.status === 404) {
+-                    location.href = "/page-not-found";
++                    location.href = CS_BASE + "/page-not-found";
+                 }
+                 console.log(error);
+             });
+@@ -1031,12 +1032,11 @@ export default {
+          * @returns {Promise<any>} Status page data
+          */
+         getData: function () {
+-            if (window.preloadData) {
+-                return new Promise((resolve) =>
+-                    resolve({
+-                        data: window.preloadData,
+-                    })
+-                );
++            // Console System: du lieu nap san nam trong the <script type=application/json> (CSP khong cho script noi tuyen)
++            const preload = document.getElementById("preload-data");
++            if (preload && preload.textContent.trim()) {
++                const data = JSON.parse(preload.textContent);
++                return new Promise((resolve) => resolve({ data }));
+             } else {
+                 return axios.get("/api/status-page/" + this.slug);
+             }
+@@ -1151,7 +1151,7 @@ export default {
+ 
+                         setTimeout(() => {
+                             this.loading = false;
+-                            location.href = "/status/" + this.config.slug;
++                            location.href = CS_BASE + "/status/" + this.config.slug;
+                         }, time);
+                     } else {
+                         this.loading = false;
+@@ -1176,7 +1176,7 @@ export default {
+             this.$root.getSocket().emit("deleteStatusPage", this.slug, (res) => {
+                 if (res.ok) {
+                     this.enableEditMode = false;
+-                    location.href = "/manage-status-page";
++                    location.href = CS_BASE + "/manage-status-page";
+                 } else {
+                     this.$root.toastError(res.msg);
+                 }
+@@ -1222,7 +1222,7 @@ export default {
+          * @returns {void}
+          */
+         discard() {
+-            location.href = "/status/" + this.slug;
++            location.href = CS_BASE + "/status/" + this.slug;
+         },
+ 
+         /**
+diff --git a/src/router.js b/src/router.js
+index 36d2587..90cd7b4 100644
+--- a/src/router.js
++++ b/src/router.js
+@@ -193,6 +193,6 @@ const routes = [
+ 
+ export const router = createRouter({
+     linkActiveClass: "active",
+-    history: createWebHistory(),
++    history: createWebHistory(import.meta.env.BASE_URL),
+     routes,
+ });
+diff --git a/src/util-frontend.js b/src/util-frontend.js
+index e2a9122..9399cb6 100644
+--- a/src/util-frontend.js
++++ b/src/util-frontend.js
+@@ -75,6 +75,11 @@ export function setPageLocale() {
+  * Mainly used for dev, because the backend and the frontend are in different ports.
+  * @returns {string} Base URL
+  */
++/**
++ * Console System: duong dan con Kuma chay duoi (khong co dau / cuoi), vd /giam-sat/app
++ */
++export const CS_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
++
+ export function getResBaseURL() {
+     const env = process.env.NODE_ENV;
+     if (env === "development" && isDevContainer()) {
+@@ -82,7 +87,7 @@ export function getResBaseURL() {
+     } else if (env === "development" || localStorage.dev === "dev") {
+         return location.protocol + "//" + location.hostname + ":3001";
+     } else {
+-        return "";
++        return CS_BASE;
+     }
+ }
+ 

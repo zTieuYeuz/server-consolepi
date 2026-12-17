@@ -1,9 +1,6 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""Trang /settings/giam-sat (chi Super Admin): bat/tat Giam sat (Uptime Kuma goc) + /giam-sat (muc menu) chuyen sang cong ngoai. Logic: core/giamsat.py."""
+"""Trang /settings/giam-sat (chi Super Admin): bat/tat Giam sat (Uptime Kuma) + /giam-sat (muc menu): trang Console co khung tro /giam-sat/app/ (Kuma NAM TRONG Console). Logic: core/giamsat.py."""
 import html
-from urllib.parse import urlsplit
-
-from flask import abort, redirect, request
 
 from consolesystem.core import giamsat as GS
 from consolesystem.web import csrf as CSRF
@@ -23,7 +20,7 @@ def trang(msg="", ok=True):
     if t["bat"]:
         tt = ("Đang bật, dịch vụ <b>%s</b>." % ("chạy bình thường" if t["chay"] and t["san_sang"] else "KHÔNG chạy hoặc chưa sẵn sàng (xem nhật ký: <code>journalctl -u %s</code>)" % GS.DICH_VU))
         nut = _form("tat", "Tắt Giám sát", "btn gray")
-        ghi = '<p>Mở: <b>menu Giám sát</b> (thẻ mới) hoặc cổng <code>https://&lt;địa chỉ máy này&gt;:%d/</code>.</p>' % t["cong"]
+        ghi = '<p>Mở: <b>menu Giám sát</b> (hiện ngay trong Console, không mở cổng hay tên miền khác).</p>'
     else:
         tt = "Đang tắt (mặc định)."
         ly = t["dieu_kien"]
@@ -32,14 +29,15 @@ def trang(msg="", ok=True):
     return render_page(m + f"""<div class="card"><h3>Giám sát (Uptime Kuma) · chỉ Super Admin</h3>
 <p>{tt}</p>{ghi}<p>{nut}</p></div>
 <div class="card"><h3>Cần biết trước khi bật</h3><ul>
-<li>Chạy <b>Uptime Kuma nguyên bản</b> (không sửa mã), cổng <b>{t["cong"]}</b> HTTPS. <b>Phải bật HTTPS cho Console trước</b>; đăng nhập Console bằng https rồi mới mở Giám sát.</li>
-<li>Uptime Kuma không có phân quyền: <b>ai vào được là toàn quyền</b> (thêm, xóa giám sát, xem khóa gửi cảnh báo). Chỉ Super Admin và người được tick quyền
-<b>“Giám sát”</b> trong Role Management mới vào được (nhóm Quản trị tạo sẵn <b>không</b> có quyền này). Cần bật xác thực 2 lớp theo cài đặt Console; phiên hết hạn sau 8 giờ không thao tác.</li>
-<li>Trang Uptime Kuma <b>đang mở vẫn chạy</b> sau khi đăng xuất Console hoặc quá 8 giờ (chỉ kiểm quyền lúc mở kết nối). Khi thu quyền, khóa hoặc xóa người dùng,
+<li>Uptime Kuma <b>nằm trong Console</b> (cùng địa chỉ, cùng đăng nhập): bấm mục <b>Giám sát</b> trong menu. Không có cổng hay tên miền riêng; mở được qua cổng nào của Console thì Giám sát mở được qua cổng đó.</li>
+<li>Uptime Kuma không có phân quyền: <b>ai vào được là toàn quyền</b> (thêm, xóa giám sát, xem khóa gửi cảnh báo, và vì cùng địa chỉ với Console nên coi như ngang quyền quản trị máy). Chỉ Super Admin và người được tick quyền
+<b>“Giám sát”</b> trong Role Management mới vào được (nhóm Quản trị tạo sẵn <b>không</b> có quyền này); người không phải Super Admin <b>phải bật xác thực 2 lớp</b>. Phiên đăng nhập hết sau 8 giờ không thao tác.</li>
+<li>Trang Uptime Kuma <b>đang mở vẫn chạy</b> sau khi đăng xuất Console hoặc quá 8 giờ cho tới khi tải lại (chỉ kiểm quyền lúc mở kết nối; tải lại trang sẽ bị đưa về đăng nhập). Khi thu quyền, khóa hoặc xóa người dùng,
 Console khởi động lại Uptime Kuma để cắt ngay (riêng việc gỡ khỏi nhóm sudo/root của hệ điều hành thì chưa phát hiện).</li>
-<li>Duy nhất <code>/api/push/&lt;mã&gt;</code> không cần đăng nhập (để máy khác tự báo còn sống). Trang trạng thái công khai và huy hiệu <b>không</b> mở.</li>
+<li>Duy nhất <code>/giam-sat/app/api/push/&lt;mã&gt;</code> không cần đăng nhập (để máy khác tự báo còn sống). Trang trạng thái công khai và huy hiệu <b>không</b> mở ra ngoài: cần đăng nhập Console. Kuma chạy dưới đường dẫn con nên: ô “Primary Base URL” trong Cài đặt Kuma nên là địa chỉ Console (ví dụ <code>https://may-chu</code>); đường dẫn <code>/giam-sat/app</code> tự được thêm khi tạo liên kết.</li>
+<li>Giao diện Kuma bị CSP chặt (không script nội tuyến/eval); vì vậy Kuma bản gốc không dùng được ở đây — dùng bản đã vá do <code>tools/cai-uptime-kuma.sh</code> dựng. Tính năng <b>Analytics</b> của trang trạng thái bị tắt.</li>
 <li>Dữ liệu ở <code>{_E(t["du_lieu"])}</code>, nằm trong sao lưu của Console. <b>Gói sao lưu này chứa khóa/mã gửi cảnh báo của Uptime Kuma</b> (Telegram, email, webhook...): cất như mật khẩu.</li>
-<li>Kiểu giám sát cần trình duyệt Chromium hoặc Docker không có sẵn. Uptime Kuma gọi được mọi địa chỉ mà máy này gọi được.</li>
+<li>Kiểu giám sát cần trình duyệt Chromium hoặc Docker không có sẵn. Uptime Kuma gọi được mọi địa chỉ mà máy này gọi được (trừ các cổng nội bộ của Console).</li>
 </ul></div>""", active="/settings", title="Giám sát")
 
 
@@ -57,12 +55,34 @@ def tat():
     return trang(tb, ok)
 
 
+_CSS = (".gs-khung{display:flex;flex-direction:column;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:420px;background:var(--nen-the,#0b0e14);border-radius:10px;overflow:hidden}"
+        ".gs-bar{display:flex;align-items:center;gap:8px;padding:6px 8px;justify-content:flex-end}"
+        ".gs-khung iframe{flex:1;width:100%;border:0;background:#fff}"
+        ".gs-khung:fullscreen{height:100vh;border-radius:0}")
+_VAO = ('<div class="gs-khung" id="gs-khung"><div class="gs-bar"><button type="button" class="btn gray" id="gs-fs" title="Toàn màn hình"'
+        ' onclick="var k=document.getElementById(\'gs-khung\');if(k.requestFullscreen){k.requestFullscreen()}else{location.href=\'/giam-sat/app/\'}">⛶ Toàn màn hình</button></div>'
+        # khung doi sang trang khac nguon app (phien het han -> /login): dua ca trang ve do, khong long Console trong khung
+        '<iframe src="/giam-sat/app/" title="Giám sát (Uptime Kuma)" allowfullscreen '
+        'onload="try{var p=this.contentWindow.location.pathname;if(p.indexOf(\'/giam-sat/app/\')!==0){location.href=p.indexOf(\'/login\')===0?\'/login\':\'/giam-sat\'}}catch(e){}"></iframe></div>')
+
+
+def _thong_bao(tieu_de, noi_dung):
+    return render_page('<div class="card"><h3>%s</h3><p>%s</p></div>' % (tieu_de, noi_dung), active="/giam-sat", title="Giám sát")
+
+
 def vao():
-    """Muc menu: sang cong ngoai cung host. Quyen da kiem boi bang quyen (chuc nang 'giam-sat'); tat thi khong co gi de mo."""
+    """Muc menu: trang Console (co menu) chua khung cung nguon tro /giam-sat/app/. Quyen da kiem boi bang quyen (chuc nang 'giam-sat'); nginx kiem lai o MOI request vao /giam-sat/app/.
+    Tat / Kuma chua chay / man hinh Pi: thong bao ro (khong co khung nen khong lap tai)."""
+    from consolesystem.web import auth as _auth
+    n = _auth.nguoi_hien_tai()
+    if n is not None and n.get("cuc_bo"):
+        return _thong_bao("Giám sát", "Màn hình gắn trên thiết bị không mở được Giám sát (cần đăng nhập). Hãy mở Console bằng trình duyệt trên máy khác.")
     if not GS.dang_bat():
-        abort(404)
-    host = urlsplit("//" + request.host).hostname or ""
-    return redirect("https://%s:%d/" % (("[%s]" % host) if ":" in host else host, GS.CONG_NGOAI))
+        mo = ' Super Admin bật tại <a href="/settings/giam-sat">Cài đặt → Giám sát</a>.' if _auth.la_quan_tri() else " Liên hệ Super Admin để bật."
+        return _thong_bao("Giám sát đang tắt", "Uptime Kuma chưa được bật trên máy này." + mo)
+    if not GS.san_sang():
+        return _thong_bao("Giám sát chưa sẵn sàng", "Dịch vụ Uptime Kuma đang khởi động hoặc đã dừng. Chờ ít phút rồi tải lại trang; nếu vẫn lỗi, báo quản trị viên (xem nhật ký <code>journalctl -u %s</code>)." % GS.DICH_VU)
+    return render_page(_VAO, active="/giam-sat", title="Giám sát", extra_css=_CSS, an_tieu_de=True)
 
 
 def register_giam_sat(app):

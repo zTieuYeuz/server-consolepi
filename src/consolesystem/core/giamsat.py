@@ -1,11 +1,12 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""GIAM SAT (Uptime Kuma NGUYEN BAN) - chang 1: chi cong ngoai HTTPS, chua co ten phu / chuyen phien (chang 2).
-Mo hinh: trinh duyet -> nginx :CONG_NGOAI (HTTPS, chung chi cua web_tls) -> auth_request toi Console (/_auth-giamsat) -> Kuma 127.0.0.1:3001.
+"""GIAM SAT (Uptime Kuma 2.5.13 + ban va duong dan con) - NAM TRONG Console, cung nguon, khong cong/ten mien rieng.
+Mo hinh: trinh duyet -> nginx (80/443, cung server voi Console) -> /giam-sat (trang Console co khung) -> khung tro /giam-sat/app/ -> auth_request toi Console (/_auth-giamsat)
+-> nginx cat tien to -> Kuma 127.0.0.1:3001.
   * Kuma chay bang tai khoan he thong rieng, khong dac quyen (systemd/console-system-kuma.service); du lieu trong thu muc du lieu cua Console (duoc sao luu).
-  * Kuma tat dang nhap rieng: Console la cua duy nhat. Cookie Console bi nginx bo truoc khi toi Kuma. Ngoai le DUY NHAT khong can dang nhap: /api/push/<ma>.
+  * Kuma tat dang nhap rieng: Console la cua duy nhat. Cookie Console bi nginx bo truoc khi toi Kuma. Ngoai le DUY NHAT khong can dang nhap: /giam-sat/app/api/push/<ma>.
+  * Kuma CUNG NGUON voi Console => nginx ap CSP chat cho moi phan hoi cua Kuma (khong script noi tuyen/eval; tep tai len bi sandbox); ban va Kuma bo chen script (analytics) vao status page.
   * Tuong lua (nft, theo uid): chi root va worker nginx toi duoc 3001; nap luc dich vu khoi dong, khong nap duoc thi dich vu KHONG chay.
-  * CONG_NGOAI = 8444 chu khong phai 8443: 8443 da la cong mTLS cua agent Windows (uem_pki.CONG_TLS) - hai ben khong dung chung duoc.
-Quyen: Super Admin luon vao; nguoi khac chi khi nhom vai tro co chuc nang 'giam-sat' (2 muc; KHONG nam trong nhom tao san). Thu quyen -> khoi dong lai Kuma de cat ket noi dang mo."""
+Quyen: Super Admin luon vao; nguoi khac chi khi nhom vai tro co chuc nang 'giam-sat' (2 muc; KHONG nam trong nhom tao san) VA da cai 2 lop. Thu quyen -> khoi dong lai Kuma de cat ket noi dang mo."""
 import contextlib
 import os
 import pwd
@@ -15,19 +16,20 @@ import subprocess
 import time
 
 from consolesystem.core import duongdan as DD
-from consolesystem.core import web_tls
 from consolesystem.core.nhatky import bo_qua as _bo_qua
 from consolesystem.core.store import ghi_nguyen_tu
 
-CONG_NGOAI = 8444
 CONG_NOI_BO = 3001
 CONG_CONSOLE = 5000                                  # Flask (nginx auth_request hoi o day)
 DICH_VU = "console-system-kuma"
 TAI_KHOAN = os.environ.get("CS_KUMA_USER", "console-kuma")      # chi doi khi thu tren may khong cho tai khoan he thong doc ma Kuma (xem bao cao); mac dinh la tai khoan rieng
 DIR_CAI = os.environ.get("CS_KUMA_DIR", "/opt/uptime-kuma")      # dat boi systemd/du lich khac; mac dinh noi tools/cai-uptime-kuma.sh cai
 DIR_APP = DIR_CAI + "/app"
-FILE_NGINX = "/etc/nginx/conf.d/console-pi-giamsat.conf"
-FLAG_SAN_SANG = "/run/console-kuma/san-sang"        # RuntimeDirectory cua dich vu: mat khi dich vu dung; chi ghi SAU khi Kuma da thiet lap xong
+DIR_NGINX = "/etc/nginx/console-pi-giamsat"          # duoc `include .../*.conf` trong khoi server cua config/nginx-console-pi.conf (rong = khong co gi; khong co dong include = khong anh huong)
+FILE_NGINX = DIR_NGINX + "/giamsat.conf"
+FILE_NGINX_CU = "/etc/nginx/conf.d/console-pi-giamsat.conf"      # ban chang 1 (cong rieng, chua phat hanh): don neu con
+FILE_NGINX_CHINH = "/etc/nginx/sites-available/console-pi.conf"
+FLAG_SAN_SANG = os.environ.get("CS_KUMA_FLAG", "/run/console-kuma/san-sang")        # RuntimeDirectory cua dich vu: mat khi dich vu dung; chi ghi SAU khi Kuma da thiet lap xong
 BANG_NFT = "console_kuma"
 CHUC_NANG = "giam-sat"
 
@@ -134,7 +136,7 @@ def _uid_nginx():
     return pwd.getpwnam(ten).pw_uid
 
 
-CONG_CONSOLE_NOI_BO = "{ 80, 443, 4822, 5000, 8001-8012, 8444, 8880, 8895, 9222 }"      # cong loopback cua Console: tai khoan Kuma khong duoc goi. 80/443/8444: nginx coi loopback la nguon tin cay (Cf-Connecting-Ip); 4822 guacd; 9222 trinh duyet kiosk (CDP); 5000/8880: gia header man hinh cuc bo. Chi TCP.
+CONG_CONSOLE_NOI_BO = "{ 80, 443, 4822, 5000, 8001-8012, 8880, 8895, 9222 }"      # cong loopback cua Console: tai khoan Kuma khong duoc goi. 80/443: nginx coi loopback la nguon tin cay (Cf-Connecting-Ip); 4822 guacd; 9222 trinh duyet kiosk (CDP); 5000/8880: gia header man hinh cuc bo. Chi TCP.
 
 
 def nft_luat(uid_nginx, uid_kuma=None):
@@ -173,111 +175,111 @@ def go_tuong_lua():
 
 _TRANG_LOI = ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Giám sát</title></head>'
               '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#e3e8ef;font-family:sans-serif;text-align:center">'
-              '<div><h2 style="color:#38bdf8">%s</h2><p>%s</p></div></body></html>')
+              '<div style="padding:16px"><h2 style="color:#38bdf8">%s</h2><p>%s</p></div></body></html>')
+
+# CSP cho MOI phan hoi tu Kuma (nginx dat; CSP/X-Frame-Options cua Kuma bi bo). KHONG unsafe-inline/unsafe-eval cho script: Kuma cung nguon voi Console, script trong trang Kuma = quyen Super Admin.
+CSP_KUMA = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
+            "media-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; frame-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'")
+CSP_TAI_LEN = "default-src 'none'; style-src 'unsafe-inline'; sandbox"        # tep nguoi dung tai len (/upload/): mo truc tiep cung khong chay duoc gi (opaque origin)
+TIEN_TO = "/giam-sat/app"                                                    # PHAI khop CS_BASE trong tools/kuma-ban-va/duong-dan-con.patch (server/cs-base.js)
+
+
+def _cho_len_kuma(uri_dich, csp, them=""):
+    """Phan chung cua moi location toi Kuma. Khong tin gi tu trinh duyet: bo Cookie/Authorization (Console da xac thuc), bo Set-Cookie/CSP/X-Frame-Options/CORS tu Kuma, dat lai CSP cua Console."""
+    return f"""        proxy_pass http://127.0.0.1:{CONG_NOI_BO}{uri_dich};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $http_host;
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_hide_header Set-Cookie;           # kuma-2 L1: Kuma (bi chiem) khong ghi de duoc cookie phien Console
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header Access-Control-Allow-Origin;
+        add_header Content-Security-Policy "{csp}" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "same-origin" always;
+{them}"""
 
 
 def nginx_conf():
-    """Khoi server cong ngoai. Moi duong deu qua auth_request (mac dinh) tru dung /api/push/<ma>."""
-    ssl = web_tls.ssl_chi_thi()
+    """Cac location Giam sat, `include` trong khoi server chinh cua Console (80/443/8880/ten mien dung chung): khong con cong rieng. Moi duong duoi /giam-sat/app/ qua auth_request
+    (FAIL-CLOSED), tru dung /giam-sat/app/api/push/<ma>. nginx CAT tien to truoc khi toi Kuma (Kuma 3001 thay duong dan goc); ban va duong-dan-con.patch lam Kuma tu sinh URL co tien to."""
     loi = _TRANG_LOI % ("Giám sát chưa sẵn sàng", "Dịch vụ giám sát hoặc Console chưa trả lời. Tải lại trang sau ít phút; nếu vẫn lỗi hãy báo quản trị viên.")
     cam = _TRANG_LOI % ("Không có quyền", "Tài khoản này chưa được cấp quyền “Giám sát”, hoặc chưa bật xác thực hai lớp. Cách bật: đăng nhập Console, mở /tai-khoan/cai-mfa, quét mã bằng ứng dụng xác thực, rồi đăng nhập lại. Nếu vẫn lỗi, liên hệ Super Admin.")
-    return f"""# Console System - Giam sat (Uptime Kuma), cong {CONG_NGOAI}. Tao tu dong boi core/giamsat.py - KHONG sua tay.
-map $http_upgrade $cs_gs_conn {{ default upgrade; '' close; }}
-# Origin (neu co) phai chinh la https://<Host>: chan trang la goi socket/POST bang phien Console cua nguoi dung (them lop nua ben canh SameSite=Lax va kiem Origin cua Kuma).
-map "$http_origin|$http_host" $cs_gs_origin {{
-    default 0;
-    "~^\\|" 1;
-    "~^https://(?<h>[^|]+)\\|(?P=h)$" 1;
+    loi_chung = f"""        error_page 401 = @go_login;
+        error_page 403 = @cs_gs_cam;
+        error_page 500 502 503 504 = @cs_gs_loi;
+"""
+    return f"""# Console System - Giam sat (Uptime Kuma) duoi {TIEN_TO}/. Tao tu dong boi core/giamsat.py - KHONG sua tay. Duoc include tu khoi server cua config/nginx-console-pi.conf.
+# Cac map ($cs_gs_push_ok, $cs_origin_host, $connection_upgrade) va luat chan Origin khac Host nam o config/nginx-console-pi.conf (ap cho ca cac location nay).
+location = /_cs_gs_auth {{
+    internal;
+    proxy_pass              http://127.0.0.1:{CONG_CONSOLE}/_auth-giamsat;
+    proxy_pass_request_body off;
+    proxy_set_header        Content-Length "";
+    proxy_set_header        X-Forwarded-Proto $scheme;
+    proxy_set_header        X-Real-IP $remote_addr;
+    proxy_set_header        X-Forwarded-For $remote_addr;
+    proxy_set_header        X-ConsolePi-Local $cp_man_hinh_tai_cho;
+    proxy_set_header        X-Original-URI "";
 }}
-# /api/push/<ma>: chi dung dang nay tren URI THO (khong %2f, ../, //, dau cham...). Khac -> 404, KHONG roi xuong luong dang nhap.
-map $request_uri $cs_gs_push_ok {{
-    default 0;
-    "~^/api/push/[A-Za-z0-9]{{1,64}}(\\?[^#]*)?$" 1;
+location @cs_gs_cam {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; return 403 '{cam}'; }}
+location @cs_gs_loi {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; return 503 '{loi}'; }}
+
+location = {TIEN_TO} {{ return 302 {TIEN_TO}/; }}
+
+# NGOAI LE DUY NHAT khong can dang nhap. Duong len Kuma duoc DUNG LAI tu ma da khop (khong chuyen URI cua nguoi goi); URI tho khong khop dung dang nay -> 404.
+location ~ "^{TIEN_TO}/api/push/(?<cs_gs_ma>[A-Za-z0-9]{{1,64}})$" {{
+    limit_except GET POST {{ deny all; }}
+    if ($cs_gs_push_ok = 0) {{ return 404; }}
+{_cho_len_kuma("/api/push/$cs_gs_ma$is_args$args", "default-src 'none'")}        proxy_read_timeout 60s;
 }}
-server {{
-    listen {CONG_NGOAI} ssl;
-    listen [::]:{CONG_NGOAI} ssl;
-    server_name _;
-{ssl}
+
+# Tep nguoi dung tai len (logo...): qua dang nhap Console, nhung khong bao gio chay duoc (CSP sandbox + nosniff + tai ve).
+location ^~ {TIEN_TO}/upload/ {{
+    client_max_body_size 1k;
+    auth_request /_cs_gs_auth;
+{loi_chung}{_cho_len_kuma("/upload/", CSP_TAI_LEN, '        add_header Content-Disposition "attachment" always;\n')}        proxy_read_timeout 60s;
+}}
+
+# Moi duong khac: phai qua Console.
+location {TIEN_TO}/ {{                 # KHONG ^~: de location regex push o tren thang duoc
     client_max_body_size 16m;
-
-    location = /_cs_auth {{
-        internal;
-        proxy_pass              http://127.0.0.1:{CONG_CONSOLE}/_auth-giamsat;
-        proxy_pass_request_body off;
-        proxy_set_header        Content-Length "";
-        proxy_set_header        X-Forwarded-Proto $scheme;
-        proxy_set_header        X-Real-IP $remote_addr;
-        proxy_set_header        X-Forwarded-For $remote_addr;
-        proxy_set_header        X-ConsolePi-Local "";
-        proxy_set_header        X-Original-URI "";
-    }}
-
-    # Chua dang nhap -> trang dang nhap cua Console (443). Loi/khong tra loi cua Console -> trang tinh, KHONG tu tai lai (khong lap vo han).
-    error_page 401 = @cs_gs_dang_nhap;
-    location @cs_gs_dang_nhap {{ return 302 https://$host/login; }}
-    error_page 403 = @cs_gs_cam;
-    location @cs_gs_cam {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; return 403 '{cam}'; }}
-    error_page 500 502 503 504 = @cs_gs_loi;
-    location @cs_gs_loi {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; return 503 '{loi}'; }}
-
-    # NGOAI LE DUY NHAT khong can dang nhap. Duong len Kuma duoc DUNG LAI tu ma da khop (khong chuyen URI cua nguoi goi).
-    location ~ "^/api/push/(?<cs_gs_ma>[A-Za-z0-9]{{1,64}})$" {{
-        limit_except GET POST {{ deny all; }}
-        if ($cs_gs_push_ok = 0) {{ return 404; }}
-        proxy_pass http://127.0.0.1:{CONG_NOI_BO}/api/push/$cs_gs_ma$is_args$args;
-        proxy_http_version 1.1;
-        proxy_set_header Host $http_host;
-        proxy_set_header Cookie "";
-        proxy_set_header Authorization "";
-        proxy_hide_header Set-Cookie;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 60s;
-    }}
-
-    # Moi duong khac: phai qua Console.
-    location / {{
-        if ($cs_gs_origin = 0) {{ return 403; }}
-        auth_request /_cs_auth;
-        proxy_pass http://127.0.0.1:{CONG_NOI_BO};
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $cs_gs_conn;
-        proxy_set_header Host $http_host;
-        proxy_set_header Cookie "";
-        proxy_set_header Authorization "";
-        proxy_hide_header Set-Cookie;           # kuma-2 L1: Kuma (bi chiem) khong ghi de duoc cookie phien Console
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 3600s;
-        proxy_send_timeout 3600s;
-        proxy_buffering off;
-    }}
+    auth_request /_cs_gs_auth;
+{loi_chung}{_cho_len_kuma("/", CSP_KUMA)}        proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+    proxy_buffering off;
 }}
 """
 
 
 # ------------------------------------------------------------------------------------------------- bat / tat
 def _kuma_co_san():
-    return os.path.isfile(DIR_APP + "/server/server.js") and os.path.isdir(DIR_APP + "/node_modules") and os.path.isfile(DIR_APP + "/dist/index.html")
-
-
-cong_agent = None        # app.py gan = uem_pki.cong (core khong duoc import features)
+    """Kuma da cai VA la ban co ban va duong dan con (dist dung base /giam-sat/app/): Kuma goc/chang 1 (dist base /) se hong giao dien trong khung, nen khong coi la 'co san'."""
+    try:
+        with open(DIR_APP + "/dist/index.html", encoding="utf-8") as f:
+            dung_ban_va = (TIEN_TO + "/assets/") in f.read()
+    except OSError:
+        return False
+    return dung_ban_va and os.path.isfile(DIR_APP + "/server/server.js") and os.path.isfile(DIR_APP + "/server/cs-base.js") and os.path.isdir(DIR_APP + "/node_modules")
 
 
 def dieu_kien():
     """Danh sach ly do chua the bat (rong = bat duoc)."""
     ly = []
-    if not (os.path.exists(web_tls.FILE_NGINX) and web_tls.dang_nghe(443)):
-        ly.append("HTTPS (cổng 443) chưa bật. Bật HTTPS cho Console trước (trang Cài CA / chứng chỉ).")
+    try:
+        with open(FILE_NGINX_CHINH, encoding="utf-8") as f:
+            if DIR_NGINX not in f.read():
+                ly.append("Cấu hình nginx của Console chưa có phần Giám sát (cần bản Console mới: chạy lại install.sh hoặc cập nhật).")
+    except OSError:
+        ly.append("Không đọc được cấu hình nginx của Console (%s)." % FILE_NGINX_CHINH)
     if not _kuma_co_san():
         ly.append("Chưa có Uptime Kuma trên máy (%s). Chạy: sudo tools/cai-uptime-kuma.sh" % DIR_APP)
-    try:
-        if cong_agent is not None and int(cong_agent()) == CONG_NGOAI:
-            ly.append("Cổng %d đang dành cho cổng mTLS của agent Windows." % CONG_NGOAI)
-    except Exception as e:        # noqa: BLE001 - khong doc duoc cai dat agent: khong chan, nginx -t se bat xung dot that
-        _bo_qua(e, "giamsat.dieu_kien")
     if not os.path.exists("/etc/systemd/system/%s.service" % DICH_VU):
         ly.append("Chưa cài dịch vụ %s (chạy lại install.sh)." % DICH_VU)
     return ly
@@ -305,7 +307,7 @@ def bao_dam_thu_muc():
 
 
 def _ghi_nginx():
-    """Ghi conf + nginx -t + nap lai. Loi -> go conf. Tra (ok, tb)."""
+    """Ghi conf + nginx -t + nap lai. Loi -> go conf (Console van chay nhu cu). Tra (ok, tb)."""
     try:
         with open(FILE_NGINX, encoding="utf-8") as f:
             cu = f.read()
@@ -313,26 +315,25 @@ def _ghi_nginx():
         cu = None
     moi = nginx_conf()
     try:
+        os.makedirs(DIR_NGINX, mode=0o755, exist_ok=True)
         if cu != moi:
             ghi_nguyen_tu(FILE_NGINX, moi.encode("utf-8"), 0o644)
     except OSError as e:
         return False, "Không ghi được %s: %s" % (FILE_NGINX, e)
+    da_don = _go_nginx_cu()
     t = _chay(["nginx", "-t"])
     if t.returncode != 0:
         _go_nginx()
         return False, "Cấu hình nginx cho Giám sát bị lỗi, đã gỡ: " + (t.stderr or t.stdout)[-300:]
-    if cu == moi and web_tls.dang_nghe(CONG_NGOAI):
+    if cu == moi and not da_don:
         return True, ""
     r = _chay(["systemctl", "reload", "nginx"])
     if r.returncode != 0:
-        _chay(["nginx", "-s", "reload"])
-    for _ in range(10):
-        if web_tls.dang_nghe(CONG_NGOAI):
-            return True, ""
-        time.sleep(0.5)
-    _go_nginx()
-    _chay(["systemctl", "reload", "nginx"])
-    return False, "nginx đã nạp nhưng cổng %d chưa mở (bị chiếm?). Đã gỡ cấu hình Giám sát." % CONG_NGOAI
+        r = _chay(["nginx", "-s", "reload"])
+    if r.returncode != 0:
+        _go_nginx()
+        return False, "nginx không nạp lại được. Đã gỡ cấu hình Giám sát: " + (r.stderr or r.stdout)[-200:]
+    return True, ""
 
 
 def _go_nginx():
@@ -340,8 +341,17 @@ def _go_nginx():
         os.remove(FILE_NGINX)
 
 
+def _go_nginx_cu():
+    """Don conf cong rieng cua chang 1 (neu may da bat ban do): khong de lai cong mo. Tra True neu vua xoa (nginx can nap lai)."""
+    try:
+        os.remove(FILE_NGINX_CU)
+        return True
+    except OSError:
+        return False
+
+
 def _lui(tb):
-    """Bat that bai: tra he thong ve nhu truoc (cong dong, dich vu dung, khong danh dau bat)."""
+    """Bat that bai: tra he thong ve nhu truoc (khong con location, dich vu dung, khong danh dau bat)."""
     with contextlib.suppress(OSError):
         os.remove(_file_bat())
     _go_nginx()
@@ -351,7 +361,7 @@ def _lui(tb):
 
 
 def bat():
-    """Bat Giam sat. THU TU de khong co luc nao Kuma chua thiet lap ma nguoi ngoai vao duoc: dich vu len + thiet lap xong (ExecStartPost) -> roi moi mo cong ngoai. Can root."""
+    """Bat Giam sat. THU TU de khong co luc nao Kuma chua thiet lap ma nguoi ngoai vao duoc: dich vu len + thiet lap xong (ExecStartPost) -> roi moi them location nginx. Can root."""
     if os.geteuid() != 0:
         return False, "Cần chạy bằng root."
     ly = dieu_kien()
@@ -374,16 +384,17 @@ def bat():
     ok, tb = _ghi_nginx()
     if not ok:
         return _lui(tb)
-    return True, "Đã bật Giám sát: cổng %d (HTTPS)." % CONG_NGOAI
+    return True, "Đã bật Giám sát: mở bằng mục Giám sát trong menu Console."
 
 
 def tat():
-    """Tat: dong cong 8444, dung + disable dich vu, go luat tuong lua. KHONG xoa du lieu Kuma."""
+    """Tat: go location nginx, dung + disable dich vu, go luat tuong lua. KHONG xoa du lieu Kuma."""
     if os.geteuid() != 0:
         return False, "Cần chạy bằng root."
     with contextlib.suppress(OSError):
         os.remove(_file_bat())
     _go_nginx()
+    _go_nginx_cu()
     _chay(["systemctl", "reload", "nginx"])
     ngat = None
     try:
@@ -395,20 +406,24 @@ def tat():
     except (OSError, subprocess.SubprocessError):
         con_chay = True                                  # khong xac nhan duoc la da dung -> coi nhu con chay
     if con_chay:                                         # kuma-2 L8: Kuma con chay thi GIU luat tuong lua (khong thi 3001 mo cho moi user)
-        return False, "Đã đóng cổng ngoài nhưng dịch vụ Uptime Kuma CHƯA dừng được; giữ nguyên luật tường lửa. Chạy: sudo systemctl stop %s rồi tắt lại." % DICH_VU
+        return False, "Đã gỡ đường vào Giám sát nhưng dịch vụ Uptime Kuma CHƯA dừng được; giữ nguyên luật tường lửa. Chạy: sudo systemctl stop %s rồi tắt lại." % DICH_VU
     go_tuong_lua()
     return True, "Đã tắt Giám sát (dữ liệu giữ nguyên trong %s)." % dir_du_lieu()
 
 
 def trang_thai():
     return {"bat": dang_bat(), "chay": _chay(["systemctl", "is-active", "--quiet", DICH_VU], timeout=10).returncode == 0,
-            "san_sang": san_sang(), "dieu_kien": dieu_kien(), "cong": CONG_NGOAI, "du_lieu": dir_du_lieu()}
+            "san_sang": san_sang(), "dieu_kien": dieu_kien(), "du_lieu": dir_du_lieu()}
 
 
 def khoi_dong():
-    """Luc Console khoi dong: dang bat thi chi can conf nginx con dung (chung chi doi...). Moi loi nuot-va-ghi."""
+    """Luc Console khoi dong: dang bat thi conf nginx phai con dung (cap nhat Console co the doi no); don conf cong rieng cu. Moi loi nuot-va-ghi."""
     try:
-        if os.geteuid() != 0 or os.environ.get("CONSOLE_PI_DATA") or not dang_bat():
+        if os.geteuid() != 0 or os.environ.get("CONSOLE_PI_DATA"):
+            return
+        if not dang_bat():
+            if _go_nginx_cu():
+                _chay(["systemctl", "reload", "nginx"])
             return
         bao_dam_thu_muc()
         ok, tb = _ghi_nginx()
