@@ -876,6 +876,7 @@ def test_7_sau_chi_ghi_co_san_sang_khi_thiet_lap_xong(kuma_that, monkeypatch, tm
     monkeypatch.setattr(kd.GS, "FLAG_SAN_SANG", co)
     monkeypatch.setattr(kd.GS, "CONG_NOI_BO", k.cong)
     monkeypatch.setattr(kd.GS, "DIR_APP", k.app)
+    monkeypatch.setattr(kd.GS, "TAI_KHOAN", __import__("pwd").getpwuid(os.getuid()).pw_name)            # Kuma thu chay bang uid hien tai
     monkeypatch.setenv("CS_KUMA_NODE", k.node)
     monkeypatch.setenv("MAINPID", str(k.pid()))
     monkeypatch.setattr(kd.subprocess, "run", (lambda real: lambda c, **kw: real([k.node] + list(c[1:]), **dict(kw, env=dict(kw.get("env") or {}, PATH=os.environ["PATH"]))))(subprocess.run))
@@ -989,3 +990,23 @@ def test_tat_go_conf_truoc_roi_dung_dich_vu_giu_du_lieu(he_thong, tmp_path):
     assert ok and not GS.dang_bat() and not os.path.exists(GS.FILE_NGINX)
     assert nk.index("systemctl reload nginx") < next(i for i, x in enumerate(nk) if x.startswith("systemctl disable --now"))      # dong cong truoc, roi moi dung dich vu
     assert "go-nft" in nk and os.path.exists(os.path.join(GS.dir_du_lieu(), "kuma.db"))                                           # luat go, DU LIEU con
+
+
+def test_3_sau_chi_tin_cong_3001_do_tai_khoan_kuma_mo():
+    import importlib.util
+    import socket
+    spec = importlib.util.spec_from_file_location("kuma_dv", os.path.join(os.path.dirname(__file__), "..", "src", "scripts", "kuma-dich-vu.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    s = socket.socket()
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        s.bind(("127.0.0.1", GS.CONG_NOI_BO))
+    except OSError:
+        pytest.skip("cong 3001 dang ban")
+    s.listen(1)
+    try:
+        assert m._chu_cong_noi_bo() == os.getuid()                 # chu la ben dang nghe that (doi chung: uid khac -> sau() tu choi)
+    finally:
+        s.close()
+    assert m._chu_cong_noi_bo() is None

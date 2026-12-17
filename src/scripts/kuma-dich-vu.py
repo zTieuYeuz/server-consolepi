@@ -7,6 +7,7 @@ import os
 import pwd
 import socket
 import sqlite3
+import stat
 import subprocess
 import sys
 import time
@@ -33,7 +34,10 @@ def truoc():
     if not ok:
         return _loi("khong nap duoc luat tuong lua (Kuma khong chay khi chua co): " + tb)
     db = os.path.join(d, "kuma.db")
-    if os.path.exists(db):            # ngoai le DUY NHAT sua DB tay: ai do bat lai dang nhap rieng trong Kuma -> nguoi o cong ngoai bi hoi mat khau khong ai biet
+    st = os.lstat(db) if os.path.lexists(db) else None
+    if st is not None and (not stat.S_ISREG(st.st_mode) or st.st_uid != u.pw_uid or any(os.path.lexists(db + x) for x in ("-journal", "-wal", "-shm") if os.path.islink(db + x))):
+        return _loi("kuma.db khong phai tep thuong cua tai khoan %s (nghi bi doi): root khong mo" % GS.TAI_KHOAN)
+    if st is not None:                # ngoai le DUY NHAT sua DB tay: ai do bat lai dang nhap rieng trong Kuma -> nguoi o cong ngoai bi hoi mat khau khong ai biet
         try:
             c = sqlite3.connect(db, timeout=30)
             c.execute("UPDATE setting SET value='true' WHERE key='disableAuth'")
@@ -42,6 +46,16 @@ def truoc():
         except sqlite3.Error as e:
             print("kuma-dich-vu: khong dat duoc disableAuth (%s)" % e, file=sys.stderr, flush=True)
     return 0
+
+
+def _chu_cong_noi_bo():
+    """uid chu cua socket dang LISTEN o 127.0.0.1:3001 (doc /proc/net/tcp), None neu khong thay."""
+    with open("/proc/net/tcp", encoding="ascii") as f:
+        for dong in f.readlines()[1:]:
+            c = dong.split()
+            if c[3] == "0A" and c[1] == "0100007F:%04X" % GS.CONG_NOI_BO:
+                return int(c[7])
+    return None
 
 
 def sau():
@@ -53,6 +67,12 @@ def sau():
             time.sleep(0.5)
     else:
         return _loi("Kuma khong mo cong %d sau 90 giay" % GS.CONG_NOI_BO)
+    try:
+        uid_kuma = pwd.getpwnam(GS.TAI_KHOAN).pw_uid
+    except KeyError:
+        return _loi("chua co tai khoan %s" % GS.TAI_KHOAN)
+    if _chu_cong_noi_bo() != uid_kuma:         # tien trinh khac chiem cong 3001 truoc: khong thiet lap, khong bao san sang
+        return _loi("cong %d khong do tai khoan %s mo (nghi bi chiem cong)" % (GS.CONG_NOI_BO, GS.TAI_KHOAN))
     node = os.environ.get("CS_KUMA_NODE", "/usr/bin/node")
     js = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kuma-khoi-tao.js")
     r = subprocess.run([node, js, GS.DIR_APP], capture_output=True, text=True, timeout=120, env={"PATH": "/usr/bin:/bin", "KUMA_PORT": str(GS.CONG_NOI_BO)})
