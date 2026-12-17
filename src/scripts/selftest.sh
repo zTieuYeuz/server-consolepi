@@ -11,6 +11,9 @@
 RED=$'\033[0;31m'; GRN=$'\033[0;32m'; YEL=$'\033[0;33m'; BLU=$'\033[0;34m'; NC=$'\033[0m'
 PASS=0; FAIL=0; WARN=0
 
+# May khong co Bluetooth thi bluetoothctl ngoi cho bluetoothd mai, treo ca install.sh.
+bluetoothctl() { command timeout 5 bluetoothctl "$@"; }
+
 muc()  { printf "\n${BLU}==> %s${NC}\n" "$1"; }
 dat()  { printf "  ${GRN}✔${NC} %s\n" "$1"; PASS=$((PASS+1)); }
 tach() { printf "  ${RED}✘${NC} %s\n" "$1"; FAIL=$((FAIL+1)); }

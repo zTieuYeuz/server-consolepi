@@ -304,3 +304,13 @@ def test_N2_ten_co_xuong_dong_cuoi_khong_lot_qua_bo_loc(tmp_path):
     mf.write_text(json.dumps(d))
     r = subprocess.run([sys.executable, os.path.join(GOC, "src", "scripts", "hethong-doc.py"), str(mf), "apt-core"], capture_output=True, text=True, timeout=10)
     assert r.returncode == 1
+
+
+def test_selftest_khong_treo_khi_bluetoothctl_dung_yen(tmp_path):
+    gia = tmp_path / "bluetoothctl"
+    gia.write_text("#!/bin/sh\nexec sleep 30\n")
+    gia.chmod(0o755)
+    with open(os.path.join(GOC, "src/scripts/selftest.sh"), encoding="utf-8") as f:
+        ham = next(d for d in f if d.startswith("bluetoothctl()"))
+    subprocess.run(["bash", "-c", ham + "bluetoothctl devices Paired"],
+                   env={"PATH": "%s:/usr/bin:/bin" % tmp_path}, timeout=15)
