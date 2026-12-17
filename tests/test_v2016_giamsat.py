@@ -1252,3 +1252,19 @@ def test_l3_sao_luu_tu_choi_kuma_db_la_lien_ket_mem_hoac_thu_muc_lien_ket(tmp_pa
     (tmp_path / "khac" / "kuma.db").write_text("x")
     with pytest.raises(SL.LoiSaoLuu):
         SL._ghi_tar(str(goc), "toanbo", io.BytesIO())
+
+
+def test_cai_sai_sha_thi_dung_khong_de_lai_gi(tmp_path):
+    """Ma nguon ngoai tuyen sai SHA256 -> thoat 3, khong tao app/ nua chung (neu may khong co node>=20.4 thi bo qua)."""
+    bad = tmp_path / "x.tgz"; bad.write_bytes(b"khong phai ma nguon kuma")
+    dich = tmp_path / "dich"
+    r = subprocess.run(["bash", os.path.join(GOC, "tools", "cai-uptime-kuma.sh"), str(dich)], env={**os.environ, "KUMA_SRC_TGZ": str(bad)}, capture_output=True, text=True)
+    if r.returncode == 2:
+        pytest.skip("may khong co node >= 20.4")
+    assert r.returncode == 3 and not (dich / "app").exists() and not (dich / "app.moi").exists()
+
+
+def test_push_khong_chuyen_upgrade_va_giu_x_content_type():
+    c = GS.nginx_conf()
+    push = c[c.index("api/push"):c.index("location ^~")]
+    assert "Upgrade" not in push and "proxy_hide_header X-Content-Type-Options" in c

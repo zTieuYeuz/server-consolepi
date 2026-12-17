@@ -42,6 +42,6 @@ grep -q '/giam-sat/app/assets/' "$MOI/dist/index.html" || { echo "LOI: dist khon
 HASH_DIST="$(cd "$MOI/dist" && find . -type f ! -name '*.gz' ! -name '*.br' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)"
 printf 'kuma %s\nban-va %s\ndist %s\n' "$VER" "$(sha256sum "$BAN_VA" | cut -c1-64)" "$HASH_DIST" > "$MOI/.da-cai-$DAU"
 rm -rf "$DICH/app.cu"; [ -d "$DICH/app" ] && mv "$DICH/app" "$DICH/app.cu"
-mv "$MOI" "$DICH/app"; rm -rf "$DICH/app.cu"
+mv "$MOI" "$DICH/app" || { rm -rf "$DICH/app"; mv "$DICH/app.cu" "$DICH/app"; exit 6; }; rm -rf "$DICH/app.cu"
 chmod -R go-w "$DICH/app"; chmod -R a+rX "$DICH/app"       # chu so huu root; tai khoan dich vu chi DOC, khong sua ma duoc
 echo "Da cai Uptime Kuma $VER (duong dan con /giam-sat/app/) vao $DICH/app"

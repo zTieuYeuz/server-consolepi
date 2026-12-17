@@ -184,12 +184,11 @@ CSP_TAI_LEN = "default-src 'none'; style-src 'unsafe-inline'; sandbox"        # 
 TIEN_TO = "/giam-sat/app"                                                    # PHAI khop CS_BASE trong tools/kuma-ban-va/duong-dan-con.patch (server/cs-base.js)
 
 
-def _cho_len_kuma(uri_dich, csp, them=""):
+def _cho_len_kuma(uri_dich, csp, them="", ws=True):
     """Phan chung cua moi location toi Kuma. Khong tin gi tu trinh duyet: bo Cookie/Authorization (Console da xac thuc), bo Set-Cookie/CSP/X-Frame-Options/CORS tu Kuma, dat lai CSP cua Console."""
     return f"""        proxy_pass http://127.0.0.1:{CONG_NOI_BO}{uri_dich};
         proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
+{"        proxy_set_header Upgrade $http_upgrade;" + chr(10) + "        proxy_set_header Connection $connection_upgrade;" if ws else '        proxy_set_header Connection "";'}
         proxy_set_header Host $http_host;
         proxy_set_header Cookie "";
         proxy_set_header Authorization "";
@@ -198,6 +197,7 @@ def _cho_len_kuma(uri_dich, csp, them=""):
         proxy_hide_header Set-Cookie;           # kuma-2 L1: Kuma (bi chiem) khong ghi de duoc cookie phien Console
         proxy_hide_header Content-Security-Policy;
         proxy_hide_header X-Frame-Options;
+        proxy_hide_header X-Content-Type-Options;
         proxy_hide_header Access-Control-Allow-Origin;
         add_header Content-Security-Policy "{csp}" always;
         add_header X-Content-Type-Options "nosniff" always;
@@ -237,7 +237,7 @@ location = {TIEN_TO} {{ return 302 {TIEN_TO}/; }}
 location ~ "^{TIEN_TO}/api/push/(?<cs_gs_ma>[A-Za-z0-9]{{1,64}})$" {{
     limit_except GET POST {{ deny all; }}
     if ($cs_gs_push_ok = 0) {{ return 404; }}
-{_cho_len_kuma("/api/push/$cs_gs_ma$is_args$args", "default-src 'none'")}        proxy_read_timeout 60s;
+{_cho_len_kuma("/api/push/$cs_gs_ma$is_args$args", "default-src 'none'", ws=False)}        proxy_read_timeout 60s;
 }}
 
 # Tep nguoi dung tai len (logo...): qua dang nhap Console, nhung khong bao gio chay duoc (CSP sandbox + nosniff + tai ve).
