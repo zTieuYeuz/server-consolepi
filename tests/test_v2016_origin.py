@@ -223,7 +223,7 @@ def test_agent_8443_khong_gui_origin_van_chay_trinh_duyet_khac_nguon_403(tmp_pat
         m.setattr(PKI, "_dir", lambda: "/nonexistent")
         m.setattr(PKI, "cong", lambda: 8443)
         txt = PKI.nginx_conf()
-    assert "$cs_origin_host" in txt and txt.index("$cs_origin_host") < txt.index("location ")
+    assert "$cs_agent_origin_host" in txt and txt.index("$cs_agent_origin_host") < txt.index("location ") and "$cs_origin_host" not in txt
     assert txt.count('return 403') >= 2
 
 
@@ -300,3 +300,30 @@ def test_ttyd_that_qua_nginx_80_va_443(tmp_path):
         p.wait(10)
         for s in ls:
             s.close()
+
+
+@pytest.mark.parametrize("goc", ["v2.0.13", "HEAD"])
+def test_conf_agent_8443_tu_du_nginx_t_that_voi_conf_chinh_cu_va_moi(tmp_path, goc):
+    """kuma-4: lui ve 2.0.13 (conf chinh KHONG co map $cs_origin_host) ma conf agent 8443 con o /etc/nginx -> nginx -t van phai qua (khong 'unknown variable', khong trung map)."""
+    d = tmp_path
+    _chung_chi(d)
+    for ten in ("server-chain.pem", "ca.pem"):
+        shutil.copy(d / "c.pem", d / ten)
+    shutil.copy(d / "k.pem", d / "server.key")
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(PKI, "bi_mat_nginx", lambda: "x")
+        m.setattr(PKI, "may_chu", lambda *a, **k: None)
+        m.setattr(PKI, "ghi_chain", lambda *a, **k: None)
+        m.setattr(PKI, "_dir", lambda: str(d))
+        m.setattr(PKI, "cong", lambda: 18443)
+        agent = PKI.nginx_conf()
+    chinh = subprocess.run(["git", "show", goc + ":config/nginx-console-pi.conf"], cwd=GOC, capture_output=True, text=True, check=True).stdout
+    chinh = chinh.replace("include /etc/nginx/console-pi-web-tls/*.conf;", "").replace("include /etc/nginx/console-pi-web-tls/*.map;", "").replace("include /etc/nginx/console-pi-giamsat/*.conf;", "")
+    chinh = chinh.replace("listen 80 default_server;", "listen 18080 default_server;").replace("    listen [::]:80 default_server;\n", "").replace("listen 127.0.0.1:8880;", "listen 127.0.0.1:18880;")      # nginx -t bind thu: khong root
+    (d / "cs.conf").write_text(chinh)
+    (d / "agent.conf").write_text(agent)
+    (d / "n.conf").write_text(f"worker_processes 1; pid {d}/n.pid; error_log {d}/err.log info; daemon off;\nevents {{ worker_connections 64; }}\n"
+                              f"http {{ access_log off; client_body_temp_path {d}/cb; proxy_temp_path {d}/pt; fastcgi_temp_path {d}/fc; uwsgi_temp_path {d}/uw; scgi_temp_path {d}/sc;\n"
+                              f"include {d}/cs.conf; include {d}/agent.conf;\n}}")
+    r = subprocess.run(["nginx", "-t", "-p", str(d), "-c", str(d / "n.conf")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

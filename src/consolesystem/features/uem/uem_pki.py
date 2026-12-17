@@ -224,6 +224,8 @@ def nginx_conf():
              "        proxy_set_header X-CS-Client-Verify $ssl_client_verify;\n        proxy_set_header X-CS-Client-DN $ssl_client_s_dn;\n"
              "        proxy_set_header X-CS-Client-Serial $ssl_client_serial;\n")
     return f"""# Console System - cong mTLS danh RIENG cho agent (mTLS). Tao tu dong boi ui/uem_pki.py - KHONG sua tay.
+# kuma-4: TU DU - khong dung map origin cua conf chinh (lui ve ban cu thi conf chinh khong co map do, nginx -t se hong). Ten bien rieng de khong trung map khi conf chinh moi co.
+map $http_origin $cs_agent_origin_host {{ default "-"; "" ""; "~^[A-Za-z][A-Za-z0-9+.-]*://(?<h>[^/|]+)$" $h; }}
 server {{
     listen {cong()} ssl;
     server_name _;
@@ -236,10 +238,10 @@ server {{
     client_max_body_size 16m;          # 2.0.8 (P4): mac dinh nho; CHI duong tai tep len cua agent (/uem/agent/tep/) duoc nang len 4g o khoi rieng ben duoi
     proxy_request_buffering off;
     proxy_buffering off;
-    # 2.0.16 (kuma-2 C1): agent khong gui Origin; trinh duyet gui Origin khac Host thi 403 (map $cs_origin_host o config/nginx-console-pi.conf)
+    # 2.0.16 (kuma-2 C1): agent khong gui Origin; trinh duyet gui Origin khac Host thi 403 (map $cs_agent_origin_host o dau tep nay)
     set $cs_ori "";
-    if ($cs_origin_host != "") {{ set $cs_ori 1; }}
-    if ($cs_origin_host = $http_host) {{ set $cs_ori ""; }}
+    if ($cs_agent_origin_host != "") {{ set $cs_ori 1; }}
+    if ($cs_agent_origin_host = $http_host) {{ set $cs_ori ""; }}
     if ($cs_ori) {{ return 403; }}
 
     # May Windows tai script cai (chua chung chi khach) - chi can TLS may chu, ma cai dung 1 lan + het han 30 phut
