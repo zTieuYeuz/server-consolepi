@@ -18,7 +18,10 @@ def trang(msg="", ok=True):
     t = GS.trang_thai()
     m = '<div class="msg %s">%s</div>' % ("ok" if ok else "err", _E(msg)) if msg else ""
     if t["bat"]:
-        tt = ("Đang bật, dịch vụ <b>%s</b>." % ("chạy bình thường" if t["chay"] and t["san_sang"] else "KHÔNG chạy hoặc chưa sẵn sàng (xem nhật ký: <code>journalctl -u %s</code>)" % GS.DICH_VU))
+        if not t["nginx_ok"]:       # nginx hong luc khoi dong -> conf bi go: Kuma van chay nhung menu Giam sat khong vao duoc
+            tt = "Đang bật nhưng <b>LỖI</b>: thiếu tệp cấu hình nginx của Giám sát (nginx báo lỗi lúc khởi động nên đã bị gỡ). Menu Giám sát chưa vào được: bấm <b>Tắt</b> rồi <b>Bật</b> lại, hoặc xem <code>nginx -t</code>."
+        else:
+            tt = ("Đang bật, dịch vụ <b>%s</b>." % ("chạy bình thường" if t["chay"] and t["san_sang"] else "KHÔNG chạy hoặc chưa sẵn sàng (xem nhật ký: <code>journalctl -u %s</code>)" % GS.DICH_VU))
         nut = _form("tat", "Tắt Giám sát", "btn gray")
         ghi = '<p>Mở: <b>menu Giám sát</b> (hiện ngay trong Console, không mở cổng hay tên miền khác).</p>'
     else:

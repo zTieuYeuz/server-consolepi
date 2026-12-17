@@ -1320,3 +1320,19 @@ def test_upload_hoa_thuong_bi_404_chi_upload_thuong_duoc_qua(ng):
     for p in ("/Upload/logo1.png", "/UPLOAD/logo1.png", "/uPlOaD/x", "/%55pload/x"):
         assert _gui(ng, "GET " + p, {"Cookie": "cs=ok"})[0] == 404, p
     assert _gui(ng, "GET /upload/logo1.png", {"Cookie": "cs=ok"})[0] == 200
+
+
+def test_trang_cai_dat_bao_loi_khi_thieu_conf_nginx(monkeypatch, tmp_path):
+    """kuma-4: Giam sat bat + Kuma chay nhung thieu giamsat.conf (nginx hong luc khoi dong) -> trang phai bao loi, khong noi 'chay binh thuong'."""
+    from consolesystem.features.settings import giam_sat as UI
+    monkeypatch.setattr(GS, "dang_bat", lambda: True)
+    monkeypatch.setattr(GS, "san_sang", lambda: True)
+    monkeypatch.setattr(GS, "_chay", lambda *a, **k: subprocess.CompletedProcess(a, 0))
+    monkeypatch.setattr(UI, "render_page", lambda h, **k: h)
+    monkeypatch.setattr(UI.CSRF, "token", lambda: "t")
+    conf = tmp_path / "giamsat.conf"
+    monkeypatch.setattr(GS, "FILE_NGINX", str(conf))
+    h = UI.trang()
+    assert "chạy bình thường" not in h and "nginx" in h and GS.trang_thai()["nginx_ok"] is False
+    conf.write_text("x")
+    assert "chạy bình thường" in UI.trang() and GS.trang_thai()["nginx_ok"] is True

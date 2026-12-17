@@ -426,7 +426,7 @@ def tat():
 
 def trang_thai():
     return {"bat": dang_bat(), "chay": _chay(["systemctl", "is-active", "--quiet", DICH_VU], timeout=10).returncode == 0,
-            "san_sang": san_sang(), "dieu_kien": dieu_kien(), "du_lieu": dir_du_lieu()}
+            "san_sang": san_sang(), "nginx_ok": os.path.isfile(FILE_NGINX), "dieu_kien": dieu_kien(), "du_lieu": dir_du_lieu()}
 
 
 def khoi_dong():
