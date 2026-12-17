@@ -24,6 +24,7 @@ def c():
 def test_chan_tu_the_nhung_va_trang_giam_sat(c, d):
     for dest in ("image", "style", "font", "script", "iframe", "empty", "embed"):
         assert c.get(d, headers={"Sec-Fetch-Dest": dest, **NAV}).status_code == 403, dest          # https: trinh duyet gui Sec-Fetch
+    assert c.get(d, headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "same-origin", **NAV}).status_code == 403      # meta refresh / noreferrer: khong co nguoi dung bam
     for ref in ("http://pi.lan/giam-sat/app/status/x", "https://pi.lan/giam-sat/app/"):
         assert c.get(d, headers={"Referer": ref, **NAV}).status_code == 403, ref                  # http (khong co Sec-Fetch): dua vao Referer
     if "agent" not in d:
@@ -32,7 +33,7 @@ def test_chan_tu_the_nhung_va_trang_giam_sat(c, d):
 
 @pytest.mark.parametrize("d", DUONG)
 def test_dieu_huong_that_van_chay(c, d):
-    assert c.get(d, headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "same-origin", **NAV}).status_code == 200
+    assert c.get(d, headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-User": "?1", "Sec-Fetch-Site": "same-origin", **NAV}).status_code == 200
     assert c.get(d, headers={"Referer": "http://pi.lan/settings", **NAV}).status_code == 200
     assert c.get(d, headers=NAV).status_code == 200                                                # http LAN, go thang dia chi: khong co Sec-Fetch/Referer
 

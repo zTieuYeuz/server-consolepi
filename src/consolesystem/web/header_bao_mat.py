@@ -40,7 +40,7 @@ _TIEN_TO_GIAM_SAT = "/giam-sat/app/"
 
 
 def _chan_get_tac_dung_phu():
-    """403 neu GET nhay cam den tu the nhung / trang Giam sat. Lop 1 (https, trinh duyet gui Sec-Fetch-Dest): chi 'document' duoc qua. Lop 2 (http LAN cong 80 khong co Sec-Fetch):
+    """403 neu GET nhay cam den tu the nhung / trang Giam sat. Lop 1 (https, trinh duyet gui Sec-Fetch-*): chi dieu huong 'document' co nguoi dung that bam (Sec-Fetch-User ?1) duoc qua. Lop 2 (http LAN cong 80 khong co Sec-Fetch):
     Referer tu /giam-sat/app/ -> chan; khong Sec-Fetch ma Accept khong xin text/html (the img/css) -> chan.
     GIOI HAN: http + trang tu dat referrerpolicy=no-referrer + iframe (Accept giong dieu huong) van lot qua; chan duoc het chi khi dung https (Sec-Fetch)."""
     if request.method not in ("GET", "HEAD"):
@@ -50,7 +50,7 @@ def _chan_get_tac_dung_phu():
         return None
     dest = request.headers.get("Sec-Fetch-Dest")
     if dest is not None:
-        if dest != "document":
+        if dest != "document" or request.headers.get("Sec-Fetch-User") != "?1":      # ?1 = nguoi dung that bam/go (meta refresh, rel=noreferrer tu trang Giam sat khong co)
             abort(403)
     elif not agent and "text/html" not in request.headers.get("Accept", "text/html"):
         abort(403)

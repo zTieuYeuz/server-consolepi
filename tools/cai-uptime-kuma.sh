@@ -51,7 +51,7 @@ rc=0
     npm prune --omit=dev --no-audit --no-fund --loglevel=error && rm -rf node_modules/.cache tmp || exit 4' _ "$W" || rc=$?
 [ "$rc" = 5 ] && { echo "LOI: khong ap duoc ban va duong dan con len Kuma $VER (khong cai)." >&2; exit 5; }
 [ "$rc" = 0 ] || { tail -20 "$W/build.log" 2>/dev/null >&2 || true; echo "LOI: tar / npm ci / build giao dien Kuma that bai (khong cai)." >&2; exit 4; }
-cp -a "$W/app" "$MOI"; chown -hR 0:0 "$MOI"                     # tu day chi root sua; ma tu tai khoan khong dac quyen chi duoc chep, khong chay
+cp -a "$W/app" "$MOI"; chown -hR 0:0 "$MOI"; find "$MOI" -perm /6000 ! -type l -exec chmod ug-s {} +      # postinstall cua goi npm khong duoc tao tep setuid-root                     # tu day chi root sua; ma tu tai khoan khong dac quyen chi duoc chep, khong chay
 grep -q '/giam-sat/app/assets/' "$MOI/dist/index.html" || { echo "LOI: dist khong co duong dan con (/giam-sat/app/assets/) - build sai (khong cai)." >&2; exit 4; }
 [ -f "$MOI/server/server.js" ] && [ -d "$MOI/node_modules/express" ] || { echo "LOI: thieu server/node_modules sau khi bo goi dev (khong cai)." >&2; exit 4; }
 HASH_DIST="$(cd "$MOI/dist" && find . -type f ! -name '*.gz' ! -name '*.br' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)"
