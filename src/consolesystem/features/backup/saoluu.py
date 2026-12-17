@@ -29,6 +29,7 @@ import time
 
 from ui import dichuyen as DM
 from ui import duongdan as DD
+from consolesystem.core import giamsat as GS
 from consolesystem.core import sqlite as SQ
 
 DINH_DANG = 1
@@ -41,8 +42,14 @@ GOC_CHO_PHEP = {"schema_version.json", "config", "secrets", "pki", "data", "depl
 LOAI_TRU = ("data/trienkhai/cache", "pki/web", "data/serial-may-khach")
 TEN_DB = "data/console.db"                    # co so du lieu SQLite dang chay: KHONG chep file song (WAL) ma dung ban chup nhat quan
 TEP_DB_PHU = (TEN_DB + "-wal", TEN_DB + "-shm", TEN_DB + "-journal")
+# 2.0.16 Giam sat: co so du lieu Uptime Kuma (WAL) cung chup nhat quan. GOI SAO LUU CHUA KHOA/MA GUI CANH BAO cua Kuma (Telegram, email, webhook...): cat nhu mat khau.
+TEN_DB_KUMA = "data/uptime-kuma/kuma.db"
+TEP_DB_KUMA_PHU = (TEN_DB_KUMA + "-wal", TEN_DB_KUMA + "-shm", TEN_DB_KUMA + "-journal")
 THU_MUC_THAY_CA_CAY = ("config", "secrets", "pki", "data")     # khoi phuc: thay nguyen cay
 THU_MUC_GHEP = ("deploy", "storage")                            # khoi phuc toan bo: ghi de tung file, khong xoa file thua
+
+
+_KUMA = {"dung": False}          # khoi_phuc da dung Kuma (hau_khoi_phuc bat lai + tra quyen tep cho tai khoan Kuma)
 
 
 class LoiSaoLuu(Exception):
@@ -81,7 +88,7 @@ def liet_ke(goc, che_do):
                 dirs[base + "/" + x] = os.path.join(d, x)
             for f in sorted(fs):
                 fp = os.path.join(d, f)
-                if os.path.islink(fp) or _bi_loai(base + "/" + f) or (base + "/" + f) in (TEN_DB,) + TEP_DB_PHU:
+                if os.path.islink(fp) or _bi_loai(base + "/" + f) or (base + "/" + f) in (TEN_DB, TEN_DB_KUMA) + TEP_DB_PHU + TEP_DB_KUMA_PHU:
                     continue
                 files[base + "/" + f] = fp
     return files, dirs
@@ -112,11 +119,12 @@ def _ghi_tar(goc, che_do, fileobj, mode="w:gz"):
     tam_db = None
     try:
         files, dirs = liet_ke(goc, che_do)
-        db = os.path.join(goc, TEN_DB)
-        if os.path.exists(db):                       # ban chup nhat quan cua co so du lieu dang chay (API backup cua SQLite)
-            tam_db = tempfile.mkdtemp(prefix=".sao-luu-db-", dir=goc)
-            SQ.snapshot(db, os.path.join(tam_db, "console.db"))
-            files[TEN_DB] = os.path.join(tam_db, "console.db")
+        for arc, ten_tam in ((TEN_DB, "console.db"), (TEN_DB_KUMA, "kuma.db")):
+            db = os.path.join(goc, arc)
+            if os.path.exists(db):                   # ban chup nhat quan cua co so du lieu dang chay (API backup cua SQLite)
+                tam_db = tam_db or tempfile.mkdtemp(prefix=".sao-luu-db-", dir=goc)
+                SQ.snapshot(db, os.path.join(tam_db, ten_tam))
+                files[arc] = os.path.join(tam_db, ten_tam)
         return _ghi_tar_ds(goc, che_do, fileobj, mode, files, dirs)
     finally:
         if tam_db:
@@ -302,11 +310,18 @@ def khoi_phuc(duong, goc=None):
     if mf.get("schema", 0) > biet:
         raise LoiSaoLuu("goi tu du lieu MOI hon (schema %s > %s) - cap nhat Console System truoc" % (mf.get("schema"), biet))
     tong = sum(t["byte"] for t in mf["tep"])
+    kuma_dung = GS.truoc_khoi_phuc() if goc == DD.GOC else False       # Kuma giu tep DB mo: dung truoc khi thay cay du lieu, bat lai o hau_khoi_phuc
+    _KUMA["dung"] = kuma_dung
     with DM._khoa(goc):
-        _cho_trong(goc, tong * 2)
-        truoc = os.path.join(goc, "backups", "truoc-khoiphuc-%s.tar.gz" % time.strftime("%Y%m%d-%H%M%S"))
-        tao_goi(goc, "cauhinh", truoc)
-        tam = tempfile.mkdtemp(prefix=".khoiphuc-", dir=goc)
+        try:
+            _cho_trong(goc, tong * 2)
+            truoc = os.path.join(goc, "backups", "truoc-khoiphuc-%s.tar.gz" % time.strftime("%Y%m%d-%H%M%S"))
+            tao_goi(goc, "cauhinh", truoc)
+            tam = tempfile.mkdtemp(prefix=".khoiphuc-", dir=goc)
+        except BaseException:
+            if kuma_dung:
+                GS.sau_khoi_phuc(True)           # loi truoc khi dong vao du lieu: bat Kuma lai, dung de no nam im
+            raise
         ben_canh = os.path.join(goc, ".truoc-khoiphuc-%d" % os.getpid())
         da_doi = []
         try:
@@ -360,6 +375,8 @@ def khoi_phuc(duong, goc=None):
                     _ghep(os.path.join(tam, "storage"), os.path.realpath(os.path.join(goc, "storage")), ben_canh, da_doi)
         except BaseException:
             _tra_lai(goc, ben_canh, da_doi)
+            if kuma_dung:
+                GS.sau_khoi_phuc(True)
             raise
         finally:
             shutil.rmtree(tam, ignore_errors=True)
@@ -415,6 +432,9 @@ def hau_khoi_phuc(goc=None):
     import subprocess
     goc = goc or DD.GOC
     tb = []
+    if goc == DD.GOC:
+        da_dung, _KUMA["dung"] = _KUMA["dung"], False
+        tb += GS.sau_khoi_phuc(da_dung)
     try:                                                      # may moi: dat lai lien ket WiFi da luu... tu ban sao luu
         from consolesystem.core import gomdulieu as GOM
         tb += ["Gom dữ liệu: " + x for x in GOM.gom(goc)]

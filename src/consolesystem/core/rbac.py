@@ -134,7 +134,7 @@ def muc_cong_vao(uri):
 DICH_VU_QUAN_TRI = {"cap-nhat", "sao-luu", "nguoi-dung", "nguon", "terminal-may"}
 # Loi vao KHONG qua RBAC (khong co phien Console): moi muc co co che xac thuc rieng trong web/auth.py; liet ke HET de test khong cho them am tham.
 CONG_KHAI = {
-    "/login": "dang nhap", "/logout": "tu thoat (ca nguoi chua gan vai tro)", "/healthz": "kiem tra song", "/_auth": "nginx auth_request", "/vkeyboard.js": "tai nguyen tinh", "/dashboard.js": "tai nguyen tinh",
+    "/login": "dang nhap", "/logout": "tu thoat (ca nguoi chua gan vai tro)", "/healthz": "kiem tra song", "/_auth": "nginx auth_request", "/_auth-giamsat": "nginx auth_request cong Giam sat", "/vkeyboard.js": "tai nguyen tinh", "/dashboard.js": "tai nguyen tinh",
     "/favicon.ico": "tai nguyen tinh", "/static": "tai nguyen tinh", "/thuong-hieu": "logo",
     "/deployos/pxeboot": "may boot PXE (chi khi PXE bat, mang noi bo)", "/api/tiendo/batdau": "may vua cai bao tien trinh (chi khi PXE bat)", "/api/tiendo/buoc": "nt", "/api/tiendo/domain": "nt", "/api/tiendo/ketthuc": "nt",
     "/tk/tai": "may dich tai goi cai (Trien khai phan mem)", "/uem/agent": "agent Windows (mTLS / ma ghi danh)", "/uem/novnc": "tai nguyen noVNC tinh",

@@ -1,5 +1,6 @@
 /	GET	home
 /_auth	GET	nginx_auth_check
+/_auth-giamsat	GET	nginx_auth_giamsat
 /api/send-keys	POST	api_send_keys
 /api/status	GET	api_status
 /api/suckhoe	GET	api_suc_khoe
@@ -171,6 +172,7 @@
 /favicon.ico	GET	favicon
 /force-ap	POST	force_ap
 /giaitri	GET	entertainment_page
+/giam-sat	GET	giam_sat_vao
 /giaodien	GET	doi_giao_dien
 /gopy	GET	gopy_trang
 /gopy	POST	gopy_gui
@@ -318,6 +320,9 @@
 /settings	GET	settings_page
 /settings/api/xem-mat-khau-terminal	POST	xem_mat_khau_terminal
 /settings/don-rac	POST	settings_don_rac
+/settings/giam-sat	GET	giam_sat_trang
+/settings/giam-sat/bat	POST	giam_sat_bat
+/settings/giam-sat/tat	POST	giam_sat_tat
 /settings/khoi-phuc	POST	settings_khoi_phuc
 /settings/kiosk/bat	POST	settings_kiosk_bat
 /settings/kiosk/tat	POST	settings_kiosk_tat

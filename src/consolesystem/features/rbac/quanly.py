@@ -36,6 +36,7 @@ HIEN_THI = {
     "ket-noi-console": ("Kết nối vào Console (WiFi, Bluetooth, Internet)", "Khác", None, ""),
     "nhat-ky": ("Nhật ký", "Khác", None, ""),
     "cai-dat-chung": ("Cài đặt chung", "Khác", None, ""),
+    "giam-sat": ("Giám sát (Uptime Kuma)", "Khác", None, "Vào là toàn quyền trong Uptime Kuma: thêm/xóa giám sát và xem khóa gửi cảnh báo (Telegram, email...). Không có trong nhóm tạo sẵn, kể cả Quản trị; phải tick riêng."),
 }
 HIEN_THI_TUY_CHON = {"thiet-bi-mang.serial": ("Gồm cổng console (serial)", "thiet-bi-mang",
                                               "Nhiều thiết bị mạng không có mật khẩu console: cổng serial tương đương quyền quản trị thiết bị đó."),

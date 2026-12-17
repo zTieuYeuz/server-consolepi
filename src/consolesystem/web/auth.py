@@ -25,7 +25,7 @@ from ui.gioithieu import DUONG_CONG_KHAI as _LOGO
 from ui import duongdan as _DD
 from consolesystem.core import token_tai as _TT
 # Logo/favicon cong khai: trang dang nhap phai hien duoc logo truoc khi dang nhap
-PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth"} | _LOGO
+PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat"} | _LOGO
 
 SECRET_FILE = _DD.FILE_FLASK_SECRET
 
@@ -812,5 +812,17 @@ def register_auth(app):
                 if ly in ("serial-dang-dung", "cong-serial-la") or _pq.dang_chan():
                     return "", 403
         return "", 200
+
+    @app.route("/_auth-giamsat")
+    def nginx_auth_giamsat():
+        """nginx cong Giam sat (Uptime Kuma) hoi truoc MOI request: 200 vao, 401 chua dang nhap/het han 8 gio, 403 khong quyen hoac chua cai MFA, 503 Kuma chua thiet lap xong. Loi bat ky -> 403 (fail-closed)."""
+        from consolesystem.core import giamsat as _gs
+        if session.get("user") and _qua_han_nhan_roi():                 # nhu /_auth: chi doc moc hoat dong
+            return "", 401
+        try:
+            return "", _gs.quyet_dinh_cong(nguoi_hien_tai())
+        except Exception as e:        # noqa: BLE001 - kho nguoi dung/nhom he thong loi: khong bao gio mo cong
+            print("[giam-sat] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
+            return "", 403
 
     return app

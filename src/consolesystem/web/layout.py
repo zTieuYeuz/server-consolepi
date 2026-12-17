@@ -110,6 +110,7 @@ NAV_ITEMS = [
         ("/logs", "Nhật ký", "📋"),
         ("/power", "Nguồn điện", "⚡"),
         ("/gopy", "Góp ý", "💬"),
+        ("/giam-sat", "Giám sát", "📈"),
         ("/giaitri", "Giải trí", "📺"),
         ("/docs", "Tài liệu", "📖"),
     ]),
@@ -126,10 +127,12 @@ def _nav_cho(nc):
             return PQ.quyet_dinh(nc, "GET", href.split("?", 1)[0])[0]           # muc co tham so (vd /phien?tab=rdp): quyen theo duong dan
         except Exception:
             return False
+    from consolesystem.core import giamsat as GS
+    gs_bat = GS.dang_bat()                    # Giam sat tat -> an muc (khong co gi de mo)
     kq = []
     for m in NAV_ITEMS:
         if m[0] == "nhom":
-            con = [c for c in m[3] if thay(c[0])]
+            con = [c for c in m[3] if (c[0] != "/giam-sat" or gs_bat) and thay(c[0])]
             if con:
                 kq.append(m[:3] + (con,))
         elif thay(m[0]):
@@ -671,8 +674,11 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
             return active == href
         return (active == href) if href in ("/", "/uem") else active.startswith(href)
 
+    def the_moi(href):
+        return ' target="_blank" rel="noopener"' if href == "/giam-sat" else ""      # Giam sat = Uptime Kuma o cong khac: mo the moi
+
     def _ve_muc(href, label, icon):
-        return (f'<a href="{href}" class="{"active" if _dang_mo(href) else ""}" '
+        return (f'<a href="{href}"{the_moi(href)} class="{"active" if _dang_mo(href) else ""}" '
                 f'title="{label}">'
                 f'<span class="ic">{svg_icon(ICON_MUC.get(href, "doc"))}</span><span class="nl">{label}</span></a>')
 
@@ -684,7 +690,7 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
     for muc in nav_hien:
         if muc[0] != "nhom":
             nav_html += _ve_muc(*muc)
-            o_to_html += (f'<a class="o-to{" on" if _dang_mo(muc[0]) else ""}" href="{muc[0]}">'
+            o_to_html += (f'<a class="o-to{" on" if _dang_mo(muc[0]) else ""}" href="{muc[0]}"{the_moi(muc[0])}>'
                           f'<span class="bi">{svg_icon(ICON_MUC.get(muc[0], "doc"))}</span><b>{muc[1]}</b></a>')
             continue
         _, ten_nhom, icon_nhom, cac_con = muc
@@ -694,7 +700,7 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
                      f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>'
                      f'<div class="gc"><div>' + "".join(_ve_muc(*c) for c in cac_con) + '</div></div></div>')
         for h, l, _i in cac_con:
-            o_to_html += (f'<a class="o-to{" on" if _dang_mo(h) else ""}" href="{h}">'
+            o_to_html += (f'<a class="o-to{" on" if _dang_mo(h) else ""}" href="{h}"{the_moi(h)}>'
                           f'<span class="bi">{svg_icon(ICON_MUC.get(h, "doc"))}</span><b>{l}</b><small>{ten_nhom}</small></a>')
 
     # Nut ve trang chu - khong hien khi dang O trang chu (ve chinh no thi vo ich).

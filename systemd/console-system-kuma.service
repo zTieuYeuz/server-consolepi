@@ -1,0 +1,63 @@
+# Console System - (c) 2026 zTieuYeuz. All rights reserved.
+[Unit]
+Description=Console System - Giam sat (Uptime Kuma nguyen ban, chi 127.0.0.1:3001)
+# MAC DINH TAT: install.sh chi chep file nay. Super Admin bat o Cai dat > Giam sat (core/giamsat.py: enable --now + mo cong ngoai SAU khi Kuma da thiet lap).
+After=network.target
+# Khong gioi han tan suat bat: moi lan thu quyen (khoa/xoa nguoi dung) Console khoi dong lai Kuma; gioi han mac dinh (5 lan/10 giay-300 giay) se bo Kuma o trang thai failed. Vong lap loi van cach nhau RestartSec.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=console-kuma
+Group=console-kuma
+Environment=DATA_DIR=/var/lib/console-system/data/uptime-kuma/
+Environment=UPTIME_KUMA_HOST=127.0.0.1
+Environment=UPTIME_KUMA_PORT=3001
+Environment=UPTIME_KUMA_DB_TYPE=sqlite
+Environment=NODE_ENV=production
+Environment=HOME=/var/lib/console-system/data/uptime-kuma
+WorkingDirectory=/opt/uptime-kuma/app
+# Root (tien to +): tao thu muc du lieu, NAP LUAT TUONG LUA (that bai = dich vu khong chay), tu sua dang nhap rieng cua Kuma neu bi bat lai.
+ExecStartPre=+/usr/bin/python3 /opt/console-pi/scripts/kuma-dich-vu.py truoc
+ExecStart=/usr/bin/node server/server.js
+# Root: thiet lap Kuma lan dau qua su kien socket.io chinh thuc, roi moi bao "san sang" (cong ngoai chi cho vao khi co co nay). Loi = dung dich vu.
+ExecStartPost=+/usr/bin/python3 /opt/console-pi/scripts/kuma-dich-vu.py sau
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=180
+TimeoutStopSec=30
+# /run/console-kuma mat khi dich vu dung -> co "san sang" tu mat theo
+RuntimeDirectory=console-kuma
+RuntimeDirectoryMode=0755
+
+# Gioi han: khong dac quyen, chi ghi duoc thu muc du lieu cua minh. Chi giu CAP_NET_RAW de lenh ping chay (KHONG Docker, KHONG root).
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+ProtectSystem=strict
+ReadWritePaths=/var/lib/console-system/data/uptime-kuma
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+# pkey_*: V8 (node 20) goi pkey_alloc; thieu thi SIGSYS giet node (gap that khi thu). SystemCallErrorNumber: goi la bi chan tra EPERM thay vi giet tien trinh.
+SystemCallFilter=@system-service pkey_alloc pkey_free pkey_mprotect
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+UMask=0077
+# KHONG dat MemoryDenyWriteExecute: V8 (node) can bo nho thuc thi (JIT).
+
+[Install]
+WantedBy=multi-user.target

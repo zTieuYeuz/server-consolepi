@@ -20,7 +20,8 @@ TIEN_TO = {
     # co dinh Super Admin (muc 2.4 thiet ke)
     "/cap-nhat": SUPER, "/khoa-may": SUPER, "/commands/update": SUPER, "/settings/sao-luu": SUPER, "/settings/nap-sao-luu": SUPER, "/settings/khoi-phuc": SUPER,
     "/settings/rotate": SUPER, "/settings/regen-term-pass": SUPER, "/nguoi-dung": SUPER, "/quan-ly-nguoi-dung": SUPER, "/terminal": SUPER, "/api/send-keys": SUPER,
-    "/power": SUPER, "/term-local": SUPER, "/term-ssh": SUPER,
+    "/power": SUPER, "/term-local": SUPER, "/term-ssh": SUPER, "/settings/giam-sat": SUPER,    # bat/tat Giam sat: chi Super Admin
+    "/giam-sat": "giam-sat",                                                                   # chuyen sang cong Giam sat (nguoi duoc tick)
     # Hai duong DAN VAO SHELL ROOT / LO BI MAT cua Pi kieu "Toan quyen gom xoa" khong duoc phep mo qua chuc nang thuong (leo thang): 2.0.9 cung chan (PHA_HUY)
     "/commands/send": SUPER,                    # gui thu vien lenh vao terminal MAY NAY (tmux consolepi-local = shell root cua Pi)
     "/settings/api/xem-mat-khau-terminal": SUPER,     # hien mat khau terminal cua Pi

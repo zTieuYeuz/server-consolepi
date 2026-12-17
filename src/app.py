@@ -162,7 +162,10 @@ try:
     import threading as _th
 
     from consolesystem.core import web_tls as _web_tls
-    _th.Thread(target=_web_tls.khoi_dong, daemon=True).start()
+    from consolesystem.core import giamsat as _giamsat    # 2.0.16: Giam sat dang bat -> conf nginx cong ngoai con khop chung chi (sau web_tls: cung chung chi)
+    from consolesystem.features.uem import uem_pki as _uem_pki
+    _giamsat.cong_agent = _uem_pki.cong
+    _th.Thread(target=lambda: (_web_tls.khoi_dong(), _giamsat.khoi_dong()), daemon=True).start()
 except Exception as _loi:
     _bo_qua(_loi)
 

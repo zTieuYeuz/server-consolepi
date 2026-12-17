@@ -87,7 +87,7 @@ def test_hai_nhom_tao_san_va_idempotent():
     a = ND.khoi_tao_mac_dinh()
     assert ND.khoi_tao_mac_dinh() == a and len(ND.doc()["nhom_vai_tro"]) == 2
     vh, cx = ND.doc()["nhom_vai_tro"][a["vanhanh"]], ND.doc()["nhom_vai_tro"][a["chixem"]]
-    assert vh["ten"] == ND.TEN_VH and set(vh["quyen"]) == set(ND.CHUC_NANG) - {"ag-capnhatwin"} and set(vh["quyen"].values()) == {"toan"}
+    assert vh["ten"] == ND.TEN_VH and set(vh["quyen"]) == set(ND.CHUC_NANG) - set(ND.KHONG_MAC_DINH) and set(vh["quyen"].values()) == {"toan"}
     assert cx["ten"] == ND.TEN_CX and all(ND.CHUC_NANG[c] == 3 and m == "xem" for c, m in cx["quyen"].items())
     with pytest.raises(ND.LoiNguoiDung):
         ND.xoa_nhom_vai_tro(a["vanhanh"])                                               # tao san khong xoa duoc
@@ -333,7 +333,7 @@ def test_cache_theo_tep_khi_nguoi_khac_sua_tep():
 def test_nang_cap_nhom_tao_san_cu_khong_tu_nhan_quyen_cap_nhat_windows():
     """Nang tu 2.0.12: nhom tao san da luu (khong co khoa moi) giu nguyen, ke ca man hinh cuc bo."""
     vh = ND.khoi_tao_mac_dinh()["vanhanh"]
-    ND._sua(lambda d: d["nhom_vai_tro"][vh].update(quyen={k: "toan" for k in ND.CHUC_NANG if k != "ag-capnhatwin"}))
+    ND._sua(lambda d: d["nhom_vai_tro"][vh].update(quyen={k: "toan" for k in ND.CHUC_NANG if k not in ND.KHONG_MAC_DINH}))
     assert ND.khoi_tao_mac_dinh()["vanhanh"] == vh
     d = ND.doc()
     assert "ag-capnhatwin" not in d["nhom_vai_tro"][vh]["quyen"] and d["cuc_bo"]["nhom_vai_tro"] == [vh]
