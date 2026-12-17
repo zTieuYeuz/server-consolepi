@@ -1336,3 +1336,41 @@ def test_trang_cai_dat_bao_loi_khi_thieu_conf_nginx(monkeypatch, tmp_path):
     assert "chạy bình thường" not in h and "nginx" in h and GS.trang_thai()["nginx_ok"] is False
     conf.write_text("x")
     assert "chạy bình thường" in UI.trang() and GS.trang_thai()["nginx_ok"] is True
+
+
+# ---- kuma-6: moi duong dong goi/cai/go phai mang du tep cua Giam sat (loi that: may cai bang install.sh thieu tools/kuma-ban-va/)
+def _doc(*p):
+    return open(os.path.join(GOC, *p), encoding="utf-8").read()
+
+
+def test_6_ban_phat_hanh_tu_repo_that_co_ban_va_va_script_cai_chay_duoc_tu_ban_do(tmp_path):
+    sys.path.insert(0, os.path.join(GOC, "src"))
+    from consolesystem.core import phathanh as P
+    opt = str(tmp_path / "opt")
+    ten = P.tao_ban(GOC, opt)
+    t = os.path.join(opt, "releases", ten, "tools")
+    assert os.path.isfile(os.path.join(t, "kuma-ban-va", "duong-dan-con.patch"))
+    assert P.kiem_ban(opt, ten) == []
+    # chay tu BAN DA DUNG (khong phai repo): script tim thay ban va canh no
+    r = subprocess.run(["bash", os.path.join(t, "cai-uptime-kuma.sh")], env=dict(os.environ, KUMA_KIEM_SHA="1"), capture_output=True, text=True)
+    assert r.returncode == 0 and len(r.stdout.split()[1]) == 64, r.stderr
+    # doi chung: bo thu muc ban va khoi ban -> script phai dung, khong cai gi
+    P._mo_khoa(os.path.join(opt, "releases", ten))                # ban phat hanh la chi doc
+    shutil.rmtree(os.path.join(t, "kuma-ban-va"))
+    r2 = subprocess.run(["bash", os.path.join(t, "cai-uptime-kuma.sh"), str(tmp_path / "dich")], capture_output=True, text=True)
+    assert r2.returncode != 0 and not os.path.exists(tmp_path / "dich" / "app")
+
+
+def test_6_cai_cu_va_cap_nhat_pi_chep_kuma_ban_va_va_go_cai_dat_don_giam_sat():
+    for f in ("install.sh", "tools/cap-nhat-pi.sh"):
+        assert "tools/kuma-ban-va" in _doc(*f.split("/")), f
+    u = _doc("uninstall.sh")
+    assert "console-system-kuma" in u.split("SERVICES=(")[1].split(")")[0]      # khong de Kuma chay ngam sau khi go
+    assert "console_kuma" in u and "/opt/uptime-kuma" in u
+
+
+def test_6_ban_va_chan_ack_checkDomain_den_sau_khi_roi_trang():
+    # Loi that (Kuma goc, tai lai duoc tren ca Kuma khong va): ack cua checkDomain den sau khi EditMonitor roi di; vue-i18n da xoa this.$t -> "this.$t is not a function"
+    patch = _doc("tools", "kuma-ban-va", "duong-dan-con.patch")
+    hunk = patch.split("diff --git a/src/pages/EditMonitor.vue")[1]
+    assert '+                    if (this.$.isUnmounted) return;' in hunk and 'emit("checkDomain"' in hunk

@@ -99,6 +99,8 @@ rm -f "$SMB_MOI"
 # 1.9.5: cong cu .sh cua ui nam o /opt/console-pi/tools (ui nhac "sudo bash /opt/console-pi/tools/cai-winrm.sh")
 mkdir -p "$DST/tools"
 for f in "$SRC"/tools/cai-*.sh; do [ -f "$f" ] && install -m 755 "$f" "$DST/tools/$(basename "$f")"; done
+# Ban va Uptime Kuma (Giam sat): cai-uptime-kuma.sh doc tu tools/kuma-ban-va/ canh no
+[ -d "$SRC/tools/kuma-ban-va" ] && { rm -rf "$DST/tools/kuma-ban-va"; cp -r "$SRC/tools/kuma-ban-va" "$DST/tools/kuma-ban-va"; }
 # Dieu khien tu xa (VNC) cua Quan ly may tram can duong /uem-vnc-ws/ trong nginx (tu them neu thieu, loi thi tra ban cu)
 [ -f "$DST/tools/cai-vnc.sh" ] && bash "$DST/tools/cai-vnc.sh" || echo "Canh bao: chua bat duoc nginx cho VNC (xem thong bao tren)"
 # wixl de tao file MSI cai agent (Quan ly may tram, Agent); thieu mang/goi thi bo qua, script PowerShell van tao duoc

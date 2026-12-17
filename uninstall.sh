@@ -18,7 +18,7 @@ PURGE="no"
 SERVICES=( console-system-dashboard console-system-kiosk console-system-kiosk-helper
            console-system-term-local
            console-system-term-ssh console-system-selftest console-system-tftp
-           console-system-tunnel bt-pan0 bt-agent bt-nap dnsmasq-bt
+           console-system-tunnel console-system-kuma bt-pan0 bt-agent bt-nap dnsmasq-bt
            dnsmasq-direct wifi-fallback.timer wifi-fallback )
 
 # V3-3 (2.0.8): tai khoan Samba chi-doc do PXE tao (deploy_os/apps_ro.py)
@@ -50,6 +50,7 @@ for u in /etc/systemd/system/console-system-ttyd@*.service \
     [[ -e "$u" ]] && rm -f "$u"
 done
 rm -f /etc/systemd/system/console-system-ttyd@.service
+nft delete table inet console_kuma 2>/dev/null || true; rm -rf /opt/uptime-kuma   # Giam sat: luat tuong lua + ma Kuma da cai (du lieu o /var/lib/console-system giu nguyen)
 systemctl daemon-reload
 systemctl start getty@tty1 2>/dev/null || true
 

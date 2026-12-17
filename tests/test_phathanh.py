@@ -28,6 +28,7 @@ def nguon(tmp_path):
     viet(str(s / "src/static/s.css"), "css")
     viet(str(s / "tools/cai-vnc.sh"), "vnc", 0o755)
     viet(str(s / "tools/khac.sh"), "khong-duoc-mang-theo")
+    viet(str(s / "tools/kuma-ban-va/duong-dan-con.patch"), "patch")
     viet(str(s / "uninstall.sh"), "un")
     viet(str(s / "systemd/console-system-dashboard.service"), "[Service]\nExecStart=/usr/bin/python3 /opt/console-pi/app.py\n")
     viet(str(s / "systemd/console-system-tftp.service"), "[Service]\nTFTP=/var/lib/console-system/data/tftp\n")
@@ -45,7 +46,7 @@ def test_ban_chua_dung_noi_dung_va_chi_doc(nguon, tmp_path):
     assert ten == "2.0.0"
     b = os.path.join(opt, "releases", ten)
     for rel in ("app.py", "ui/a.py", "scripts/x.sh", "static/s.css", "VERSION", "tools/cai-vnc.sh", "uninstall.sh",
-                "system/systemd/console-system-tftp.service", "system/config/nginx-console-pi.conf", P.TEN_RELEASE):
+                "tools/kuma-ban-va/duong-dan-con.patch", "system/systemd/console-system-tftp.service", "system/config/nginx-console-pi.conf", P.TEN_RELEASE):
         assert os.path.exists(os.path.join(b, rel)), rel
     assert not os.path.exists(os.path.join(b, "tools/khac.sh")) and not os.path.exists(os.path.join(b, "ui/__pycache__"))
     for d, ds, fs in os.walk(b):

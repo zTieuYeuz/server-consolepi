@@ -313,6 +313,10 @@ copy_tree() {   # copy_tree <nguon> <dich>
     for f in "$SRC_DIR"/tools/cai-*.sh; do
         [[ -f "$f" ]] && install -m 755 "$f" "$INSTALL_DIR/tools/$(basename "$f")"
     done
+    # Ban va Uptime Kuma (Giam sat): cai-uptime-kuma.sh doc tu tools/kuma-ban-va/ canh no
+    if [[ -d "$SRC_DIR/tools/kuma-ban-va" ]]; then
+        rm -rf "$INSTALL_DIR/tools/kuma-ban-va"; cp -r "$SRC_DIR/tools/kuma-ban-va" "$INSTALL_DIR/tools/kuma-ban-va"
+    fi
     
     find "$INSTALL_DIR" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
     

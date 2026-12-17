@@ -85,6 +85,8 @@ def dung_cay(src, dich, mang_theo=None):
     for f in sorted(os.listdir(os.path.join(src, "tools"))) if os.path.isdir(os.path.join(src, "tools")) else []:
         if f.startswith("cai-") and f.endswith(".sh"):
             _chep(os.path.join(src, "tools", f), os.path.join(dich, "tools", f))
+    if os.path.isdir(os.path.join(src, "tools", "kuma-ban-va")):      # cai-uptime-kuma.sh doc ban va tu day (cung thu muc voi script)
+        _chep(os.path.join(src, "tools", "kuma-ban-va"), os.path.join(dich, "tools", "kuma-ban-va"))
     for thu_muc in ("scripts", "tools"):                  # nhu `install -m 755` cua ban cu: script dung truc tiep phai co quyen chay
         d = os.path.join(dich, thu_muc)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:

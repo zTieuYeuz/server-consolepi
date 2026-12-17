@@ -712,3 +712,14 @@ index e2a9122..9399cb6 100644
      }
  }
  
+diff --git a/src/pages/EditMonitor.vue b/src/pages/EditMonitor.vue
+--- a/src/pages/EditMonitor.vue
++++ b/src/pages/EditMonitor.vue
+@@ -4570,6 +4570,7 @@
+                 };
+ 
+                 this.$root.getSocket().emit("checkDomain", data, (res) => {
++                    if (this.$.isUnmounted) return; // ack tre sau khi roi trang: vue-i18n da xoa this.$t (loi console "this.$t is not a function")
+                     console.log(data);
+                     if (!res.ok) {
+                         this.domainExpiryUnsupportedReason = res.msgi18n ? this.$t(res.msg, res.meta) : res.msg;
