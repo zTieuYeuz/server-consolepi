@@ -4,8 +4,10 @@
   Diem 5 quyen             : /_auth-giamsat + bang quyen + thu quyen -> khoi dong lai Kuma.
   Diem 7 dang nhap mot lan : Kuma THAT (bo qua neu may khong co Node >= 20.4 va ma Kuma da cai)."""
 import hashlib
+import io
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -45,6 +47,15 @@ def _tick(rid_ten="Giam sat", quyen=None):
     return ND.tao_nhom_vai_tro(rid_ten, quyen=quyen or {"giam-sat": "toan"})
 
 
+def dn_mfa(app, ten, nhom):
+    """Nguoi dung DA cai 2 lop (da_cai=True, phien da qua buoc ma)."""
+    c, uid = dn(app, ten, nhom)
+    ND._sua(lambda d: d["nguoi_dung"][uid]["mfa"].update(da_cai=True, bi_mat="x"))
+    with c.session_transaction() as s:
+        s["mfa_ok"] = True
+    return c, uid
+
+
 def _auth(c, **kw):
     return c.get("/_auth-giamsat", environ_overrides=kw.pop("env", ENV), **kw)
 
@@ -74,7 +85,7 @@ def test_5_nhom_van_hanh_tao_san_khong_co_quyen_giam_sat(app, kho, gs):
 
 def test_5_tick_quyen_thi_vao_duoc_bo_tick_thi_het(app, kho, gs):
     rid = _tick()
-    c, uid = dn(app, "nv.tick", [rid])
+    c, uid = dn_mfa(app, "nv.tick", [rid])
     assert _auth(c).status_code == 200
     ND.sua_nhom_vai_tro(rid, quyen={})
     assert _auth(c).status_code == 403
@@ -87,16 +98,27 @@ def test_5_muc_xem_khong_ton_tai_cho_giam_sat(kho):
 
 def test_5_mfa_bat_buoc_chua_cai_thi_403_cai_roi_thi_200(app, kho, gs, monkeypatch):
     rid = _tick()
-    c, uid = dn(app, "nv.mfa", [rid])
+    c, uid = dn_mfa(app, "nv.mfa", [rid])
     monkeypatch.setattr(ND, "can_cai_mfa", lambda u: True)
     assert _auth(c).status_code == 403                                             # MFA bat buoc chua cai
     monkeypatch.setattr(ND, "can_cai_mfa", lambda u: False)
     assert _auth(c).status_code == 200
 
 
+def test_m2_quyen_giam_sat_ma_chua_bat_2_lop_thi_403_bat_roi_thi_vao_super_admin_khong_bi_hoi(app, kho, gs):
+    rid = _tick()
+    c, uid = dn(app, "nv.chua2lop", [rid])                          # mfa_bat_buoc=False, chua cai
+    assert _auth(c).status_code == 403
+    assert "/tai-khoan/cai-mfa" in GS.nginx_conf()                  # trang 403 noi ro cach bat
+    c2, _ = dn_mfa(app, "nv.co2lop", [rid])                         # DOI CHUNG: cung quyen, da bat 2 lop
+    assert _auth(c2).status_code == 200
+    c3, _ = dn(app, "sa.chua2lop", [], super_admin=True)            # DOI CHUNG: Super Admin theo cai dat Console (khong doi)
+    assert _auth(c3).status_code == 200
+
+
 def test_5_het_han_8_gio_nhu_cong_terminal(app, kho, gs):
     rid = _tick()
-    c, _ = dn(app, "nv.8h", [rid])
+    c, _ = dn_mfa(app, "nv.8h", [rid])
     with c.session_transaction() as s:
         s["hoat_dong"] = time.time() - 7 * 3600
     assert _auth(c).status_code == 200
@@ -109,7 +131,7 @@ def test_5_het_han_8_gio_nhu_cong_terminal(app, kho, gs):
 
 def test_5_bi_khoa_hoac_xoa_thi_401(app, kho, gs):
     rid = _tick()
-    c, uid = dn(app, "nv.khoa", [rid])
+    c, uid = dn_mfa(app, "nv.khoa", [rid])
     assert _auth(c).status_code == 200
     ND.chan(uid)
     assert _auth(c).status_code == 401
@@ -136,7 +158,7 @@ def test_5_nguoi_he_dieu_hanh_khong_phai_sudo_403_root_sudo_la_super_admin_thi_v
 
 def test_5_loi_khi_xac_dinh_quyen_thi_403_khong_mo(app, kho, gs, monkeypatch):
     rid = _tick()
-    c, _ = dn(app, "nv.loi", [rid])
+    c, _ = dn_mfa(app, "nv.loi", [rid])
     from consolesystem.web import auth
     with monkeypatch.context() as m:
         m.setattr(auth, "nguoi_hien_tai", lambda: (_ for _ in ()).throw(RuntimeError("kho hong")))
@@ -438,7 +460,7 @@ class _May:
                 k.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
                 time.sleep(0.3)
             else:
-                k.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 4\r\nConnection: close\r\n\r\nKUMA")
+                k.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nSet-Cookie: cs_phien=KUMA-GHI-DE; Path=/\r\nContent-Length: 4\r\nConnection: close\r\n\r\nKUMA")
         except OSError:
             pass
         finally:
@@ -543,6 +565,16 @@ def test_4_co_phien_hop_le_vao_duoc_va_kuma_khong_thay_cookie_console(ng):
     dong, h = ng.kuma.hits[-1]
     assert dong.startswith("GET /dashboard ") and "cookie" not in h and "authorization" not in h        # cookie Console khong bao gio toi Kuma
     assert h["host"] == "pi.lan:%d" % ng.cong                                                          # Host giu nguyen cong -> kiem Origin cua Kuma dung
+
+
+def test_l1_nginx_khong_chuyen_set_cookie_cua_kuma_ve_trinh_duyet(ng):
+    s = socket.create_connection(("127.0.0.1", ng.kuma.port), timeout=5)                # DOI CHUNG: Kuma that su gui Set-Cookie
+    s.sendall(b"GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+    assert b"Set-Cookie: cs_phien=KUMA-GHI-DE" in s.recv(4096)
+    s.close()
+    for dong in ("GET /dashboard", "GET /api/push/AbC123xyz?status=up"):                # ca hai location
+        st, h, body = _gui(ng, dong, {"Cookie": "cs=ok"})
+        assert st == 200 and body == "KUMA" and "set-cookie" not in h, dong
 
 
 def test_4_khong_du_quyen_403_khong_toi_kuma(ng):
@@ -912,11 +944,16 @@ def he_thong(tmp_path, monkeypatch):
     monkeypatch.setattr(GS, "nginx_conf", lambda: "server {}\n")
     monkeypatch.setattr(GS, "go_tuong_lua", lambda: nk.append("go-nft"))
     monkeypatch.setattr(GS.web_tls, "dang_nghe", lambda cong=443: os.path.exists(GS.FILE_NGINX))
-    cau = {"dich_vu_ok": True, "nginx_t_ok": True}
+    cau = {"dich_vu_ok": True, "nginx_t_ok": True, "khong_dung_duoc": False}
+    dung = []
 
     def chay(c, **kw):
         nk.append(" ".join(c[:3]))
         r = type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+        if c[:2] == ["systemctl", "disable"] and not cau["khong_dung_duoc"]:
+            dung.append(1)                                   # dich vu da dung that
+        if c[:2] == ["systemctl", "is-active"] and dung:
+            r.returncode = 3
         if c[:2] == ["systemctl", "enable"] and not cau["dich_vu_ok"]:
             r.returncode, r.stderr = 1, "loi"
         if c[:2] == ["systemctl", "is-active"] and not cau["dich_vu_ok"]:
@@ -981,6 +1018,18 @@ def test_bat_tu_choi_neu_khong_phai_root(monkeypatch):
     assert GS.bat()[0] is False and GS.tat()[0] is False
 
 
+def test_l8_khong_dung_duoc_kuma_thi_giu_luat_tuong_lua_dung_duoc_thi_go(he_thong):
+    nk, cau = he_thong
+    assert GS.bat()[0]
+    cau["khong_dung_duoc"] = True
+    nk.clear()
+    ok, tb = GS.tat()
+    assert not ok and "go-nft" not in nk and "systemctl stop" in tb and not os.path.exists(GS.FILE_NGINX)       # cong ngoai van dong, luat nft con
+    cau["khong_dung_duoc"] = False
+    nk.clear()
+    assert GS.tat()[0] and "go-nft" in nk                                                                       # DOI CHUNG: dung duoc -> go nhu cu
+
+
 def test_tat_go_conf_truoc_roi_dung_dich_vu_giu_du_lieu(he_thong, tmp_path):
     nk, _ = he_thong
     assert GS.bat()[0]
@@ -1011,3 +1060,58 @@ def test_3_sau_chi_tin_cong_3001_do_tai_khoan_kuma_mo():
     finally:
         s.close()
     assert m._chu_cong_noi_bo() is None
+
+
+# ============================================================ kuma-2: L2, L7, M1, L4, L3
+def test_l2_l7_luat_nft_chan_uid_kuma_toi_nginx_guacd_kiosk_va_moi_cong_loopback_cua_console():
+    r = GS.nft_luat(33, 998)
+    for cong in ("80", "443", "4822", "5000", "8444", "8880", "8895", "9222", "8001-8012"):
+        assert re.search(r"tcp dport \{[^}]*\b%s\b[^}]*\} ip daddr 127\.0\.0\.0/8 meta skuid 998 reject" % cong, r), cong
+    assert re.search(r"tcp dport \{[^}]*\b4822\b[^}]*\} ip6 daddr ::1 meta skuid 998 reject", r)
+    assert "tcp dport 3001 ip daddr 127.0.0.0/8 meta skuid != { 0, 33 } reject" in r              # DOI CHUNG: 3001 van cho root + nginx
+    assert "skuid 998" not in GS.nft_luat(33)[:0] + GS.nft_luat(33)                              # khong co uid Kuma thi khong them luat
+
+
+def test_m1_don_vi_systemd_chan_cloudflared_va_khong_cho_chay_tep_noi_kuma_ghi_duoc():
+    u = open(os.path.join(os.path.dirname(__file__), "..", "systemd", "console-system-kuma.service"), encoding="utf-8").read()
+    ip = next(x for x in u.splitlines() if x.startswith("InaccessiblePaths="))
+    assert all("-" + p in ip for p in ("/usr/bin/cloudflared", "/usr/local/bin/cloudflared")) and "ReadWritePaths=/var/lib/console-system/data/uptime-kuma" in u
+    ne = next(x for x in u.splitlines() if x.startswith("NoExecPaths="))
+    assert "/var/lib/console-system/data/uptime-kuma" in ne and "/tmp" in ne
+    for p in ne.split("=", 1)[1].split():                                    # khong chan nham noi Kuma can chay: node, ung dung, /usr
+        assert not "/opt/uptime-kuma".startswith(p.rstrip("/") + "/") and not "/usr/bin/node".startswith(p.rstrip("/") + "/"), p
+
+
+def test_l4_san_sang_khong_treo_voi_fifo_khong_theo_lien_ket_chi_nhan_tep_thuong(gs, tmp_path):
+    assert GS.san_sang() is True                                             # DOI CHUNG: co that van la san sang
+    f = str(tmp_path / "san-sang")
+    os.remove(f)
+    os.mkfifo(f)                                                              # Kuma (chu thu muc) dat FIFO vao: truoc day open() treo vo han
+    t = time.time()
+    assert GS.san_sang() is False and time.time() - t < 2
+    os.remove(f)
+    GS.ghi_san_sang(os.getpid())
+    ban = str(tmp_path / "ban")
+    os.rename(f, ban)
+    os.symlink(ban, f)
+    assert GS.san_sang() is False                                             # lien ket mem -> khong nhan
+    os.remove(f)
+    os.rename(ban, f)
+    assert GS.san_sang() is True
+
+
+def test_l3_sao_luu_tu_choi_kuma_db_la_lien_ket_mem_hoac_thu_muc_lien_ket(tmp_path):
+    from consolesystem.features.backup import saoluu as SL
+    goc = tmp_path / "goc"
+    (goc / "data" / "uptime-kuma").mkdir(parents=True)
+    (tmp_path / "ngoai.db").write_text("SQLite khac")
+    (goc / "data" / "uptime-kuma" / "kuma.db").symlink_to(tmp_path / "ngoai.db")
+    with pytest.raises(SL.LoiSaoLuu):
+        SL._ghi_tar(str(goc), "toanbo", io.BytesIO())
+    (goc / "data" / "uptime-kuma" / "kuma.db").unlink()
+    (goc / "data" / "uptime-kuma").rmdir()
+    (tmp_path / "khac").mkdir()
+    (goc / "data" / "uptime-kuma").symlink_to(tmp_path / "khac")                # thu muc la lien ket
+    (tmp_path / "khac" / "kuma.db").write_text("x")
+    with pytest.raises(SL.LoiSaoLuu):
+        SL._ghi_tar(str(goc), "toanbo", io.BytesIO())

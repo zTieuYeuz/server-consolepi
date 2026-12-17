@@ -227,7 +227,7 @@ def _tinh_nguoi_hien_tai():
         nc = _pq.ngu_canh_tu_doc(d, uid, them_super=nang)
     else:
         nc = _pq.NguCanh(True) if nang else _pq.NguCanh()      # tai khoan he thong chua co ban ghi: root/sudo = Super Admin ao, nguoi khac khong co quyen
-    return {"ten": ten, "uid": uid if rec else None, "nc": nc, "cuc_bo": False, "cai_mfa": bool(rec and _nd.can_cai_mfa(rec))}      # khong dua vao mfa_ok: phien tao truoc khi nang cap (mfa_ok=True) cua root chua cai MFA van bi dan vao cai
+    return {"ten": ten, "uid": uid if rec else None, "nc": nc, "cuc_bo": False, "cai_mfa": bool(rec and _nd.can_cai_mfa(rec)), "mfa_da_cai": bool(rec and rec["mfa"]["da_cai"])}      # khong dua vao mfa_ok: phien tao truoc khi nang cap (mfa_ok=True) cua root chua cai MFA van bi dan vao cai
 
 
 def nguoi_hien_tai():

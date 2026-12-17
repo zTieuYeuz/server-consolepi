@@ -10,6 +10,7 @@ import contextlib
 import os
 import pwd
 import re
+import stat
 import subprocess
 import time
 
@@ -64,9 +65,15 @@ def ghi_san_sang(pid):
 
 
 def san_sang():
+    """Thu muc co do tai khoan Kuma so huu: khong theo lien ket mem, khong cho FIFO/tep la lam treo (O_NONBLOCK) - chi nhan tep thuong cua chinh nguoi dang doc (root ghi)."""
     try:
-        with open(FLAG_SAN_SANG, encoding="utf-8") as f:
-            pid, st = f.read().split()
+        fd = os.open(FLAG_SAN_SANG, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode) or os.fstat(fd).st_uid != os.geteuid():
+                return False
+            pid, st = os.read(fd, 200).decode("ascii").split()
+        finally:
+            os.close(fd)
         return dau_van_tay(pid) == st
     except (OSError, ValueError):
         return False
@@ -101,7 +108,7 @@ def thu_quyen():
 
 
 def quyet_dinh_cong(n):
-    """Ma tra cho nginx auth_request tu `nguoi_hien_tai()` (n). 200 = vao; 401 = chua dang nhap; 403 = khong quyen/MFA; 503 = Kuma chua thiet lap xong. FAIL-CLOSED."""
+    """Ma tra cho nginx auth_request tu `nguoi_hien_tai()` (n). 200 = vao; 401 = chua dang nhap; 403 = khong quyen / chua bat 2 lop; 503 = Kuma chua thiet lap xong. FAIL-CLOSED."""
     if n is None or n.get("cuc_bo"):                 # man hinh Pi khong co dac cach nao o day
         return 401
     if n.get("hong"):
@@ -110,6 +117,8 @@ def quyet_dinh_cong(n):
         return 403
     nc = n.get("nc")
     if nc is None or not (nc.super_admin or nc.quyen.get(CHUC_NANG) == "toan"):
+        return 403
+    if not nc.super_admin and not n.get("mfa_da_cai"):        # kuma-2 M2: quyen Giam sat ngang quyen root => nguoi khong phai Super Admin PHAI co 2 lop (du mfa_bat_buoc cua ho dang tat)
         return 403
     return 200 if (dang_bat() and san_sang()) else 503
 
@@ -125,7 +134,7 @@ def _uid_nginx():
     return pwd.getpwnam(ten).pw_uid
 
 
-CONG_CONSOLE_NOI_BO = "{ 5000, 8001-8012, 8880, 8895 }"      # cong loopback cua Console: tai khoan Kuma khong duoc goi (gia header man hinh cuc bo)
+CONG_CONSOLE_NOI_BO = "{ 80, 443, 4822, 5000, 8001-8012, 8444, 8880, 8895, 9222 }"      # cong loopback cua Console: tai khoan Kuma khong duoc goi. 80/443/8444: nginx coi loopback la nguon tin cay (Cf-Connecting-Ip); 4822 guacd; 9222 trinh duyet kiosk (CDP); 5000/8880: gia header man hinh cuc bo. Chi TCP.
 
 
 def nft_luat(uid_nginx, uid_kuma=None):
@@ -171,7 +180,7 @@ def nginx_conf():
     """Khoi server cong ngoai. Moi duong deu qua auth_request (mac dinh) tru dung /api/push/<ma>."""
     ssl = web_tls.ssl_chi_thi()
     loi = _TRANG_LOI % ("Giám sát chưa sẵn sàng", "Dịch vụ giám sát hoặc Console chưa trả lời. Tải lại trang sau ít phút; nếu vẫn lỗi hãy báo quản trị viên.")
-    cam = _TRANG_LOI % ("Không có quyền", "Tài khoản này chưa được cấp quyền “Giám sát”. Liên hệ Super Admin.")
+    cam = _TRANG_LOI % ("Không có quyền", "Tài khoản này chưa được cấp quyền “Giám sát”, hoặc chưa bật xác thực hai lớp. Cách bật: đăng nhập Console, mở /tai-khoan/cai-mfa, quét mã bằng ứng dụng xác thực, rồi đăng nhập lại. Nếu vẫn lỗi, liên hệ Super Admin.")
     return f"""# Console System - Giam sat (Uptime Kuma), cong {CONG_NGOAI}. Tao tu dong boi core/giamsat.py - KHONG sua tay.
 map $http_upgrade $cs_gs_conn {{ default upgrade; '' close; }}
 # Origin (neu co) phai chinh la https://<Host>: chan trang la goi socket/POST bang phien Console cua nguoi dung (them lop nua ben canh SameSite=Lax va kiem Origin cua Kuma).
@@ -221,6 +230,7 @@ server {{
         proxy_set_header Host $http_host;
         proxy_set_header Cookie "";
         proxy_set_header Authorization "";
+        proxy_hide_header Set-Cookie;
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 60s;
@@ -237,6 +247,7 @@ server {{
         proxy_set_header Host $http_host;
         proxy_set_header Cookie "";
         proxy_set_header Authorization "";
+        proxy_hide_header Set-Cookie;           # kuma-2 L1: Kuma (bi chiem) khong ghi de duoc cookie phien Console
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 3600s;
@@ -374,7 +385,17 @@ def tat():
         os.remove(_file_bat())
     _go_nginx()
     _chay(["systemctl", "reload", "nginx"])
-    _chay(["systemctl", "disable", "--now", DICH_VU], timeout=120)
+    ngat = None
+    try:
+        _chay(["systemctl", "disable", "--now", DICH_VU], timeout=120)
+    except (OSError, subprocess.SubprocessError) as e:
+        ngat = e
+    try:
+        con_chay = ngat is not None or _chay(["systemctl", "is-active", "--quiet", DICH_VU], timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        con_chay = True                                  # khong xac nhan duoc la da dung -> coi nhu con chay
+    if con_chay:                                         # kuma-2 L8: Kuma con chay thi GIU luat tuong lua (khong thi 3001 mo cho moi user)
+        return False, "Đã đóng cổng ngoài nhưng dịch vụ Uptime Kuma CHƯA dừng được; giữ nguyên luật tường lửa. Chạy: sudo systemctl stop %s rồi tắt lại." % DICH_VU
     go_tuong_lua()
     return True, "Đã tắt Giám sát (dữ liệu giữ nguyên trong %s)." % dir_du_lieu()
 

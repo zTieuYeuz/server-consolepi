@@ -236,6 +236,11 @@ server {{
     client_max_body_size 16m;          # 2.0.8 (P4): mac dinh nho; CHI duong tai tep len cua agent (/uem/agent/tep/) duoc nang len 4g o khoi rieng ben duoi
     proxy_request_buffering off;
     proxy_buffering off;
+    # 2.0.16 (kuma-2 C1): agent khong gui Origin; trinh duyet gui Origin khac Host thi 403 (map $cs_origin_host o config/nginx-console-pi.conf)
+    set $cs_ori "";
+    if ($cs_origin_host != "") {{ set $cs_ori 1; }}
+    if ($cs_origin_host = $http_host) {{ set $cs_ori ""; }}
+    if ($cs_ori) {{ return 403; }}
 
     # May Windows tai script cai (chua chung chi khach) - chi can TLS may chu, ma cai dung 1 lan + het han 30 phut
     location ~ ^/uem/agent/cai/[A-Za-z0-9_-]+\\.ps1$ {{

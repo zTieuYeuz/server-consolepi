@@ -121,6 +121,8 @@ def _ghi_tar(goc, che_do, fileobj, mode="w:gz"):
         files, dirs = liet_ke(goc, che_do)
         for arc, ten_tam in ((TEN_DB, "console.db"), (TEN_DB_KUMA, "kuma.db")):
             db = os.path.join(goc, arc)
+            if arc == TEN_DB_KUMA and os.path.lexists(db) and os.path.realpath(db) != os.path.join(os.path.realpath(goc), arc):
+                raise LoiSaoLuu("data/uptime-kuma/kuma.db la lien ket mem hoac nam sau thu muc lien ket (nghi bi doi): khong dua vao goi sao luu")      # kuma-2 L3
             if os.path.exists(db):                   # ban chup nhat quan cua co so du lieu dang chay (API backup cua SQLite)
                 tam_db = tam_db or tempfile.mkdtemp(prefix=".sao-luu-db-", dir=goc)
                 SQ.snapshot(db, os.path.join(tam_db, ten_tam))
