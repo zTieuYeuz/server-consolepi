@@ -721,7 +721,7 @@ def test_4_cau_hinh_khong_co_duong_cong_khai_nao_khac():
     c = GS.nginx_conf()
     locs = re.findall(r"^location\s+((?:[=~]|\^~)\s+)?(\S+)", c, re.M)
     assert [(m.strip(), x) for m, x in locs if not x.startswith("@")] == [
-        ("=", "/_cs_gs_auth"), ("=", PRE), ("~", '"^%s/api/push/(?<cs_gs_ma>[A-Za-z0-9]{1,64})$"' % PRE), ("^~", PRE + "/upload/"), ("", PRE + "/")]
+        ("=", "/_cs_gs_auth"), ("=", PRE), ("~", '"^%s/api/push/(?<cs_gs_ma>[A-Za-z0-9]{1,64})$"' % PRE), ("^~", PRE + "/upload/"), ("~", '"^%s/(?!upload/)(?i:upload)/"' % PRE), ("", PRE + "/")]
     assert "healthz" not in c and "/status" not in c and "badge" not in c
     assert c.count("auth_request /_cs_gs_auth;") == 2                                                 # upload + con lai; push la ngoai le duy nhat
     push = c.split("location ~")[1].split("location ^~")[0]
@@ -1313,3 +1313,10 @@ def test_cai_npm_khong_chay_bang_root(tmp_path):
         assert r.returncode == 4 and "LOI" in r.stderr and not os.path.exists(os.path.join(d2, "app")) and not os.path.exists(os.path.join(d2, "app.moi")), r.stderr
     finally:
         subprocess.run(["sudo", "-n", "rm", "-rf", w])
+
+
+def test_upload_hoa_thuong_bi_404_chi_upload_thuong_duoc_qua(ng):
+    """kuma-4: Express khop /Upload/ khong phan biet hoa thuong -> bien the hoa/thuong khong duoc lot qua location chung (mat sandbox CSP); chi /upload/ thuong 200."""
+    for p in ("/Upload/logo1.png", "/UPLOAD/logo1.png", "/uPlOaD/x", "/%55pload/x"):
+        assert _gui(ng, "GET " + p, {"Cookie": "cs=ok"})[0] == 404, p
+    assert _gui(ng, "GET /upload/logo1.png", {"Cookie": "cs=ok"})[0] == 200

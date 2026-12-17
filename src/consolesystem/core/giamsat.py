@@ -247,6 +247,9 @@ location ^~ {TIEN_TO}/upload/ {{
 {loi_chung}{_cho_len_kuma("/upload/", CSP_TAI_LEN, '        add_header Content-Disposition "attachment" always;\n')}        proxy_read_timeout 60s;
 }}
 
+# Express (Kuma) khop /upload/ KHONG phan biet hoa/thuong: /Upload/ ... den khop location chung duoi day (mat CSP sandbox + tai ve) -> chan, 404. (nginx khop tren URI da giai ma %XX.)
+location ~ "^{TIEN_TO}/(?!upload/)(?i:upload)/" {{ return 404; }}
+
 # Moi duong khac: phai qua Console.
 location {TIEN_TO}/ {{                 # KHONG ^~: de location regex push o tren thang duoc
     client_max_body_size 16m;
