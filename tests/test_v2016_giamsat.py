@@ -1279,3 +1279,33 @@ def test_tat_bao_loi_khi_khong_xoa_duoc_conf_nginx(monkeypatch, tmp_path):
     monkeypatch.setattr(GS.os, "remove", lambda p: (_ for _ in ()).throw(PermissionError()) if p == str(f) else real(p))
     ok, tb = GS.tat()
     assert not ok and "VẪN CÒN" in tb
+
+
+def test_cai_npm_khong_chay_bang_root(tmp_path):
+    """kuma-4: npm ci/build chay bang tai khoan khong dac quyen, root chi chep ket qua vao dich (chu root). Can sudo -n + ma nguon da tai (KUMA_TEST_SRC), neu khong thi bo qua."""
+    import shutil, tempfile
+    src = os.environ.get("KUMA_TEST_SRC", "/tmp/k4/src.tgz")
+    if not os.path.exists(src) or subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode:
+        pytest.skip("can sudo -n va ma nguon Kuma (KUMA_TEST_SRC)")
+    node_dir = os.environ.get("KUMA_TEST_NODE", "/tmp/k4/node22/bin")      # Node doc duoc boi nobody (node trong $HOME 750 thi nobody khong chay duoc)
+    if not os.path.exists(node_dir + "/node"):
+        pytest.skip("can Node doc duoc boi nobody (KUMA_TEST_NODE)")
+    w = tempfile.mkdtemp(prefix="k4t", dir="/tmp"); os.chmod(w, 0o755)      # nobody phai vao duoc (TMPDIR khac thi 700)
+    try:
+        shim = os.path.join(w, "bin"); os.mkdir(shim); os.chmod(shim, 0o755)      # umask 077 de lai boi test khac
+        log = os.path.join(w, "uid.log"); open(log, "w").close(); os.chmod(log, 0o666)
+        with open(os.path.join(shim, "npm"), "w") as f: f.write(
+            f'#!/bin/bash\necho "$1 uid=$(id -u) home=$HOME" >> {log}\n'
+            'case "$1" in run) mkdir -p dist; echo /giam-sat/app/assets/ > dist/index.html;; ci) mkdir -p node_modules/express; touch server/x;; esac\n')
+        os.chmod(os.path.join(shim, "npm"), 0o755)
+        dich = os.path.join(w, "dich")
+        env = {"PATH": f"{shim}:{os.path.dirname(shutil.which('bash'))}:/usr/bin:/bin:" + node_dir, "KUMA_SRC_TGZ": src}
+        r = subprocess.run(["sudo", "-n", "env"] + [f"{k}={v}" for k, v in env.items()] + ["bash", SH, dich], capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+        lines = open(log).read().split("\n")
+        assert any(x.startswith("ci ") for x in lines) and any(x.startswith("run ") for x in lines), lines
+        assert all("uid=0" not in x for x in lines if x), lines
+        st = os.stat(os.path.join(dich, "app", "server", "server.js"))
+        assert st.st_uid == 0 and os.path.isdir(os.path.join(dich, "app", "node_modules", "express"))
+    finally:
+        subprocess.run(["sudo", "-n", "rm", "-rf", w])

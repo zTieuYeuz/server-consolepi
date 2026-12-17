@@ -29,15 +29,30 @@ NPM_CA=(); [ -n "${KUMA_NPM_CACHE:-}" ] && NPM_CA=(--offline --cache "$KUMA_NPM_
 echo "$SHA_SRC  $TMP/src.tgz" | sha256sum -c - >/dev/null || { echo "LOI: ma nguon Kuma sai SHA256 (khong cai)." >&2; exit 3; }
 
 mkdir -p "$DICH"
-MOI="$DICH/app.moi"; rm -rf "$MOI"; mkdir -p "$MOI"
+MOI="$DICH/app.moi"; rm -rf "$MOI"
 trap 'rm -rf "$TMP" "$MOI"' EXIT                                 # that bai o buoc nao thi KHONG de lai ban cai nua chung (app/ cu giu nguyen)
-tar -xzf "$TMP/src.tgz" -C "$MOI" --strip-components=1
-( cd "$MOI" && patch -p1 --dry-run -s < "$BAN_VA" && patch -p1 -s < "$BAN_VA" ) \
-  || { echo "LOI: khong ap duoc ban va duong dan con len Kuma $VER (khong cai)." >&2; exit 5; }
-( cd "$MOI" && NODE_OPTIONS="--max-old-space-size=2048" npm ci "${NPM_CA[@]}" --no-audit --no-fund --loglevel=error && NODE_OPTIONS="--max-old-space-size=2048" npm run build >"$TMP/build.log" 2>&1 ) \
-  || { tail -20 "$TMP/build.log" 2>/dev/null >&2; echo "LOI: npm ci / build giao dien Kuma that bai (khong cai)." >&2; exit 4; }
+# kuma-4: tar/patch/npm ci/build (chay ma + script cai cua hang tram goi npm) KHONG chay bang root: tai khoan khong dac quyen (mac dinh nobody, doi bang KUMA_BUILD_USER),
+# HOME + cache + TMPDIR rieng trong $TMP; root chi chep ket qua vao $DICH voi chu root. Chay khong phai root (vd tren may dong goi) thi dung chinh tai khoan do.
+RUN=(); W="$TMP/w"; mkdir -p "$W/h" "$W/t"
+if [ "$(id -u)" = 0 ]; then
+  KU="${KUMA_BUILD_USER:-nobody}"
+  id "$KU" >/dev/null 2>&1 && command -v setpriv >/dev/null 2>&1 || { echo "LOI: can tai khoan '$KU' va lenh setpriv de build khong bang root." >&2; exit 2; }
+  RUN=(setpriv --reuid "$KU" --regid "$(id -g "$KU")" --clear-groups)
+  chmod 711 "$TMP"; chmod a+r "$TMP/src.tgz"; chown -R "$KU" "$W"
+  "${RUN[@]}" "$(command -v node)" -v >/dev/null 2>&1 || { echo "LOI: tai khoan '$KU' khong chay duoc node ($(command -v node)); cai Node vao duong dan moi nguoi doc duoc (vd /usr)." >&2; exit 2; }
+fi
+cp "$BAN_VA" "$W/ban-va.patch"; chmod a+r "$W/ban-va.patch"      # repo co the nam trong thu muc nguoi dung ma nobody khong doc duoc
+CACHE=""; if [ -n "${KUMA_NPM_CACHE:-}" ]; then CACHE="$W/h/npm-cache"; cp -a "$KUMA_NPM_CACHE/." "$CACHE" 2>/dev/null || { mkdir -p "$CACHE"; cp -a "$KUMA_NPM_CACHE/." "$CACHE"; }; [ "$(id -u)" = 0 ] && chown -R "$KU" "$CACHE"; fi
+rc=0
+"${RUN[@]}" env -i PATH="$PATH" HOME="$W/h" TMPDIR="$W/t" npm_config_cache="${CACHE:-$W/h/.npm}" NODE_OPTIONS="--max-old-space-size=2048" KUMA_BAN_VA="$W/ban-va.patch" KUMA_OFFLINE="${KUMA_NPM_CACHE:+1}" \
+  bash -euc 'cd "$1"; mkdir app; tar -xzf ../src.tgz -C app --strip-components=1; cd app
+    patch -p1 --dry-run -s < "$KUMA_BAN_VA" && patch -p1 -s < "$KUMA_BAN_VA" || exit 5
+    npm ci ${KUMA_OFFLINE:+--offline} --no-audit --no-fund --loglevel=error && npm run build >"$1/build.log" 2>&1 || exit 4
+    npm prune --omit=dev --no-audit --no-fund --loglevel=error && rm -rf node_modules/.cache tmp || exit 4' _ "$W" || rc=$?
+[ "$rc" = 5 ] && { echo "LOI: khong ap duoc ban va duong dan con len Kuma $VER (khong cai)." >&2; exit 5; }
+[ "$rc" = 0 ] || { tail -20 "$W/build.log" 2>/dev/null >&2; echo "LOI: tar / npm ci / build giao dien Kuma that bai (khong cai)." >&2; exit 4; }
+cp -a "$W/app" "$MOI"; chown -hR 0:0 "$MOI"                     # tu day chi root sua; ma tu tai khoan khong dac quyen chi duoc chep, khong chay
 grep -q '/giam-sat/app/assets/' "$MOI/dist/index.html" || { echo "LOI: dist khong co duong dan con (/giam-sat/app/assets/) - build sai (khong cai)." >&2; exit 4; }
-( cd "$MOI" && npm prune --omit=dev --no-audit --no-fund --loglevel=error && rm -rf node_modules/.cache tmp ) || { echo "LOI: npm prune that bai (khong cai)." >&2; exit 4; }
 [ -f "$MOI/server/server.js" ] && [ -d "$MOI/node_modules/express" ] || { echo "LOI: thieu server/node_modules sau khi bo goi dev (khong cai)." >&2; exit 4; }
 HASH_DIST="$(cd "$MOI/dist" && find . -type f ! -name '*.gz' ! -name '*.br' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)"
 printf 'kuma %s\nban-va %s\ndist %s\n' "$VER" "$(sha256sum "$BAN_VA" | cut -c1-64)" "$HASH_DIST" > "$MOI/.da-cai-$DAU"
