@@ -1374,3 +1374,27 @@ def test_6_ban_va_chan_ack_checkDomain_den_sau_khi_roi_trang():
     patch = _doc("tools", "kuma-ban-va", "duong-dan-con.patch")
     hunk = patch.split("diff --git a/src/pages/EditMonitor.vue")[1]
     assert '+                    if (this.$.isUnmounted) return;' in hunk and 'emit("checkDomain"' in hunk
+
+
+def test_7_ban_va_changeLang_en_GB_va_ma_la_khong_nem_loi():
+    # Kuma goc: ma "en-GB" nhung file la en_GB.json ("ge" khong co file) -> langModules[...] undefined -> "is not a function" moi lan tai trang voi navigator.language=en-GB
+    hunk = _doc("tools", "kuma-ban-va", "duong-dan-con.patch").split("diff --git a/src/mixins/lang.js")[1]
+    assert 'lang.replace("-", "_")' in hunk and 'langModules["../lang/en.json"]' in hunk
+
+
+def test_7_cai_kuma_try_restart_khi_dang_chay_khong_tu_bat_va_bao_loi(tmp_path):
+    import subprocess
+    sh = _doc("tools", "cai-uptime-kuma.sh")
+    blk = "if command -v systemctl" + sh.split("if command -v systemctl", 1)[1].split('echo "Da cai Uptime Kuma')[0]
+    assert "try-restart" in blk
+    bindir = tmp_path / "bin"; bindir.mkdir()
+    def run(active, restart_rc):
+        (bindir / "systemctl").write_text(
+            '#!/bin/bash\necho "$@" >> "%s/log"\n[ "$1" = is-active ] && exit %d\n[ "$1" = try-restart ] && exit %d\nexit 0\n' % (tmp_path, 0 if active else 3, restart_rc))
+        (bindir / "systemctl").chmod(0o755)
+        (tmp_path / "log").write_text("")
+        r = subprocess.run(["bash", "-c", blk], env={"PATH": f"{bindir}:/usr/bin:/bin"}, capture_output=True, text=True)
+        return r.returncode, (tmp_path / "log").read_text()
+    rc, log = run(True, 0);  assert rc == 0 and "try-restart console-system-kuma" in log
+    rc, log = run(False, 0); assert rc == 0 and "try-restart" not in log and "start" not in log.replace("is-active", "")   # tat -> khong bat
+    rc, _ = run(True, 1);    assert rc == 7                                                                                    # restart hong -> bao loi

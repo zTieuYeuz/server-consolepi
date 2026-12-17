@@ -723,3 +723,20 @@ diff --git a/src/pages/EditMonitor.vue b/src/pages/EditMonitor.vue
                      console.log(data);
                      if (!res.ok) {
                          this.domainExpiryUnsupportedReason = res.msgi18n ? this.$t(res.msg, res.meta) : res.msg;
+diff --git a/src/mixins/lang.js b/src/mixins/lang.js
+--- a/src/mixins/lang.js
++++ b/src/mixins/lang.js
+@@ -28,7 +28,12 @@
+          * @returns {Promise<void>}
+          */
+         async changeLang(lang) {
+-            let message = (await langModules["../lang/" + lang + ".json"]()).default;
++            // cs: file ngon ngu ten en_GB.json nhung ma la "en-GB" (va "ge" khong co file) -> thu dang "_", khong co thi ve "en" (khong nem loi console)
++            const load = langModules["../lang/" + lang + ".json"] || langModules["../lang/" + lang.replace("-", "_") + ".json"];
++            if (!load) {
++                lang = "en";
++            }
++            let message = (await (load || langModules["../lang/en.json"])()).default;
+             this.$i18n.setLocaleMessage(lang, message);
+             this.$i18n.locale = lang;
+             localStorage.locale = lang;

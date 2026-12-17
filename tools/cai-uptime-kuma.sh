@@ -59,4 +59,9 @@ printf 'kuma %s\nban-va %s\ndist %s\n' "$VER" "$(sha256sum "$BAN_VA" | cut -c1-6
 rm -rf "$DICH/app.cu"; [ -d "$DICH/app" ] && mv "$DICH/app" "$DICH/app.cu"
 mv "$MOI" "$DICH/app" || { rm -rf "$DICH/app"; mv "$DICH/app.cu" "$DICH/app"; exit 6; }; rm -rf "$DICH/app.cu"
 chmod -R go-w "$DICH/app"; chmod -R a+rX "$DICH/app"       # chu so huu root; tai khoan dich vu chi DOC, khong sua ma duoc
+# kuma-7: dich vu dang chay van giu ban cu trong bo nho (index.html/hash cu -> trang trang): chay thi try-restart; tat thi KHONG tu bat. Loi restart -> bao loi.
+if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet console-system-kuma 2>/dev/null; then
+  systemctl try-restart console-system-kuma || { echo "LOI: da cai Kuma nhung khong khoi dong lai duoc console-system-kuma (chay: systemctl restart console-system-kuma)." >&2; exit 7; }
+  echo "Da khoi dong lai console-system-kuma."
+fi
 echo "Da cai Uptime Kuma $VER (duong dan con /giam-sat/app/) vao $DICH/app"
