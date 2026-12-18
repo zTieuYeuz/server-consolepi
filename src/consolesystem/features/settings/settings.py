@@ -342,9 +342,6 @@ def _render_settings(msg="", ok=True):
     user = get_term_credential()[0]
 
     msg_html = f'<div class="msg {"ok" if ok else "err"}">{msg}</div>' if msg else ""
-    from consolesystem.web import auth as _auth
-    giam_sat_card = ('<div class="card"><h3>Giám sát (Uptime Kuma)</h3><p style="margin:0 0 10px">Bảng theo dõi máy/dịch vụ (ping, HTTP...) chạy kèm Console. Mặc định tắt.</p>'
-                     '<a class="btn" href="/settings/giam-sat">Bật/tắt và xem lưu ý</a></div>') if _auth.la_quan_tri() else ""
 
     if has_screen:
         buttons = "".join(f"""
@@ -385,7 +382,6 @@ def _render_settings(msg="", ok=True):
     <div class="card"><h3>Truy cập từ bên ngoài</h3>
       <p style="margin:0 0 10px">Cloudflare Tunnel, mở cổng modem (tên miền + chứng chỉ Let's Encrypt), VPN hoặc Tailscale: chọn đường phù hợp.</p>
       <a class="btn" href="/truy-cap-ngoai">Xem hướng dẫn</a></div>
-    {giam_sat_card}
     {screen_card}
 
     <div class="card">

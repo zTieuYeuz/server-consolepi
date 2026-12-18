@@ -1,6 +1,8 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""Trang /settings/giam-sat (chi Super Admin): bat/tat Giam sat (Uptime Kuma) + /giam-sat (muc menu): trang Console co khung tro /giam-sat/app/ (Kuma NAM TRONG Console). Logic: core/giamsat.py."""
+"""Trang /he-thong-dich-vu "Tong quan dich vu" (chi Super Admin; duong cu /settings/giam-sat chuyen huong): bat/tat Giam sat (Uptime Kuma) + /giam-sat (muc menu): trang Console co khung tro /giam-sat/app/ (Kuma NAM TRONG Console). Logic: core/giamsat.py."""
 import html
+
+from flask import redirect
 
 from consolesystem.core import giamsat as GS
 from consolesystem.web import csrf as CSRF
@@ -10,7 +12,7 @@ _E = html.escape
 
 
 def _form(hanh_dong, nut, cls="btn"):
-    return ('<form method="post" action="/settings/giam-sat/%s" style="display:inline"><input type="hidden" name="csrf" value="%s"><button class="%s" type="submit">%s</button></form>'
+    return ('<form method="post" action="/he-thong-dich-vu/giam-sat/%s" style="display:inline"><input type="hidden" name="csrf" value="%s"><button class="%s" type="submit">%s</button></form>'
             % (hanh_dong, _E(CSRF.token()), cls, nut))
 
 
@@ -39,9 +41,9 @@ def trang(msg="", ok=True):
 Console khởi động lại Uptime Kuma để cắt ngay (riêng việc gỡ khỏi nhóm sudo/root của hệ điều hành thì chưa phát hiện).</li>
 <li>Duy nhất <code>/giam-sat/app/api/push/&lt;mã&gt;</code> không cần đăng nhập (để máy khác tự báo còn sống). Trang trạng thái công khai và huy hiệu <b>không</b> mở ra ngoài: cần đăng nhập Console. Kuma chạy dưới đường dẫn con nên: ô “Primary Base URL” trong Cài đặt Kuma nên là địa chỉ Console (ví dụ <code>https://may-chu</code>); đường dẫn <code>/giam-sat/app</code> tự được thêm khi tạo liên kết.</li>
 <li>Giao diện Kuma bị CSP chặt (không script nội tuyến/eval); vì vậy Kuma bản gốc không dùng được ở đây — dùng bản đã vá do <code>tools/cai-uptime-kuma.sh</code> dựng. Tính năng <b>Analytics</b> của trang trạng thái bị tắt.</li>
-<li>Dữ liệu ở <code>{_E(t["du_lieu"])}</code>, nằm trong sao lưu của Console. <b>Gói sao lưu này chứa khóa/mã gửi cảnh báo của Uptime Kuma</b> (Telegram, email, webhook...): cất như mật khẩu.</li>
+<li>Dữ liệu ở <code style="overflow-wrap:anywhere">{_E(t["du_lieu"])}</code>, nằm trong sao lưu của Console. <b>Gói sao lưu này chứa khóa/mã gửi cảnh báo của Uptime Kuma</b> (Telegram, email, webhook...): cất như mật khẩu.</li>
 <li>Kiểu giám sát cần trình duyệt Chromium hoặc Docker không có sẵn. Uptime Kuma gọi được mọi địa chỉ mà máy này gọi được (trừ các cổng nội bộ của Console).</li>
-</ul></div>""", active="/settings", title="Giám sát")
+</ul></div>""", active="/he-thong-dich-vu", title="Tổng quan dịch vụ")
 
 
 def bat():
@@ -81,7 +83,7 @@ def vao():
     if n is not None and n.get("cuc_bo"):
         return _thong_bao("Giám sát", "Màn hình gắn trên thiết bị không mở được Giám sát (cần đăng nhập). Hãy mở Console bằng trình duyệt trên máy khác.")
     if not GS.dang_bat():
-        mo = ' Super Admin bật tại <a href="/settings/giam-sat">Cài đặt → Giám sát</a>.' if _auth.la_quan_tri() else " Liên hệ Super Admin để bật."
+        mo = ' Super Admin bật tại <a href="/he-thong-dich-vu">Hệ thống dịch vụ → Tổng quan dịch vụ</a>.' if _auth.la_quan_tri() else " Liên hệ Super Admin để bật."
         return _thong_bao("Giám sát đang tắt", "Uptime Kuma chưa được bật trên máy này." + mo)
     if not GS.san_sang():
         return _thong_bao("Giám sát chưa sẵn sàng", "Dịch vụ Uptime Kuma đang khởi động hoặc đã dừng. Chờ ít phút rồi tải lại trang; nếu vẫn lỗi, báo quản trị viên (xem nhật ký <code>journalctl -u %s</code>)." % GS.DICH_VU)
@@ -89,7 +91,11 @@ def vao():
 
 
 def register_giam_sat(app):
-    app.add_url_rule("/settings/giam-sat", "giam_sat_trang", trang)
-    app.add_url_rule("/settings/giam-sat/bat", "giam_sat_bat", bat, methods=["POST"])
-    app.add_url_rule("/settings/giam-sat/tat", "giam_sat_tat", tat, methods=["POST"])
+    app.add_url_rule("/he-thong-dich-vu", "giam_sat_trang", trang)
+    app.add_url_rule("/he-thong-dich-vu/giam-sat/bat", "giam_sat_bat", bat, methods=["POST"])
+    app.add_url_rule("/he-thong-dich-vu/giam-sat/tat", "giam_sat_tat", tat, methods=["POST"])
+    # duong cu (kuma-1..7): GET chuyen huong, POST van chay (nut/cong cu cu); van SUPER trong phan_quyen
+    app.add_url_rule("/settings/giam-sat", "giam_sat_cu", lambda: redirect("/he-thong-dich-vu", 302))
+    app.add_url_rule("/settings/giam-sat/bat", "giam_sat_bat_cu", bat, methods=["POST"])
+    app.add_url_rule("/settings/giam-sat/tat", "giam_sat_tat_cu", tat, methods=["POST"])
     app.add_url_rule("/giam-sat", "giam_sat_vao", vao)

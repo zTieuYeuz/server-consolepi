@@ -97,6 +97,11 @@ NAV_ITEMS = [
         ("/commands", "Thư viện lệnh", "📚"),
     ]),
 
+    ("nhom", "Hệ thống dịch vụ", "🧩", [            # kuma-8: Tổng quan (bật/tắt dịch vụ, chỉ Super Admin) + Giám sát (hiện khi đang bật, theo quyền "giam-sat")
+        ("/he-thong-dich-vu", "Tổng quan dịch vụ", "🧩"),
+        ("/giam-sat", "Giám sát", "📈"),
+    ]),
+
     ("nhom", "Quản lý người dùng", "👥", [          # 2.0.10 : 3 tab quản lý chỉ người có quyền thấy (lọc theo quyền thật trong _nav_cho)
         ("/quan-ly-nguoi-dung/users", "Users", "👤"),
         ("/quan-ly-nguoi-dung/nhom-nguoi-dung", "User Groups", "👥"),
@@ -110,7 +115,6 @@ NAV_ITEMS = [
         ("/logs", "Nhật ký", "📋"),
         ("/power", "Nguồn điện", "⚡"),
         ("/gopy", "Góp ý", "💬"),
-        ("/giam-sat", "Giám sát", "📈"),
         ("/giaitri", "Giải trí", "📺"),
         ("/docs", "Tài liệu", "📖"),
     ]),
@@ -486,7 +490,7 @@ ICON_MUC = {
     "/uem/bao-mat": "key", "/uem/trien-khai": "send", "/uem/cap-nhat-windows": "refresh", "/uem/profiles": "list", "/uem/bao-cao": "doc", "/uem/quan-tri": "set", "/kho-trung-tam": "box",
     "/nettools": "net", "/deployos": "disk", "nhom:Kho lưu trữ": "box",
     "/storage": "save", "/tai-nguyen": "box", "/commands": "book", "/logs": "log", "/power": "pow",
-    "/giaitri": "tv", "/gopy": "chat", "nhom:Cài đặt": "set", "/settings": "set", "/cap-nhat": "refresh", "/quan-ly-nguoi-dung/users": "users", "/quan-ly-nguoi-dung/nhom-nguoi-dung": "usergroup", "/quan-ly-nguoi-dung/nhom-vai-tro": "shield", "/tai-khoan": "user", "nhom:Quản lý người dùng": "users",
+    "/giaitri": "tv", "/gopy": "chat", "nhom:Cài đặt": "set", "/settings": "set", "/cap-nhat": "refresh", "/quan-ly-nguoi-dung/users": "users", "/quan-ly-nguoi-dung/nhom-nguoi-dung": "usergroup", "/quan-ly-nguoi-dung/nhom-vai-tro": "shield", "/tai-khoan": "user", "nhom:Quản lý người dùng": "users", "nhom:Hệ thống dịch vụ": "chip", "/he-thong-dich-vu": "chip",
     "/docs": "doc",
 }
 
@@ -795,9 +799,11 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
 (function() {{
   var KN = 'consolepi-menu-nhom', dong = {{}};
   try {{ dong = JSON.parse(localStorage.getItem(KN) || '{{}}') || {{}}; }} catch (e) {{}}
+  var f5 = false;   /* F5 (tai lai): thu gon TAT CA nhom, ke ca nhom dang xem; khong ghi vao localStorage */
+  try {{ f5 = performance.getEntriesByType('navigation')[0].type === 'reload'; }} catch (e) {{}}
   document.querySelectorAll('.nav .gr').forEach(function(g) {{
     var id = g.getAttribute('data-g'), b = g.querySelector('.gh');
-    if (dong[id] && !g.querySelector('a.active')) g.classList.add('dong');
+    if (f5 || (dong[id] && !g.querySelector('a.active'))) g.classList.add('dong');
     b.setAttribute('aria-expanded', g.classList.contains('dong') ? 'false' : 'true');
     b.addEventListener('click', function() {{
       var d = g.classList.toggle('dong'); b.setAttribute('aria-expanded', d ? 'false' : 'true'); dong[id] = d;

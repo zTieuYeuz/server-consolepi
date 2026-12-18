@@ -209,8 +209,13 @@ def test_5_trang_bat_tat_chi_super_admin(app, kho, gs, monkeypatch):
     assert c.get("/settings/giam-sat", environ_overrides=ENV).status_code == 403
     assert c.post("/settings/giam-sat/bat", data={"csrf": csrf(c)}, environ_overrides=ENV).status_code == 403
     assert c.post("/settings/giam-sat/tat", data={"csrf": csrf(c)}, environ_overrides=ENV).status_code == 403
+    assert c.get("/he-thong-dich-vu", environ_overrides=ENV).status_code == 403
+    assert c.post("/he-thong-dich-vu/giam-sat/bat", data={"csrf": csrf(c)}, environ_overrides=ENV).status_code == 403
     sa, _ = dn(app, "sa.trang", [], super_admin=True)
-    r = sa.get("/settings/giam-sat", environ_overrides=ENV)
+    r0 = sa.get("/settings/giam-sat", environ_overrides=ENV)                      # kuma-8: duong cu chuyen huong sang trang moi
+    assert r0.status_code == 302 and r0.headers["Location"].endswith("/he-thong-dich-vu")
+    assert "Giám sát (Uptime Kuma)" not in sa.get("/settings", environ_overrides=ENV).get_data(as_text=True)   # khong con the o Cai dat
+    r = sa.get("/he-thong-dich-vu", environ_overrides=ENV)
     assert r.status_code == 200 and "khóa" in r.get_data(as_text=True) and "/giam-sat/app/api/push" in r.get_data(as_text=True) and "8444" not in r.get_data(as_text=True)
 
 
@@ -220,8 +225,8 @@ def test_5_bat_tat_can_csrf(app, kho, gs, monkeypatch):
     monkeypatch.setattr(GS, "bat", lambda: goi.append("bat") or (True, "ok"))
     monkeypatch.setattr(GS, "tat", lambda: goi.append("tat") or (True, "ok"))
     assert sa.post("/settings/giam-sat/bat", environ_overrides=ENV).status_code == 403 and goi == []
-    assert sa.post("/settings/giam-sat/bat", data={"csrf": csrf(sa)}, environ_overrides=ENV).status_code == 200
-    assert sa.post("/settings/giam-sat/tat", data={"csrf": csrf(sa)}, environ_overrides=ENV).status_code == 200
+    assert sa.post("/settings/giam-sat/bat", data={"csrf": csrf(sa)}, environ_overrides=ENV).status_code == 200      # duong cu van chay
+    assert sa.post("/he-thong-dich-vu/giam-sat/tat", data={"csrf": csrf(sa)}, environ_overrides=ENV).status_code == 200
     assert goi == ["bat", "tat"]
 
 
@@ -257,11 +262,11 @@ def test_6_trang_giam_sat_tat_hoac_kuma_chua_san_sang_thi_thong_bao_ro_khong_co_
     assert r.status_code == 200 and "chưa sẵn sàng" in h and '<iframe src=' not in h and 'class="side"' in h and 'http-equiv="refresh"' not in h.lower()
     os.remove(os.path.join(GS.DD.THU_MUC_DU_LIEU, "giamsat.bat"))
     h = c.get("/giam-sat", environ_overrides=ENV).get_data(as_text=True)
-    assert "Giám sát đang tắt" in h and '<iframe src=' not in h and 'href="/settings/giam-sat"' not in h                # khong phai Super Admin: khong ve link bat
+    assert "Giám sát đang tắt" in h and '<iframe src=' not in h and 'href="/he-thong-dich-vu"' not in h                # khong phai Super Admin: khong ve link bat
     ND.tao_user("sa.tat", "local", MK, mfa_bat_buoc=False, super_admin=True)
     sa = app.test_client()
     assert sa.post("/login", data={"username": "sa.tat", "password": MK}, environ_overrides=ENV).status_code == 302
-    assert 'href="/settings/giam-sat"' in sa.get("/giam-sat", environ_overrides=ENV).get_data(as_text=True)         # Super Admin: co link bat
+    assert 'href="/he-thong-dich-vu"' in sa.get("/giam-sat", environ_overrides=ENV).get_data(as_text=True)         # Super Admin: co link bat
 
 
 def test_6_kiosk_man_hinh_cuc_bo_khong_mo_duoc_giam_sat(app, kho, gs):
@@ -1398,3 +1403,22 @@ def test_7_cai_kuma_try_restart_khi_dang_chay_khong_tu_bat_va_bao_loi(tmp_path):
     rc, log = run(True, 0);  assert rc == 0 and "try-restart console-system-kuma" in log
     rc, log = run(False, 0); assert rc == 0 and "try-restart" not in log and "start" not in log.replace("is-active", "")   # tat -> khong bat
     rc, _ = run(True, 1);    assert rc == 7                                                                                    # restart hong -> bao loi
+
+
+def test_8_menu_nhom_he_thong_dich_vu(app, kho, gs):
+    """kuma-8: nhom 'He thong dich vu' tren 'Quan ly nguoi dung'; tab Giam sat chi khi BAT va co quyen; nhom rong thi an; Giam sat khong con trong nhom Cai dat."""
+    from consolesystem.web import layout as L
+    from consolesystem.core import phan_quyen as PQ
+    ten = lambda nav: [m[1] for m in nav]
+    cac = lambda nav, nhom: [c[0] for m in nav if m[1] == nhom for c in m[3]]
+    ds = ten(L.NAV_ITEMS)
+    assert ds.index("Hệ thống dịch vụ") + 1 == ds.index("Quản lý người dùng")
+    assert "/giam-sat" not in cac(L.NAV_ITEMS, "Cài đặt")
+    sa = L._nav_cho(PQ.NguCanh(True))
+    assert cac(sa, "Hệ thống dịch vụ") == ["/he-thong-dich-vu", "/giam-sat"]
+    nc = PQ.NguCanh(False, {"giam-sat": "toan"}, {})
+    assert cac(L._nav_cho(nc), "Hệ thống dịch vụ") == ["/giam-sat"]                    # duoc cap quyen Giam sat, khong quan tri: chi tab Giam sat
+    assert "Hệ thống dịch vụ" not in ten(L._nav_cho(PQ.NguCanh()))                      # khong quyen: an ca nhom
+    os.remove(os.path.join(GS.DD.THU_MUC_DU_LIEU, "giamsat.bat"))                       # tat
+    assert cac(L._nav_cho(PQ.NguCanh(True)), "Hệ thống dịch vụ") == ["/he-thong-dich-vu"]
+    assert "Hệ thống dịch vụ" not in ten(L._nav_cho(nc))                                # nhom rong khi tat: an

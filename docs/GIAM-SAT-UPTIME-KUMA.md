@@ -1,6 +1,6 @@
 # Giám sát (Uptime Kuma) — nằm TRONG Console
 
-Uptime Kuma 2.5.13 chạy kèm, mặc định TẮT. Chỉ Super Admin bật/tắt ở `/settings/giam-sat`. Chỉ có MỘT trang web công khai (cổng 80/443 của Console): bấm "Giám sát" trong menu thì Kuma hiện trong khung ngay bên trong Console, dưới `/giam-sat/app/`. Không có cổng, tên miền hay thẻ riêng.
+Uptime Kuma 2.5.13 chạy kèm, mặc định TẮT. Chỉ Super Admin bật/tắt ở trang **Hệ thống dịch vụ → Tổng quan dịch vụ** (`/he-thong-dich-vu`; đường cũ `/settings/giam-sat` tự chuyển sang đây). Tab **Giám sát** (`/giam-sat`) nằm trong nhóm Hệ thống dịch vụ, chỉ hiện khi Giám sát đang bật. Chỉ có MỘT trang web công khai (cổng 80/443 của Console): bấm "Giám sát" trong menu thì Kuma hiện trong khung ngay bên trong Console, dưới `/giam-sat/app/`. Không có cổng, tên miền hay thẻ riêng.
 
 ## Cài
 - `sudo tools/cai-uptime-kuma.sh` → `/opt/uptime-kuma`. Tải mã nguồn Kuma 2.5.13, kiểm SHA256 đã ghim, áp bản vá `tools/kuma-ban-va/duong-dan-con.patch` (đường dẫn con `/giam-sat/app/`), `npm ci` + `npm run build` giao diện. Bản vá không áp được hoặc SHA sai → script DỪNG, không cài nửa vời (mã thoát 3/4/5). Mã Kuma không nằm trong repo; chỉ có tệp vá.
