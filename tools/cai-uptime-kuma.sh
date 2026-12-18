@@ -17,8 +17,12 @@ BAN_VA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/kuma-ban-va/duong-dan-con.
 if [ "${KUMA_KIEM_SHA:-}" = "1" ]; then echo "$VER $SHA_SRC"; exit 0; fi   # cho test doc dung gia tri ghim
 for c in node npm patch curl tar sha256sum; do command -v "$c" >/dev/null 2>&1 || { echo "LOI: thieu lenh '$c' (can de dung Kuma)." >&2; exit 2; }; done
 [ -f "$BAN_VA" ] || { echo "LOI: thieu $BAN_VA" >&2; exit 2; }
-node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>20||(a==20&&b>=4)?0:1)' 2>/dev/null \
-  || { echo "LOI: can Node >= 20.4 (dang co: $(node -v 2>/dev/null || echo khong co))." >&2; exit 2; }
+NV=$(node -v 2>/dev/null | sed 's/^v//'); IFS=. read -r NA NB NC <<<"$NV"
+[[ "${NA:-}" =~ ^[0-9]+$ && "${NB:-}" =~ ^[0-9]+$ && "${NC:-}" =~ ^[0-9]+$ ]] && { [ "$NA" -gt 20 ] || { [ "$NA" -eq 20 ] && [ "$NB" -ge 4 ]; }; } \
+  || { echo "LOI: can Node >= 20.4 (dang co: ${NV:-khong co})." >&2; exit 2; }
+# CVE-2026-143945 (V8 JSON.parse use-after-free, CVSS 9.8): Node 26.0.0 toi truoc 26.15.1 KHONG duoc dung
+[ "$NA" -eq 26 ] && [ "$NB" -le 15 ] && { [ "$NB" -lt 15 ] || [ "$NC" -lt 1 ]; } \
+  && { echo "LOI: Node $NV bi CVE-2026-143945 (Node 26.0.0-26.15.0); dung Node 22/24 LTS hoac >= 26.15.1." >&2; exit 2; }
 DAU="$VER-$(sha256sum "$BAN_VA" | cut -c1-16)"                  # doi patch -> cai lai
 if [ -f "$DICH/app/.da-cai-$DAU" ] && [ -f "$DICH/app/dist/index.html" ] && [ -d "$DICH/app/node_modules" ]; then echo "Uptime Kuma $VER (duong dan con) da co trong $DICH/app"; exit 0; fi
 

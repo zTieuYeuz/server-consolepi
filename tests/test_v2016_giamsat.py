@@ -1422,3 +1422,22 @@ def test_8_menu_nhom_he_thong_dich_vu(app, kho, gs):
     os.remove(os.path.join(GS.DD.THU_MUC_DU_LIEU, "giamsat.bat"))                       # tat
     assert cac(L._nav_cho(PQ.NguCanh(True)), "Hệ thống dịch vụ") == ["/he-thong-dich-vu"]
     assert "Hệ thống dịch vụ" not in ten(L._nav_cho(nc))                                # nhom rong khi tat: an
+
+
+def test_node_cve_2026_143945_bi_tu_choi(tmp_path):
+    """wazuh-2: cai-uptime-kuma.sh tu choi Node 26.0.0-26.15.0 (CVE-2026-143945); cac ban khac qua buoc kiem Node."""
+    import subprocess
+    sh = os.path.join(GOC, "tools", "cai-uptime-kuma.sh")
+    bindir = tmp_path / "bin"; bindir.mkdir()
+    for c in ("npm", "patch", "curl", "tar", "sha256sum"):
+        (bindir / c).write_text("#!/bin/sh\nexit 0\n"); (bindir / c).chmod(0o755)
+    def chay(v):
+        (bindir / "node").write_text('#!/bin/sh\n[ "$1" = -v ] && echo %s\nexit 0\n' % v); (bindir / "node").chmod(0o755)
+        r = subprocess.run(["bash", sh, str(tmp_path / "dich")], env={"PATH": f"{bindir}:/usr/bin:/bin"}, capture_output=True, text=True)
+        return r.returncode, r.stderr
+    for v in ("v26.0.0", "v26.14.9", "v26.15.0"):
+        rc, err = chay(v); assert rc == 2 and "CVE-2026-143945" in err, (v, err)
+    for v in ("v26.15.1", "v26.16.0", "v27.0.0", "v22.23.4", "v24.1.0", "v20.4.0"):
+        rc, err = chay(v); assert "CVE-2026-143945" not in err and "can Node >=" not in err, (v, err)
+    for v in ("v20.3.9", "v18.0.0", "vabc"):
+        rc, err = chay(v); assert rc == 2 and "can Node >= 20.4" in err, (v, err)
