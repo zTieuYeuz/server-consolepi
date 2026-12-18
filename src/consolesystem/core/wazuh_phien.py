@@ -34,12 +34,12 @@ def _bam(x):
 
 
 @contextlib.contextmanager
-def _kho(bay_gio=None):
+def _kho(bay_gio=None, ghi=True):
     """Khoa tep -> doc -> (yield dict) -> ghi lai. Tep hong/khong co -> kho rong (an toan: moi ma/phien cu mat, nguoi dung xin lai)."""
     os.makedirs(os.path.dirname(_tep()), mode=0o755, exist_ok=True)
     fd = os.open(_tep() + ".khoa", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        fcntl.flock(fd, fcntl.LOCK_EX if ghi else fcntl.LOCK_SH)
         try:
             with open(_tep(), encoding="utf-8") as f:
                 d = json.load(f)
@@ -51,7 +51,8 @@ def _kho(bay_gio=None):
         d["ma"] = {k: v for k, v in d["ma"].items() if v.get("het", 0) > bay_gio}
         d["phien"] = {k: v for k, v in d["phien"].items() if v.get("het", 0) > bay_gio}
         yield d
-        ghi_nguyen_tu(_tep(), json.dumps(d).encode(), 0o600)
+        if ghi:      # chi doc (tra_phien, moi request qua auth_request): khong ghi/fsync, tranh bi lam nghen bang cookie gia
+            ghi_nguyen_tu(_tep(), json.dumps(d).encode(), 0o600)
     finally:
         os.close(fd)
 
@@ -86,7 +87,7 @@ def tra_phien(cookie, bay_gio=None):
     if not isinstance(cookie, str) or not _HEX.fullmatch(cookie):
         return None
     t = bay_gio or time.time()
-    with _kho(t) as d:
+    with _kho(t, ghi=False) as d:
         r = d["phien"].get(_bam(cookie))
     if r is None or r["het"] <= t:
         return None
