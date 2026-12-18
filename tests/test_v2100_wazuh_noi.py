@@ -209,6 +209,16 @@ def test_nginx_ghi_de_header_nguoi_dung_va_cat_cookie_console(ng):
     assert "default-src 'self'" in h["content-security-policy"] and "*" not in h["content-security-policy"].replace("'self'", "")
 
 
+def test_nginx_logo_goc_ui_logos_qua_auth_va_them_basepath(ng):
+    st, _, b = _get(ng, "/ui/logos/google_groups.svg", {"Cookie": "cs=ok; wz-token=T", "x-proxy-user": "admin"})
+    r = json.loads(b)
+    assert st == 200 and r["path"] == "/wazuh/ui/logos/google_groups.svg"
+    assert r["h"].get("cookie", "") == "" and r["h"].get("x-proxy-user", "") == ""      # khong lo cookie / header sang yeu cau tinh
+    assert _get(ng, "/ui/logos/google_groups.svg")[0] != 200                          # chua dang nhap
+    assert _get(ng, "/ui/logos/a/b.svg", {"Cookie": "cs=ok"})[0] == 404                # chi tep truc tiep trong thu muc logo
+    assert "/wazuh/ui" not in _get(ng, "/ui/logos/%2e%2e/x", {"Cookie": "cs=ok"})[2]    # nginx chuan hoa .. -> khong khop location logo, khong toi Dashboard
+
+
 def test_nginx_header_client_van_bi_xoa_khi_con_cookie_sai(ng):
     st, _, _ = _get(ng, "/wazuh/", {"Cookie": "cs=no", "x-proxy-user": "admin", "x-proxy-roles": "all_access"})
     assert st != 200                                                       # khong qua cua thi khong toi Wazuh

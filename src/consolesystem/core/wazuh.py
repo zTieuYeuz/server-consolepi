@@ -612,6 +612,18 @@ location {TIEN_TO}/ {{
     proxy_send_timeout 3600s;
     proxy_buffering off;
 }}
+# Wazuh 5.0.0 co 1 chi (logo google_groups) goi /ui/logos/* thieu basePath -> chi cho dung thu muc logo, cung qua auth_request
+location ^~ /ui/logos/ {{
+    auth_request /_cs_wz_auth;
+    error_page 401 403 500 502 503 504 = @cs_wz_loi;
+    rewrite ^/ui/logos/([A-Za-z0-9_.-]+)$ {TIEN_TO}/ui/logos/$1 break;
+    return 404;
+    proxy_pass http://127.0.0.1:{CONG_DASHBOARD};
+    proxy_set_header Cookie "";
+    proxy_set_header x-proxy-user "";
+    proxy_set_header x-proxy-roles "";
+    add_header X-Content-Type-Options "nosniff" always;
+}}
 """
 
 
@@ -813,7 +825,8 @@ def _sinh_chung_chi():
         if os.path.isdir(os.path.join(tmp, "wazuh-ca")):
             shutil.copytree(os.path.join(tmp, "wazuh-ca"), ca)
         os.chmod(ca, 0o700)
-        os.chmod(cc, 0o755)
+        os.chmod(cc, 0o750)
+        os.chown(cc, 0, 101)
         for ten in os.listdir(cc):
             p = os.path.join(cc, ten)
             admin = ten.startswith("admin")
