@@ -92,7 +92,7 @@ def test_heap_dang_dung_doc_tu_compose_va_compose_ghim_digest():
 def test_ghim_digest_du_ba_anh_hoac_khong_ghim(monkeypatch):
     d = "docker.io/wazuh/x@sha256:" + "d" * 64 + "\n"
     monkeypatch.setattr(W, "_chay", lambda l, **k: type("R", (), {"returncode": 0, "stdout": d, "stderr": ""})())
-    assert set(W.ghim_digest("5.0.0")) == {"manager", "indexer", "dashboard"}
+    assert set(W.ghim_digest("5.0.0")) == {"manager", "indexer", "dashboard", "agent", "rsyslog"}
     n = {"i": 0}
 
     def thieu(l, **k):
@@ -118,7 +118,7 @@ def test_script_api_doc_id_luat_bat_ke_thu_tu_khoa(tmp_path, json_get):
 
 def test_compose_khong_tu_chay_khi_khoi_dong_may():
     c = W.compose("5.0.0")
-    assert c.count('restart: "no"') == 3 and "unless-stopped" not in c and "always" not in c.replace("# ", "")
+    assert c.count('restart: "no"') == 5 and "unless-stopped" not in c and "always" not in c.replace("# ", "")
 
 
 def test_khoi_dong_nap_nft_truoc_roi_moi_chay_container(monkeypatch, tmp_path):

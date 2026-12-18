@@ -380,6 +380,7 @@ def test_syslog_dai_xau_bi_tu_choi_truoc_khi_cham_nft(may, monkeypatch):
 
 def test_syslog_bat_luu_va_nap_nft_loi_thi_khong_luu(may, monkeypatch):
     W.bat_nen([("b", lambda: (True, ""))])
+    monkeypatch.setattr(W, "_syslog_nen", lambda bat: None)
     assert W.dat_syslog(True, "10.1.0.0/16")[0] and W.doc_syslog() == (True, "10.1.0.0/16")
     monkeypatch.setattr(W, "nap_tuong_lua", lambda *a: (False, "nft hong"))
     assert not W.dat_syslog(False)[0] and W.doc_syslog() == (True, "10.1.0.0/16")     # nap loi: trang thai cu giu nguyen
@@ -513,3 +514,107 @@ def test_khoi_phuc_khi_wazuh_tat_khong_tu_bat_container(may):
 def test_nginx_noi_cookie_wazuh_sach(ng, ck, mong):
     st, _, b = _get(ng, "/wazuh/app/home", {"Cookie": ck})
     assert st == 200 and json.loads(b)["h"].get("cookie") == mong
+
+
+# ------------------------------------------------------------------------------------------------- syslog switch: rsyslog + agent cuc bo (wazuh-2)
+def test_syslog_conf_rsyslog_va_ossec():
+    from consolesystem.core import wazuh_syslog as SL
+    r, o = SL.rsyslog_conf(), SL.ossec_conf()
+    assert 'type="imudp" port="514"' in r and 'type="imtcp" port="514"' in r and "%fromhost-ip%" in r and 'net.enableDNS="off"' in r
+    assert "switch-%$year%-%$month%-%$day%.log" in r and "<%PRI%>" in r                      # ten tep khop localfile cua agent
+    assert "CHANGE_AGENT_NAME" in o and "CHANGE_MANAGER_ENDPOINT" in o                       # entrypoint cua anh agent dien tu token
+    assert "<log_format>syslog</log_format>" in o and "/var/syslog-in/switch-%Y-%m-%d.log" in o and "syscheck" not in o
+
+
+def test_compose_co_2_dich_vu_syslog_profile_va_han_che():
+    c = W.compose("5.0.0", "1g", {"agent": "sha256:" + "e" * 64, "rsyslog": "sha256:" + "f" * 64})
+    assert c.count('profiles: ["syslog"]') == 2
+    assert "rsyslog/rsyslog-collector:2026-10@sha256:" + "f" * 64 in c and "wazuh/wazuh-agent:5.0.0@sha256:" + "e" * 64 in c
+    rx = c.split("  syslog.rsyslog:")[1].split("  syslog.agent:")[0]
+    assert "network_mode: host" in rx and "cgroup_parent: " + W.SLICE in rx and "cap_drop: [ALL]" in rx and "no-new-privileges" in rx and "read_only: true" in rx
+    assert "/etc/rsyslog.conf:ro" in rx and "ports:" not in c
+    ag = c.split("  syslog.agent:")[1].split("\nsecrets:")[0]
+    assert "cgroup_parent: " + W.SLICE in ag and "required: false" in ag and "/var/syslog-in:ro" in ag and "WAZUH_AGENT_NAME=console-syslog" in ag
+    assert W._tat_ca_khoe("\n".join(json.dumps(x) for x in ({"Service": "wazuh.manager", "Health": "healthy"}, {"Service": "wazuh.indexer", "Health": "healthy"},
+                                                              {"Service": "wazuh.dashboard", "Health": "healthy"}, {"Service": "syslog.rsyslog", "Health": ""})))      # syslog khong lam hong "khoe"
+    try:
+        import yaml
+    except ImportError:
+        return
+    d = yaml.safe_load(c)
+    assert set(d["services"]) == {"wazuh.manager", "wazuh.indexer", "wazuh.dashboard", "syslog.rsyslog", "syslog.agent"}
+
+
+def test_lenh_compose_down_luon_kem_profile_syslog_up_thi_khong():
+    d = W._lenh_compose(["down"])
+    assert d[-3:] == ["--profile", "syslog", "down"]
+    assert "--profile" not in W._lenh_compose(["up", "-d"]) and "--profile" in W._lenh_compose(["up", "-d", "syslog.agent"], syslog=True)
+
+
+def _sl_fake(monkeypatch, tmp_path, log, loi_o=None):
+    from consolesystem.core import wazuh_syslog as SL
+    monkeypatch.setattr(W, "ban_dang_chay", lambda: "5.0.0")
+    monkeypatch.setattr(W, "ghi_compose", lambda *a, **k: log.append(["ghi_compose"]))
+    monkeypatch.setattr(W, "ghim_digest", lambda v: {})
+    monkeypatch.setattr(W, "_lenh_compose", lambda a, syslog=False: ["dc"] + list(a) + (["+syslog"] if syslog else []))
+    monkeypatch.setattr(W, "tao_token_agent", lambda ip, pw: ("T" * 40, ""))
+    monkeypatch.setattr(W, "bao_dam_bi_mat", lambda: {"WAZUH_MANAGER_API_PASSWORD": "x"})
+    monkeypatch.setattr(SL, "cho_agent_ket_noi", lambda han=180: loi_o != "ket_noi")
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+
+    def chay(l, **k):
+        log.append(list(l))
+        r = R()
+        if loi_o and loi_o in l:
+            r.returncode = 1
+        return r
+    monkeypatch.setattr(W, "_chay", chay)
+    monkeypatch.setattr(W, "_ghi_tien_do", lambda *a, **k: None)
+    return SL
+
+
+def test_bat_bo_nhan_thu_tu_va_token_600(may, monkeypatch):
+    tmp, _ = may
+    log = []
+    SL = _sl_fake(monkeypatch, tmp, log)
+    ok, tb = SL.bat_bo_nhan()
+    assert ok, tb
+    lenh = [x for x in log if x and x[0] == "dc"]
+    assert lenh[0][:2] == ["dc", "pull"] and lenh[1][:3] == ["dc", "up", "-d"] and "syslog.agent" in lenh[1] and "+syslog" in lenh[1]
+    assert (os.stat(SL.tep_token()).st_mode & 0o777) == 0o600 and open(SL.tep_token()).read().startswith("WAZUH_ENROLLMENT_TOKEN=TTTT")
+    assert os.path.exists(os.path.join(SL.dir_cau_hinh(), "rsyslog.conf")) and os.path.exists(os.path.join(SL.dir_cau_hinh(), "ossec.conf"))
+
+
+@pytest.mark.parametrize("loi_o", ["pull", "up", "ket_noi"])
+def test_bat_bo_nhan_loi_thi_bao_buoc_nao(may, monkeypatch, loi_o):
+    tmp, _ = may
+    SL = _sl_fake(monkeypatch, tmp, [], loi_o)
+    ok, tb = SL.bat_bo_nhan()
+    assert not ok and ("Chờ agent" in tb if loi_o == "ket_noi" else ("Tải ảnh" in tb if loi_o == "pull" else "Khởi động" in tb))
+
+
+def test_syslog_nen_that_bai_thi_thu_hoi_cong_514(may, monkeypatch):
+    from consolesystem.core import wazuh_syslog as SL
+    log = []
+    monkeypatch.setattr(SL, "bat_bo_nhan", lambda: (False, "hong"))
+    monkeypatch.setattr(SL, "tat_bo_nhan", lambda: (log.append("tat"), (True, ""))[1])
+    monkeypatch.setattr(W, "nap_tuong_lua", lambda *a: (log.append(("nft",) + a), (True, ""))[1])
+    ghi = []
+    monkeypatch.setattr(W, "_ghi_tien_do", lambda *a, **k: ghi.append((a, k)))
+    ghi_nguyen_tu = W.ghi_nguyen_tu
+    ghi_nguyen_tu(W._file_syslog(), b'{"bat": true, "dai_ip": "10.1.0.0/16"}', 0o644)
+    W._syslog_nen(True)
+    assert W.doc_syslog() == (False, None) and "tat" in log and ("nft", False, None) in log
+    assert ghi[-1][1]["ok"] is False and "hong" in ghi[-1][1]["tb"]
+
+
+def test_don_cu_chi_xoa_tep_switch_cu(tmp_path):
+    from consolesystem.core import wazuh_syslog as SL
+    cu, moi, la = tmp_path / "switch-2026-01-01.log", tmp_path / "switch-2026-12-17.log", tmp_path / "khac.log"
+    for f in (cu, moi, la):
+        f.write_text("x")
+    t = time.time() - 30 * 86400
+    os.utime(cu, (t, t)); os.utime(la, (t, t))
+    assert SL.don_cu(14, str(tmp_path)) == 1 and not cu.exists() and moi.exists() and la.exists()

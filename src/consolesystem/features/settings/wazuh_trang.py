@@ -43,10 +43,14 @@ def the(lenh=""):
     loi_job = '<div class="msg err">Lần gần nhất lỗi ở bước “%s”: %s</div>' % (_E(str(td.get("buoc", ""))), _E(str(td.get("tb", "")))) if not td.get("ok", True) else ""
     if t["bat"]:
         tt = "Đang bật, <b>%s</b>. Phiên bản %s." % ("chạy bình thường" if t["san_sang"] and t["nginx_ok"] else "CHƯA sẵn sàng (xem docker logs)", _E(t["phien_ban"] or "?"))
-        sys_bat, dai = WZ.doc_syslog()
-        sl = ('<p>Nhận syslog (514): <b>%s</b>. %s %s<br><small>Wazuh 5.0 không nhận syslog trực tiếp: cổng 514 chỉ được mở sẵn trong tường lửa; cần rsyslog trên máy có agent chuyển tiếp (xem tài liệu Wazuh). Chưa thử đầu-cuối.</small></p>' % ("BẬT từ " + _E(dai) if sys_bat else "tắt",
-              _form("syslog-bat", "Bật syslog", "btn", '<input name="dai" placeholder="IP hoặc dải, vd 192.168.1.0/24" required maxlength="50"> '),
-              _form("syslog-tat", "Tắt syslog", "btn gray") if sys_bat else ""))
+        from consolesystem.core import wazuh_syslog as SL
+        sy = SL.trang_thai()
+        sys_bat, dai = sy["bat"], sy["dai"]
+        sl = ('<p>Nhận syslog (514 UDP/TCP): <b>%s</b>%s. %s %s<br><small>Cách làm (Wazuh 5.0 không nhận syslog trực tiếp): rsyslog chính thức trong container nhận từ switch, ghi ra tệp; agent Wazuh cục bộ đọc tệp gửi về manager. '
+              'Không đụng rsyslog/journald của máy. Sự kiện thấy trong Wazuh Dashboard (agent “console-syslog”, IP switch nằm trong dòng log).</small></p>'
+              % ("BẬT từ " + _E(dai) if sys_bat else "tắt", (" · rsyslog: %s · agent: %s" % ("chạy" if sy["rsyslog"] else "<b>KHÔNG chạy</b>", "chạy" if sy["agent"] else "<b>KHÔNG chạy</b>")) if sys_bat else "",
+                 _form("syslog-bat", "Bật syslog", "btn", '<input name="dai" placeholder="IP hoặc dải, vd 192.168.1.0/24" required maxlength="50"> '),
+                 _form("syslog-tat", "Tắt syslog", "btn gray") if sys_bat else ""))
         nut = (_form("tat", "Tắt Wazuh (giữ dữ liệu)", "btn gray") + " " + _form("cap-nhat", "Kiểm tra và cập nhật Wazuh") + " " +
                _form("lenh-agent", "Tạo lệnh cài agent", "btn", '<input name="ip" value="%s" maxlength="45" size="16"> ' % _E(_ip_may())))
         ghi = sl + lenh

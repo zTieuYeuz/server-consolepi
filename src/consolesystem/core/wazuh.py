@@ -39,6 +39,9 @@ DIR_NGINX = "/etc/nginx/console-pi-wazuh"
 FILE_DOCKER_JSON = "/etc/docker/daemon.json"
 FILE_SYSCTL = "/etc/sysctl.d/99-console-wazuh.conf"
 TIEN_TO = "/wazuh"
+RSYSLOG_ANH = "rsyslog/rsyslog-collector:2026-10"      # rsyslog CHINH THUC cua du an rsyslog (Ubuntu 24.04, rsyslog 8.2610); anh 'syslog_appliance_alpine' bi bo vi la ban 2018
+TEN_AGENT_SYSLOG = "console-syslog"
+SERVICES_SYSLOG = ("syslog.rsyslog", "syslog.agent")
 TEN_TIEN_TO = "cs-"                       # tien to ten nguoi dung chuyen sang Wazuh: khong bao gio trung user noi bo (admin, kibanaserver...) trong rolesmapping theo ten
 _KHOA_JOB = threading.Lock()
 HAN_KHOE = 900                            # giay cho 3 container khoe (bat va cap nhat)
@@ -270,15 +273,41 @@ def doc_syslog():
 
 
 def dat_syslog(bat, dai_ip=None):
-    """Bat/tat nhan syslog (514 udp/tcp) tu dai IP. Nap nft truoc, ghi trang thai sau (nap loi -> khong ghi). Tra (ok, tb)."""
+    """Bat/tat nhan syslog: 514 udp/tcp tu dai IP + bo nhan (rsyslog + agent cuc bo, chay nen). Nap nft truoc, ghi trang thai sau (nap loi -> khong ghi). Tra (ok, tb).
+    Bo nhan chay o nen (tai anh, xin token, cho ket noi): that bai -> TU THU HOI (tat cong 514, tat bo nhan) va ghi loi vao tien do."""
     if bat and not dai_syslog_hop_le(dai_ip):
         return False, "Dải IP không hợp lệ: nhập một IP hoặc dải CIDR cụ thể (không cho cả mạng 0.0.0.0/0)."
     if dang_bat():
+        if os.geteuid() != 0:
+            return False, "Cần chạy bằng root."
+        if _KHOA_JOB.locked():
+            return False, "Đang bật/cập nhật Wazuh hoặc bộ nhận syslog: đợi xong rồi thử lại."
         ok, tb = nap_tuong_lua(bool(bat), dai_ip)
         if not ok:
             return False, "Không nạp được luật tường lửa: " + tb
     ghi_nguyen_tu(_file_syslog(), json.dumps({"bat": bool(bat), "dai_ip": dai_ip if bat else None}).encode(), 0o644)
-    return True, "Đã %s nhận syslog (cổng 514)%s." % ("bật" if bat else "tắt", " từ " + dai_ip if bat else "")
+    if dang_bat():
+        _ghi_tien_do("Syslog: bắt đầu", 0)
+        threading.Thread(target=_syslog_nen, args=(bool(bat),), daemon=True).start()
+    return True, "Đã %s nhận syslog (cổng 514)%s.%s" % ("bật" if bat else "tắt", " từ " + dai_ip if bat else "", " Bộ nhận (rsyslog + agent) đang chạy ở nền, xem tiến độ bên dưới." if bat and dang_bat() else "")
+
+
+def _syslog_nen(bat):
+    from consolesystem.core import wazuh_syslog as SL
+    with _KHOA_JOB:
+        try:
+            ok, tb = SL.bat_bo_nhan() if bat else SL.tat_bo_nhan()
+        except Exception as e:        # noqa: BLE001 - luong nen: ghi loi vao tien do, khong de chet im
+            ok, tb = False, "%s: %s" % (type(e).__name__, e)
+        if not ok and bat:        # that bai: thu hoi de khong de cong 514 mo ma khong co gi nhan
+            try:
+                ghi_nguyen_tu(_file_syslog(), json.dumps({"bat": False, "dai_ip": None}).encode(), 0o644)
+                SL.tat_bo_nhan()
+                ok2, tb2 = nap_tuong_lua(False, None)
+                tb += "" if ok2 else " (KHÔNG đóng được cổng 514: %s)" % tb2
+            except Exception as e:        # noqa: BLE001
+                tb += " (thu hồi cũng lỗi: %s)" % e
+        _ghi_tien_do("Syslog: " + ("sẵn sàng" if ok else "LỖI"), 100, xong=True, ok=ok, tb=tb)
 
 
 def nap_tuong_lua(syslog=None, dai_ip=None):
@@ -393,6 +422,36 @@ services:
       - {cc}/root-ca.pem:/usr/share/wazuh-dashboard/config/certs/manager-ca.pem
       - wazuh-dashboard-config:/usr/share/wazuh-dashboard/config
       - wazuh-dashboard-custom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom
+  # --- syslog switch (profile "syslog": chi chay khi bam "Bat syslog"). Wazuh 5.0 manager KHONG nhan syslog truc tiep: rsyslog ghi tep, agent cuc bo doc tep gui ve manager.
+  syslog.rsyslog:
+    image: {RSYSLOG_ANH}{d("rsyslog")}
+    profiles: ["syslog"]
+{chung}
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE, SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/var/spool/rsyslog", "/run", "/tmp"]
+    mem_limit: 256m
+    pids_limit: 256
+    volumes:
+      - ${{CS_WAZUH_DIR}}/syslog/rsyslog.conf:/etc/rsyslog.conf:ro
+      - ${{CS_WAZUH_LON}}/syslog:/var/syslog-in
+  syslog.agent:
+    image: wazuh/wazuh-agent:{phien_ban}{d("agent")}
+    profiles: ["syslog"]
+{chung}
+    depends_on: [syslog.rsyslog]
+    mem_limit: 512m
+    pids_limit: 512
+    env_file: [{{path: "${{CS_WAZUH_BM}}/syslog-agent.env", required: false}}]
+    environment:
+      - WAZUH_AGENT_NAME={TEN_AGENT_SYSLOG}
+    volumes:
+      - wazuh-syslog-agent-etc:/var/ossec/etc
+      - wazuh-syslog-agent-queue:/var/ossec/queue
+      - ${{CS_WAZUH_DIR}}/syslog/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ${{CS_WAZUH_LON}}/syslog:/var/syslog-in:ro
 secrets:
   indexer_credentials: {{file: "${{CS_WAZUH_BM}}/credentials/indexer.env"}}
   manager_credentials: {{file: "${{CS_WAZUH_BM}}/credentials/manager.env"}}
@@ -405,7 +464,8 @@ volumes:
 # ten volume -> (goc: 'nho' duoi data/wazuh | 'lon' duoi wazuh-du-lieu, thu muc con)
 VOLUME = {"wazuh_api_configuration": ("nho", "api-configuration"), "wazuh_etc": ("nho", "etc"), "wazuh_logs": ("lon", "logs"), "wazuh_queue": ("lon", "queue"),
           "wazuh_var_multigroups": ("nho", "var-multigroups"), "wazuh_data": ("nho", "data"), "wazuh-indexer-data": ("lon", "indexer"),
-          "wazuh-dashboard-config": ("nho", "dashboard-config"), "wazuh-dashboard-custom": ("nho", "dashboard-custom")}
+          "wazuh-dashboard-config": ("nho", "dashboard-config"), "wazuh-dashboard-custom": ("nho", "dashboard-custom"),
+          "wazuh-syslog-agent-etc": ("nho", "syslog-agent-etc"), "wazuh-syslog-agent-queue": ("nho", "syslog-agent-queue")}
 
 
 def _vol(ten, nguon):
@@ -415,18 +475,21 @@ def _vol(ten, nguon):
 
 def env_compose():
     """.env cho docker compose: CHI duong dan (khong bi mat)."""
-    return "CS_WAZUH_NHO=%s\nCS_WAZUH_LON=%s\nCS_WAZUH_BM=%s\nCS_WAZUH_CC=%s\n" % (dir_du_lieu() + "/volumes", dir_du_lieu_lon(), dir_bi_mat(), dir_bi_mat() + "/certs")
+    return "CS_WAZUH_NHO=%s\nCS_WAZUH_LON=%s\nCS_WAZUH_BM=%s\nCS_WAZUH_CC=%s\nCS_WAZUH_DIR=%s\n" % (dir_du_lieu() + "/volumes", dir_du_lieu_lon(), dir_bi_mat(), dir_bi_mat() + "/certs", dir_du_lieu())
 
 
 def ghim_digest(ver):
-    """digest (sha256:...) cua 3 anh vua keo (docker image inspect). Thieu 1 cai -> {} (khong ghim nua chung, compose giu tag)."""
+    """digest (sha256:...) cua 3 anh vua keo (docker image inspect). Thieu 1 cai -> {} (khong ghim nua chung, compose giu tag).
+    Them 'agent' + 'rsyslog' (cho syslog) NEU da co tren may; thieu thi bo qua (giu tag)."""
     kq = {}
-    for ten in ("manager", "indexer", "dashboard"):
-        r = _chay(["docker", "image", "inspect", "--format", "{{index .RepoDigests 0}}", "wazuh/wazuh-%s:%s" % (ten, ver)], timeout=60)
+    for ten, anh, bat_buoc in (("manager", "wazuh/wazuh-manager:" + ver, True), ("indexer", "wazuh/wazuh-indexer:" + ver, True), ("dashboard", "wazuh/wazuh-dashboard:" + ver, True),
+                               ("agent", "wazuh/wazuh-agent:" + ver, False), ("rsyslog", RSYSLOG_ANH, False)):
+        r = _chay(["docker", "image", "inspect", "--format", "{{index .RepoDigests 0}}", anh], timeout=60)
         m = re.search(r"@(sha256:[0-9a-f]{64})\s*$", r.stdout or "") if r.returncode == 0 else None
-        if not m:
+        if m:
+            kq[ten] = m.group(1)
+        elif bat_buoc:
             return {}
-        kq[ten] = m.group(1)
     return kq
 
 
@@ -447,11 +510,13 @@ def ghi_compose(ver, heap=None, digest=None):
     ghi_nguyen_tu(f, compose(ver, heap or heap_cho(_meminfo()), digest).encode(), 0o644)
 
 
-def _lenh_compose(args):
-    """Debian: goi docker-compose (v2, lenh doc lap) hoac plugin 'docker compose'. Kiem luc chay."""
+def _lenh_compose(args, syslog=False):
+    """Debian: goi docker-compose (v2, lenh doc lap) hoac plugin 'docker compose'. Kiem luc chay.
+    'down' LUON kem profile syslog (dung ca bo nhan syslog neu dang chay); 'up'/'pull' chi kem khi syslog=True."""
     import shutil
     base = ["docker", "compose"] if not shutil.which("docker-compose") else ["docker-compose"]
-    return base + ["-p", "console-wazuh", "-f", os.path.join(dir_du_lieu(), "docker-compose.yml"), "--env-file", os.path.join(dir_du_lieu(), ".env")] + list(args)
+    pf = ["--profile", "syslog"] if (syslog or list(args)[:1] == ["down"]) else []
+    return base + ["-p", "console-wazuh", "-f", os.path.join(dir_du_lieu(), "docker-compose.yml"), "--env-file", os.path.join(dir_du_lieu(), ".env")] + pf + list(args)
 
 
 # ------------------------------------------------------------------------------------------------- dang nhap mot lan (proxy auth)
@@ -615,7 +680,7 @@ location {TIEN_TO}/ {{
 # Wazuh 5.0.0 co 1 chi (logo google_groups) goi /ui/logos/* thieu basePath -> chi cho dung thu muc logo, cung qua auth_request
 location ^~ /ui/logos/ {{
     auth_request /_cs_wz_auth;
-    error_page 401 403 500 502 503 504 = @cs_wz_loi;
+    error_page 500 502 503 504 = @cs_wz_loi;
     rewrite ^/ui/logos/([A-Za-z0-9_.-]+)$ {TIEN_TO}/ui/logos/$1 break;
     return 404;
     proxy_pass http://127.0.0.1:{CONG_DASHBOARD};
@@ -770,18 +835,26 @@ def _buoc_bat():
             time.sleep(10)
         return False, "Wazuh không khỏe sau 15 phút (xem: docker logs)."
 
+    def syslog_cu():          # da bat syslog truoc khi tat Wazuh -> bat lai bo nhan cung Wazuh
+        if not doc_syslog()[0]:
+            return True, ""
+        from consolesystem.core import wazuh_syslog as SL
+        return SL.bat_bo_nhan()
+
     return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Cấu hình máy (sysctl, slice)", cau_hinh_may),
             ("Nạp luật tường lửa riêng của Wazuh", tuong_lua), ("Tạo thư mục, mật khẩu, compose", thu_muc_va_bi_mat), ("Tải ảnh Wazuh (vài GB)", keo_anh),
-            ("Sinh chứng chỉ", chung_chi), ("Khởi động Wazuh", chay), ("Đăng nhập một lần (Console ↔ Wazuh)", dang_nhap), ("Chờ Wazuh khỏe", cho_khoe)]
+            ("Sinh chứng chỉ", chung_chi), ("Khởi động Wazuh", chay), ("Đăng nhập một lần (Console ↔ Wazuh)", dang_nhap), ("Chờ Wazuh khỏe", cho_khoe),
+            ("Bộ nhận syslog (nếu đã bật)", syslog_cu)]
 
 
 def _tat_ca_khoe(ps_json):
-    """docker compose ps --format json: moi dong 1 doi tuong (hoac 1 mang). Khoe = du 3 dich vu va deu Health=healthy."""
+    """docker compose ps --format json: moi dong 1 doi tuong (hoac 1 mang). Khoe = du 3 khoi CHINH (bo nhan syslog neu dang chay khong tinh) deu Health=healthy."""
     try:
         t = ps_json.strip()
         ds = json.loads(t) if t.startswith("[") else [json.loads(x) for x in t.splitlines() if x.strip()]
     except ValueError:
         return False
+    ds = [x for x in ds if x.get("Service") not in SERVICES_SYSLOG]
     return len(ds) >= 3 and all(x.get("Health") == "healthy" for x in ds)
 
 
@@ -1011,8 +1084,30 @@ def _chay_container_luc_khoi_dong():
         r = _chay(_lenh_compose(["up", "-d"]), timeout=900)
         if r.returncode != 0:
             _bo_qua(RuntimeError((r.stderr or r.stdout)[-200:]), "wazuh.up")
+        _syslog_len_lai(cho_manager=True)
     except Exception as e:        # noqa: BLE001
         _bo_qua(e, "wazuh.up")
+
+
+def _syslog_len_lai(cho_manager=False):
+    """Sau khi (khoi dong / cap nhat / khoi phuc) da 'up -d' 3 khoi: neu syslog dang BAT thi chay lai rsyslog + agent (agent can manager khoe). Loi ghi nhat ky, khong nem."""
+    try:
+        if not doc_syslog()[0]:
+            return
+        from consolesystem.core import wazuh_syslog as SL
+        if cho_manager:
+            han = time.time() + HAN_KHOE
+            while time.time() < han:
+                p = _chay(_lenh_compose(["ps", "--format", "json"]), timeout=60)
+                if p.returncode == 0 and _tat_ca_khoe(p.stdout):
+                    break
+                time.sleep(10)
+        ok, tb = SL.khoi_dong_bo_nhan()
+        if not ok:
+            _bo_qua(RuntimeError(tb), "wazuh.syslog.up")
+        SL._vong_don_cu()
+    except Exception as e:        # noqa: BLE001
+        _bo_qua(e, "wazuh.syslog.up")
 
 
 # ------------------------------------------------------------------------------------------------- cap nhat
@@ -1105,6 +1200,7 @@ def cap_nhat(ban_moi, ghi_sao=None):
         if ok2:
             ok2, tb2 = ap_luat_api()
         _dat_san_sang()                                        # cờ bị gỡ lúc bắt đầu: không ghi lại thì /wazuh/ trả 503 mãi
+        _syslog_len_lai()                                      # agent syslog cục bộ đổi theo bản mới (compose đã đổi tag)
         if not ok2:
             return False, "Đã cập nhật Wazuh %s → %s NHƯNG chưa áp lại đăng nhập một lần/luật API (%s): tắt rồi bật lại Wazuh." % (cu, ban_moi, tb2[-120:])
         return True, "Đã cập nhật Wazuh %s → %s." % (cu, ban_moi)
@@ -1116,6 +1212,7 @@ def cap_nhat(ban_moi, ghi_sao=None):
     if u.returncode != 0:
         return False, "Cập nhật %s lỗi và quay về %s CŨNG LỖI (%s): dữ liệu còn nguyên, cần xử lý tay (docker compose up -d trong %s)." % (ban_moi, cu, (u.stderr or u.stdout)[-150:], dir_du_lieu())
     _dat_san_sang()
+    _syslog_len_lai()
     return False, "Cập nhật %s lỗi (%s): đã quay về %s, dữ liệu giữ nguyên." % (ban_moi, ly_do, cu)
 
 
@@ -1152,6 +1249,7 @@ def sau_khoi_phuc(da_dung):
             r = _chay(_lenh_compose(["up", "-d"]), timeout=600)
             if r.returncode == 0:
                 _dat_san_sang()
+                _syslog_len_lai(cho_manager=True)
             tb.append("Wazuh: đã nạp lại cấu hình" if r.returncode == 0 else "Wazuh: KHÔNG khởi động lại được (mã %s)" % r.returncode)
     except (OSError, subprocess.SubprocessError) as e:
         tb.append("Wazuh: lỗi khi khởi động lại: %s" % e)

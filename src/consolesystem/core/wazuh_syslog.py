@@ -1,0 +1,200 @@
+"""Syslog tu switch -> Wazuh 5.0. Manager 5.0 KHONG nhan syslog truc tiep (khong con <connection>syslog</connection>), nen:
+  rsyslog (anh chinh thuc cua du an rsyslog, container rieng) nhan UDP/TCP 514 va ghi TEP theo ngay;
+  wazuh-agent 5.0 cuc bo (container, host network, cung slice bi chan loopback) doc tep do (localfile) va gui ve manager.
+Khong dung rsyslog/journald cua may Console. Hai container nam trong compose chinh (profile "syslog"), chi chay khi bam "Bat syslog"."""
+import os
+import re
+import subprocess
+import threading
+import time
+
+from consolesystem.core import wazuh as W
+from consolesystem.core.nhatky import bo_qua as _bo_qua
+from consolesystem.core.store import ghi_nguyen_tu
+
+CONTAINER_RX = "console-wazuh-syslog.rsyslog-1"
+CONTAINER_AGENT = "console-wazuh-syslog.agent-1"
+TEP_THEO_NGAY = "switch-%Y-%m-%d.log"             # logcollector cua Wazuh tu doi %Y-%m-%d; rsyslog ghi dung ten nay
+NGAY_GIU = 14                                     # xoa tep cu hon 14 ngay (rsyslog khong tu xoay vong)
+_DON = {"chay": False}
+
+
+def dir_cau_hinh():
+    return os.path.join(W.dir_du_lieu(), "syslog")
+
+
+def dir_nhat_ky():
+    return os.path.join(W.dir_du_lieu_lon(), "syslog")
+
+
+def tep_token():
+    return os.path.join(W.dir_bi_mat(), "syslog-agent.env")
+
+
+def rsyslog_conf():
+    """Dong ghi ra: <PRI> gio-nhan IP-NGUON-THAT tag+noi-dung. IP nguon o vi tri hostname: dung dang ma bo giai ma Cisco IOS cua Wazuh 5.0 nhan (hostname co the la IP);
+    switch Cisco thuong khong gui hostname nen khong co IP nguon thi khong biet may nao. Khong phan giai DNS; ky tu dieu khien bi thoat (khong ghi de dong gia)."""
+    return '''# Console System: bo nhan syslog switch. Tao tu dong boi core/wazuh_syslog.py - KHONG sua tay.
+global(workDirectory="/var/spool/rsyslog" maxMessageSize="8k" net.enableDNS="off" parser.escapeControlCharactersOnReceive="on" compatibility.defaults.secure="strict")
+module(load="imudp")
+module(load="imtcp")
+template(name="cs_dong" type="string" string="<%PRI%>%timegenerated:::date-rfc3164% %fromhost-ip% %syslogtag%%msg%\\n")
+template(name="cs_tep" type="string" string="/var/syslog-in/switch-%$year%-%$month%-%$day%.log")
+ruleset(name="cs_nhan") {
+  action(type="omfile" dynaFile="cs_tep" template="cs_dong" dirCreateMode="0755" fileCreateMode="0644" flushOnTXEnd="on")
+}
+input(type="imudp" port="514" ruleset="cs_nhan")
+input(type="imtcp" port="514" ruleset="cs_nhan")
+'''
+
+
+def ossec_conf():
+    """Agent chi lam MOT viec: doc tep syslog. Giu 2 cho dat (CHANGE_*) de entrypoint cua anh dien dia chi manager tu token + ten agent."""
+    return f'''<ossec_config>
+  <agent>
+    <enrollment>
+      <enabled>yes</enabled>
+      <agent_name>CHANGE_AGENT_NAME</agent_name>
+    </enrollment>
+    <manager>
+      <endpoint>CHANGE_MANAGER_ENDPOINT</endpoint>
+    </manager>
+  </agent>
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/syslog-in/{TEP_THEO_NGAY}</location>
+  </localfile>
+</ossec_config>
+'''
+
+
+def chuan_bi_tep():
+    os.makedirs(dir_cau_hinh(), mode=0o755, exist_ok=True)
+    os.makedirs(dir_nhat_ky(), mode=0o755, exist_ok=True)
+    for ten in ("syslog-agent-etc", "syslog-agent-queue"):
+        os.makedirs(os.path.join(W.dir_du_lieu(), "volumes", ten), exist_ok=True)
+    ghi_nguyen_tu(os.path.join(dir_cau_hinh(), "rsyslog.conf"), rsyslog_conf().encode(), 0o644)
+    ghi_nguyen_tu(os.path.join(dir_cau_hinh(), "ossec.conf"), ossec_conf().encode(), 0o644)
+    ghi_nguyen_tu(os.path.join(W.dir_du_lieu(), ".env"), W.env_compose().encode(), 0o644)
+    W.ghi_compose(W.ban_dang_chay() or W.PHIEN_BAN)          # compose cu (truoc 'syslog') chua co 2 dich vu nay
+
+
+def don_cu(ngay=NGAY_GIU, goc=None):
+    """Xoa tep switch-*.log cu hon `ngay` ngay. Tra so tep da xoa."""
+    goc = goc or dir_nhat_ky()
+    gioi_han = time.time() - ngay * 86400
+    n = 0
+    try:
+        for ten in os.listdir(goc):
+            p = os.path.join(goc, ten)
+            if re.fullmatch(r"switch-\d{4}-\d{2}-\d{2}\.log", ten) and os.path.isfile(p) and os.path.getmtime(p) < gioi_han:
+                os.remove(p)
+                n += 1
+    except OSError as e:
+        _bo_qua(e, "wazuh.syslog.don_cu")
+    return n
+
+
+def _vong_don_cu():
+    if _DON["chay"]:
+        return
+    _DON["chay"] = True
+
+    def vong():
+        while W.doc_syslog()[0]:
+            don_cu()
+            time.sleep(6 * 3600)
+        _DON["chay"] = False
+    threading.Thread(target=vong, daemon=True).start()
+
+
+def dang_chay():
+    """(rsyslog chay, agent chay) theo docker ps."""
+    r = W._chay(["docker", "ps", "--format", "{{.Names}}"], timeout=30)
+    ds = (r.stdout or "").split() if r.returncode == 0 else []
+    return CONTAINER_RX in ds, CONTAINER_AGENT in ds
+
+
+def _tai_anh():
+    r = W._chay(W._lenh_compose(["pull", "syslog.rsyslog", "syslog.agent"], syslog=True), timeout=1800)
+    if r.returncode != 0:
+        return False, "không tải được ảnh syslog: " + (r.stderr or r.stdout)[-200:]
+    W.ghi_compose(W.ban_dang_chay() or W.PHIEN_BAN, digest=W.ghim_digest(W.ban_dang_chay() or W.PHIEN_BAN) or None)
+    return True, ""
+
+
+def _token():
+    bm = W.bao_dam_bi_mat()
+    tok, loi = W.tao_token_agent("127.0.0.1", bm["WAZUH_MANAGER_API_PASSWORD"])
+    if not tok:
+        return False, loi
+    ghi_nguyen_tu(tep_token(), ("WAZUH_ENROLLMENT_TOKEN=%s\n" % tok).encode(), 0o600)
+    return True, ""
+
+
+def _len(dich_vu):
+    return W._chay(W._lenh_compose(["up", "-d"] + list(dich_vu), syslog=True), timeout=600)
+
+
+def khoi_dong_bo_nhan():
+    """Chay lai (khong tao token moi, khong tai anh): luc Console khoi dong, sau cap nhat/khoi phuc. Chi khi syslog dang BAT va tep cau hinh da co. Tra (ok, loi)."""
+    if not W.doc_syslog()[0] or not os.path.exists(os.path.join(dir_cau_hinh(), "rsyslog.conf")):
+        return True, ""
+    r = _len(["syslog.rsyslog", "syslog.agent"])
+    return r.returncode == 0, (r.stderr or r.stdout)[-200:]
+
+
+def cho_agent_ket_noi(han=180):
+    """Doi agent bao 'Connected to the manager' trong nhat ky container. Tra True/False."""
+    ket = time.time() + han
+    while time.time() < ket:
+        r = W._chay(["docker", "logs", "--tail", "300", CONTAINER_AGENT], timeout=30)
+        if re.search(r"Connected to (the )?(enrollment|manager|server)|Connected to the manager", (r.stdout or "") + (r.stderr or ""), re.I):
+            return True
+        time.sleep(5)
+    return False
+
+
+def _chay_len():
+    r = _len(["syslog.rsyslog", "syslog.agent"])
+    return r.returncode == 0, (r.stderr or r.stdout)[-250:]
+
+
+def _cho():
+    return (True, "") if cho_agent_ket_noi() else (False, "Agent cục bộ chưa kết nối được manager sau 3 phút (xem: docker logs %s)" % CONTAINER_AGENT)
+
+
+def bat_bo_nhan():
+    """Chuan bi + tai anh + token + chay + cho ket noi. Tra (ok, tb). Goi trong luong nen (giu _KHOA_JOB)."""
+    steps = (("Ghi cấu hình bộ nhận syslog", lambda: (chuan_bi_tep(), (True, ""))[1]), ("Tải ảnh rsyslog và agent", _tai_anh),
+             ("Xin token ghi danh cho agent cục bộ", _token), ("Khởi động rsyslog và agent", _chay_len), ("Chờ agent kết nối manager", _cho))
+    for i, (nhan, f) in enumerate(steps):
+        W._ghi_tien_do("Syslog: " + nhan, int(100 * i / len(steps)))
+        try:
+            ok, tb = f()
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+            ok, tb = False, "%s: %s" % (type(e).__name__, e)
+        if not ok:
+            return False, "%s: %s" % (nhan, tb)
+    don_cu()
+    _vong_don_cu()
+    return True, ""
+
+
+def tat_bo_nhan():
+    """Dung va go 2 container syslog (tep nhat ky + khoa agent giu). Tra (ok, loi)."""
+    r = W._chay(W._lenh_compose(["rm", "-sf", "syslog.rsyslog", "syslog.agent"], syslog=True), timeout=180)
+    if r.returncode == 0:
+        return True, ""
+    ids = W._chay(["docker", "ps", "-aq", "--filter", "name=" + CONTAINER_RX, "--filter", "name=" + CONTAINER_AGENT], timeout=30).stdout.split()
+    r2 = W._chay(["docker", "rm", "-f"] + ids, timeout=120) if ids else r
+    return r2.returncode == 0, (r2.stderr or r2.stdout)[-200:]
+
+
+def trang_thai():
+    bat, dai = W.doc_syslog()
+    rx, ag = dang_chay() if bat else (False, False)
+    return {"bat": bat, "dai": dai, "rsyslog": rx, "agent": ag}
