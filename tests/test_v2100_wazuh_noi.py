@@ -121,10 +121,10 @@ class _Console(http.server.BaseHTTPRequestHandler):
                 self.send_response(403)
         elif self.path.startswith("/_auth-wazuh"):
             self.server.thay.append(self.headers.get("X-ConsolePi-Local"))
-            if "cs=ok" in ck or "__Host-cs-wz=" + CK_CHUYEN in ck:
+            if "cs=ok" in ck or "cs=admin" in ck or "__Host-cs-wz=" + CK_CHUYEN in ck:
                 self.send_response(200)
                 self.send_header("X-CS-Wazuh-User", "alice")
-                self.send_header("X-CS-Wazuh-Roles", "cs_wazuh_read")
+                self.send_header("X-CS-Wazuh-Roles", "cs_wazuh_admin" if "cs=admin" in ck else "cs_wazuh_read")
             else:
                 self.send_response(403 if "cs=cam" in ck else 401)
         else:
@@ -186,7 +186,7 @@ def ng(tmp_path_factory):
         (d / x).mkdir()
     _chung_chi(d)
     ssl = ["ssl_certificate %s/c.pem;" % d, "ssl_certificate_key %s/k.pem;" % d, "ssl_protocols TLSv1.2 TLSv1.3;"]
-    snippet = (W.nginx_conf(ssl, "wazuh.example.com", "console.example.com").replace("127.0.0.1:5000", "127.0.0.1:%d" % con.server_port).replace("127.0.0.1:%d;" % W.CONG_DASHBOARD, "127.0.0.1:%d;" % dash.server_port)
+    snippet = (W.nginx_conf(ssl, "wazuh.example.com", "console.example.com").replace("127.0.0.1:5000", "127.0.0.1:%d" % con.server_port).replace("127.0.0.1:%d" % W.CONG_DASHBOARD, "127.0.0.1:%d" % dash.server_port)
                .replace("listen %d ssl;" % W.CONG_WAZUH_WEB, "listen %d ssl;" % pwz).replace("    listen [::]:%d ssl;\n" % W.CONG_WAZUH_WEB, ""))
     (d / "wz" / "wazuh-nguon.http").write_text(snippet)
     t = open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8").read()
@@ -734,3 +734,33 @@ def test_trang_thai_agent_hoi_api_theo_ten(may):
         return Rsp(b"JWT" if "authenticate" in req.full_url else json.dumps({"data": {"affected_items": [{"status": "active"}]}}).encode())
     assert W.trang_thai_agent("console-syslog", "pw", mo) == "active" and "name=console-syslog" in goi[-1]
     assert W.trang_thai_agent("x&y", "pw", lambda *a, **k: Rsp(b"{}")) is None
+
+
+def _post(ng, body, cookie, path="/api/request"):
+    import ssl as _ssl
+    c = http.client.HTTPSConnection("127.0.0.1", ng.p, timeout=5, context=_ssl._create_unverified_context())
+    c.request("POST", path, body=body, headers={"Host": "pi.lan:%d" % ng.p, "Cookie": cookie, "Content-Type": "application/json"})
+    r = c.getresponse()
+    return r.status, r.read().decode()
+
+
+_KHOA = ['{"method":"GET","path":"/agents/002/key","body":{},"id":"default"}', '{"method":"GET","path":"/agents/002/key?pretty=true","id":"d"}',
+         '{"path":"\\/agents\\/002\\/key"}', '{"path":"/agents/002/ke\\u0079"}', '{"path":"/agents/002/%6bey"}',
+         '{"pad":"' + " " * 40000 + '","path":"/agents/002/key"}', '{\n"path":\n"/agents/002/key"}', '{"path":"/agents/002/KEY"}']
+
+
+@pytest.mark.parametrize("body", _KHOA)
+def test_v27_vai_chi_xem_khong_doc_duoc_khoa_agent_qua_api_request(ng, body):
+    st, b = _post(ng, body, "cs=ok")
+    assert st == 200 and json.loads(b)["h"]["x-proxy-roles"] == "cs_wazuh_chan"   # vai gui sang Wazuh bi doi thanh vai khong quyen
+    st2, b2 = _post(ng, body, "cs=admin")                                         # doi chung: quan tri giu nguyen vai
+    assert st2 == 200 and json.loads(b2)["h"]["x-proxy-roles"] == "cs_wazuh_admin"
+
+
+def test_v27_vai_chi_xem_van_goi_api_doc_thuong_va_body_qua_to_bi_tu_choi(ng):
+    st, b = _post(ng, '{"method":"GET","path":"/agents?limit=5","body":{"params":{"limit":5}},"id":"default"}', "cs=ok")
+    assert st == 200 and json.loads(b)["h"]["x-proxy-roles"] == "cs_wazuh_read"
+    st, _ = _post(ng, '{"pad":"' + "x" * (2 * 1024 * 1024) + '"}', "cs=ok")
+    assert st == 413                                                              # to hon bo dem 1m: khong de body xuong tep tam (neu khong $request_body rong va bo loc bi vuot)
+    st, b = _post(ng, '{"path":"/agents/002/key"}', "cs=ok", "/api/other")
+    assert json.loads(b)["h"]["x-proxy-roles"] == "cs_wazuh_read"                # chi cua /api/request bi loc (khong dung vao cac duong khac)

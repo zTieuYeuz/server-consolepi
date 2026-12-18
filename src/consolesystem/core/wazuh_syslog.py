@@ -99,8 +99,10 @@ def giu_tep_ngay(goc=None):
     goc = goc or dir_nhat_ky()
     for d in (0, 1):
         ten = time.strftime("switch-%Y-%m-%d.log", time.gmtime(time.time() + d * 86400))
-        with contextlib.suppress(OSError), os.fdopen(os.open(os.path.join(goc, ten), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o640), "a"):
-            pass
+        with contextlib.suppress(OSError):
+            fd = os.open(os.path.join(goc, ten), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o640)
+            os.fchmod(fd, 0o640)                       # khong phu thuoc umask cua tien trinh
+            os.close(fd)
 
 
 def don_cu(ngay=NGAY_GIU, goc=None):

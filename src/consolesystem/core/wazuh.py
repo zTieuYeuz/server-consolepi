@@ -943,6 +943,36 @@ def nginx_conf(ssl_dong, ten_phu=None, ten_console=None):
     }}
     location @cs_wz_ma_sai {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 403 '{ma_sai}'; }}
 """ if ten_phu else ""
+    corpo = f"""
+        auth_request /_cs_wz_auth;
+        auth_request_set $cs_wz_user $upstream_http_x_cs_wazuh_user;
+        auth_request_set $cs_wz_roles $upstream_http_x_cs_wazuh_roles;
+        error_page 401 = @cs_wz_dn;
+        error_page 403 = @cs_wz_cam;
+        error_page 500 502 503 504 = @cs_wz_loi;
+        proxy_pass http://127.0.0.1:{CONG_DASHBOARD};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $http_host;
+        proxy_set_header Authorization "";
+        proxy_set_header x-proxy-user $cs_wz_user;
+        proxy_set_header x-proxy-roles $cs_wz_roles;
+        proxy_set_header Cookie $cs_wz_cookie;
+        proxy_set_header Sec-Fetch-Site $cs_wz_sfs;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header Access-Control-Allow-Origin;
+        add_header Content-Security-Policy "{CSP_WAZUH}; frame-ancestors $cs_wz_cha" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "same-origin" always;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+"""
+    corpo_api = corpo.replace("x-proxy-roles $cs_wz_roles;", "x-proxy-roles $cs_wz_vai_goi;")
     return f"""# Console System - Wazuh o NGUON RIENG (cong {CONG_WAZUH_WEB}). Tao tu dong boi core/wazuh.py - KHONG sua tay. Include o muc http cua config/nginx-console-pi.conf.
 map $http_host $cs_wz_console {{
     default "https://$host";
@@ -952,6 +982,11 @@ map $http_host $cs_wz_console {{
 map "$http_sec_fetch_dest|$http_sec_fetch_mode|$http_sec_fetch_site" $cs_wz_sfs {{
     default $http_sec_fetch_site;
     "iframe|navigate|same-site" "same-origin";
+}}
+map "$cs_wz_roles|$request_body" $cs_wz_vai_goi {{
+    default $cs_wz_roles;
+    # V2-7: vai chi xem + noi dung goi co '/key' hoac cach viet vong (u-escape, gach cheo nguoc, %) -> doi vai gui sang Wazuh thanh vai KHONG co quyen (Wazuh tu choi); \\x5c = dau gach cheo nguoc
+    "~*^cs_wazuh_read[|](?s:.*)(/key|\\x5cu|\\x5c/|%)" "cs_wazuh_chan";
 }}
 map $http_host $cs_wz_cha {{
     default "https://$host http://$host";
@@ -985,35 +1020,14 @@ server {{
 {chuyen}    location @cs_wz_dn {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 401 '{dn}'; }}
     location @cs_wz_cam {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 403 '{cam}'; }}
     location @cs_wz_loi {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 503 '{loi}'; }}
+    # V2-7: vai Chi xem khong duoc doc khoa agent (GET /agents/<id>/key) qua cua /api/request cua plugin: RBAC Wazuh khong tach duoc (cung quyen agent:read). Loc theo NOI DUNG goi: $request_body chi doc duoc SAU khi nginx doc body, nen quyet dinh nam o gia tri header (proxy_set_header), khong o duong dan proxy_pass.
+    location = /api/request {{
+        client_max_body_size 1m;
+        client_body_buffer_size 1m;
+        client_body_in_single_buffer on;          # ep body vao bo nho: thieu thi $request_body rong (body to hon bo dem -> tep tam) va bo loc bi vuot
+{corpo_api}    }}
     location / {{
-        auth_request /_cs_wz_auth;
-        auth_request_set $cs_wz_user $upstream_http_x_cs_wazuh_user;
-        auth_request_set $cs_wz_roles $upstream_http_x_cs_wazuh_roles;
-        error_page 401 = @cs_wz_dn;
-        error_page 403 = @cs_wz_cam;
-        error_page 500 502 503 504 = @cs_wz_loi;
-        proxy_pass http://127.0.0.1:{CONG_DASHBOARD};
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_set_header Host $http_host;
-        proxy_set_header Authorization "";
-        proxy_set_header x-proxy-user $cs_wz_user;
-        proxy_set_header x-proxy-roles $cs_wz_roles;
-        proxy_set_header Cookie $cs_wz_cookie;
-        proxy_set_header Sec-Fetch-Site $cs_wz_sfs;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_hide_header Content-Security-Policy;
-        proxy_hide_header X-Frame-Options;
-        proxy_hide_header Access-Control-Allow-Origin;
-        add_header Content-Security-Policy "{CSP_WAZUH}; frame-ancestors $cs_wz_cha" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "same-origin" always;
-        proxy_read_timeout 3600s;
-        proxy_send_timeout 3600s;
-        proxy_buffering off;
-    }}
+{corpo}    }}
 }}
 """
 
