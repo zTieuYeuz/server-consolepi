@@ -528,12 +528,17 @@ VAI_API = (("cs_wazuh_admin", 1), ("cs_wazuh_read", 2))      # 1 = administrator
 SCRIPT_API = r'''set -u
 . /run/secrets/wazuh-credentials
 A=https://127.0.0.1:55000
-T=$(curl -sk -u "wazuh:${WAZUH_MANAGER_API_PASSWORD}" -X POST "$A/security/user/authenticate?raw=true")
-[ -n "$T" ] || { echo "khong lay duoc token API" >&2; exit 1; }
+T=""
+for i in $(seq 1 40); do   # API 55000 len sau healthcheck cua manager vai chuc giay
+  T=$(curl -sk -u "wazuh:${WAZUH_MANAGER_API_PASSWORD}" -X POST "$A/security/user/authenticate?raw=true")
+  case "$T" in eyJ*) break;; esac
+  T=""; sleep 3
+done
+[ -n "$T" ] || { echo "khong lay duoc token API (API chua tra loi sau 2 phut)" >&2; exit 1; }
 api() { curl -sk -X "$1" -H "Authorization: Bearer $T" -H "Content-Type: application/json" ${3:+-d "$3"} "$A$2"; }
 while [ $# -gt 0 ]; do
   ten=$1; vai=$2; shift 2
-  id=$(api GET "/security/rules?search=${ten}&select=id,name" | grep -o "\"name\": \"${ten}\", \"id\": [0-9]*" | head -1 | grep -o "[0-9]*$")
+  id=$(api GET "/security/rules?search=${ten}&select=id,name" | grep -o "{[^{}]*\"name\": \"${ten}\"[^{}]*}" | head -1 | grep -o "\"id\": [0-9]*" | grep -o "[0-9]*")
   if [ -z "$id" ]; then
     id=$(api POST /security/rules "{\"name\":\"${ten}\",\"rule\":{\"FIND\":{\"backend_roles\":\"${ten}\"}}}" | grep -o "\"id\": [0-9]*" | head -1 | grep -o "[0-9]*")
   fi

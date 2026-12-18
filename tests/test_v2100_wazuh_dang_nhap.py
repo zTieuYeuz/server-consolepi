@@ -100,3 +100,17 @@ def test_ghim_digest_du_ba_anh_hoac_khong_ghim(monkeypatch):
         return type("R", (), {"returncode": 0 if n["i"] < 3 else 1, "stdout": d, "stderr": ""})()
     monkeypatch.setattr(W, "_chay", thieu)
     assert W.ghim_digest("5.0.0") == {}
+
+
+@pytest.mark.parametrize("json_get", ['{"data": {"affected_items": [{"id": 100, "name": "cs_wazuh_admin"}]}}', '{"data": {"affected_items": [{"name": "cs_wazuh_admin", "id": 100}]}}',
+                                      '{"data": {"affected_items": [{"name": "khac", "id": 7}, {"id": 100, "name": "cs_wazuh_admin"}]}}'])
+def test_script_api_doc_id_luat_bat_ke_thu_tu_khoa(tmp_path, json_get):
+    """Chay SCRIPT_API that bang bash voi 'curl' gia: thu tu khoa JSON cua Wazuh API da doi giua cac lan goi that."""
+    import subprocess
+    cred = tmp_path / "cred"
+    cred.write_text("WAZUH_MANAGER_API_PASSWORD=x\n")
+    (tmp_path / "curl").write_text('#!/bin/bash\nargs="$*"\ncase "$args" in\n *authenticate*) echo eyJxyz;;\n *"-X GET"*) echo \'' + json_get + '\';;\n *"-X POST"*"/roles/"*) echo \'{"error": 0}\';;\n *) echo \'{"error": 1}\';;\nesac\n')
+    (tmp_path / "curl").chmod(0o755)
+    kich = W.SCRIPT_API.replace("/run/secrets/wazuh-credentials", str(cred)).replace("seq 1 40", "seq 1 1")
+    r = subprocess.run(["bash", "-s", "--", "cs_wazuh_admin", "1"], input=kich, capture_output=True, text=True, env={"PATH": str(tmp_path) + ":/usr/bin:/bin"})
+    assert r.returncode == 0, r.stderr
