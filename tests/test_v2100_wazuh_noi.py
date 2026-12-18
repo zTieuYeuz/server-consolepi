@@ -649,6 +649,7 @@ def _sl_fake(monkeypatch, tmp_path, log, loi_o=None):
     monkeypatch.setattr(W, "ghim_digest", lambda v: {})
     monkeypatch.setattr(W, "_lenh_compose", lambda a, syslog=False: ["dc"] + list(a) + (["+syslog"] if syslog else []))
     monkeypatch.setattr(W, "tao_token_agent", lambda ip, pw, han="24h": ("T" * 40, ""))
+    monkeypatch.setattr(W, "tao_nhom_agent", lambda ten, pw: (True, ""))
     monkeypatch.setattr(W, "bao_dam_bi_mat", lambda: {"WAZUH_MANAGER_API_PASSWORD": "x"})
     monkeypatch.setattr(SL, "cho_agent_ket_noi", lambda han=180: loi_o != "ket_noi")
 

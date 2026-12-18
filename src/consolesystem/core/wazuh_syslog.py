@@ -56,6 +56,7 @@ def ossec_conf():
     <enrollment>
       <enabled>yes</enabled>
       <agent_name>CHANGE_AGENT_NAME</agent_name>
+      <groups>{W.NHOM_AGENT_SYSLOG}</groups>
     </enrollment>
     <manager>
       <endpoint>CHANGE_MANAGER_ENDPOINT</endpoint>
@@ -64,6 +65,9 @@ def ossec_conf():
   <logging>
     <log_format>plain</log_format>
   </logging>
+  <active-response>
+    <disabled>yes</disabled>
+  </active-response>
   <localfile>
     <log_format>syslog</log_format>
     <location>/var/syslog-in/{TEP_THEO_NGAY}</location>
@@ -140,6 +144,9 @@ def _tai_anh():
 
 def _token():
     bm = W.bao_dam_bi_mat()
+    ok, loi = W.tao_nhom_agent(W.NHOM_AGENT_SYSLOG, bm["WAZUH_MANAGER_API_PASSWORD"])
+    if not ok:
+        return False, loi
     tok, loi = W.tao_token_agent("127.0.0.1", bm["WAZUH_MANAGER_API_PASSWORD"], han="1h")
     if not tok:
         return False, loi

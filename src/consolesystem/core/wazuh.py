@@ -58,6 +58,7 @@ FILE_DOCKER_JSON = "/etc/docker/daemon.json"
 FILE_SYSCTL = "/etc/sysctl.d/99-console-wazuh.conf"
 RSYSLOG_ANH = "rsyslog/rsyslog-collector:2026-10"      # rsyslog CHINH THUC cua du an rsyslog (Ubuntu 24.04, rsyslog 8.2610); anh 'syslog_appliance_alpine' bi bo vi la ban 2018
 TEN_AGENT_SYSLOG = "console-syslog"
+NHOM_AGENT_SYSLOG = "console-syslog-nhom"      # nhom rieng, khong co cau hinh dung chung
 SERVICES_SYSLOG = ("syslog.rsyslog", "syslog.agent")
 TEN_TIEN_TO = "cs-"                       # tien to ten nguoi dung chuyen sang Wazuh: khong bao gio trung user noi bo (admin, kibanaserver...) trong rolesmapping theo ten
 _KHOA_JOB = threading.Lock()
@@ -313,6 +314,7 @@ table inet {BANG_NFT} {{
 {syslog_in}  }}
   chain output {{
     type filter hook output priority 0; policy accept;
+    socket cgroupv2 level 1 "{SLICE}" fib daddr type {{ broadcast, multicast }} drop
 {dns}    socket cgroupv2 level 1 "{SLICE}" fib daddr type local ct state new meta l4proto tcp th dport != {{ {cho_phep} }} reject with tcp reset
     socket cgroupv2 level 1 "{SLICE}" fib daddr type local ct state new meta l4proto udp th dport != {{ {cho_phep} }} reject
     meta l4proto tcp tcp dport {CONG_DASHBOARD} fib daddr type local meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
@@ -442,6 +444,20 @@ def docker_khong_dung_tuong_lua(dir_net="/sys/class/net", iptables_save=None):
     return True, ""
 
 
+# V2-1: moi container bo het quyen (cap_drop ALL, khong co NET_RAW: socket AF_PACKET qua duoc luat nft theo cgroup) roi chi them cai can; no-new-privileges. Do bang thu khoi dong that.
+CAP_CON = {"manager": ("CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL", "SYS_CHROOT"),
+           "indexer": ("CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID"),
+           "dashboard": ("CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID"),
+           "agent": ("CHOWN", "DAC_OVERRIDE", "DAC_READ_SEARCH", "FOWNER", "SETUID", "SETGID", "KILL", "SYS_CHROOT"),
+           "rsyslog": ("NET_BIND_SERVICE", "SETUID", "SETGID", "CHOWN", "DAC_OVERRIDE", "FOWNER")}
+
+
+def _han_che(ten):
+    return f"""    cap_drop: [ALL]
+    cap_add: [{", ".join(CAP_CON[ten])}]
+    security_opt: ["no-new-privileges:true"]"""
+
+
 def compose(phien_ban, heap="1g", digest=None):
     """docker-compose.yml (host network) THEO wazuh-docker v5.0.0 single-node: moi duong dan container giu nguyen, volume dat ten tro vao thu muc duoi data/wazuh va wazuh-du-lieu.
     Ten may wazuh.indexer/manager/dashboard -> 127.0.0.1 (extra_hosts) de chung chi chinh thuc dung nguyen. KHONG co 'ports:' (host network). Mat khau chi qua secrets (tep 600)."""
@@ -460,6 +476,7 @@ services:
   wazuh.manager:
     image: wazuh/wazuh-manager:{phien_ban}{d("manager")}
 {chung}
+{_han_che("manager")}
     depends_on: {{wazuh.indexer: {{condition: service_healthy}}}}
     healthcheck: {{test: ["CMD", "/var/wazuh-manager/bin/wazuh-manager-control", "status"], interval: 15s, timeout: 5s, retries: 5, start_period: 60s}}
     ulimits: {{memlock: {{soft: -1, hard: -1}}, nofile: {{soft: 655360, hard: 655360}}}}
@@ -486,6 +503,7 @@ services:
   wazuh.indexer:
     image: wazuh/wazuh-indexer:{phien_ban}{d("indexer")}
 {chung}
+{_han_che("indexer")}
     secrets: [{{source: indexer_credentials, target: wazuh-credentials}}]
     environment:
       - "OPENSEARCH_JAVA_OPTS=-Xms{heap} -Xmx{heap}"
@@ -509,6 +527,7 @@ services:
   wazuh.dashboard:
     image: wazuh/wazuh-dashboard:{phien_ban}{d("dashboard")}
 {chung}
+{_han_che("dashboard")}
     depends_on: {{wazuh.indexer: {{condition: service_healthy}}, wazuh.manager: {{condition: service_healthy}}}}
     healthcheck: {{test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{{http_code}}' http://127.0.0.1:{CONG_DASHBOARD}/api/status | grep -qE '^(200|30[0-9]|401)$'"], interval: 30s, timeout: 10s, retries: 3, start_period: 30s}}      # 401 = dang song, chi chua dang nhap (proxy auth)
     secrets: [{{source: dashboard_credentials, target: wazuh-credentials}}]
@@ -533,9 +552,7 @@ services:
     image: {RSYSLOG_ANH}{d("rsyslog")}
     profiles: ["syslog"]
 {chung}
-    cap_drop: [ALL]
-    cap_add: [NET_BIND_SERVICE, SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER]
-    security_opt: ["no-new-privileges:true"]
+{_han_che("rsyslog")}
     read_only: true
     tmpfs: ["/var/spool/rsyslog", "/run", "/tmp"]
     mem_limit: 256m
@@ -547,6 +564,10 @@ services:
     image: wazuh/wazuh-agent:{phien_ban}{d("agent")}
     profiles: ["syslog"]
 {chung}
+{_han_che("agent")}
+    read_only: true
+    tmpfs: ["/tmp:size=32m", "/run:size=8m", "/var/ossec/logs:size=64m", "/var/ossec/tmp:size=32m", "/var/ossec/backup:size=16m", "/var/ossec/data_tmp:size=16m", "/var/ossec/var:size=32m"]
+    entrypoint: ["/bin/bash", "-c", "mkdir -p /var/ossec/var/run /var/ossec/var/upgrade /var/ossec/var/incoming /var/ossec/var/wodles /var/ossec/var/audit && chmod 750 /var/ossec/var && chmod 770 /var/ossec/var/run /var/ossec/var/incoming /var/ossec/var/wodles && chgrp -R wazuh /var/ossec/var && exec /usr/local/bin/tini -- /entrypoint.sh"]      # tmpfs che var/ cua anh: dung lai thu muc con
     depends_on: [syslog.rsyslog]
     mem_limit: 512m
     pids_limit: 512
@@ -1024,6 +1045,25 @@ def tao_token_agent(ip, mat_khau_api, mo=urllib.request.urlopen, han="24h"):
         return None, "Không xin được token ghi danh: %s" % type(e).__name__
 
 
+def tao_nhom_agent(ten, mat_khau_api, mo=urllib.request.urlopen):
+    """V2-1: nhom RIENG, RONG cho agent syslog (khong nhan cau hinh/active-response dung chung tu nhom default). Co roi thi thoi. Tra (ok, loi)."""
+    import base64
+    import urllib.parse
+    try:
+        ctx = ssl.create_default_context(cafile=os.path.join(dir_bi_mat(), "certs", "root-ca.pem"))
+        r = urllib.request.Request("https://127.0.0.1:55000/security/user/authenticate?raw=true", method="POST",
+                                   headers={"Authorization": "Basic " + base64.b64encode(("wazuh:" + mat_khau_api).encode()).decode()})
+        h = {"Authorization": "Bearer " + mo(r, timeout=15, context=ctx).read().decode().strip(), "Content-Type": "application/json"}
+        r1 = urllib.request.Request("https://127.0.0.1:55000/groups?groups_list=" + urllib.parse.quote(ten, safe=""), headers=h)
+        if json.loads(mo(r1, timeout=15, context=ctx).read().decode()).get("data", {}).get("affected_items"):
+            return True, ""
+        r2 = urllib.request.Request("https://127.0.0.1:55000/groups", method="POST", data=json.dumps({"group_id": ten}).encode(), headers=h)
+        mo(r2, timeout=15, context=ctx).read()
+        return True, ""
+    except (OSError, ValueError, KeyError, AttributeError) as e:
+        return False, "Không tạo được nhóm agent: %s" % type(e).__name__
+
+
 def trang_thai_agent(ten, mat_khau_api, mo=urllib.request.urlopen):
     """Trang thai ('active', 'pending', 'disconnected'...) cua agent theo ten, hoi manager qua API 55000 (loopback, kiem chung chi). Khong co / loi -> None."""
     try:
@@ -1217,6 +1257,14 @@ def _ip_may():
     return [l.split()[3].split("/")[0] for l in (r.stdout or "").splitlines() if len(l.split()) > 3]
 
 
+def lenh_chay_chung_chi(thu_muc, ver, lenh_bash):
+    """V2-1/V2-6: container sinh chung chi chay anh theo DIGEST (PIN_ANH), mang tat, bo het quyen (chi giu CHOWN/DAC_OVERRIDE/FOWNER de chown ket qua), no-new-privileges, chi ghi vao thu muc tam."""
+    anh = "wazuh/wazuh-manager:" + ver + ("@" + PIN_ANH[ver]["manager"] if ver in PIN_ANH else "")
+    return ["docker", "run", "--rm", "--network", "none", "--cap-drop", "ALL", "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE", "--cap-add", "FOWNER",
+            "--security-opt", "no-new-privileges:true", "--read-only", "--tmpfs", "/tmp", "--pids-limit", "256", "--memory", "512m",
+            "--entrypoint", "bash", "-v", "%s:/w" % thu_muc, "-w", "/w", anh, "-c", lenh_bash]
+
+
 def _sinh_chung_chi():
     """Sinh chung chi bang wazuh-certs-tool CHINH THUC (packages.wazuh.com), chay TRONG container cua anh manager (khong chay script tai ve bang root tren may), mang tat.
     Ket qua: <bi mat>/certs (root:101, 640; khoa admin 600) - dung dung ten tep ma compose gan vao. Khoa CA giu o <bi mat>/ca (600) de cap lai khi doi IP."""
@@ -1237,8 +1285,7 @@ def _sinh_chung_chi():
             f.write(cau_hinh_chung_chi(_ip_may()))
         if os.path.isdir(ca):
             shutil.copytree(ca, os.path.join(tmp, "wazuh-ca"), symlinks=True)      # giu CA cu (cap lai chung chi khi doi IP)
-        r = _chay(["docker", "run", "--rm", "--network", "none", "--entrypoint", "bash", "-v", "%s:/w" % tmp, "-w", "/w", "wazuh/wazuh-manager:" + ver,
-                   "-c", "WAZUH_CA_DIR=/w/wazuh-ca bash wazuh-certs-tool.sh -A -ap 127.0.0.1 && chown -R %d:%d /w && chmod -R go-rwx /w" % (os.geteuid(), os.getegid())], timeout=300)
+        r = _chay(lenh_chay_chung_chi(tmp, ver, "WAZUH_CA_DIR=/w/wazuh-ca bash wazuh-certs-tool.sh -A -ap 127.0.0.1 && chown -R %d:%d /w && chmod -R go-rwx /w" % (os.geteuid(), os.getegid())), timeout=300)
         if r.returncode != 0 or not os.path.exists(os.path.join(tmp, "wazuh-certificates", "root-ca.pem")):
             raise RuntimeError("sinh chứng chỉ lỗi: " + (r.stderr or r.stdout)[-300:])
         for ket_qua in (os.path.join(tmp, "wazuh-certificates"), os.path.join(tmp, "wazuh-ca")):          # ket qua do script trong container tao: khong duoc co lien ket (chmod/chown cua root se theo lien ket ra ngoai)
