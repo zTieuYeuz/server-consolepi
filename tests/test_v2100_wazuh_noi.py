@@ -416,9 +416,12 @@ def test_referer_tu_wazuh_bi_chan_o_console_tru_auth():
     HB.dang_ky(a)
     a.add_url_rule("/x", "x", lambda: "ok", methods=["GET", "POST"])
     a.add_url_rule("/_auth-wazuh", "aw", lambda: "ok")
+    a.add_url_rule("/_auth", "a0", lambda: "ok")
+    a.add_url_rule("/_auth-giamsat", "ag", lambda: "ok")
     c = a.test_client()
     ref = {"Referer": "https://pi.lan/wazuh/app/home"}
     assert c.get("/x", headers=ref).status_code == 403 and c.post("/x", headers=ref).status_code == 403
     assert c.get("/_auth-wazuh", headers=ref).status_code == 200                 # nginx hoi quyen: Referer cua trang Wazuh duoc chuyen nguyen
+    assert c.get("/_auth", headers=ref).status_code == 403 and c.get("/_auth-giamsat", headers=ref).status_code == 403
     assert c.get("/x", headers={"Referer": "https://pi.lan/wazuh-vao"}).status_code == 200      # trang khung cua Console (menu) khong bi chan
     assert c.get("/x").status_code == 200
