@@ -19,6 +19,7 @@ def test_sua_bao_mat_bat_xff_va_proxy_giu_basic():
     assert re.search(r"basic_internal_auth_domain:.*?http_enabled: true", c, re.S)       # tai khoan he thong van vao bang basic
     assert re.search(r"jwt_auth_domain:.*?http_enabled: false", c, re.S) and "anonymous_auth_enabled: false" in c
     assert '- "cs_wazuh_admin"' in m and "cs_wazuh_read:" in m and "cs_wazuh_read:" in r
+    assert re.search(r'kibana_read_only:\n  reserved: false\n  backend_roles:\n  - "cs_wazuh_read"', m)
 
 
 def test_sua_bao_mat_tep_doi_dang_thi_bao_loi():
@@ -29,7 +30,7 @@ def test_sua_bao_mat_tep_doi_dang_thi_bao_loi():
 
 
 def test_vai_doc_khong_co_quyen_ghi_chi_muc_wazuh():
-    assert "indices_all" in W.VAI_DOC and '".kibana*"' in W.VAI_DOC
+    assert "indices_all" not in W.VAI_DOC and "write" not in W.VAI_DOC and '".kibana*"' in W.VAI_DOC
     assert re.search(r'index_patterns: \["\*"\]\n\s+allowed_actions: \["read"', W.VAI_DOC)
 
 
@@ -53,3 +54,21 @@ def test_cau_hinh_chung_chi_la_danh_sach_khoi_va_manager_co_ip_may():
 
 def test_dashboard_khoi_co_basepath_va_proxy():
     assert 'server.basePath: "/wazuh"' in W.DASH_KHOI and 'auth.type: "proxy"' in W.DASH_KHOI and W.DASH_KHOI.startswith(W._DANH_DAU)
+
+
+def test_ap_luat_api_chay_trong_container_manager_khong_dua_mat_khau_qua_tien_trinh(monkeypatch):
+    got = {}
+
+    def gia(lenh, **kw):
+        got.update(lenh=lenh, inp=kw.get("input"))
+        return type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+    monkeypatch.setattr(W, "_chay", gia)
+    assert W.ap_luat_api() == (True, "")
+    assert got["lenh"][:4] == ["docker", "exec", "-i", W.MANAGER] and got["lenh"][-4:] == ["cs_wazuh_admin", "1", "cs_wazuh_read", "2"]
+    assert "/run/secrets/wazuh-credentials" in got["inp"] and "WAZUH_MANAGER_API_PASSWORD" not in " ".join(got["lenh"])
+
+
+def test_ap_luat_api_loi_thi_bao_khong_nuot(monkeypatch):
+    monkeypatch.setattr(W, "_chay", lambda l, **k: type("R", (), {"returncode": 1, "stdout": "", "stderr": "khong lay duoc token API"})())
+    ok, tb = W.ap_luat_api()
+    assert not ok and "token" in tb

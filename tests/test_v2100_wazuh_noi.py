@@ -195,13 +195,15 @@ def test_nginx_khong_quyen_403(ng):
 
 
 def test_nginx_ghi_de_header_nguoi_dung_va_cat_cookie_console(ng):
-    st, h, b = _get(ng, "/wazuh/app/home?x=1", {"Cookie": "cs=ok; session=PHIEN-CONSOLE; __Host-cs-session=PHIEN-HTTPS; session=lap; other=1; security_authentication=SA", "x-proxy-user": "admin", "x-proxy-roles": "all_access",
+    st, h, b = _get(ng, "/wazuh/app/home?x=1", {"Cookie": "cs=ok; session=PHIEN-CONSOLE; __Host-cs-session=PHIEN-HTTPS; session=lap; other=1; security_authentication=SA; wz-token=T1; wz-user=u%2Fx; wz-api=default; wz-evil=1; xwz-token=2", "x-proxy-user": "admin", "x-proxy-roles": "all_access",
                                                  "Authorization": "Basic YWRtaW46YWRtaW4="})
     assert st == 200
     r = json.loads(b)
     assert r["path"] == "/wazuh/app/home?x=1"                              # duong dan giu nguyen (server.basePath)
     assert r["h"]["x-proxy-user"] == "alice" and r["h"]["x-proxy-roles"] == "cs_wazuh_read"      # header client gui bi ghi de
-    assert r["h"].get("cookie") == "security_authentication=SA"           # danh sach cho phep: cookie phien Console (http LAN HAY https __Host-) khong qua, cookie la cung khong
+    assert ";;" not in r["h"]["cookie"] and not r["h"]["cookie"].startswith(";") and not r["h"]["cookie"].endswith(";")
+    qua = sorted(x.strip() for x in r["h"].get("cookie", "").split(";") if x)       # danh sach cho phep: cookie phien Console (http LAN HAY https __Host-) khong qua, cookie la cung khong
+    assert qua == sorted(["security_authentication=SA", "wz-token=T1", "wz-user=u%2Fx", "wz-api=default"])
     assert "authorization" not in r["h"] or r["h"]["authorization"] == ""
     assert "path=/wazuh/" in h["set-cookie"].lower()                       # cookie cua Wazuh chi co hieu luc duoi /wazuh/
     assert "default-src 'self'" in h["content-security-policy"] and "*" not in h["content-security-policy"].replace("'self'", "")
@@ -493,3 +495,9 @@ def test_khoi_phuc_khi_wazuh_tat_khong_tu_bat_container(may):
     _cu(may)
     assert not W.dang_bat()
     assert W.sau_khoi_phuc(True) == [] and ["dc", "up", "-d"] not in log
+
+
+@pytest.mark.parametrize("ck,mong", [("cs=ok; wz-token=T1", "wz-token=T1"), ("cs=ok; session=S", None), ("cs=ok; wz-api=a; wz-user=b", "wz-user=b; wz-api=a")])
+def test_nginx_noi_cookie_wazuh_sach(ng, ck, mong):
+    st, _, b = _get(ng, "/wazuh/app/home", {"Cookie": ck})
+    assert st == 200 and json.loads(b)["h"].get("cookie") == mong

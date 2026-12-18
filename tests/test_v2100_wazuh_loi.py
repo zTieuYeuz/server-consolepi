@@ -61,7 +61,8 @@ def test_nft_chi_dung_bang_rieng_va_chan_cong_noi_bo():
     assert t.count("table inet") == 3 and "console_kuma" not in t        # add+delete+dinh nghia: khong dong den bang nao khac
     for p in ("5000", "8880", "8001-8012", "3001", "4822"):
         assert p in t
-    assert "cswazuh.slice" in t and "skuid != { 0, 33 }" in t      # 5601/9200/55000 chi root + nginx
+    assert "cswazuh.slice" in t and "dport 5601 fib daddr type local meta skuid != { 0, 33 }" in t      # 5601: root + nginx
+    assert "dport { 9200, 55000 } fib daddr type local meta skuid != 0 " in t and "33 }" not in t.split("9200, 55000 }")[1].split("\n")[0]      # 9200/55000: KHONG cho nginx
     for dong in t.splitlines():                                          # moi luat loopback IPv4 phai co ban IPv6 (hook bao mat)
         if "ip daddr 127.0.0.0/8" in dong:
             assert dong.replace("ip daddr 127.0.0.0/8", "ip6 daddr ::1") in t

@@ -24,7 +24,7 @@ BANG_NFT = "console_wazuh"
 SLICE = "cswazuh.slice"             # KHONG dung dau "-": systemd coi "a-b.slice" la con cua a.slice (cgroup long 2 cap), nft "level 1" se khong khop
 PHIEN_BAN = "5.0.0"                       # ban on dinh moi nhat (wazuh-docker v5.0.0, 15/12/2026). Chua ghim digest: ghim sau khi pull that (ghim_digest)
 CHUC_NANG = "wazuh"
-CONG_LOOPBACK = (9200, 5601, 55000)       # Indexer, Dashboard, API: chi root + nginx goi duoc (nft)
+CONG_LOOPBACK = (9200, 5601, 55000)       # Indexer, Dashboard, API: 5601 root + nginx; 9200 va 55000 chi root + container Wazuh (nft)
 CONG_NOI_BO_KHAC = (9300, 9600, 1516)     # indexer transport, performance analyzer, cluster manager: host network se mo ra moi giao dien neu khong chan
 CONG_AGENT = (1514, 1517)                 # 5.0: agent ghi danh + gui du lieu qua HTTPS 1517 (khong con 1515 / mat khau ghi danh); 1514 remoted. Mo cho ca LAN
 CONG_DASHBOARD = 5601
@@ -211,7 +211,7 @@ def nft_luat(uid_nginx, syslog=False, dai_ip=None):
         raise ValueError("uid nginx khong hop le")
     if syslog and not dai_syslog_hop_le(dai_ip):
         raise ValueError("dai IP syslog khong hop le")
-    ds = ", ".join(str(p) for p in CONG_LOOPBACK)
+    kin = ", ".join(str(p) for p in CONG_LOOPBACK if p != CONG_DASHBOARD)      # Indexer + API: KHONG cho ca nginx (chi root = Console, va container Wazuh); chi Dashboard cho nginx
     chan_vao = ", ".join(str(p) for p in CONG_LOOPBACK + CONG_NOI_BO_KHAC)
     noi_bo = CONG_CONSOLE_NOI_BO.replace("{ ", "{ 3001, ")      # + cong Kuma
     if syslog:
@@ -230,7 +230,8 @@ table inet {BANG_NFT} {{
   chain output {{
     type filter hook output priority 0; policy accept;
     socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {noi_bo} fib daddr type local reject with tcp reset
-    meta l4proto tcp tcp dport {{ {ds} }} fib daddr type local meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
+    meta l4proto tcp tcp dport {CONG_DASHBOARD} fib daddr type local meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
+    meta l4proto tcp tcp dport {{ {kin} }} fib daddr type local meta skuid != 0 socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
   }}
 }}
 """
@@ -410,6 +411,7 @@ def _lenh_compose(args):
 # ------------------------------------------------------------------------------------------------- dang nhap mot lan (proxy auth)
 IDX = "console-wazuh-wazuh.indexer-1"
 DASH = "console-wazuh-wazuh.dashboard-1"
+MANAGER = "console-wazuh-wazuh.manager-1"
 _DIR_SEC = "/usr/share/wazuh-indexer/config/wazuh-indexer-security/"
 _DASH_YML = "/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml"
 _DANH_DAU = "# --- Console System: dang nhap mot lan"
@@ -430,7 +432,7 @@ cs_wazuh_read:
   - index_patterns: ["*"]
     allowed_actions: ["read", "indices:admin/mappings/get", "indices:admin/resolve/index", "indices:admin/aliases/get", "indices:admin/get", "indices:monitor/settings/get"]
   - index_patterns: [".kibana*", ".opensearch_dashboards*"]
-    allowed_actions: ["indices_all"]
+    allowed_actions: ["read", "indices:admin/mappings/get", "indices:admin/get", "indices:monitor/settings/get"]      # chi DOC doi tuong da luu: khong ghi chi muc chung .kibana
 """
 
 
@@ -443,6 +445,9 @@ def sua_bao_mat(cfg, roles_mapping, roles):
     if c == cfg or m == roles_mapping or not re.search(r"proxy_auth_domain:.*?http_enabled: true", c, re.S) or not re.search(r"xff:\s*\n\s*enabled: true", c):
         raise ValueError("Tệp bảo mật mặc định của ảnh Wazuh đổi dạng: không áp được đăng nhập một lần.")
     m += '\ncs_wazuh_read:\n  reserved: false\n  backend_roles:\n  - "cs_wazuh_read"\n  description: "Console System: Wazuh chi xem"\n'
+    if "\nkibana_read_only:" in m:
+        raise ValueError("Tệp bảo mật mặc định của ảnh Wazuh đã có kibana_read_only: cần xem lại.")
+    m += 'kibana_read_only:\n  reserved: false\n  backend_roles:\n  - "cs_wazuh_read"\n'
     return c, m, roles.rstrip("\n") + "\n" + VAI_DOC
 
 
@@ -474,6 +479,34 @@ def ap_dang_nhap_mot_lan():
         return False, "Không ghi được cấu hình Dashboard: " + (r.stderr or "")[-200:]
     r = _chay(["docker", "restart", DASH], timeout=120)
     return r.returncode == 0, (r.stderr or "")[-200:]
+
+
+# Quy tac API Wazuh (run_as): nguoi dung Console -> vai Wazuh THEO backend role x-proxy-roles. Chay TRONG container manager (mat khau doc tu secret cua container, khong qua Console/tien trinh).
+VAI_API = (("cs_wazuh_admin", 1), ("cs_wazuh_read", 2))      # 1 = administrator, 2 = readonly (vai co san cua Wazuh API)
+SCRIPT_API = r'''set -u
+. /run/secrets/wazuh-credentials
+A=https://127.0.0.1:55000
+T=$(curl -sk -u "wazuh:${WAZUH_MANAGER_API_PASSWORD}" -X POST "$A/security/user/authenticate?raw=true")
+[ -n "$T" ] || { echo "khong lay duoc token API" >&2; exit 1; }
+api() { curl -sk -X "$1" -H "Authorization: Bearer $T" -H "Content-Type: application/json" ${3:+-d "$3"} "$A$2"; }
+while [ $# -gt 0 ]; do
+  ten=$1; vai=$2; shift 2
+  id=$(api GET "/security/rules?search=${ten}&select=id,name" | grep -o "\"name\": \"${ten}\", \"id\": [0-9]*" | head -1 | grep -o "[0-9]*$")
+  if [ -z "$id" ]; then
+    id=$(api POST /security/rules "{\"name\":\"${ten}\",\"rule\":{\"FIND\":{\"backend_roles\":\"${ten}\"}}}" | grep -o "\"id\": [0-9]*" | head -1 | grep -o "[0-9]*")
+  fi
+  [ -n "$id" ] || { echo "khong tao duoc luat ${ten}" >&2; exit 1; }
+  r=$(api POST "/security/roles/${vai}/rules?rule_ids=${id}")
+  case "$r" in *'"error": 0'*|*'already'*|*'1011'*|*'4011'*) ;; *) echo "khong gan luat ${ten}: ${r}" >&2; exit 1;; esac
+done
+'''
+
+
+def ap_luat_api():
+    """Idempotent. Tra (ok, loi)."""
+    ts = [x for kv in VAI_API for x in (kv[0], str(kv[1]))]
+    r = _chay(["docker", "exec", "-i", MANAGER, "bash", "-s", "--"] + ts, input=SCRIPT_API, timeout=180)
+    return r.returncode == 0, (r.stderr or r.stdout)[-300:]
 
 
 # ------------------------------------------------------------------------------------------------- nginx /wazuh/
@@ -534,8 +567,9 @@ location {TIEN_TO}/ {{
 # CSP RIENG cho /wazuh/ (Wazuh Dashboard / OpenSearch Dashboards can 'unsafe-eval' va style noi tuyen: se thu hep sau khi di qua tung trang bang Chromium that). Khong anh huong CSP Console, /giam-sat/.
 CSP_WAZUH = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
              "worker-src 'self' blob:; frame-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'")
-# Cookie toi Wazuh: DANH SACH CHO PHEP (map $cs_wz_cookie trong config/nginx-console-pi.conf), khong phai danh sach chan: cookie phien Console ('session' http, '__Host-cs-session' https) khong bao gio qua duoc.
-# CAN XAC NHAN o giai doan Docker: Wazuh 5.0 dung cookie nao (security_authentication?) va co can them ten nao.
+# Cookie toi Wazuh: DANH SACH CHO PHEP (maps $cs_wz_c* -> $cs_wz_cookie trong config/nginx-console-pi.conf), khong phai danh sach chan: cookie phien Console ('session' http, '__Host-cs-session' https) khong bao gio qua duoc.
+COOKIE_WAZUH = ("security_authentication", "wz-token", "wz-user", "wz-api")      # DA XAC NHAN bang Chromium that (5.0.0): thieu wz-token/wz-user -> moi goi API Wazuh 401
+
 
 
 # ------------------------------------------------------------------------------------------------- lenh cai agent
@@ -657,7 +691,8 @@ def _buoc_bat():
         return r.returncode == 0, (r.stderr or r.stdout)[-300:]
 
     def dang_nhap():
-        return ap_dang_nhap_mot_lan()
+        ok, tb = ap_dang_nhap_mot_lan()
+        return (ok, tb) if not ok else ap_luat_api()
 
     def cho_khoe():
         han = time.time() + 900
