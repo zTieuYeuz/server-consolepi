@@ -61,7 +61,7 @@ def test_nft_chi_dung_bang_rieng_va_chan_cong_noi_bo():
     assert t.count("table inet") == 3 and "console_kuma" not in t        # add+delete+dinh nghia: khong dong den bang nao khac
     for p in ("5000", "8880", "8001-8012", "3001", "4822"):
         assert p in t
-    assert "console-wazuh.slice" in t and "skuid != { 0, 33 }" in t      # 5601/9200/55000 chi root + nginx
+    assert "cswazuh.slice" in t and "skuid != { 0, 33 }" in t      # 5601/9200/55000 chi root + nginx
     for dong in t.splitlines():                                          # moi luat loopback IPv4 phai co ban IPv6 (hook bao mat)
         if "ip daddr 127.0.0.0/8" in dong:
             assert dong.replace("ip daddr 127.0.0.0/8", "ip6 daddr ::1") in t
@@ -82,7 +82,7 @@ def test_nft_bat_syslog_chi_mo_dung_dai():
 
 def test_compose_khong_lo_cong_va_dung_heap_va_cgroup():
     c = W.compose("5.0.0", heap="1g")
-    assert "network_mode: host" in c and "cgroup_parent: console-wazuh.slice" in c
+    assert "network_mode: host" in c and "cgroup_parent: cswazuh.slice" in c
     assert "-Xms1g -Xmx1g" in c and "5.0.0" in c
     assert "ports:" not in c and "SecretPassword" not in c and "PASSWORD=kibanaserver" not in c
     assert "/var/lib/console-system" not in c and "${CS_WAZUH_NHO}" in c and "${CS_WAZUH_LON}" in c

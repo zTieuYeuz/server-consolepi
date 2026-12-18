@@ -1,6 +1,6 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
 """WAZUH chay ngay tren may Console (Docker, 3 khoi: manager + indexer + dashboard), dua tren wazuh-docker v5.0.0 (single-node).
-Quyet dinh thiet ke (CHUA kiem tren may that: chua co Docker/nft, xem TIEN-DO): Docker iptables=false; container dung network_mode host + cgroup_parent console-wazuh.slice
+Quyet dinh thiet ke (CHUA kiem tren may that: chua co Docker/nft, xem TIEN-DO): Docker iptables=false; container dung network_mode host + cgroup_parent cswazuh.slice
 -> giu dung IP nguon syslog (khong NAT/docker-proxy), chan loopback Console bang nft theo cgroup (bang console_wazuh).
 Moi lenh he thong qua _chay (test thay the). KHONG co gi o day tu goi Docker/nft khi import."""
 import contextlib
@@ -21,7 +21,7 @@ from consolesystem.core.nhatky import bo_qua as _bo_qua
 from consolesystem.core.store import ghi_nguyen_tu
 
 BANG_NFT = "console_wazuh"
-SLICE = "console-wazuh.slice"
+SLICE = "cswazuh.slice"             # KHONG dung dau "-": systemd coi "a-b.slice" la con cua a.slice (cgroup long 2 cap), nft "level 1" se khong khop
 PHIEN_BAN = "5.0.0"                       # ban on dinh moi nhat (wazuh-docker v5.0.0, 15/12/2026). Chua ghim digest: ghim sau khi pull that (ghim_digest)
 CHUC_NANG = "wazuh"
 CONG_LOOPBACK = (9200, 5601, 55000)       # Indexer, Dashboard, API: chi root + nginx goi duoc (nft)
@@ -193,7 +193,7 @@ def dai_syslog_hop_le(xau):
 
 def nft_luat(uid_nginx, syslog=False, dai_ip=None):
     """Bang rieng console_wazuh, nap nguyen tu (xoa-roi-tao). Khong dung luat/bang khac. KHONG ap dung o day.
-    Luu y: 'socket cgroupv2' can slice console-wazuh.slice DA TON TAI luc nap (unit .slice chay truoc)."""
+    Luu y: 'socket cgroupv2' can slice cswazuh.slice DA TON TAI luc nap (unit .slice chay truoc)."""
     uid = int(str(uid_nginx)) if str(uid_nginx).isdigit() else None
     if uid is None:
         raise ValueError("uid nginx khong hop le")
@@ -347,7 +347,7 @@ services:
     image: wazuh/wazuh-dashboard:{phien_ban}{d("dashboard")}
 {chung}
     depends_on: {{wazuh.indexer: {{condition: service_healthy}}, wazuh.manager: {{condition: service_healthy}}}}
-    healthcheck: {{test: ["CMD", "curl", "-f", "-s", "-o", "/dev/null", "http://127.0.0.1:{CONG_DASHBOARD}{TIEN_TO}/api/status"], interval: 30s, timeout: 10s, retries: 3, start_period: 30s}}
+    healthcheck: {{test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{{http_code}}' http://127.0.0.1:{CONG_DASHBOARD}{TIEN_TO}/api/status | grep -qE '^(200|30[0-9]|401)$'"], interval: 30s, timeout: 10s, retries: 3, start_period: 30s}}      # 401 = dang song, chi chua dang nhap (proxy auth)
     secrets: [{{source: dashboard_credentials, target: wazuh-credentials}}]
     environment:
       - SERVER_HOST=127.0.0.1
@@ -359,14 +359,16 @@ services:
       - WAZUH_API_CA=/usr/share/wazuh-dashboard/config/certs/manager-ca.pem
       - OPENSEARCH_REQUEST_HEADERS_ALLOWLIST=["securitytenant","Authorization","x-proxy-user","x-proxy-roles"]
     volumes:
+      - {cc}/wazuh.dashboard.pem:/usr/share/wazuh-dashboard/config/certs/dashboard.pem
+      - {cc}/wazuh.dashboard-key.pem:/usr/share/wazuh-dashboard/config/certs/dashboard-key.pem
       - {cc}/root-ca.pem:/usr/share/wazuh-dashboard/config/certs/indexer-ca.pem
       - {cc}/root-ca.pem:/usr/share/wazuh-dashboard/config/certs/manager-ca.pem
       - wazuh-dashboard-config:/usr/share/wazuh-dashboard/config
       - wazuh-dashboard-custom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom
 secrets:
-  indexer_credentials: {{file: ${{CS_WAZUH_BM}}/credentials/indexer.env}}
-  manager_credentials: {{file: ${{CS_WAZUH_BM}}/credentials/manager.env}}
-  dashboard_credentials: {{file: ${{CS_WAZUH_BM}}/credentials/dashboard.env}}
+  indexer_credentials: {{file: "${{CS_WAZUH_BM}}/credentials/indexer.env"}}
+  manager_credentials: {{file: "${{CS_WAZUH_BM}}/credentials/manager.env"}}
+  dashboard_credentials: {{file: "${{CS_WAZUH_BM}}/credentials/dashboard.env"}}
 volumes:
 {chr(10).join(_vol(t, p) for t, p in VOLUME.items())}
 """
@@ -534,7 +536,10 @@ def _buoc_bat():
     def cai_docker():
         if _chay(["docker", "version"], timeout=20).returncode == 0:
             return True, ""
-        r = _chay(["apt-get", "install", "-y", "--no-install-recommends", "docker.io", "docker-compose"], timeout=1800, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
+        # Debian 13: goi 'docker-compose' la v2; Ubuntu: v2 nam o 'docker-compose-v2' ('docker-compose' o do la ban 1.x cu)
+        cd = _chay(["apt-cache", "policy", "docker-compose-v2"], timeout=60).stdout or ""
+        compose_pkg = "docker-compose-v2" if "Candidate: (none)" not in cd and "Candidate:" in cd else "docker-compose"
+        r = _chay(["apt-get", "install", "-y", "--no-install-recommends", "docker.io", compose_pkg], timeout=1800, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
         return r.returncode == 0, (r.stderr or r.stdout)[-300:]
 
     def cau_hinh_may():
@@ -583,8 +588,8 @@ def _buoc_bat():
         return False, "Wazuh không khỏe sau 15 phút (xem: docker logs)."
 
     return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Cấu hình máy (sysctl, slice)", cau_hinh_may),
-            ("Nạp luật tường lửa riêng của Wazuh", tuong_lua), ("Tạo thư mục, mật khẩu, compose", thu_muc_va_bi_mat), ("Sinh chứng chỉ", chung_chi),
-            ("Tải ảnh Wazuh (vài GB)", keo_anh), ("Khởi động Wazuh", chay), ("Chờ Wazuh khỏe", cho_khoe)]
+            ("Nạp luật tường lửa riêng của Wazuh", tuong_lua), ("Tạo thư mục, mật khẩu, compose", thu_muc_va_bi_mat), ("Tải ảnh Wazuh (vài GB)", keo_anh),
+            ("Sinh chứng chỉ", chung_chi), ("Khởi động Wazuh", chay), ("Chờ Wazuh khỏe", cho_khoe)]
 
 
 def _tat_ca_khoe(ps_json):
@@ -597,10 +602,52 @@ def _tat_ca_khoe(ps_json):
     return len(ds) >= 3 and all(x.get("Health") == "healthy" for x in ds)
 
 
+def cau_hinh_chung_chi(ips):
+    """config.yml cua wazuh-certs-tool (dang danh sach khoi). Moi dich vu chi nghe 127.0.0.1; manager them moi IP cua may de agent kiem hostname."""
+    def nut(ten, ds_ip, dns):
+        return ("    - name: %s\n      ip:\n%s      dns:\n%s" % (ten, "".join('        - "%s"\n' % i for i in ds_ip), "".join('        - "%s"\n' % d for d in dns)))
+    ips = [i for i in dict.fromkeys(ips) if i != "127.0.0.1"]
+    return ("nodes:\n  indexer:\n" + nut("wazuh.indexer", ["127.0.0.1"], ["wazuh.indexer", "localhost"]) + "  manager:\n"
+            + nut("wazuh.manager", ips + ["127.0.0.1"], ["wazuh.manager", "localhost"]) + "  dashboard:\n" + nut("wazuh.dashboard", ["127.0.0.1"], ["wazuh.dashboard", "localhost"]))
+
+
+def _ip_may():
+    r = _chay(["ip", "-4", "-o", "addr", "show", "scope", "global"], timeout=20)
+    return [l.split()[3].split("/")[0] for l in (r.stdout or "").splitlines() if len(l.split()) > 3]
+
+
 def _sinh_chung_chi():
-    """CHUA CAI DAT that: can wazuh-certs-tool-<ban>.sh (packages.wazuh.com/production/5.x/installation-assistant/) + config.yml (indexer/manager/dashboard, SAN them 127.0.0.1, localhost, IP may Console; --api-san 127.0.0.1)
-    + tools/utils/deployment/certificates-conf.sh --cert --copy --priv; copy vao <bi mat>/certs. Lam o giai doan Docker (can sudo/Docker de thu)."""
-    raise NotImplementedError("sinh chung chi: lam o giai doan co Docker")
+    """Sinh chung chi bang wazuh-certs-tool CHINH THUC (packages.wazuh.com), chay TRONG container cua anh manager (khong chay script tai ve bang root tren may), mang tat.
+    Ket qua: <bi mat>/certs (root:101, 640; khoa admin 600) - dung dung ten tep ma compose gan vao. Khoa CA giu o <bi mat>/ca (600) de cap lai khi doi IP."""
+    import shutil
+    import tempfile
+    cc, ca = os.path.join(dir_bi_mat(), "certs"), os.path.join(dir_bi_mat(), "ca")
+    ver = PHIEN_BAN
+    with tempfile.TemporaryDirectory(prefix="wazuh-cert-", dir=dir_bi_mat()) as tmp:
+        os.chmod(tmp, 0o700)
+        base = "https://packages.wazuh.com/production/%s.x/installation-assistant/wazuh-certs-tool-%s.sh" % (ver.split(".")[0], ver)
+        with urllib.request.urlopen(base, timeout=120) as r, open(os.path.join(tmp, "wazuh-certs-tool.sh"), "wb") as f:      # nosec B310 - https co dinh
+            f.write(r.read(5_000_000))
+        with open(os.path.join(tmp, "config.yml"), "w") as f:
+            f.write(cau_hinh_chung_chi(_ip_may()))
+        if os.path.isdir(ca):
+            shutil.copytree(ca, os.path.join(tmp, "wazuh-ca"))      # giu CA cu (cap lai chung chi khi doi IP)
+        r = _chay(["docker", "run", "--rm", "--network", "none", "--entrypoint", "bash", "-v", "%s:/w" % tmp, "-w", "/w", "wazuh/wazuh-manager:" + ver,
+                   "-c", "WAZUH_CA_DIR=/w/wazuh-ca bash wazuh-certs-tool.sh -A -ap 127.0.0.1 && chown -R %d:%d /w && chmod -R go-rwx /w" % (os.geteuid(), os.getegid())], timeout=300)
+        if r.returncode != 0 or not os.path.exists(os.path.join(tmp, "wazuh-certificates", "root-ca.pem")):
+            raise RuntimeError("sinh chứng chỉ lỗi: " + (r.stderr or r.stdout)[-300:])
+        for d in (cc, ca):
+            shutil.rmtree(d, ignore_errors=True)
+        shutil.copytree(os.path.join(tmp, "wazuh-certificates"), cc)
+        if os.path.isdir(os.path.join(tmp, "wazuh-ca")):
+            shutil.copytree(os.path.join(tmp, "wazuh-ca"), ca)
+        os.chmod(ca, 0o700)
+        os.chmod(cc, 0o755)
+        for ten in os.listdir(cc):
+            p = os.path.join(cc, ten)
+            admin = ten.startswith("admin")
+            os.chmod(p, 0o600 if admin else 0o640)
+            os.chown(p, 0, 0 if admin else 101)                      # container doc qua nhom 101 (wazuh); khoa admin chi root
 
 
 def bat_nen(buoc=None):
