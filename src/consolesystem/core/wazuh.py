@@ -11,6 +11,7 @@ import os
 import re
 import secrets
 import ssl
+import stat
 import subprocess
 import threading
 import time
@@ -724,18 +725,21 @@ def api_yaml_loopback(txt):
 def ap_api_loopback():
     """C: API Manager (55000) chi nghe 127.0.0.1 (them lop ben canh nft: nft bi xoa thi API khong lo ra LAN). Doi cau hinh -> khoi dong lai manager. Tra (ok, loi)."""
     f = os.path.join(dir_du_lieu(), "volumes", "api-configuration", "api.yaml")
-    try:
-        with open(f, encoding="utf-8") as fh:
+    try:          # thu muc nay container ghi duoc: khong theo lien ket (doc/chown theo lien ket = doc tep host, doi chu tep host)
+        fd = os.open(f, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, encoding="utf-8") as fh:
+            if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
+                return False, "%s không phải tệp thường." % f
             cu = fh.read()
     except FileNotFoundError:
         cu = ""
     except OSError as e:
-        return False, "Không đọc được %s: %s" % (f, e)
+        return False, "Không đọc được %s (liên kết tượng trưng?): %s" % (f, e)
     moi, doi = api_yaml_loopback(cu)
     if not doi:
         return True, ""
-    ghi_nguyen_tu(f, moi.encode(), 0o660)
-    os.chown(f, 0, ID_CONTAINER)
+    ghi_nguyen_tu(f, moi.encode(), 0o660)          # thay the nguyen tu (khong ghi xuyen lien ket)
+    os.lchown(f, 0, ID_CONTAINER)
     r = _chay(["docker", "restart", MANAGER], timeout=300)
     return r.returncode == 0, (r.stderr or r.stdout)[-200:]
 

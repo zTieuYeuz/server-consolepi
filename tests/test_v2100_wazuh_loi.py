@@ -263,3 +263,15 @@ def test_api_yaml_dat_host_loopback_idempotent():
     moi2, doi2 = W.api_yaml_loopback("host: ['0.0.0.0', '::']\nport: 55000\n")
     assert doi2 and moi2 == "host: ['127.0.0.1']\nport: 55000\n"
     assert W.api_yaml_loopback("") == ("host: ['127.0.0.1']\n", True)
+
+
+def test_ap_api_loopback_khong_theo_lien_ket(tmp_path, monkeypatch):
+    d = tmp_path / "volumes" / "api-configuration"
+    d.mkdir(parents=True)
+    bi_mat = tmp_path / "host-bi-mat"
+    bi_mat.write_text("host: ['0.0.0.0']\n")
+    os.symlink(bi_mat, d / "api.yaml")                      # container doc hai doi api.yaml thanh lien ket toi tep host
+    monkeypatch.setattr(W, "dir_du_lieu", lambda: str(tmp_path))
+    monkeypatch.setattr(W, "_chay", lambda *a, **k: pytest.fail("khong duoc khoi dong lai khi tep la lien ket"))
+    ok, tb = W.ap_api_loopback()
+    assert not ok and bi_mat.read_text() == "host: ['0.0.0.0']\n"
