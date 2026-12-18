@@ -464,3 +464,32 @@ def test_cap_nhat_down_hong_thi_giu_nguyen_va_bo_co_san_sang(may, monkeypatch):
     monkeypatch.setattr(W, "_chay", lambda l, **k: (lambda r: (setattr(r, "returncode", 1), r)[1] if l[:2] == ["dc", "down"] else r)(goc(l, **k)))
     ok, tb = W.cap_nhat("5.0.1", ghi_sao=lambda: None)
     assert not ok and W.ban_dang_chay() == "5.0.0" and not W.san_sang()
+
+
+def test_tat_khi_dang_bat_nen_thi_tu_choi(may):
+    assert W._KHOA_JOB.acquire(blocking=False)
+    try:
+        ok, tb = W.tat()
+    finally:
+        W._KHOA_JOB.release()
+    assert not ok and "đợi" in tb
+
+
+def test_cap_nhat_het_gio_o_pull_van_quay_ve_ban_cu(may, monkeypatch):
+    _cu(may)
+    goc = W._chay
+
+    def chay(lenh, **kw):
+        if "pull" in lenh:
+            raise subprocess.TimeoutExpired(lenh, 1)
+        return goc(lenh, **kw)
+    monkeypatch.setattr(W, "_chay", chay)
+    ok, tb = W.cap_nhat("5.0.1", ghi_sao=lambda: None)
+    assert not ok and W.ban_dang_chay() == "5.0.0"
+
+
+def test_khoi_phuc_khi_wazuh_tat_khong_tu_bat_container(may):
+    tmp, log = may
+    _cu(may)
+    assert not W.dang_bat()
+    assert W.sau_khoi_phuc(True) == [] and ["dc", "up", "-d"] not in log

@@ -661,6 +661,15 @@ def tat():
     """Tat: go nginx, dung HAN container (down, khong -v), go luat nft, tat flag. DU LIEU GIU (thu muc data/wazuh va wazuh-du-lieu, bi mat). Docker de lai."""
     if os.geteuid() != 0:
         return False, "Cần chạy bằng root."
+    if not _KHOA_JOB.acquire(blocking=False):
+        return False, "Đang bật hoặc cập nhật Wazuh: đợi xong rồi tắt."
+    try:
+        return _tat()
+    finally:
+        _KHOA_JOB.release()
+
+
+def _tat():
     for p in (_file_bat(), os.path.join(DD.THU_MUC_DU_LIEU, "wazuh.san-sang")):
         with contextlib.suppress(OSError):
             os.remove(p)
@@ -811,8 +820,11 @@ def cap_nhat(ban_moi, ghi_sao=None):
     if d.returncode != 0:
         return False, "Không dừng được Wazuh để cập nhật (giữ nguyên bản %s): %s" % (cu, (d.stderr or d.stdout)[-200:])
     ghi_nguyen_tu(f, compose(ban_moi).encode(), 0o644)
-    r = _chay(_lenh_compose(["pull"]), timeout=3600)
-    ok = r.returncode == 0 and _chay(_lenh_compose(["up", "-d"]), timeout=600).returncode == 0
+    try:
+        r = _chay(_lenh_compose(["pull"]), timeout=3600)
+        ok = r.returncode == 0 and _chay(_lenh_compose(["up", "-d"]), timeout=600).returncode == 0
+    except (OSError, subprocess.SubprocessError):          # het gio/loi lenh: van quay ve ban cu
+        ok = False
     if ok:
         han = time.time() + 900
         ok = False
@@ -861,7 +873,7 @@ def truoc_khoi_phuc():
 def sau_khoi_phuc(da_dung):
     tb = []
     try:
-        if os.geteuid() == 0 and (da_dung or dang_bat()) and os.path.exists(os.path.join(dir_du_lieu(), "docker-compose.yml")):
+        if os.geteuid() == 0 and dang_bat() and os.path.exists(os.path.join(dir_du_lieu(), "docker-compose.yml")):      # cờ bật theo goi vua khoi phuc: goi luc Wazuh tat thi khong tu bat
             r = _chay(_lenh_compose(["up", "-d"]), timeout=600)
             tb.append("Wazuh: đã nạp lại cấu hình" if r.returncode == 0 else "Wazuh: KHÔNG khởi động lại được (mã %s)" % r.returncode)
     except (OSError, subprocess.SubprocessError) as e:
