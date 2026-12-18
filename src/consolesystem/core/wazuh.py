@@ -197,7 +197,7 @@ def thu_quyen():
 def thu_het_token_api():
     """Thu MOI token API Wazuh (cookie wz-token cua trinh duyet song toi 15 phut, mang quyen luc cap): doi quyen/khoa/xoa -> trinh duyet tu xin token moi dung quyen moi. Tra True neu API tra loi 'error: 0'."""
     kich = ('. /run/secrets/wazuh-credentials; A=https://127.0.0.1:55000; '
-            'T=$(curl -sk -u "wazuh:${WAZUH_MANAGER_API_PASSWORD}" -X POST "$A/security/user/authenticate?raw=true"); [ -n "$T" ] || exit 1; '
+            'T=$(curl -sk -K <(printf \'user = "wazuh:%s"\\n\' "$WAZUH_MANAGER_API_PASSWORD") -X POST "$A/security/user/authenticate?raw=true"); [ -n "$T" ] || exit 1; '
             'curl -sk -X PUT -H "Authorization: Bearer $T" "$A/security/user/revoke" | grep -q \'"error": 0\'')
     r = _chay(["docker", "exec", MANAGER, "bash", "-c", kich], timeout=60)
     if r.returncode != 0:
@@ -293,8 +293,12 @@ def nap_tuong_lua(syslog=None, dai_ip=None):
 
 
 def go_tuong_lua():
-    with contextlib.suppress(OSError, subprocess.SubprocessError):
-        subprocess.run(["nft", "delete", "table", "inet", BANG_NFT], capture_output=True, timeout=30)
+    """Xoa bang console_wazuh. Tra (ok, loi): bang khong con = ok (khong coi 'khong ton tai' la loi)."""
+    try:
+        r = subprocess.run(["nft", "delete", "table", "inet", BANG_NFT], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, str(e)
+    return (r.returncode == 0 or "No such file" in (r.stderr or "")), (r.stderr or "").strip()[-150:]
 
 
 # ------------------------------------------------------------------------------------------------- docker
@@ -530,7 +534,7 @@ SCRIPT_API = r'''set -u
 A=https://127.0.0.1:55000
 T=""
 for i in $(seq 1 40); do   # API 55000 len sau healthcheck cua manager vai chuc giay
-  T=$(curl -sk -u "wazuh:${WAZUH_MANAGER_API_PASSWORD}" -X POST "$A/security/user/authenticate?raw=true")
+  T=$(curl -sk -K <(printf 'user = "wazuh:%s"\n' "$WAZUH_MANAGER_API_PASSWORD") -X POST "$A/security/user/authenticate?raw=true")
   case "$T" in eyJ*) break;; esac
   T=""; sleep 3
 done
@@ -892,12 +896,22 @@ def _tat():
     rl = _chay(["systemctl", "reload", "nginx"])
     if rl.returncode != 0:
         return False, "Đã xóa cấu hình nginx của Wazuh nhưng nginx KHÔNG nạp lại được: đường vào /wazuh/ có thể còn. " + (rl.stderr or rl.stdout)[-200:]
-    if os.path.exists(os.path.join(dir_du_lieu(), "docker-compose.yml")):
+    if not os.path.exists(os.path.join(dir_du_lieu(), "docker-compose.yml")):      # mat compose ma container con chay: dung theo nhan du an
+        ids = _chay(["docker", "ps", "-q", "--filter", "label=com.docker.compose.project=console-wazuh"], timeout=30).stdout.split()
+        if ids and _chay(["docker", "stop"] + ids, timeout=300).returncode != 0:
+            return False, "Đã gỡ đường vào Wazuh nhưng container CHƯA dừng được; giữ luật tường lửa."
+    else:
         r = _chay(_lenh_compose(["down"]), timeout=300)          # KHONG -v: volume (du lieu) con nguyen
         if r.returncode != 0:
             return False, "Đã gỡ đường vào Wazuh nhưng container CHƯA dừng được; giữ luật tường lửa. " + (r.stderr or r.stdout)[-200:]
-    go_tuong_lua()
+    ok_nft, tb_nft = go_tuong_lua()
+    if not ok_nft:
+        return False, "Đã dừng Wazuh nhưng KHÔNG gỡ được luật tường lửa console_wazuh: %s. Chạy: sudo nft delete table inet console_wazuh" % tb_nft
     return True, "Đã tắt Wazuh (dữ liệu giữ nguyên trong %s và %s)." % (dir_du_lieu(), dir_du_lieu_lon())
+
+
+def _dat_san_sang():
+    ghi_nguyen_tu(os.path.join(DD.THU_MUC_DU_LIEU, "wazuh.san-sang"), b"1\n", 0o644)
 
 
 def _go_san_sang():
@@ -957,6 +971,10 @@ def khoi_dong():
         if not dang_bat():
             if _go_nginx():
                 pass
+            return
+        sl = _chay(["systemctl", "start", SLICE])          # sau khi khoi dong may slice chua chay: nft 'socket cgroupv2' can cgroup da ton tai
+        if sl.returncode != 0:
+            _bo_qua(RuntimeError("start %s loi: %s" % (SLICE, (sl.stderr or sl.stdout)[-150:])), "wazuh.slice")
             return
         ok, tb = nap_tuong_lua()
         if not ok:
@@ -1073,12 +1091,18 @@ def cap_nhat(ban_moi, ghi_sao=None):
         ok2, tb2 = ap_dang_nhap_mot_lan()                      # idempotent: dam bao dang nhap mot lan + luat API sau khi doi anh
         if ok2:
             ok2, tb2 = ap_luat_api()
-        return True, "Đã cập nhật Wazuh %s → %s.%s" % (cu, ban_moi, "" if ok2 else " CẢNH BÁO: chưa áp lại đăng nhập một lần (%s): bấm Bật lại hoặc xem nhật ký." % tb2[-120:])
-    _chay(_lenh_compose(["down"]), timeout=300)
+        _dat_san_sang()                                        # cờ bị gỡ lúc bắt đầu: không ghi lại thì /wazuh/ trả 503 mãi
+        if not ok2:
+            return False, "Đã cập nhật Wazuh %s → %s NHƯNG chưa áp lại đăng nhập một lần/luật API (%s): tắt rồi bật lại Wazuh." % (cu, ban_moi, tb2[-120:])
+        return True, "Đã cập nhật Wazuh %s → %s." % (cu, ban_moi)
+    dn = _chay(_lenh_compose(["down"]), timeout=300)
+    if dn.returncode != 0:
+        return False, "Cập nhật %s lỗi (%s) và KHÔNG dừng được container để quay về %s (%s): dữ liệu còn nguyên, cần xử lý tay trong %s." % (ban_moi, ly_do, cu, (dn.stderr or dn.stdout)[-120:], dir_du_lieu())
     ghi_nguyen_tu(f, compose_cu.encode(), 0o644)
     u = _chay(_lenh_compose(["up", "-d"]), timeout=600)
     if u.returncode != 0:
         return False, "Cập nhật %s lỗi và quay về %s CŨNG LỖI (%s): dữ liệu còn nguyên, cần xử lý tay (docker compose up -d trong %s)." % (ban_moi, cu, (u.stderr or u.stdout)[-150:], dir_du_lieu())
+    _dat_san_sang()
     return False, "Cập nhật %s lỗi (%s): đã quay về %s, dữ liệu giữ nguyên." % (ban_moi, ly_do, cu)
 
 
@@ -1113,6 +1137,8 @@ def sau_khoi_phuc(da_dung):
     try:
         if os.geteuid() == 0 and dang_bat() and os.path.exists(os.path.join(dir_du_lieu(), "docker-compose.yml")):      # cờ bật theo goi vua khoi phuc: goi luc Wazuh tat thi khong tu bat
             r = _chay(_lenh_compose(["up", "-d"]), timeout=600)
+            if r.returncode == 0:
+                _dat_san_sang()
             tb.append("Wazuh: đã nạp lại cấu hình" if r.returncode == 0 else "Wazuh: KHÔNG khởi động lại được (mã %s)" % r.returncode)
     except (OSError, subprocess.SubprocessError) as e:
         tb.append("Wazuh: lỗi khi khởi động lại: %s" % e)

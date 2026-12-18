@@ -5,7 +5,7 @@ set -u
 GOC="${CONSOLE_PI_DATA:-/var/lib/console-system}"
 [ "$(id -u)" -eq 0 ] || { echo "Can chay bang root (sudo)."; exit 1; }
 F="$GOC/data/wazuh/docker-compose.yml"
-con_chay() { command -v docker >/dev/null 2>&1 && [ -n "$(docker ps -q --filter label=com.docker.compose.project=console-wazuh 2>/dev/null)" ]; }
+con_chay() { command -v docker >/dev/null 2>&1 || return 1; docker info >/dev/null 2>&1 || return 0; [ -n "$(docker ps -q --filter label=com.docker.compose.project=console-wazuh 2>/dev/null)" ]; }
 if command -v docker >/dev/null 2>&1 && [ -f "$F" ]; then
     docker compose -p console-wazuh -f "$F" --env-file "$GOC/data/wazuh/.env" down || true
 fi

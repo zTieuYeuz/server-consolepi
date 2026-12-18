@@ -133,8 +133,15 @@ def test_khoi_dong_nap_nft_truoc_roi_moi_chay_container(monkeypatch, tmp_path):
     monkeypatch.setattr(W, "_chay", lambda l, **k: (thu.append(" ".join(l)), type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())[1])
     monkeypatch.setattr(W.threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda s: target()})())
     W.khoi_dong()
-    assert thu == ["nft", "nginx", "docker info", "compose up -d"]
+    assert thu == ["systemctl start cswazuh.slice", "nft", "nginx", "docker info", "compose up -d"]
     thu.clear()
     monkeypatch.setattr(W, "nap_tuong_lua", lambda *a, **k: (thu.append("nft"), (False, "loi"))[1])
     W.khoi_dong()
-    assert thu == ["nft"]                                         # nft loi -> KHONG chay container (khong de cong API tran ra LAN)
+    assert thu == ["systemctl start cswazuh.slice", "nft"]        # nft loi -> KHONG chay container (khong de cong API tran ra LAN)
+
+
+def test_dat_san_sang_ghi_co(tmp_path, monkeypatch):
+    monkeypatch.setattr(W.DD, "THU_MUC_DU_LIEU", str(tmp_path))
+    W._dat_san_sang()
+    assert W.san_sang()
+    assert os.path.exists(tmp_path / "wazuh.san-sang")

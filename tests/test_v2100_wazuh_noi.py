@@ -238,7 +238,9 @@ def may(tmp_path, monkeypatch):
     monkeypatch.setattr(W, "DIR_NGINX", str(tmp_path))
     monkeypatch.setattr(W.time, "sleep", lambda s: None)
     monkeypatch.setattr(W, "nap_tuong_lua", lambda *a, **k: (True, ""))
-    monkeypatch.setattr(W, "go_tuong_lua", lambda: log.append(["nft-go"]))
+    monkeypatch.setattr(W, "ap_dang_nhap_mot_lan", lambda: (True, ""))
+    monkeypatch.setattr(W, "ap_luat_api", lambda: (True, ""))
+    monkeypatch.setattr(W, "go_tuong_lua", lambda: (log.append(["nft-go"]), (True, ""))[1])
     monkeypatch.setattr(W, "_lenh_compose", lambda a: ["dc"] + list(a))
     monkeypatch.setattr(W.os, "geteuid", lambda: 0)
     return tmp_path, log
@@ -330,7 +332,7 @@ def test_cap_nhat_thanh_cong_doi_ca_3_khoi(may):
     log = _cu(may)
     ok, tb = W.cap_nhat("5.0.1", ghi_sao=lambda: log.append(["sao"]))
     c = open(os.path.join(W.dir_du_lieu(), "docker-compose.yml")).read()
-    assert ok and W.ban_dang_chay() == "5.0.1"
+    assert ok and W.ban_dang_chay() == "5.0.1" and W.san_sang()          # co san-sang duoc ghi lai sau cap nhat (khong thi /wazuh/ 503 mai)
     for khoi in ("manager", "indexer", "dashboard"):
         assert "wazuh/wazuh-%s:5.0.1" % khoi in c and ":5.0.0" not in c
     assert log.index(["sao"]) < log.index(["dc", "down"]) and ["dc", "up", "-d"] in log      # luu cau hinh TRUOC khi doi
