@@ -4,6 +4,7 @@ Quyet dinh thiet ke (CHUA kiem tren may that: chua co Docker/nft, xem TIEN-DO): 
 -> giu dung IP nguon syslog (khong NAT/docker-proxy), chan loopback Console bang nft theo cgroup (bang console_wazuh).
 Moi lenh he thong qua _chay (test thay the). KHONG co gi o day tu goi Docker/nft khi import."""
 import contextlib
+import hashlib
 import ipaddress
 import json
 import os
@@ -16,7 +17,6 @@ import time
 import urllib.request
 
 from consolesystem.core import duongdan as DD
-from consolesystem.core.giamsat import CONG_CONSOLE_NOI_BO
 from consolesystem.core.nhatky import bo_qua as _bo_qua
 from consolesystem.core.store import ghi_nguyen_tu
 
@@ -26,9 +26,23 @@ PHIEN_BAN = "5.0.0"                       # ban on dinh moi nhat (wazuh-docker v
 CHUC_NANG = "wazuh"
 CONG_LOOPBACK = (9200, 5601, 55000)       # Indexer, Dashboard, API: 5601 root + nginx; 9200 va 55000 chi root + container Wazuh (nft)
 CONG_NOI_BO_KHAC = (9300, 9600, 1516)     # indexer transport, performance analyzer, cluster manager: host network se mo ra moi giao dien neu khong chan
+CONG_AUTHD = 1515                         # W3: authd nghe 0.0.0.0 nhung 5.0 ghi danh bang token qua 1517: DONG tu LAN (nft), manager van nghe de container dung noi bo
+CONG_WAZUH_WEB = 8446                     # nguon rieng cua Wazuh Dashboard (nginx HTTPS, auth_request toi Console): mo ra LAN khi Wazuh bat
+CONG_CONTAINER_CHO_PHEP = (9200, 9300, 9600, 5601, 55000, 1514, 1516, 1517)      # cong LOCAL ma container Wazuh duoc noi toi (them DNS toi resolver, xem nft_luat)
 CONG_AGENT = (1514, 1517)                 # 5.0: agent ghi danh + gui du lieu qua HTTPS 1517 (khong con 1515 / mat khau ghi danh); 1514 remoted. Mo cho ca LAN
 CONG_DASHBOARD = 5601
 RAM_TOI_THIEU_KB = 7_300_000              # "8 GB": may 8 GB that bao MemTotal ~7.9 GB
+# W6: ban DA DUYET -> ghim sha256 (chi so manifest da kiem 18/12/2026, tren Docker Hub) + sha256 cua script chung chi. Ban chua co o day (cap nhat len ban moi) = ghim LAN DAU sau khi keo.
+PIN_ANH = {"5.0.0": {"manager": "sha256:ae653083a01e0cd7c442e21e903e1f55184a331ef9269ecbbafee8866ad4c171", "indexer": "sha256:1be5e14fe24ad87935f8f7fd1b8a801ccb3829dac61ad7d2299ca508fd34d61e",
+                     "dashboard": "sha256:8cada682eeda00c522f2926ee7e4a944db0a8e145c72d4021f251da09fea2db1", "agent": "sha256:d87b12ff626ac3719fa6a6d3b5773fa7120788b24f76b1c3c862a9eeab1d5ef6",
+                     "rsyslog": "sha256:d94de0a13a02bd243423808bdc85ba256814ee0edaace4b0fb1498ca70966341"}}
+PIN_SCRIPT_CHUNG_CHI = {"5.0.0": "087ad70b9a5e5801c9958e525f1a6b2b44b1f4d8b24ef291c4dc37426612de8a"}
+DON_VI_UU_TIEN = ("nginx.service", "console-system-dashboard.service")     # W5: OOM killer uu tien giu (OOMScoreAdjust thap); Wazuh bi gioi han MemoryMax rieng
+DIR_UU_TIEN = "/etc/systemd/system/%s.d"
+FILE_UU_TIEN = "cs-wazuh-oom.conf"
+GIU_RAM_CHO_MAY = 2 * 1024 ** 3           # W5: MemoryMax cua cswazuh.slice = RAM - 2 GB
+ID_CONTAINER = 101                        # W7: uid/gid ma 3 container Wazuh dung (tep trong thu muc du lieu mang so nay)
+GIU_BAN_SAO = 3                           # W9: so ban luu truoc cap nhat giu lai
 KY_TU_DAC_BIET = "._+=~-"                 # tap con cua bo ky tu Wazuh cho phep (A-Za-z0-9 . , _ + : @ % ^ = ~ -), an toan cho YAML/shell/URL
 _HEAP = re.compile(r"[1-9][0-9]{0,2}[mg]")
 _VER = re.compile(r"[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}")
@@ -79,6 +93,34 @@ def dang_bat():
 
 
 # ------------------------------------------------------------------------------------------------- RAM, bi mat
+def slice_unit(meminfo):
+    """W5: slice Wazuh co tran bo nho (RAM - 2 GB, toi thieu 1 GB): Wazuh tran thi bi OOM RIENG trong slice, khong keo nginx/Console."""
+    m = re.search(r"^MemTotal:\s+(\d+)\s*kB", meminfo, re.M)
+    tran = max(1024 ** 3, int(m.group(1)) * 1024 - GIU_RAM_CHO_MAY) if m else 1024 ** 3
+    return "[Unit]\nDescription=Console System Wazuh containers\n[Slice]\nMemoryAccounting=yes\nMemoryMax=%d\n" % tran
+
+
+def kiem_id_container(nhom=None, nguoi=None):
+    """W7: uid/gid 101 cua container phai khong trung NHOM co thanh vien / nguoi dung dang nhap duoc tren may (tep Wazuh mang so nay, nhom do doc/ghi duoc khoa agent, cau hinh Manager).
+    Tra danh sach ly do (rong = on). `nhom`/`nguoi` de test thay the grp/pwd."""
+    import grp
+    import pwd
+    ly = []
+    try:
+        g = (nhom or grp.getgrgid)(ID_CONTAINER)
+        if g.gr_mem:
+            ly.append("Nhóm số %d trên máy này là “%s” và có thành viên (%s); Wazuh dùng số này cho tệp dữ liệu nên các thành viên đó đọc/ghi được khóa và cấu hình Wazuh. Gỡ thành viên khỏi nhóm hoặc đổi số nhóm rồi bật lại." % (ID_CONTAINER, g.gr_name, ", ".join(g.gr_mem)))
+    except KeyError:
+        pass
+    try:
+        u = (nguoi or pwd.getpwuid)(ID_CONTAINER)
+        if not u.pw_shell.endswith(("nologin", "false")):
+            ly.append("Người dùng số %d trên máy này là “%s” (đăng nhập được); Wazuh dùng số này cho tệp dữ liệu. Đổi số người dùng đó rồi bật lại." % (ID_CONTAINER, u.pw_name))
+    except KeyError:
+        pass
+    return ly
+
+
 def kiem_ram(meminfo):
     m = re.search(r"^MemTotal:\s+(\d+)\s*kB", meminfo, re.M)
     if not m:
@@ -219,22 +261,44 @@ def dai_syslog_hop_le(xau):
         return False
 
 
-def nft_luat(uid_nginx, syslog=False, dai_ip=None):
+def resolver_cuc_bo(duong="/etc/resolv.conf"):
+    """Cac nameserver trong resolv.conf (container host-network dung chung): DNS cua Wazuh (nguon tin CTI) toi dia chi LOCAL (vd 127.0.0.53 cua systemd-resolved) la ngoai le DUY NHAT cua danh sach cho phep."""
+    kq = []
+    try:
+        with open(duong, encoding="utf-8") as f:
+            for dong in f:
+                t = dong.split()
+                if len(t) >= 2 and t[0] == "nameserver":
+                    with contextlib.suppress(ValueError):
+                        a = ipaddress.ip_address(t[1].split("%")[0])
+                        if str(a) not in kq:
+                            kq.append(str(a))
+    except OSError:
+        pass
+    return kq[:4]
+
+
+def nft_luat(uid_nginx, syslog=False, dai_ip=None, resolvers=None):
     """Bang rieng console_wazuh, nap nguyen tu (xoa-roi-tao). Khong dung luat/bang khac. KHONG ap dung o day.
+    Container Wazuh (cgroup cswazuh.slice, host network): DANH SACH CHO PHEP cho dich LOCAL (TCP+UDP, IPv4+IPv6): chi cong Wazuh can (CONG_CONTAINER_CHO_PHEP) + DNS toi resolver cua may; moi cong local khac (SSH, 8443, Console...) bi tu choi.
+    Chi luat 'ct state new': goi tra loi cua ket noi nginx->5601, agent->1514... (cong dich la cong tam) van di.
     Luu y: 'socket cgroupv2' can slice cswazuh.slice DA TON TAI luc nap (unit .slice chay truoc)."""
     uid = int(str(uid_nginx)) if str(uid_nginx).isdigit() else None
     if uid is None:
         raise ValueError("uid nginx khong hop le")
     if syslog and not dai_syslog_hop_le(dai_ip):
         raise ValueError("dai IP syslog khong hop le")
-    kin = ", ".join(str(p) for p in CONG_LOOPBACK if p != CONG_DASHBOARD)      # Indexer + API: KHONG cho ca nginx (chi root = Console, va container Wazuh); chi Dashboard cho nginx
-    chan_vao = ", ".join(str(p) for p in CONG_LOOPBACK + CONG_NOI_BO_KHAC)
-    noi_bo = CONG_CONSOLE_NOI_BO.replace("{ ", "{ 3001, ")      # + cong Kuma
+    ds = lambda ps: ", ".join(str(p) for p in ps)      # noqa: E731
+    chan_vao = ds(CONG_LOOPBACK + CONG_NOI_BO_KHAC + (CONG_AUTHD,))
+    chi_root = ds((9200, 55000) + CONG_NOI_BO_KHAC + (CONG_AUTHD,))      # Indexer, API, transport, cum, authd: root + container; Dashboard (5601) them nginx
+    cho_phep = ds(CONG_CONTAINER_CHO_PHEP)
     if syslog:
         syslog_in = (f"    {'ip6' if ':' in dai_ip else 'ip'} saddr {dai_ip} meta l4proto {{ udp, tcp }} th dport 514 accept\n"
                      "    meta l4proto { udp, tcp } th dport 514 drop\n")
     else:
         syslog_in = "    meta l4proto { udp, tcp } th dport 514 drop\n"
+    dns = "".join(f'    socket cgroupv2 level 1 "{SLICE}" fib daddr type local {"ip6" if ":" in a else "ip"} daddr {a} meta l4proto {{ udp, tcp }} th dport 53 accept\n'
+                  for a in (resolver_cuc_bo() if resolvers is None else resolvers) if ipaddress.ip_address(a))
     return f"""add table inet {BANG_NFT}
 delete table inet {BANG_NFT}
 table inet {BANG_NFT} {{
@@ -242,12 +306,14 @@ table inet {BANG_NFT} {{
     type filter hook input priority 0; policy accept;
     iifname != "lo" meta l4proto tcp tcp dport {{ {chan_vao} }} drop
     iifname != "lo" meta l4proto udp udp dport {{ {chan_vao} }} drop
+    meta l4proto tcp tcp dport {CONG_WAZUH_WEB} accept
 {syslog_in}  }}
   chain output {{
     type filter hook output priority 0; policy accept;
-    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {noi_bo} fib daddr type local reject with tcp reset
+{dns}    socket cgroupv2 level 1 "{SLICE}" fib daddr type local ct state new meta l4proto tcp th dport != {{ {cho_phep} }} reject with tcp reset
+    socket cgroupv2 level 1 "{SLICE}" fib daddr type local ct state new meta l4proto udp th dport != {{ {cho_phep} }} reject
     meta l4proto tcp tcp dport {CONG_DASHBOARD} fib daddr type local meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
-    meta l4proto tcp tcp dport {{ {kin} }} fib daddr type local meta skuid != 0 socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
+    meta l4proto tcp tcp dport {{ {chi_root} }} fib daddr type local meta skuid != 0 socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
   }}
 }}
 """
@@ -337,11 +403,37 @@ def docker_json():
                        "log-opts": {"max-size": "50m", "max-file": "5"}, "live-restore": True}, indent=2) + "\n"
 
 
+def hop_nhat_daemon(cu_text):
+    """W8: daemon.json co san -> GIU moi khoa cua may (data-root, mirror...), chi dat/ghi de cac khoa tuong lua/mang cua Console. Tra (json moi, khoa cu bi doi). Hong/khong phai object -> ValueError."""
+    moi = json.loads(docker_json())
+    cu = json.loads(cu_text) if cu_text.strip() else {}
+    if not isinstance(cu, dict):
+        raise ValueError("daemon.json không phải đối tượng JSON")
+    doi = sorted(k for k in ("iptables", "ip6tables", "ip-forward", "ip-masq", "bridge", "live-restore") if k in cu and cu[k] != moi[k])
+    hop = dict(cu)
+    for k in ("iptables", "ip6tables", "ip-forward", "ip-masq", "bridge", "live-restore"):
+        hop[k] = moi[k]
+    for k in ("log-driver", "log-opts"):
+        hop.setdefault(k, moi[k])
+    return json.dumps(hop, indent=2) + "\n", doi
+
+
+def docker_khong_dung_tuong_lua(dir_net="/sys/class/net", iptables_save=None):
+    """W8: bang chung Docker DANG CHAY khong dung tuong lua (docker info khong liet ke iptables): khong co cau docker0 va khong co chuoi DOCKER trong iptables/nft. Tra (ok, ly do)."""
+    if os.path.exists(os.path.join(dir_net, "docker0")):
+        return False, "Máy có cầu mạng docker0: Docker đang chạy với iptables bật."
+    ra = iptables_save() if iptables_save else (_chay(["iptables-save"], timeout=30).stdout or "") + (_chay(["nft", "list", "ruleset"], timeout=30).stdout or "")
+    if re.search(r"^\s*(:DOCKER\b|chain DOCKER\b)", ra, re.M):
+        return False, "Tường lửa đang có chuỗi DOCKER: Docker đang chạy với iptables bật."
+    return True, ""
+
+
 def compose(phien_ban, heap="1g", digest=None):
     """docker-compose.yml (host network) THEO wazuh-docker v5.0.0 single-node: moi duong dan container giu nguyen, volume dat ten tro vao thu muc duoi data/wazuh va wazuh-du-lieu.
     Ten may wazuh.indexer/manager/dashboard -> 127.0.0.1 (extra_hosts) de chung chi chinh thuc dung nguyen. KHONG co 'ports:' (host network). Mat khau chi qua secrets (tep 600)."""
     if not _VER.fullmatch(phien_ban) or not _HEAP.fullmatch(heap):
         raise ValueError("phien ban hoac heap khong hop le")
+    digest = digest or PIN_ANH.get(phien_ban)
     d = lambda ten: f"@{digest[ten]}" if digest and ten in digest else ""      # noqa: E731
     chung = f"""    network_mode: host
     cgroup_parent: {SLICE}
@@ -480,7 +572,9 @@ def env_compose():
 
 def ghim_digest(ver):
     """digest (sha256:...) cua 3 anh vua keo (docker image inspect). Thieu 1 cai -> {} (khong ghim nua chung, compose giu tag).
-    Them 'agent' + 'rsyslog' (cho syslog) NEU da co tren may; thieu thi bo qua (giu tag)."""
+    Them 'agent' + 'rsyslog' (cho syslog) NEU da co tren may; thieu thi bo qua (giu tag). Ban da duyet (PIN_ANH): tra thang ban ghim (khong tin ket qua keo theo the)."""
+    if ver in PIN_ANH:
+        return dict(PIN_ANH[ver])
     kq = {}
     for ten, anh, bat_buoc in (("manager", "wazuh/wazuh-manager:" + ver, True), ("indexer", "wazuh/wazuh-indexer:" + ver, True), ("dashboard", "wazuh/wazuh-dashboard:" + ver, True),
                                ("agent", "wazuh/wazuh-agent:" + ver, False), ("rsyslog", RSYSLOG_ANH, False)):
@@ -618,6 +712,34 @@ done
 '''
 
 
+def api_yaml_loopback(txt):
+    """C: api.yaml cua Manager: dat `host: ['127.0.0.1']` (mac dinh 0.0.0.0/::). Idempotent. Tra (noi dung moi, da_doi)."""
+    dong = "host: ['127.0.0.1']"
+    moi, n = re.subn(r"(?m)^host:.*$", dong, txt or "")
+    if n == 0:
+        moi = (txt or "") + ("" if not txt or txt.endswith("\n") else "\n") + dong + "\n"
+    return moi, moi != (txt or "")
+
+
+def ap_api_loopback():
+    """C: API Manager (55000) chi nghe 127.0.0.1 (them lop ben canh nft: nft bi xoa thi API khong lo ra LAN). Doi cau hinh -> khoi dong lai manager. Tra (ok, loi)."""
+    f = os.path.join(dir_du_lieu(), "volumes", "api-configuration", "api.yaml")
+    try:
+        with open(f, encoding="utf-8") as fh:
+            cu = fh.read()
+    except FileNotFoundError:
+        cu = ""
+    except OSError as e:
+        return False, "Không đọc được %s: %s" % (f, e)
+    moi, doi = api_yaml_loopback(cu)
+    if not doi:
+        return True, ""
+    ghi_nguyen_tu(f, moi.encode(), 0o660)
+    os.chown(f, 0, ID_CONTAINER)
+    r = _chay(["docker", "restart", MANAGER], timeout=300)
+    return r.returncode == 0, (r.stderr or r.stdout)[-200:]
+
+
 def ap_luat_api():
     """Idempotent. Tra (ok, loi)."""
     ts = [x for kv in VAI_API for x in (kv[0], str(kv[1]))]
@@ -719,8 +841,8 @@ def lenh_cai_agent(ip, phien_ban, token):
     return w, l
 
 
-def tao_token_agent(ip, mat_khau_api, mo=urllib.request.urlopen):
-    """Xin manager (API 55000, chi loopback) 1 token ghi danh. Tra (token, loi). Kiem chung chi bang CA cua may (khong tat kiem tra). `mo` de test thay the."""
+def tao_token_agent(ip, mat_khau_api, mo=urllib.request.urlopen, han="24h"):
+    """Xin manager (API 55000, chi loopback) 1 token ghi danh: DUNG 1 LAN (max_uses=1) va het han sau `han` (manager Wazuh 5 tu thuc thi ca hai). Tra (token, loi). Kiem chung chi bang CA cua may (khong tat kiem tra). `mo` de test thay the."""
     try:
         ctx = ssl.create_default_context(cafile=os.path.join(dir_bi_mat(), "certs", "root-ca.pem"))
         # kiem ca chuoi CA lan ten: chung chi API PHAI co SAN IP 127.0.0.1 (certificates-conf.sh --api-san 127.0.0.1)
@@ -728,7 +850,7 @@ def tao_token_agent(ip, mat_khau_api, mo=urllib.request.urlopen):
         r = urllib.request.Request("https://127.0.0.1:55000/security/user/authenticate?raw=true", method="POST",
                                    headers={"Authorization": "Basic " + base64.b64encode(("wazuh:" + mat_khau_api).encode()).decode()})
         jwt = mo(r, timeout=15, context=ctx).read().decode().strip()
-        r2 = urllib.request.Request("https://127.0.0.1:55000/agents/enrollment-tokens", method="POST", data=json.dumps({"address": str(ipaddress.ip_address(ip)), "embed_ca": True}).encode(),
+        r2 = urllib.request.Request("https://127.0.0.1:55000/agents/enrollment-tokens", method="POST", data=json.dumps({"address": str(ipaddress.ip_address(ip)), "embed_ca": True, "max_uses": 1, "ttl": han, "description": "Console System"}).encode(),
                                     headers={"Authorization": "Bearer " + jwt, "Content-Type": "application/json"})
         tok = json.loads(mo(r2, timeout=15, context=ctx).read().decode())
         t = tok.get("token") or tok.get("data", {}).get("token")
@@ -781,15 +903,34 @@ def dieu_kien(meminfo=None):
                 ly.append("Cấu hình nginx của Console chưa có phần Wazuh (cần bản Console mới: chạy lại install.sh hoặc cập nhật).")
     except OSError:
         ly.append("Không đọc được cấu hình nginx của Console (%s)." % FILE_NGINX_CHINH)
-    return ly
+    return ly + kiem_id_container()
 
 
 def _buoc_bat():
     """Danh sach (nhan, ham -> (ok, loi)). THU TU quan trong: daemon.json TRUOC khi cai Docker; nft + slice TRUOC khi chay container; nginx SAU CUNG (sau khi dashboard khoe)."""
     def daemon():
         os.makedirs(os.path.dirname(FILE_DOCKER_JSON), exist_ok=True)
-        ghi_nguyen_tu(FILE_DOCKER_JSON, docker_json().encode(), 0o644)
+        try:
+            with open(FILE_DOCKER_JSON, encoding="utf-8") as f:
+                cu = f.read()
+        except FileNotFoundError:
+            cu = ""
+        try:
+            moi, _ = hop_nhat_daemon(cu)
+        except ValueError:
+            return False, "%s có sẵn nhưng không đọc được (JSON hỏng): sửa tay rồi bật lại, Console không ghi đè." % FILE_DOCKER_JSON
+        if cu.strip() and moi != cu:
+            sao = FILE_DOCKER_JSON + ".truoc-wazuh"          # chi sao lan dau: la ban goc cua may
+            if not os.path.exists(sao):
+                ghi_nguyen_tu(sao, cu.encode(), 0o600)
+        ghi_nguyen_tu(FILE_DOCKER_JSON, moi.encode(), 0o644)
         return True, ""
+
+    def docker_an_toan():          # Docker co san va dang chay voi iptables bat: KHONG chay container (se co luat NAT/FORWARD cua Docker); khong tu khoi dong lai (dung container khac cua may)
+        if _chay(["docker", "version"], timeout=20).returncode != 0:
+            return True, ""
+        ok, ly = docker_khong_dung_tuong_lua()
+        return (True, "") if ok else (False, ly + " Đã ghi cấu hình tắt iptables vào %s; chạy: sudo systemctl restart docker (sẽ dừng container khác nếu có), xóa cầu docker0 rồi bật lại Wazuh." % FILE_DOCKER_JSON)
 
     def cai_docker():
         if _chay(["docker", "version"], timeout=20).returncode == 0:
@@ -802,11 +943,20 @@ def _buoc_bat():
 
     def cau_hinh_may():
         ghi_nguyen_tu(FILE_SYSCTL, b"vm.max_map_count=262144\n", 0o644)
-        ghi_nguyen_tu(DICH_VU_SLICE_FILE, b"[Unit]\nDescription=Console System Wazuh containers\n[Slice]\n", 0o644)
+        ghi_nguyen_tu(DICH_VU_SLICE_FILE, slice_unit(_meminfo()).encode(), 0o644)
+        for dv in DON_VI_UU_TIEN:                    # W5: nginx/Console it bi OOM killer chon hon Wazuh
+            d = DIR_UU_TIEN % dv
+            os.makedirs(d, exist_ok=True)
+            ghi_nguyen_tu(os.path.join(d, FILE_UU_TIEN), b"[Service]\nOOMScoreAdjust=-500\n", 0o644)
         for lenh in (["sysctl", "-w", "vm.max_map_count=262144"], ["systemctl", "daemon-reload"], ["systemctl", "start", SLICE]):
             r = _chay(lenh)
             if r.returncode != 0:
                 return False, "%s lỗi: %s" % (" ".join(lenh[:2]), (r.stderr or r.stdout)[-250:])
+        with contextlib.suppress(OSError, ValueError):          # nginx dang chay: ap ngay (tien trinh con ke thua), khong cho khoi dong lai
+            with open("/run/nginx.pid", encoding="utf-8") as f:
+                pid = int(f.read().strip())
+            with open("/proc/%d/oom_score_adj" % pid, "w", encoding="utf-8") as f:
+                f.write("-500")
         return True, ""
 
     def tuong_lua():
@@ -839,6 +989,9 @@ def _buoc_bat():
 
     def dang_nhap():
         ok, tb = ap_dang_nhap_mot_lan()
+        if not ok:
+            return ok, tb
+        ok, tb = ap_api_loopback()          # truoc ap_luat_api: neu manager khoi dong lai thi luat API ap sau
         return (ok, tb) if not ok else ap_luat_api()
 
     def cho_khoe():
@@ -857,7 +1010,7 @@ def _buoc_bat():
         from consolesystem.core import wazuh_syslog as SL
         return SL.bat_bo_nhan()
 
-    return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Cấu hình máy (sysctl, slice)", cau_hinh_may),
+    return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Kiểm Docker không dùng tường lửa", docker_an_toan), ("Cấu hình máy (sysctl, slice)", cau_hinh_may),
             ("Nạp luật tường lửa riêng của Wazuh", tuong_lua), ("Tạo thư mục, mật khẩu, compose", thu_muc_va_bi_mat), ("Tải ảnh Wazuh (vài GB)", keo_anh),
             ("Sinh chứng chỉ", chung_chi), ("Khởi động Wazuh", chay), ("Đăng nhập một lần (Console ↔ Wazuh)", dang_nhap), ("Chờ Wazuh khỏe", cho_khoe),
             ("Bộ nhận syslog (nếu đã bật)", syslog_cu)]
@@ -898,21 +1051,29 @@ def _sinh_chung_chi():
     with tempfile.TemporaryDirectory(prefix="wazuh-cert-", dir=dir_bi_mat()) as tmp:
         os.chmod(tmp, 0o700)
         base = "https://packages.wazuh.com/production/%s.x/installation-assistant/wazuh-certs-tool-%s.sh" % (ver.split(".")[0], ver)
-        with urllib.request.urlopen(base, timeout=120) as r, open(os.path.join(tmp, "wazuh-certs-tool.sh"), "wb") as f:      # nosec B310 - https co dinh
-            f.write(r.read(5_000_000))
+        with urllib.request.urlopen(base, timeout=120) as r:      # nosec B310 - https co dinh
+            noi_dung = r.read(5_000_000)
+        if hashlib.sha256(noi_dung).hexdigest() != PIN_SCRIPT_CHUNG_CHI.get(ver):          # W6: chi chay script DA DUYET (ghim sha256); khac = khong chay
+            raise RuntimeError("script chứng chỉ tải về KHÁC bản đã duyệt (sha256 không khớp): không chạy")
+        with open(os.path.join(tmp, "wazuh-certs-tool.sh"), "wb") as f:
+            f.write(noi_dung)
         with open(os.path.join(tmp, "config.yml"), "w") as f:
             f.write(cau_hinh_chung_chi(_ip_may()))
         if os.path.isdir(ca):
-            shutil.copytree(ca, os.path.join(tmp, "wazuh-ca"))      # giu CA cu (cap lai chung chi khi doi IP)
+            shutil.copytree(ca, os.path.join(tmp, "wazuh-ca"), symlinks=True)      # giu CA cu (cap lai chung chi khi doi IP)
         r = _chay(["docker", "run", "--rm", "--network", "none", "--entrypoint", "bash", "-v", "%s:/w" % tmp, "-w", "/w", "wazuh/wazuh-manager:" + ver,
                    "-c", "WAZUH_CA_DIR=/w/wazuh-ca bash wazuh-certs-tool.sh -A -ap 127.0.0.1 && chown -R %d:%d /w && chmod -R go-rwx /w" % (os.geteuid(), os.getegid())], timeout=300)
         if r.returncode != 0 or not os.path.exists(os.path.join(tmp, "wazuh-certificates", "root-ca.pem")):
             raise RuntimeError("sinh chứng chỉ lỗi: " + (r.stderr or r.stdout)[-300:])
+        for ket_qua in (os.path.join(tmp, "wazuh-certificates"), os.path.join(tmp, "wazuh-ca")):          # ket qua do script trong container tao: khong duoc co lien ket (chmod/chown cua root se theo lien ket ra ngoai)
+            for g, ds, fs in os.walk(ket_qua):
+                if any(os.path.islink(os.path.join(g, n)) for n in ds + fs):
+                    raise RuntimeError("kết quả sinh chứng chỉ có liên kết tượng trưng: từ chối")
         for d in (cc, ca):
             shutil.rmtree(d, ignore_errors=True)
-        shutil.copytree(os.path.join(tmp, "wazuh-certificates"), cc)
+        shutil.copytree(os.path.join(tmp, "wazuh-certificates"), cc, symlinks=True)
         if os.path.isdir(os.path.join(tmp, "wazuh-ca")):
-            shutil.copytree(os.path.join(tmp, "wazuh-ca"), ca)
+            shutil.copytree(os.path.join(tmp, "wazuh-ca"), ca, symlinks=True)
         os.chmod(ca, 0o700)
         os.chmod(cc, 0o750)
         os.chown(cc, 0, 101)
@@ -1233,14 +1394,22 @@ def cap_nhat(ban_moi, ghi_sao=None):
 
 
 def _sao_cau_hinh():
-    """Luu cau hinh truoc khi doi ban (nho: compose + volume nho + bi mat; khong gom Indexer)."""
+    """Luu cau hinh truoc khi doi ban (nho: compose + volume nho + bi mat; khong gom Indexer). Chua mat khau/khoa: tep 0600, thu muc 0700, chi giu GIU_BAN_SAO ban gan nhat."""
     import tarfile
     dich = os.path.join(DD.GOC, "backups")
     os.makedirs(dich, mode=0o700, exist_ok=True)
-    with tarfile.open(os.path.join(dich, "wazuh-truoc-capnhat-%s.tar.gz" % time.strftime("%Y%m%d-%H%M%S")), "w:gz") as t:
+    os.chmod(dich, 0o700)                    # thu muc co san (do tinh nang khac tao 0755) khong duoc de mo
+    tep = os.path.join(dich, "wazuh-truoc-capnhat-%s.tar.gz" % time.strftime("%Y%m%d-%H%M%S"))
+    fd = os.open(tep, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as fh, tarfile.open(fileobj=fh, mode="w:gz") as t:
         for p in (dir_du_lieu(), dir_bi_mat()):
             if os.path.exists(p):
                 t.add(p, arcname=os.path.basename(p) if p == dir_du_lieu() else "bi-mat-wazuh")
+    cu = sorted(n for n in os.listdir(dich) if n.startswith("wazuh-truoc-capnhat-") and n.endswith(".tar.gz"))
+    for n in cu[:-GIU_BAN_SAO]:
+        os.unlink(os.path.join(dich, n))
+    for n in cu[-GIU_BAN_SAO:]:
+        os.chmod(os.path.join(dich, n), 0o600)          # ban cu tao truoc khi sua (0644) cung duoc siet lai
 
 
 # ------------------------------------------------------------------------------------------------- sao luu / khoi phuc

@@ -140,7 +140,7 @@ def _tai_anh():
 
 def _token():
     bm = W.bao_dam_bi_mat()
-    tok, loi = W.tao_token_agent("127.0.0.1", bm["WAZUH_MANAGER_API_PASSWORD"])
+    tok, loi = W.tao_token_agent("127.0.0.1", bm["WAZUH_MANAGER_API_PASSWORD"], han="1h")
     if not tok:
         return False, loi
     ghi_nguyen_tu(tep_token(), ("WAZUH_ENROLLMENT_TOKEN=%s\n" % tok).encode(), 0o600)

@@ -110,7 +110,7 @@ def lenh_agent():
     if not tok:
         return GSP.trang(loi, False)
     w, l = WZ.lenh_cai_agent(ip, WZ.ban_dang_chay() or WZ.PHIEN_BAN, tok)
-    khoi = ('<div class="card"><h4>Lệnh cài agent (token dùng 1 lần, chứa địa chỉ %s)</h4><p>Windows (PowerShell quản trị):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">%s</pre>'
+    khoi = ('<div class="card"><h4>Lệnh cài agent (token dùng 1 lần, hết hạn sau 24 giờ, chứa địa chỉ %s)</h4><p>Windows (PowerShell quản trị):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">%s</pre>'
             '<p>Linux (deb):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">%s</pre></div>' % (_E(ip), _E(w), _E(l)))
     return GSP.trang("", True, khoi)
 

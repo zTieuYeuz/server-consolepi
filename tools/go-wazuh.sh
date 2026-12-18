@@ -19,4 +19,5 @@ fi
 rm -f "$GOC/data/wazuh.bat" "$GOC/data/wazuh.san-sang" /etc/nginx/console-pi-wazuh/wazuh.conf
 nginx -t 2>/dev/null && systemctl reload nginx 2>/dev/null || echo "CANH BAO: nginx -t loi hoac khong nap lai duoc, kiem tra tay."
 nft delete table inet console_wazuh 2>/dev/null || true
+rm -f /etc/systemd/system/nginx.service.d/cs-wazuh-oom.conf /etc/systemd/system/console-system-dashboard.service.d/cs-wazuh-oom.conf; systemctl daemon-reload 2>/dev/null || true   # OOMScoreAdjust do Wazuh dat
 echo "Da go Wazuh (du lieu giu o $GOC/data/wazuh va $GOC/wazuh-du-lieu; bi mat o $GOC/secrets/wazuh)."

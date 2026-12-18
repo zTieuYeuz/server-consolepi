@@ -65,7 +65,7 @@ else
     nft delete table inet console_wazuh 2>/dev/null || true
 fi
 if ! nft list table inet console_wazuh >/dev/null 2>&1 || ! command -v docker >/dev/null 2>&1; then systemctl stop cswazuh.slice 2>/dev/null || true; fi   # con luat/container thi giu slice
-rm -f /etc/sysctl.d/99-console-wazuh.conf; { nft list table inet console_wazuh >/dev/null 2>&1 || rm -f /etc/systemd/system/cswazuh.slice; }
+rm -f /etc/systemd/system/nginx.service.d/cs-wazuh-oom.conf /etc/systemd/system/console-system-dashboard.service.d/cs-wazuh-oom.conf; rm -f /etc/sysctl.d/99-console-wazuh.conf; { nft list table inet console_wazuh >/dev/null 2>&1 || rm -f /etc/systemd/system/cswazuh.slice; }
 systemctl daemon-reload
 systemctl start getty@tty1 2>/dev/null || true
 

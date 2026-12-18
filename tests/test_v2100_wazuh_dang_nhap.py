@@ -92,14 +92,14 @@ def test_heap_dang_dung_doc_tu_compose_va_compose_ghim_digest():
 def test_ghim_digest_du_ba_anh_hoac_khong_ghim(monkeypatch):
     d = "docker.io/wazuh/x@sha256:" + "d" * 64 + "\n"
     monkeypatch.setattr(W, "_chay", lambda l, **k: type("R", (), {"returncode": 0, "stdout": d, "stderr": ""})())
-    assert set(W.ghim_digest("5.0.0")) == {"manager", "indexer", "dashboard", "agent", "rsyslog"}
+    assert set(W.ghim_digest("5.0.7")) == {"manager", "indexer", "dashboard", "agent", "rsyslog"}
     n = {"i": 0}
 
     def thieu(l, **k):
         n["i"] += 1
         return type("R", (), {"returncode": 0 if n["i"] < 3 else 1, "stdout": d, "stderr": ""})()
     monkeypatch.setattr(W, "_chay", thieu)
-    assert W.ghim_digest("5.0.0") == {}
+    assert W.ghim_digest("5.0.7") == {}
 
 
 @pytest.mark.parametrize("json_get", ['{"data": {"affected_items": [{"id": 100, "name": "cs_wazuh_admin"}]}}', '{"data": {"affected_items": [{"name": "cs_wazuh_admin", "id": 100}]}}',

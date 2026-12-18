@@ -453,6 +453,7 @@ def test_sysctl_hong_thi_buoc_cau_hinh_may_bao_loi(may, monkeypatch):
     monkeypatch.setattr(W, "_chay", chay)
     monkeypatch.setattr(W, "FILE_SYSCTL", str(may[0] / "s.conf"))
     monkeypatch.setattr(W, "DICH_VU_SLICE_FILE", str(may[0] / "x.slice"))
+    monkeypatch.setattr(W, "DIR_UU_TIEN", str(may[0]) + "/uutien-%s.d")
     nhan = dict((n, f) for n, f in W._buoc_bat())
     ok, tb = nhan["Cấu hình máy (sysctl, slice)"]()
     assert not ok and "sysctl" in tb
@@ -557,7 +558,7 @@ def _sl_fake(monkeypatch, tmp_path, log, loi_o=None):
     monkeypatch.setattr(W, "ghi_compose", lambda *a, **k: log.append(["ghi_compose"]))
     monkeypatch.setattr(W, "ghim_digest", lambda v: {})
     monkeypatch.setattr(W, "_lenh_compose", lambda a, syslog=False: ["dc"] + list(a) + (["+syslog"] if syslog else []))
-    monkeypatch.setattr(W, "tao_token_agent", lambda ip, pw: ("T" * 40, ""))
+    monkeypatch.setattr(W, "tao_token_agent", lambda ip, pw, han="24h": ("T" * 40, ""))
     monkeypatch.setattr(W, "bao_dam_bi_mat", lambda: {"WAZUH_MANAGER_API_PASSWORD": "x"})
     monkeypatch.setattr(SL, "cho_agent_ket_noi", lambda han=180: loi_o != "ket_noi")
 
