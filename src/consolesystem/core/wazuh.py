@@ -333,6 +333,23 @@ def _file_syslog():
     return os.path.join(DD.THU_MUC_DU_LIEU, "wazuh-syslog.json")
 
 
+def _file_tu_tat():
+    return os.path.join(DD.THU_MUC_DU_LIEU, "wazuh-syslog-tu-tat.json")
+
+
+def doc_tu_tat():
+    """V2-2: ly do Console TU TAT bo nhan syslog (o day...), '' neu khong co."""
+    try:
+        with open(_file_tu_tat(), encoding="utf-8") as f:
+            return str(json.load(f).get("ly_do", ""))[:300]
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def ghi_tu_tat(ly_do):
+    ghi_nguyen_tu(_file_tu_tat(), json.dumps({"ly_do": ly_do, "luc": int(time.time())}).encode(), 0o644)
+
+
 def doc_syslog():
     """(bat, dai_ip) da luu; mac dinh TAT. Dai hong/la -> TAT (an toan)."""
     try:
@@ -348,6 +365,10 @@ def dat_syslog(bat, dai_ip=None):
     Bo nhan chay o nen (tai anh, xin token, cho ket noi): that bai -> TU THU HOI (tat cong 514, tat bo nhan) va ghi loi vao tien do."""
     if bat and not dai_syslog_hop_le(dai_ip):
         return False, "Dải IP không hợp lệ: nhập một IP hoặc dải CIDR cụ thể (không cho cả mạng 0.0.0.0/0)."
+    if bat:
+        from consolesystem.core import wazuh_syslog as SL
+        if SL.dung_luong_loi():
+            return False, "Không bật syslog được: " + SL.dung_luong_loi() + " Dọn ổ đĩa rồi bật lại."
     if dang_bat():
         if os.geteuid() != 0:
             return False, "Cần chạy bằng root."
@@ -357,6 +378,8 @@ def dat_syslog(bat, dai_ip=None):
         if not ok:
             return False, "Không nạp được luật tường lửa: " + tb
     ghi_nguyen_tu(_file_syslog(), json.dumps({"bat": bool(bat), "dai_ip": dai_ip if bat else None}).encode(), 0o644)
+    with contextlib.suppress(OSError):
+        os.remove(_file_tu_tat())          # bat/tat thu cong xoa thong bao "tu tat"; vong kiem dung luong ghi lai sau khi tat thanh cong
     if dang_bat():
         _ghi_tien_do("Syslog: bắt đầu", 0)
         threading.Thread(target=_syslog_nen, args=(bool(bat),), daemon=True).start()

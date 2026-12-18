@@ -46,7 +46,8 @@ def the(lenh=""):
         from consolesystem.core import wazuh_syslog as SL
         sy = SL.trang_thai()
         sys_bat, dai = sy["bat"], sy["dai"]
-        sl = ('<p>Nhận syslog (514 UDP/TCP): <b>%s</b>%s. %s %s<br><small>Cách làm (Wazuh 5.0 không nhận syslog trực tiếp): rsyslog chính thức trong container nhận từ switch, ghi ra tệp; agent Wazuh cục bộ đọc tệp gửi về manager. '
+        canh = '<div class="msg err">Console đã TỰ TẮT bộ nhận syslog: %s</div>' % _E(sy["tu_tat"]) if sy.get("tu_tat") else ""
+        sl = (canh + '<p>Nhận syslog (514 UDP/TCP): <b>%s</b>%s. %s %s<br><small>Cách làm (Wazuh 5.0 không nhận syslog trực tiếp): rsyslog chính thức trong container nhận từ switch, ghi ra tệp; agent Wazuh cục bộ đọc tệp gửi về manager. '
               'Không đụng rsyslog/journald của máy. Sự kiện thấy trong Wazuh Dashboard (agent “console-syslog”, IP switch nằm trong dòng log).</small></p>'
               % ("BẬT từ " + _E(dai) if sys_bat else "tắt", (" · rsyslog: %s · agent: %s" % ("chạy" if sy["rsyslog"] else "<b>KHÔNG chạy</b>", "chạy" if sy["agent"] else "<b>KHÔNG chạy</b>")) if sys_bat else "",
                  _form("syslog-bat", "Bật syslog", "btn", '<input name="dai" placeholder="IP hoặc dải, vd 192.168.1.0/24" required maxlength="50"> '),

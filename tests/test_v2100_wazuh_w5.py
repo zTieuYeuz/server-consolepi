@@ -71,3 +71,48 @@ def test_v21_tao_nhom_agent_co_roi_khong_tao_lai(monkeypatch, tmp_path):
         return R(b"tok" if "authenticate" in req.full_url else b'{"data":{"affected_items":[]}}')
     assert W.tao_nhom_agent("g", "x", mo2)[0] and ("POST", "/groups") in goi
     assert W.tao_nhom_agent("g", "x", lambda *a, **k: (_ for _ in ()).throw(OSError("x")))[0] is False
+
+
+# ---- V2-2: gioi han dung luong + ratelimit + tu tat
+def test_v22_rsyslog_ratelimit_ca_udp_va_tcp_va_quyen_tep():
+    c = SL.rsyslog_conf()
+    for g in ('input(type="imudp"', 'input(type="imtcp"'):
+        d = [x for x in c.splitlines() if x.startswith(g)][0]
+        assert 'ratelimit.burst="%d"' % SL.BURST in d and 'ratelimit.interval="1"' in d
+    assert 'fileCreateMode="0640"' in c and "BURST" not in c
+
+
+def test_v22_don_theo_dung_luong_xoa_cu_nhat_giu_tep_moi_nhat(tmp_path):
+    for i, n in enumerate(("switch-2026-12-14.log", "switch-2026-12-15.log", "switch-2026-12-16.log")):
+        p = tmp_path / n
+        p.write_bytes(b"x" * 1000)
+        os.utime(p, (1000 + i, 1000 + i))
+    (tmp_path / "khac.log").write_bytes(b"y" * 5000)
+    assert SL.don_theo_dung_luong(str(tmp_path), tran=1500) == 1000                 # con dung tep moi nhat
+    assert sorted(os.listdir(tmp_path)) == ["khac.log", "switch-2026-12-16.log"]    # tep la khong dung vao
+    assert SL.don_theo_dung_luong(str(tmp_path), tran=10) == 1000                    # tep dang ghi khong bao gio bi xoa
+
+
+def test_v22_o_gan_day_thi_bao_loi_doi_chung_o_du(tmp_path, monkeypatch):
+    import collections
+    du = collections.namedtuple("u", "total used free")
+    monkeypatch.setattr(SL.shutil, "disk_usage", lambda p: du(100 * 2**30, 95 * 2**30, 5 * 2**30))
+    assert "trống" in SL.dung_luong_loi(str(tmp_path))
+    monkeypatch.setattr(SL.shutil, "disk_usage", lambda p: du(100 * 2**30, 50 * 2**30, 50 * 2**30))
+    assert SL.dung_luong_loi(str(tmp_path)) == ""
+
+
+def test_v22_tep_hom_nay_vuot_tran_thi_bao_loi(tmp_path, monkeypatch):
+    monkeypatch.setattr(SL, "GIOI_HAN_BYTE", 100)
+    (tmp_path / "switch-2026-12-18.log").write_bytes(b"x" * 500)
+    assert "vượt giới hạn" in SL.dung_luong_loi(str(tmp_path))
+
+
+def test_v22_tu_tat_ghi_doc_va_khong_bat_khi_o_day(tmp_path, monkeypatch):
+    monkeypatch.setattr(W.DD, "THU_MUC_DU_LIEU", str(tmp_path))
+    assert W.doc_tu_tat() == ""
+    W.ghi_tu_tat("o day")
+    assert W.doc_tu_tat() == "o day" and SL.trang_thai()["tu_tat"] == "o day"
+    monkeypatch.setattr(SL, "dung_luong_loi", lambda goc=None: "O day.")
+    ok, tb = W.dat_syslog(True, "192.168.1.0/24")
+    assert not ok and "O day." in tb

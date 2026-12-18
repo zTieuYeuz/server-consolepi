@@ -5,6 +5,7 @@ Khong dung rsyslog/journald cua may Console. Hai container nam trong compose chi
 import contextlib
 import os
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -17,6 +18,10 @@ CONTAINER_RX = "console-wazuh-syslog.rsyslog-1"
 CONTAINER_AGENT = "console-wazuh-syslog.agent-1"
 TEP_THEO_NGAY = "switch-%Y-%m-%d.log"             # logcollector cua Wazuh tu doi %Y-%m-%d; rsyslog ghi dung ten nay
 NGAY_GIU = 14                                     # xoa tep cu hon 14 ngay (rsyslog khong tu xoay vong)
+GIOI_HAN_BYTE = 2 * 1024 ** 3                     # V2-2: tong tep syslog toi da (va khong qua 20% o): don tep cu nhat truoc
+TRONG_TOI_THIEU = 0.10                            # o con trong < 10% -> Console TU TAT bo nhan va bao tren trang
+NHIP_KIEM = 30                                    # giay giua 2 lan kiem dung luong (rsyslog ghi toi da BURST dong/giay: 30 giay van chua du lam day o)
+BURST = 1000                                      # dong/giay moi cua nhan UDP va TCP (~20 switch binh thuong chi vai chuc dong/giay)
 _DON = {"chay": False}
 
 
@@ -38,15 +43,15 @@ def rsyslog_conf():
     return '''# Console System: bo nhan syslog switch. Tao tu dong boi core/wazuh_syslog.py - KHONG sua tay.
 global(workDirectory="/var/spool/rsyslog" maxMessageSize="8k" net.enableDNS="off" parser.escapeControlCharactersOnReceive="on" compatibility.defaults.secure="strict")
 module(load="imudp")
-module(load="imtcp")
+module(load="imtcp" maxSessions="100")
 template(name="cs_dong" type="string" string="<%PRI%>%timegenerated:::date-rfc3164% %fromhost-ip% %syslogtag%%msg%\\n")
 template(name="cs_tep" type="string" string="/var/syslog-in/switch-%$year%-%$month%-%$day%.log")
 ruleset(name="cs_nhan") {
-  action(type="omfile" dynaFile="cs_tep" template="cs_dong" dirCreateMode="0755" fileCreateMode="0644" flushOnTXEnd="on")
+  action(type="omfile" dynaFile="cs_tep" template="cs_dong" dirCreateMode="0750" fileCreateMode="0640" flushOnTXEnd="on")
 }
-input(type="imudp" port="514" ruleset="cs_nhan")
-input(type="imtcp" port="514" ruleset="cs_nhan")
-'''
+input(type="imudp" port="514" ruleset="cs_nhan" ratelimit.interval="1" ratelimit.burst="BURST")
+input(type="imtcp" port="514" ruleset="cs_nhan" ratelimit.interval="1" ratelimit.burst="BURST")
+'''.replace("BURST", str(BURST))
 
 
 def ossec_conf():
@@ -78,7 +83,8 @@ def ossec_conf():
 
 def chuan_bi_tep():
     os.makedirs(dir_cau_hinh(), mode=0o755, exist_ok=True)
-    os.makedirs(dir_nhat_ky(), mode=0o755, exist_ok=True)
+    os.makedirs(dir_nhat_ky(), mode=0o750, exist_ok=True)
+    os.chmod(dir_nhat_ky(), 0o750)          # V2-3: log switch (ten nguoi dung, cau hinh, IP) khong cho tai khoan cuc bo khac doc
     for ten in ("syslog-agent-etc", "syslog-agent-queue"):
         os.makedirs(os.path.join(W.dir_du_lieu(), "volumes", ten), exist_ok=True)
     giu_tep_ngay()
@@ -113,16 +119,54 @@ def don_cu(ngay=NGAY_GIU, goc=None):
     return n
 
 
+def don_theo_dung_luong(goc=None, tran=None):
+    """V2-2: xoa tep CU NHAT (khong bao gio xoa tep moi nhat: dang ghi) cho toi khi tong <= tran. Tra tong con lai (byte)."""
+    goc = goc or dir_nhat_ky()
+    if tran is None:
+        tran = min(GIOI_HAN_BYTE, int(shutil.disk_usage(goc).total * 0.2))
+    ds = sorted((os.path.getmtime(p), p, os.path.getsize(p)) for p in (os.path.join(goc, n) for n in os.listdir(goc))
+                if re.fullmatch(r"switch-\d{4}-\d{2}-\d{2}\.log", os.path.basename(p)) and os.path.isfile(p))
+    tong = sum(x[2] for x in ds)
+    for _, p, kt in ds[:-1]:
+        if tong <= tran:
+            break
+        os.remove(p)
+        tong -= kt
+    return tong
+
+
+def dung_luong_loi(goc=None):
+    """V2-2: '' neu on; nguoc lai ly do phai TAT bo nhan (o con trong < 10% hoac tep ngay hom nay tu no vuot gioi han). Don theo dung luong truoc roi moi do."""
+    goc = goc or dir_nhat_ky()
+    try:
+        tong = don_theo_dung_luong(goc)
+        u = shutil.disk_usage(goc)
+    except OSError as e:
+        _bo_qua(e, "wazuh.syslog.dung_luong")
+        return ""
+    if u.free < TRONG_TOI_THIEU * u.total:
+        return "Ổ đĩa chứa nhật ký syslog chỉ còn %d%% trống (dưới %d%%)." % (100 * u.free // u.total, int(TRONG_TOI_THIEU * 100))
+    if tong > min(GIOI_HAN_BYTE, int(u.total * 0.2)):
+        return "Tệp syslog trong ngày vượt giới hạn dung lượng (%d MB)." % (min(GIOI_HAN_BYTE, int(u.total * 0.2)) >> 20)
+    return ""
+
+
 def _vong_don_cu():
     if _DON["chay"]:
         return
     _DON["chay"] = True
 
     def vong():
+        sau = 0
         while W.doc_syslog()[0]:
-            giu_tep_ngay()
-            don_cu()
-            time.sleep(6 * 3600)
+            if time.time() >= sau:
+                giu_tep_ngay()
+                don_cu()
+                sau = time.time() + 6 * 3600
+            ly = dung_luong_loi()
+            if ly and W.dat_syslog(False)[0]:          # tat (dong 514 + dung bo nhan); that bai (dang ban) -> thu lai nhip sau
+                W.ghi_tu_tat(ly)
+            time.sleep(NHIP_KIEM)
         _DON["chay"] = False
     threading.Thread(target=vong, daemon=True).start()
 
@@ -216,4 +260,4 @@ def tat_bo_nhan():
 def trang_thai():
     bat, dai = W.doc_syslog()
     rx, ag = dang_chay() if bat else (False, False)
-    return {"bat": bat, "dai": dai, "rsyslog": rx, "agent": ag}
+    return {"bat": bat, "dai": dai, "rsyslog": rx, "agent": ag, "tu_tat": W.doc_tu_tat()}
