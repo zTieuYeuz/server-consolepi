@@ -5,8 +5,16 @@ set -u
 GOC="${CONSOLE_PI_DATA:-/var/lib/console-system}"
 [ "$(id -u)" -eq 0 ] || { echo "Can chay bang root (sudo)."; exit 1; }
 F="$GOC/data/wazuh/docker-compose.yml"
+con_chay() { command -v docker >/dev/null 2>&1 && [ -n "$(docker ps -q --filter label=com.docker.compose.project=console-wazuh 2>/dev/null)" ]; }
 if command -v docker >/dev/null 2>&1 && [ -f "$F" ]; then
-    docker compose -p console-wazuh -f "$F" --env-file "$GOC/data/wazuh/.env" down || echo "CANH BAO: khong dung duoc container (xem: docker ps)."
+    docker compose -p console-wazuh -f "$F" --env-file "$GOC/data/wazuh/.env" down || true
+fi
+if con_chay; then   # container con chay -> GIU luat tuong lua (khong thi 55000/9200 tran ra LAN)
+    docker ps -q --filter label=com.docker.compose.project=console-wazuh | xargs -r docker stop >/dev/null 2>&1 || true
+fi
+if con_chay; then
+    echo "LOI: container Wazuh CHUA dung duoc (xem: docker ps). GIU luat tuong lua console_wazuh. Dung container roi chay lai tep nay."
+    exit 1
 fi
 rm -f "$GOC/data/wazuh.bat" "$GOC/data/wazuh.san-sang" /etc/nginx/console-pi-wazuh/wazuh.conf
 nginx -t 2>/dev/null && systemctl reload nginx 2>/dev/null || echo "CANH BAO: nginx -t loi hoac khong nap lai duoc, kiem tra tay."

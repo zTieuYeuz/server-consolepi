@@ -56,7 +56,14 @@ nft delete table inet console_kuma 2>/dev/null || true; rm -rf /opt/uptime-kuma 
 if command -v docker >/dev/null 2>&1 && [[ -f /var/lib/console-system/data/wazuh/docker-compose.yml ]]; then
     docker compose -p console-wazuh -f /var/lib/console-system/data/wazuh/docker-compose.yml --env-file /var/lib/console-system/data/wazuh/.env down 2>/dev/null || true
 fi
-nft delete table inet console_wazuh 2>/dev/null || true
+if command -v docker >/dev/null 2>&1 && [[ -n "$(docker ps -q --filter label=com.docker.compose.project=console-wazuh 2>/dev/null)" ]]; then
+    docker ps -q --filter label=com.docker.compose.project=console-wazuh | xargs -r docker stop >/dev/null 2>&1 || true
+fi
+if command -v docker >/dev/null 2>&1 && [[ -n "$(docker ps -q --filter label=com.docker.compose.project=console-wazuh 2>/dev/null)" ]]; then
+    echo "    CANH BAO: container Wazuh con chay -> GIU luat tuong lua console_wazuh (dung container: docker ps; roi: nft delete table inet console_wazuh)"
+else
+    nft delete table inet console_wazuh 2>/dev/null || true
+fi
 systemctl stop cswazuh.slice 2>/dev/null || true; rm -f /etc/systemd/system/cswazuh.slice /etc/sysctl.d/99-console-wazuh.conf
 systemctl daemon-reload
 systemctl start getty@tty1 2>/dev/null || true
