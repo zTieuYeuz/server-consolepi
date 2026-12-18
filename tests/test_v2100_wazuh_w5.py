@@ -1,6 +1,7 @@
 """wazuh-5: sua sau soat NV8 vong 2 (V2-1..V2-8). Phan thuan (khong Docker)."""
 import os
 import sys
+import time
 
 import pytest
 import yaml
@@ -82,15 +83,18 @@ def test_v22_rsyslog_ratelimit_ca_udp_va_tcp_va_quyen_tep():
     assert 'fileCreateMode="0640"' in c and "BURST" not in c
 
 
-def test_v22_don_theo_dung_luong_xoa_cu_nhat_giu_tep_moi_nhat(tmp_path):
-    for i, n in enumerate(("switch-2026-12-14.log", "switch-2026-12-15.log", "switch-2026-12-16.log")):
+def test_v22_don_theo_dung_luong_xoa_cu_nhat_theo_ten_giu_hom_nay_va_ngay_mai(tmp_path):
+    for i, n in enumerate(("switch-2026-12-14.log", "switch-2026-12-15.log", "switch-2026-12-16.log", "switch-2026-12-17.log")):
         p = tmp_path / n
         p.write_bytes(b"x" * 1000)
-        os.utime(p, (1000 + i, 1000 + i))
-    (tmp_path / "khac.log").write_bytes(b"y" * 5000)
-    assert SL.don_theo_dung_luong(str(tmp_path), tran=1500) == 1000                 # con dung tep moi nhat
-    assert sorted(os.listdir(tmp_path)) == ["khac.log", "switch-2026-12-16.log"]    # tep la khong dung vao
-    assert SL.don_theo_dung_luong(str(tmp_path), tran=10) == 1000                    # tep dang ghi khong bao gio bi xoa
+        os.utime(p, (1000 - i, 1000 - i))                                           # gio sua NGUOC thu tu ten: phai theo ten
+    (tmp_path / "switch-2026-12-18.log").write_bytes(b"y" * 5000)                    # hom nay, to nhat
+    (tmp_path / "switch-2026-12-19.log").write_bytes(b"")                            # ngay mai tao san (gio sua moi nhat)
+    (tmp_path / "khac.log").write_bytes(b"z" * 5000)
+    assert SL.don_theo_dung_luong(str(tmp_path), tran=7000, hom_nay="2026-12-18") == 7000    # xoa 12-14 va 12-15 (cu nhat theo ten)
+    assert sorted(os.listdir(tmp_path)) == ["khac.log", "switch-2026-12-16.log", "switch-2026-12-17.log", "switch-2026-12-18.log", "switch-2026-12-19.log"]
+    assert SL.don_theo_dung_luong(str(tmp_path), tran=10, hom_nay="2026-12-18") == 5000     # chi con hom nay + ngay mai: khong xoa nua
+    assert (tmp_path / "switch-2026-12-18.log").read_bytes()[:1] == b"y"
 
 
 def test_v22_o_gan_day_thi_bao_loi_doi_chung_o_du(tmp_path, monkeypatch):
@@ -104,7 +108,7 @@ def test_v22_o_gan_day_thi_bao_loi_doi_chung_o_du(tmp_path, monkeypatch):
 
 def test_v22_tep_hom_nay_vuot_tran_thi_bao_loi(tmp_path, monkeypatch):
     monkeypatch.setattr(SL, "GIOI_HAN_BYTE", 100)
-    (tmp_path / "switch-2026-12-18.log").write_bytes(b"x" * 500)
+    (tmp_path / time.strftime("switch-%Y-%m-%d.log", time.gmtime())).write_bytes(b"x" * 500)
     assert "vượt giới hạn" in SL.dung_luong_loi(str(tmp_path))
 
 
@@ -123,3 +127,8 @@ def test_v22_doi_cau_hinh_rsyslog_doi_compose_de_tao_lai_container(monkeypatch):
     monkeypatch.setattr(SL, "BURST", 7)
     b = yaml.safe_load(W.compose("5.0.0", "1g"))["services"]["syslog.rsyslog"]["environment"]
     assert a != b and a[0].startswith("CS_CONF_SHA=")
+
+
+def test_v23_tep_ngay_tao_san_quyen_0640(tmp_path):
+    SL.giu_tep_ngay(str(tmp_path))
+    assert {oct(os.stat(tmp_path / n).st_mode & 0o777) for n in os.listdir(tmp_path)} == {"0o640"}

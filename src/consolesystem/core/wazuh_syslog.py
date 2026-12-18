@@ -99,7 +99,7 @@ def giu_tep_ngay(goc=None):
     goc = goc or dir_nhat_ky()
     for d in (0, 1):
         ten = time.strftime("switch-%Y-%m-%d.log", time.gmtime(time.time() + d * 86400))
-        with contextlib.suppress(OSError), open(os.path.join(goc, ten), "a"):
+        with contextlib.suppress(OSError), os.fdopen(os.open(os.path.join(goc, ten), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o640), "a"):
             pass
 
 
@@ -119,18 +119,20 @@ def don_cu(ngay=NGAY_GIU, goc=None):
     return n
 
 
-def don_theo_dung_luong(goc=None, tran=None):
-    """V2-2: xoa tep CU NHAT (khong bao gio xoa tep moi nhat: dang ghi) cho toi khi tong <= tran. Tra tong con lai (byte)."""
+def don_theo_dung_luong(goc=None, tran=None, hom_nay=None):
+    """V2-2: xoa tep CU NHAT theo ten (ngay) cho toi khi tong <= tran. KHONG bao gio xoa tep cua hom nay (UTC, dang ghi) va ngay mai (tao san): theo TEN, khong theo gio sua
+    (tep ngay mai tao san co gio sua moi hon tep dang ghi). Tra tong con lai (byte)."""
     goc = goc or dir_nhat_ky()
     if tran is None:
         tran = min(GIOI_HAN_BYTE, int(shutil.disk_usage(goc).total * 0.2))
-    ds = sorted((os.path.getmtime(p), p, os.path.getsize(p)) for p in (os.path.join(goc, n) for n in os.listdir(goc))
-                if re.fullmatch(r"switch-\d{4}-\d{2}-\d{2}\.log", os.path.basename(p)) and os.path.isfile(p))
-    tong = sum(x[2] for x in ds)
-    for _, p, kt in ds[:-1]:
-        if tong <= tran:
+    gioi = "switch-" + (hom_nay or time.strftime("%Y-%m-%d", time.gmtime()))
+    ds = sorted((n, os.path.getsize(os.path.join(goc, n))) for n in os.listdir(goc)
+                if re.fullmatch(r"switch-\d{4}-\d{2}-\d{2}\.log", n) and os.path.isfile(os.path.join(goc, n)))
+    tong = sum(kt for _, kt in ds)
+    for n, kt in ds:
+        if tong <= tran or n >= gioi + ".log":
             break
-        os.remove(p)
+        os.remove(os.path.join(goc, n))
         tong -= kt
     return tong
 
