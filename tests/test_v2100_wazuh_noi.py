@@ -736,10 +736,10 @@ def test_trang_thai_agent_hoi_api_theo_ten(may):
     assert W.trang_thai_agent("x&y", "pw", lambda *a, **k: Rsp(b"{}")) is None
 
 
-def _post(ng, body, cookie, path="/api/request"):
+def _post(ng, body, cookie, path="/api/request", extra=None):
     import ssl as _ssl
     c = http.client.HTTPSConnection("127.0.0.1", ng.p, timeout=5, context=_ssl._create_unverified_context())
-    c.request("POST", path, body=body, headers={"Host": "pi.lan:%d" % ng.p, "Cookie": cookie, "Content-Type": "application/json"})
+    c.request("POST", path, body=body, headers={"Host": "pi.lan:%d" % ng.p, "Cookie": cookie, "Content-Type": "application/json", **(extra or {})})
     r = c.getresponse()
     return r.status, r.read().decode()
 
@@ -764,3 +764,28 @@ def test_v27_vai_chi_xem_van_goi_api_doc_thuong_va_body_qua_to_bi_tu_choi(ng):
     assert st == 413                                                              # to hon bo dem 1m: khong de body xuong tep tam (neu khong $request_body rong va bo loc bi vuot)
     st, b = _post(ng, '{"path":"/agents/002/key"}', "cs=ok", "/api/other")
     assert json.loads(b)["h"]["x-proxy-roles"] == "cs_wazuh_read"                # chi cua /api/request bi loc (khong dung vao cac duong khac)
+
+
+@pytest.mark.parametrize("path", ["/api/request/", "/API/Request", "/api//request", "/api/request//", "/api/%72equest"])
+def test_v27_loc_khong_bi_vuot_bang_bien_the_duong_dan(ng, path):
+    st, b = _post(ng, '{"path":"/agents/002/key"}', "cs=ok", path)
+    assert st == 200 and json.loads(b)["h"]["x-proxy-roles"] == "cs_wazuh_chan"
+
+
+def test_v27_co_content_encoding_thi_vai_xem_bi_doi_vai(ng):
+    import gzip
+    st, b = _post(ng, gzip.compress(b'{"path":"/agents/002/ke" "y"}'), "cs=ok", extra={"Content-Encoding": "gzip"})
+    assert json.loads(b)["h"]["x-proxy-roles"] == "cs_wazuh_chan"
+    st, b = _post(ng, b'{"path":"/agents"}', "cs=admin", extra={"Content-Encoding": "gzip"})
+    assert json.loads(b)["h"]["x-proxy-roles"] == "cs_wazuh_admin"            # chi vai xem bi doi
+
+
+def test_v23_tep_ngay_la_lien_ket_khong_bi_theo(tmp_path):
+    from consolesystem.core import wazuh_syslog as SL
+    muc = tmp_path / "bi-mat.txt"
+    muc.write_text("x")
+    muc.chmod(0o600)
+    import time as _t
+    (tmp_path / _t.strftime("switch-%Y-%m-%d.log", _t.gmtime())).symlink_to(muc)
+    SL.giu_tep_ngay(str(tmp_path))
+    assert oct(muc.stat().st_mode & 0o777) == "0o600"                        # khong chmod tep dich cua lien ket

@@ -983,10 +983,11 @@ map "$http_sec_fetch_dest|$http_sec_fetch_mode|$http_sec_fetch_site" $cs_wz_sfs 
     default $http_sec_fetch_site;
     "iframe|navigate|same-site" "same-origin";
 }}
-map "$cs_wz_roles|$request_body" $cs_wz_vai_goi {{
+map "$cs_wz_roles|$http_content_encoding|$request_body" $cs_wz_vai_goi {{
     default $cs_wz_roles;
     # V2-7: vai chi xem + noi dung goi co '/key' hoac cach viet vong (u-escape, gach cheo nguoc, %) -> doi vai gui sang Wazuh thanh vai KHONG co quyen (Wazuh tu choi); \\x5c = dau gach cheo nguoc
-    "~*^cs_wazuh_read[|](?s:.*)(/key|\\x5cu|\\x5c/|%)" "cs_wazuh_chan";
+    "~*^cs_wazuh_read[|][^|]+[|]" "cs_wazuh_chan";           # co Content-Encoding (gzip...): khong doc duoc noi dung de loc -> vai chan
+    "~*^cs_wazuh_read[|][|](?s:.*)(/key|\\x5cu|\\x5c/|%)" "cs_wazuh_chan";
 }}
 map $http_host $cs_wz_cha {{
     default "https://$host http://$host";
@@ -1021,7 +1022,7 @@ server {{
     location @cs_wz_cam {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 403 '{cam}'; }}
     location @cs_wz_loi {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 503 '{loi}'; }}
     # V2-7: vai Chi xem khong duoc doc khoa agent (GET /agents/<id>/key) qua cua /api/request cua plugin: RBAC Wazuh khong tach duoc (cung quyen agent:read). Loc theo NOI DUNG goi: $request_body chi doc duoc SAU khi nginx doc body, nen quyet dinh nam o gia tri header (proxy_set_header), khong o duong dan proxy_pass.
-    location = /api/request {{
+    location ~* ^/api/request/*$ {{
         client_max_body_size 1m;
         client_body_buffer_size 1m;
         client_body_in_single_buffer on;          # ep body vao bo nho: thieu thi $request_body rong (body to hon bo dem -> tep tam) va bo loc bi vuot
