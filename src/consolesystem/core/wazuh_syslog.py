@@ -2,6 +2,7 @@
   rsyslog (anh chinh thuc cua du an rsyslog, container rieng) nhan UDP/TCP 514 va ghi TEP theo ngay;
   wazuh-agent 5.0 cuc bo (container, host network, cung slice bi chan loopback) doc tep do (localfile) va gui ve manager.
 Khong dung rsyslog/journald cua may Console. Hai container nam trong compose chinh (profile "syslog"), chi chay khi bam "Bat syslog"."""
+import contextlib
 import os
 import re
 import subprocess
@@ -76,10 +77,20 @@ def chuan_bi_tep():
     os.makedirs(dir_nhat_ky(), mode=0o755, exist_ok=True)
     for ten in ("syslog-agent-etc", "syslog-agent-queue"):
         os.makedirs(os.path.join(W.dir_du_lieu(), "volumes", ten), exist_ok=True)
+    giu_tep_ngay()
     ghi_nguyen_tu(os.path.join(dir_cau_hinh(), "rsyslog.conf"), rsyslog_conf().encode(), 0o644)
     ghi_nguyen_tu(os.path.join(dir_cau_hinh(), "ossec.conf"), ossec_conf().encode(), 0o644)
     ghi_nguyen_tu(os.path.join(W.dir_du_lieu(), ".env"), W.env_compose().encode(), 0o644)
     W.ghi_compose(W.ban_dang_chay() or W.PHIEN_BAN)          # compose cu (truoc 'syslog') chua co 2 dich vu nay
+
+
+def giu_tep_ngay(goc=None):
+    """Tao san tep rong cua hom nay va ngay mai (gio UTC, nhu trong container). Logcollector chi thu mo tep ngay moi vai lan roi bo: co san thi doc duoc ngay khi rsyslog ghi dong dau."""
+    goc = goc or dir_nhat_ky()
+    for d in (0, 1):
+        ten = time.strftime("switch-%Y-%m-%d.log", time.gmtime(time.time() + d * 86400))
+        with contextlib.suppress(OSError), open(os.path.join(goc, ten), "a"):
+            pass
 
 
 def don_cu(ngay=NGAY_GIU, goc=None):
@@ -105,6 +116,7 @@ def _vong_don_cu():
 
     def vong():
         while W.doc_syslog()[0]:
+            giu_tep_ngay()
             don_cu()
             time.sleep(6 * 3600)
         _DON["chay"] = False
@@ -148,11 +160,11 @@ def khoi_dong_bo_nhan():
 
 
 def cho_agent_ket_noi(han=180):
-    """Doi agent bao 'Connected to the manager' trong nhat ky container. Tra True/False."""
+    """Doi manager bao agent 'console-syslog' la 'active' (hoi API). Tra True/False."""
     ket = time.time() + han
+    pw = W.bao_dam_bi_mat()["WAZUH_MANAGER_API_PASSWORD"]
     while time.time() < ket:
-        r = W._chay(["docker", "logs", "--tail", "300", CONTAINER_AGENT], timeout=30)
-        if re.search(r"Connected to (the )?(enrollment|manager|server)|Connected to the manager", (r.stdout or "") + (r.stderr or ""), re.I):
+        if W.trang_thai_agent(W.TEN_AGENT_SYSLOG, pw) == "active":
             return True
         time.sleep(5)
     return False

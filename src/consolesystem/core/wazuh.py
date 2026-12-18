@@ -737,6 +737,22 @@ def tao_token_agent(ip, mat_khau_api, mo=urllib.request.urlopen):
         return None, "Không xin được token ghi danh: %s" % type(e).__name__
 
 
+def trang_thai_agent(ten, mat_khau_api, mo=urllib.request.urlopen):
+    """Trang thai ('active', 'pending', 'disconnected'...) cua agent theo ten, hoi manager qua API 55000 (loopback, kiem chung chi). Khong co / loi -> None."""
+    try:
+        import base64
+        import urllib.parse
+        ctx = ssl.create_default_context(cafile=os.path.join(dir_bi_mat(), "certs", "root-ca.pem"))
+        r = urllib.request.Request("https://127.0.0.1:55000/security/user/authenticate?raw=true", method="POST",
+                                   headers={"Authorization": "Basic " + base64.b64encode(("wazuh:" + mat_khau_api).encode()).decode()})
+        jwt = mo(r, timeout=15, context=ctx).read().decode().strip()
+        r2 = urllib.request.Request("https://127.0.0.1:55000/agents?select=status&name=" + urllib.parse.quote(ten, safe=""), headers={"Authorization": "Bearer " + jwt})
+        ds = json.loads(mo(r2, timeout=15, context=ctx).read().decode()).get("data", {}).get("affected_items") or []
+        return ds[0].get("status") if ds else None
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+
+
 # ------------------------------------------------------------------------------------------------- bat / tat (nen) + tien do
 def doc_tien_do():
     try:

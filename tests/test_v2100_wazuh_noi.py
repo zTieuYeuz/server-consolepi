@@ -618,3 +618,27 @@ def test_don_cu_chi_xoa_tep_switch_cu(tmp_path):
     t = time.time() - 30 * 86400
     os.utime(cu, (t, t)); os.utime(la, (t, t))
     assert SL.don_cu(14, str(tmp_path)) == 1 and not cu.exists() and moi.exists() and la.exists()
+
+
+def test_giu_tep_ngay_tao_hom_nay_va_ngay_mai(tmp_path):
+    from consolesystem.core import wazuh_syslog as SL
+    SL.giu_tep_ngay(str(tmp_path))
+    ten = sorted(os.listdir(tmp_path))
+    assert len(ten) == 2 and all(__import__("re").fullmatch(r"switch-\d{4}-\d{2}-\d{2}\.log", t) for t in ten)
+    SL.giu_tep_ngay(str(tmp_path))                                  # chay lai khong loi / khong doi
+    assert sorted(os.listdir(tmp_path)) == ten
+
+
+def test_trang_thai_agent_hoi_api_theo_ten(may):
+    class Rsp:
+        def __init__(self, b): self.b = b
+        def read(self): return self.b
+    os.makedirs(W.dir_bi_mat() + "/certs", exist_ok=True)
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "/dev/null", "-out", W.dir_bi_mat() + "/certs/root-ca.pem", "-subj", "/CN=ca", "-days", "2"], capture_output=True)
+    goi = []
+
+    def mo(req, timeout=0, context=None):
+        goi.append(req.full_url)
+        return Rsp(b"JWT" if "authenticate" in req.full_url else json.dumps({"data": {"affected_items": [{"status": "active"}]}}).encode())
+    assert W.trang_thai_agent("console-syslog", "pw", mo) == "active" and "name=console-syslog" in goi[-1]
+    assert W.trang_thai_agent("x&y", "pw", lambda *a, **k: Rsp(b"{}")) is None
