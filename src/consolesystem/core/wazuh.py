@@ -256,11 +256,12 @@ def thu_het_token_api():
 
 # ------------------------------------------------------------------------------------------------- syslog + tuong lua
 def dai_syslog_hop_le(xau):
-    """Mot IP hoac dai CIDR cu the. Cam rong ca mang (0.0.0.0/0, ::/0) va moi xau la: gia tri nay di vao luat nft."""
+    """Mot IP hoac dai CIDR cu the (IPv4 tu /8, IPv6 tu /32: 'nua Internet' nhu 0.0.0.0/1 khong duoc). Moi xau la bi cam: gia tri nay di vao luat nft."""
     if not isinstance(xau, str) or len(xau) > 50 or xau.strip() != xau or not all(c in "0123456789abcdefABCDEF.:/" for c in xau):
         return False
     try:
-        return ipaddress.ip_network(xau, strict=False).prefixlen > 0
+        mang = ipaddress.ip_network(xau, strict=False)
+        return mang.prefixlen >= (8 if mang.version == 4 else 32)
     except ValueError:
         return False
 
@@ -364,7 +365,7 @@ def dat_syslog(bat, dai_ip=None):
     """Bat/tat nhan syslog: 514 udp/tcp tu dai IP + bo nhan (rsyslog + agent cuc bo, chay nen). Nap nft truoc, ghi trang thai sau (nap loi -> khong ghi). Tra (ok, tb).
     Bo nhan chay o nen (tai anh, xin token, cho ket noi): that bai -> TU THU HOI (tat cong 514, tat bo nhan) va ghi loi vao tien do."""
     if bat and not dai_syslog_hop_le(dai_ip):
-        return False, "Dải IP không hợp lệ: nhập một IP hoặc dải CIDR cụ thể (không cho cả mạng 0.0.0.0/0)."
+        return False, "Dải IP không hợp lệ: nhập một IP hoặc dải CIDR cụ thể (IPv4 từ /8, IPv6 từ /32; không cho cả mạng hay nửa Internet)."
     if bat:
         from consolesystem.core import wazuh_syslog as SL
         if SL.dung_luong_loi():

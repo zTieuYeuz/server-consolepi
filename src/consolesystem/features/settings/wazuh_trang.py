@@ -165,8 +165,9 @@ def _khung(origin, chuyen):
         if ma is None:
             return None
         src = origin + "/_cs/chuyen?ma=" + ma
-    r = make_response(render_page('<div class="gs-khung"><iframe src="%s" title="Wazuh" referrerpolicy="no-referrer"></iframe></div>' % _E(src), active="/wazuh-vao", title="Wazuh", extra_css=_CSS, an_tieu_de=True))
-    r.headers["Content-Security-Policy"] = "frame-src %s; frame-ancestors 'self'; base-uri 'self'; object-src 'none'" % origin
+    r = make_response(render_page('<div class="gs-khung"><iframe src="%s" title="Wazuh" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe></div>' % _E(src), active="/wazuh-vao", title="Wazuh", extra_css=_CSS, an_tieu_de=True))
+    r.headers["Content-Security-Policy"] = "frame-src %s; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" % origin
+    r.headers["Cache-Control"] = "no-store"          # ma chuyen phien nam trong HTML: Back khong duoc dung lai ma cu
     return r
 
 

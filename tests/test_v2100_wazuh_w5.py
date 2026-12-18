@@ -132,3 +132,16 @@ def test_v22_doi_cau_hinh_rsyslog_doi_compose_de_tao_lai_container(monkeypatch):
 def test_v23_tep_ngay_tao_san_quyen_0640(tmp_path):
     SL.giu_tep_ngay(str(tmp_path))
     assert {oct(os.stat(tmp_path / n).st_mode & 0o777) for n in os.listdir(tmp_path)} == {"0o640"}
+
+
+@pytest.mark.parametrize("dai,ok", [("192.168.1.0/24", True), ("10.0.0.0/8", True), ("192.168.1.5", True), ("fd00::/48", True),
+                                    ("0.0.0.0/0", False), ("0.0.0.0/1", False), ("128.0.0.0/1", False), ("10.0.0.0/7", False), ("::/1", False), ("fd00::/16", False)])
+def test_v23_dai_syslog_khong_cho_nua_internet(dai, ok):
+    assert W.dai_syslog_hop_le(dai) is ok
+
+
+def test_v24_khung_iframe_co_sandbox_khong_cho_dieu_huong_cua_so_chinh():
+    import re
+    ma = open(os.path.join(os.path.dirname(__file__), "..", "src/consolesystem/features/settings/wazuh_trang.py"), encoding="utf-8").read()
+    sb = re.search(r'<iframe[^>]*sandbox="([^"]+)"', ma).group(1).split()
+    assert "allow-scripts" in sb and "allow-same-origin" in sb and "allow-top-navigation" not in sb and "allow-top-navigation-by-user-activation" not in sb
