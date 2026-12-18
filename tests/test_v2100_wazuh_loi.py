@@ -57,6 +57,10 @@ def test_nft_chi_dung_bang_rieng_va_chan_cong_noi_bo():
     for p in ("5000", "8880", "8001-8012", "3001", "4822"):
         assert p in t
     assert "console-wazuh.slice" in t and "skuid != { 0, 33 }" in t      # 5601/9200/55000 chi root + nginx
+    for dong in t.splitlines():                                          # moi luat loopback IPv4 phai co ban IPv6 (hook bao mat)
+        if "ip daddr 127.0.0.0/8" in dong:
+            assert dong.replace("ip daddr 127.0.0.0/8", "ip6 daddr ::1") in t
+    assert "{ 3001," in t
     assert "dport 514" in t and "drop" in t                              # tat syslog: 514 bi chan
 
 

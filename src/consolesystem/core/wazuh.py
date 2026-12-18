@@ -87,6 +87,7 @@ def nft_luat(uid_nginx, syslog=False, dai_ip=None):
     if syslog and not dai_syslog_hop_le(dai_ip):
         raise ValueError("dai IP syslog khong hop le")
     ds = ", ".join(str(p) for p in CONG_LOOPBACK)
+    noi_bo = CONG_CONSOLE_NOI_BO.replace("{ ", "{ 3001, ")      # + cong Kuma
     if syslog:
         v6 = ":" in dai_ip
         syslog_in = (f"    {'ip6' if v6 else 'ip'} saddr {dai_ip} meta l4proto {{ udp, tcp }} th dport 514 accept\n"
@@ -102,10 +103,10 @@ table inet {BANG_NFT} {{
 {syslog_in}  }}
   chain output {{
     type filter hook output priority 0; policy accept;
-    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {CONG_CONSOLE_NOI_BO} ip daddr 127.0.0.0/8 reject with tcp reset
-    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {CONG_CONSOLE_NOI_BO} ip6 daddr ::1 reject with tcp reset
-    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport 3001 ip daddr 127.0.0.0/8 reject with tcp reset
+    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {noi_bo} ip daddr 127.0.0.0/8 reject with tcp reset
+    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {noi_bo} ip6 daddr ::1 reject with tcp reset
     meta l4proto tcp tcp dport {{ {ds} }} ip daddr 127.0.0.0/8 meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
+    meta l4proto tcp tcp dport {{ {ds} }} ip6 daddr ::1 meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
   }}
 }}
 """
