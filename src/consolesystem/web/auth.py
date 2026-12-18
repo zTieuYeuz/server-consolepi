@@ -557,6 +557,7 @@ MFA_TEMPLATE = _taisan.doc("web/auth.MFA_TEMPLATE.html")
 _DUOC_PHEP_KHI_CHUA_CAI_MFA = ("/tai-khoan", "/logout", "/login", "/thuong-hieu", "/favicon.ico", "/static")
 
 
+GHI_MOC_GIAY = 60              # ghi moc hoat dong toi da 1 lan/phut (khong viet lai cookie moi yeu cau)
 NHAN_ROI_GIAY = 8 * 3600       # 2.0.15: khong thao tac 8 gio thi het phien (tran tuyet doi van 7 ngay o permanent_session_lifetime)
 
 
@@ -577,10 +578,17 @@ def _het_nhan_roi():
     import time as _t
     bay_gio, truoc = _t.time(), session.get("hoat_dong")
     if _qua_han_nhan_roi():
+        _thu_hoi_phien_wazuh()
         session.clear()
         return True
-    if not isinstance(truoc, (int, float)) or (_la_thao_tac_that() and bay_gio - truoc > 60):
+    if not isinstance(truoc, (int, float)) or (_la_thao_tac_that() and bay_gio - truoc > GHI_MOC_GIAY):
         session["hoat_dong"] = bay_gio                    # ghi toi da 1 lan/phut: khong viet lai cookie moi yeu cau
+        if session.get("wz_sid"):                         # cookie Wazuh (ten phu) song theo phien Console: cung moc nhan roi
+            try:
+                from consolesystem.core import wazuh_phien as _wp
+                _wp.ghi_hoat_dong(session["wz_sid"], bay_gio)
+            except Exception as e:        # noqa: BLE001 - loi kho chi lam cookie Wazuh het som (an toan), khong chan Console
+                _bo_qua(e, "wazuh.ghi_hoat_dong")
     return False
 
 
@@ -856,8 +864,8 @@ def register_auth(app):
         try:
             n = nguoi_hien_tai()
             if n is None:
-                ck = request.cookies.get(_wp.TEN_COOKIE)
-                r = _wp.tra_phien(ck) if ck else None
+                ck, host = request.cookies.get(_wp.TEN_COOKIE), _wz.ten_phu_cua_host(request.headers.get("X-CS-Wz-Host"))
+                r = _wp.tra_phien(ck, host, NHAN_ROI_GIAY) if ck and host else None
                 n = _nguoi_tu_phien(r["ten"], r["uid"], r["ver"], r["mfa_ok"]) if r else None
             ma, ten, vt = _wz.quyet_dinh_cong(n)
         except Exception as e:        # noqa: BLE001 - kho nguoi dung hong: khong bao gio mo cong
@@ -869,9 +877,11 @@ def register_auth(app):
     def nginx_auth_wazuh_doi():
         """nginx (nguon Wazuh, ten phu) doi MA chuyen phien (tham so `ma` trong URI goc, header X-CS-Wz-Uri; dung 1 lan, <= 60 giay) lay cookie rieng cua nguon Wazuh: 200 + X-CS-Wz-Cookie/X-CS-Wz-Giay, khac -> 403."""
         from consolesystem.core import wazuh_phien as _wp
+        from consolesystem.core import wazuh as _wz
         m = _re.search(r"[?&]ma=([0-9a-f]{64})(?:&|$)", request.headers.get("X-CS-Wz-Uri", ""))
         try:
-            kq = _wp.doi_ma(m.group(1) if m else "")
+            host = _wz.ten_phu_cua_host(request.headers.get("X-CS-Wz-Host"))
+            kq = _wp.doi_ma(m.group(1), host, NHAN_ROI_GIAY) if m and host else None
         except Exception as e:        # noqa: BLE001 - loi kho: tu choi
             print("[wazuh] loi doi ma chuyen phien: %s" % type(e).__name__, flush=True)
             return "", 403

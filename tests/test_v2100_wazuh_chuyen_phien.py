@@ -16,6 +16,10 @@ from consolesystem.core import wazuh_phien as WP  # noqa: E402
 from test_v2011_rdp_phien import ENV, app, kho  # noqa: E402,F401
 
 
+H = "wazuh.example.com"
+NR = 8 * 3600        # = web.auth.NHAN_ROI_GIAY
+
+
 @pytest.fixture
 def phien(tmp_path, monkeypatch):
     monkeypatch.setattr(WP.DD, "THU_MUC_DU_LIEU", str(tmp_path / "wp"))
@@ -28,42 +32,79 @@ def phien(tmp_path, monkeypatch):
 
 # ------------------------------------------------------------------------------------------------- kho ma/phien
 def test_ma_dung_mot_lan_het_han_sau_60_giay_va_chi_luu_bam(phien):
-    ma = WP.tao_ma("u1", "an", 1, True, "sid1", bay_gio=1000)
-    assert WP.doi_ma(ma, bay_gio=1010) is not None and WP.doi_ma(ma, bay_gio=1011) is None          # lan 2: het
-    m2 = WP.tao_ma("u1", "an", 1, True, "sid1", bay_gio=1000)
-    assert WP.doi_ma(m2, bay_gio=1000 + WP.HAN_MA + 1) is None                                       # qua 60 giay
-    m3 = WP.tao_ma("u1", "an", 1, True, "sid1")
+    ma = WP.tao_ma("u1", "an", 1, True, "sid1", H, bay_gio=1000)
+    assert WP.doi_ma(ma, H, NR, bay_gio=1010) is not None and WP.doi_ma(ma, H, NR, bay_gio=1011) is None          # lan 2: het
+    m2 = WP.tao_ma("u1", "an", 1, True, "sid1", H, bay_gio=1000)
+    assert WP.doi_ma(m2, H, NR, bay_gio=1000 + WP.HAN_MA + 1) is None                                       # qua 60 giay
+    m3 = WP.tao_ma("u1", "an", 1, True, "sid1", H)
     assert ma not in open(WP._tep(), encoding="utf-8").read() and m3 not in open(WP._tep(), encoding="utf-8").read()      # khong luu ma goc
     for xau in ("", "x" * 64, "A" * 64, None, "ab" * 33, "../etc/passwd"):
-        assert WP.doi_ma(xau) is None
+        assert WP.doi_ma(xau, H, NR) is None
 
 
 def test_ma_doi_dong_thoi_chi_mot_nguoi_thang(phien):
     import threading
-    ma = WP.tao_ma("u1", "an", 1, True, "s")
+    ma = WP.tao_ma("u1", "an", 1, True, "s", H)
     kq = []
-    ts = [threading.Thread(target=lambda: kq.append(WP.doi_ma(ma))) for _ in range(8)]
+    ts = [threading.Thread(target=lambda: kq.append(WP.doi_ma(ma, H, NR))) for _ in range(8)]
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert sum(1 for k in kq if k) == 1
 
 
 def test_phien_het_han_va_thu_hoi(phien):
-    ck, giay = WP.doi_ma(WP.tao_ma("u1", "an", 3, True, "s1", bay_gio=100), bay_gio=100)
-    assert giay == WP.HAN_PHIEN and WP.tra_phien(ck, bay_gio=101) == {"uid": "u1", "ten": "an", "ver": 3, "mfa_ok": True, "sid": "s1"}
-    assert WP.tra_phien(ck, bay_gio=100 + WP.HAN_PHIEN + 1) is None
-    ck2, _ = WP.doi_ma(WP.tao_ma("u2", "bo", 1, True, "s2"))
-    assert WP.thu_hoi_sid("s1") == 0 or True
-    ck3, _ = WP.doi_ma(WP.tao_ma("u1", "an", 1, True, "s1"))
-    assert WP.thu_hoi_sid("s1") >= 1 and WP.tra_phien(ck3) is None and WP.tra_phien(ck2) is not None       # chi phien Console do
-    assert WP.thu_hoi_uid("u2") >= 1 and WP.tra_phien(ck2) is None
+    t = time.time()
+    ck, giay = WP.doi_ma(WP.tao_ma("u1", "an", 3, True, "s1", H, bay_gio=t), H, NR, bay_gio=t)
+    assert giay == WP.HAN_TUYET_DOI and WP.tra_phien(ck, H, NR, bay_gio=t + 1) == {"uid": "u1", "ten": "an", "ver": 3, "mfa_ok": True, "sid": "s1"}
+    ck2, _ = WP.doi_ma(WP.tao_ma("u2", "bo", 1, True, "s2", H), H, NR)
+    assert WP.thu_hoi_sid("s1") >= 1 and WP.tra_phien(ck, H, NR, bay_gio=t + 1) is None and WP.tra_phien(ck2, H, NR) is not None       # chi phien Console do
+    assert WP.thu_hoi_uid("u2") >= 1 and WP.tra_phien(ck2, H, NR) is None
     assert WP.thu_hoi_sid(None) == 0
+
+
+B = 10**6      # bay_gio=0 bi coi la 'khong co'
+
+
+def test_cookie_song_theo_nhan_roi_cua_phien_console_khong_co_dinh_8_gio(phien):
+    ck, _ = WP.doi_ma(WP.tao_ma("u1", "an", 1, True, "s1", H, bay_gio=B), H, 100, bay_gio=B)
+    assert WP.tra_phien(ck, H, 100, bay_gio=B + 100) is not None and WP.tra_phien(ck, H, 100, bay_gio=B + 101) is None           # nhan roi 100 giay: het o giay 101
+    ck, _ = WP.doi_ma(WP.tao_ma("u1", "an", 1, True, "s1", H, bay_gio=B), H, 100, bay_gio=B)
+    for t in (90, 180, 270):                                                                                          # Console bao hoat dong -> keo dai
+        WP.ghi_hoat_dong("s1", bay_gio=B + t)
+        assert WP.tra_phien(ck, H, 100, bay_gio=B + t + 50) is not None
+    assert WP.tra_phien(ck, H, 100, bay_gio=B + 270 + 101) is None                                                        # roi lai 100 giay -> het
+    WP.ghi_hoat_dong("khac", bay_gio=B + 400)                                                                             # phien Console khac khong keo dai ho
+    assert WP.tra_phien(ck, H, 100, bay_gio=B + 372) is None
+    ck, _ = WP.doi_ma(WP.tao_ma("u1", "an", 1, True, "s1", H, bay_gio=B + 1000), H, 10**9, bay_gio=B + 1000)
+    assert WP.tra_phien(ck, H, 10**9, bay_gio=B + 1000 + WP.HAN_TUYET_DOI - 1) is not None and WP.tra_phien(ck, H, 10**9, bay_gio=B + 1000 + WP.HAN_TUYET_DOI + 1) is None      # tran cung
+
+
+def test_ma_doi_phien_console_da_nhan_roi_bi_tu_choi(phien):
+    ma = WP.tao_ma("u1", "an", 1, True, "s1", H, bay_gio=B)
+    assert WP.doi_ma(ma, H, 30, bay_gio=B + 31) is None                                   # ma con han 60 giay nhung phien Console da nhan roi 31 > 30 giay
+
+
+def test_ma_va_cookie_gan_dung_ten_phu(phien):
+    ma = WP.tao_ma("u1", "an", 1, True, "s1", H)
+    assert WP.doi_ma(ma, "evil.example.com", NR) is None and WP.doi_ma(ma, None, NR) is None and WP.doi_ma(ma, H, NR) is None      # sai host: ma BI HUY (khong dung lai duoc)
+    ck, _ = WP.doi_ma(WP.tao_ma("u1", "an", 1, True, "s1", H), H, NR)
+    assert WP.tra_phien(ck, H, NR) is not None
+    assert WP.tra_phien(ck, "evil.example.com", NR) is None and WP.tra_phien(ck, None, NR) is None
+
+
+def test_ten_phu_cua_host_chi_khop_chinh_xac(phien):
+    assert W.ten_phu_cua_host(H) is None                                              # chua dat ten phu
+    W.dat_ten_phu(H, "console.example.com")
+    for ok in (H, "WAZUH.example.com", H + ":443", H + ":8446"):
+        assert W.ten_phu_cua_host(ok) == H, ok
+    for sai in ("evil.example.com", "x." + H, H + ".evil.com", "wazuhXexample.com", H + ":9999", H + ":", H + "\n", "", None, "console.example.com", "192.168.1.5:8446", H + "@evil.com", H + ":443:1"):
+        assert W.ten_phu_cua_host(sai) is None, sai
 
 
 def test_kho_hong_thi_rong_khong_loi(phien):
     os.makedirs(os.path.dirname(WP._tep()), exist_ok=True)
     open(WP._tep(), "w").write("{hong")
-    assert WP.tra_phien("ab" * 32) is None and WP.tao_ma("u", "a", 1, True, "s")
+    assert WP.tra_phien("ab" * 32, H, NR) is None and WP.tao_ma("u", "a", 1, True, "s", H)
 
 
 # ------------------------------------------------------------------------------------------------- Flask that
@@ -88,16 +129,16 @@ def _dn_mfa(app, ten, nhom, host="console.example.com"):
     return c, uid
 
 
-def _doi(app, ma):
+def _doi(app, ma, host=H):
     c = app.test_client()
-    return c, c.get("/_auth-wazuh-doi", headers={"X-CS-Wz-Uri": "/_cs/chuyen?ma=" + ma}, environ_overrides=ENV)
+    return c, c.get("/_auth-wazuh-doi", headers={"X-CS-Wz-Uri": "/_cs/chuyen?ma=" + ma, "X-CS-Wz-Host": host}, environ_overrides=ENV)
 
 
-def _hoi(app, ck, **kw):
+def _hoi(app, ck, host=H, **kw):
     c = app.test_client()
     if ck:
         c.set_cookie("__Host-cs-wz", ck)
-    return c.get("/_auth-wazuh", environ_overrides=ENV, **kw)
+    return c.get("/_auth-wazuh", headers={"X-CS-Wz-Host": host}, environ_overrides=ENV, **kw)
 
 
 def _ma_tu_khung(html):
@@ -127,7 +168,7 @@ def test_khung_qua_cloudflare_dung_ten_phu_va_ma_chuyen_phien(app, kho, phien):
     # 2) doi ma -> cookie
     _, d = _doi(app, ma)
     ck = d.headers["X-CS-Wz-Cookie"]
-    assert d.status_code == 200 and d.headers["X-CS-Wz-Giay"] == str(WP.HAN_PHIEN) and d.headers["Cache-Control"] == "no-store"
+    assert d.status_code == 200 and d.headers["X-CS-Wz-Giay"] == str(WP.HAN_TUYET_DOI) and d.headers["Cache-Control"] == "no-store"
     # 3) ma chi dung mot lan
     assert _doi(app, ma)[1].status_code == 403 and _doi(app, "x" * 64)[1].status_code == 403 and _doi(app, "")[1].status_code == 403
     # 4) cookie rieng -> Console quyet dinh moi lan
@@ -193,17 +234,17 @@ def test_get_tac_dung_phu_tu_wazuh_cung_may_khac_cong_bi_chan(app, kho, phien):
 
 
 def test_gioi_han_moi_nguoi_khong_lam_day_kho_nguoi_khac(phien):
-    m = [WP.tao_ma("u1", "an", 1, True, "s%d" % i) for i in range(WP.TOI_DA_MA_UID + 3)]
+    m = [WP.tao_ma("u1", "an", 1, True, "s%d" % i, H) for i in range(WP.TOI_DA_MA_UID + 3)]
     d = {k: v for k, v in __import__("json").load(open(WP._tep())).items()}
     assert sum(1 for v in d["ma"].values() if v["uid"] == "u1") == WP.TOI_DA_MA_UID
-    assert WP.doi_ma(m[-1]) is not None and WP.doi_ma(m[0]) is None                      # bo cai CU, giu cai MOI
-    kia = WP.tao_ma("u2", "bo", 1, True, "x")
-    assert kia and WP.doi_ma(kia)
-    a = WP.tao_ma("u3", "c", 1, True, "same")
-    b = WP.tao_ma("u3", "c", 1, True, "same")                                              # cung phien Console xin lai -> ma cu mat
-    assert WP.doi_ma(a) is None and WP.doi_ma(b) is not None
+    assert WP.doi_ma(m[-1], H, NR) is not None and WP.doi_ma(m[0], H, NR) is None                      # bo cai CU, giu cai MOI
+    kia = WP.tao_ma("u2", "bo", 1, True, "x", H)
+    assert kia and WP.doi_ma(kia, H, NR)
+    a = WP.tao_ma("u3", "c", 1, True, "same", H)
+    b = WP.tao_ma("u3", "c", 1, True, "same", H)                                              # cung phien Console xin lai -> ma cu mat
+    assert WP.doi_ma(a, H, NR) is None and WP.doi_ma(b, H, NR) is not None
     for i in range(25):
-        WP.doi_ma(WP.tao_ma("u4", "d", 1, True, "t%d" % i))
+        WP.doi_ma(WP.tao_ma("u4", "d", 1, True, "t%d" % i, H), H, NR)
     assert sum(1 for v in __import__("json").load(open(WP._tep()))["phien"].values() if v["uid"] == "u4") == 20
 
 
@@ -213,3 +254,45 @@ def test_khung_khong_cap_ma_cho_nguoi_chua_du_dieu_kien(app, kho, phien):
     r = c.get("/wazuh-vao", headers={"Host": "console.example.com", "Cf-Ray": "1"}, environ_overrides=ENV)
     assert r.status_code == 403 and "_cs/chuyen" not in r.get_data(as_text=True)
     assert not __import__("json").load(open(WP._tep()))["ma"] if os.path.exists(WP._tep()) else True
+
+
+def test_ten_phu_khac_hoac_ip_lan_khong_doi_duoc_ma_va_cookie_khong_dung_o_host_khac(app, kho, phien):
+    W.dat_ten_phu(H, "console.example.com")
+    c, _ = _dn_mfa(app, "nv.wz11", [_quyen()])
+    ma = _ma_tu_khung(c.get("/wazuh-vao", headers={"Host": "console.example.com", "Cf-Ray": "1"}, environ_overrides=ENV).get_data(as_text=True))
+    assert _doi(app, ma, "evil.example.com")[1].status_code == 403 and _doi(app, ma, "192.168.1.5:8446")[1].status_code == 403       # host sai bi tu choi truoc khi cham kho ma
+    ck = _doi(app, ma)[1].headers["X-CS-Wz-Cookie"]
+    assert _hoi(app, ck).status_code == 200
+    assert _hoi(app, ck, "evil.example.com").status_code == 401 and _hoi(app, ck, "192.168.1.5:8446").status_code == 401
+    assert _doi(app, "0" * 64, H)[1].status_code == 403
+
+
+def test_phien_console_nhan_roi_cat_cookie_wazuh_o_request_ke_tiep(app, kho, phien, monkeypatch):
+    from consolesystem.web import auth as A
+    monkeypatch.setattr(A, "NHAN_ROI_GIAY", 3)
+    W.dat_ten_phu(H, "console.example.com")
+    c, _ = _dn_mfa(app, "nv.wz12", [_quyen()])
+    ma = _ma_tu_khung(c.get("/wazuh-vao", headers={"Host": "console.example.com", "Cf-Ray": "1"}, environ_overrides=ENV).get_data(as_text=True))
+    ck = _doi(app, ma)[1].headers["X-CS-Wz-Cookie"]
+    assert _hoi(app, ck).status_code == 200
+    time.sleep(3.2)
+    assert _hoi(app, ck).status_code == 401                                          # Console nhan roi qua 3 giay -> cookie Wazuh vo hieu o request ke tiep
+    c2, _ = _dn_mfa(app, "nv.wz13", [_quyen()])
+    ma = _ma_tu_khung(c2.get("/wazuh-vao", headers={"Host": "console.example.com", "Cf-Ray": "1"}, environ_overrides=ENV).get_data(as_text=True))
+    ck2 = _doi(app, ma)[1].headers["X-CS-Wz-Cookie"]
+    monkeypatch.setattr(A, "GHI_MOC_GIAY", 0)                                       # ghi moc moi thao tac that (mac dinh 1 phut)
+    time.sleep(2)
+    c2.post("/api/khong-co", headers={"Host": "console.example.com"}, environ_overrides=ENV)      # thao tac that tren Console -> moc moi, bao cho Wazuh
+    time.sleep(1.5)
+    assert _hoi(app, ck2).status_code == 200                                         # 3,5 giay tu luc cap nhung Console vua hoat dong 1,5 giay truoc -> con song
+    time.sleep(3.2)
+    c2.get("/", headers={"Host": "console.example.com", "Accept": "text/html"}, environ_overrides=ENV)      # Console tu thay minh het han -> thu hoi ngay
+    assert _hoi(app, ck2).status_code == 401
+
+
+def test_nginx_chuyen_chi_nhan_dung_ten_phu_va_chuyen_host_cho_console(phien):
+    ssl = ["ssl_certificate /a.crt;", "ssl_certificate_key /a.key;"]
+    t = W.nginx_conf(ssl, H, "console.example.com")
+    assert 'map $http_host $cs_wz_la_phu' in t and '"~*^wazuh\\.example\\.com(:[0-9]+)?$" 1;' in t and "if ($cs_wz_la_phu = 0) { return 403; }" in t
+    assert t.count("proxy_set_header        X-CS-Wz-Host $http_host;") == 2 and "Domain=" not in t         # cookie host-only (khong Domain), Console nhan Host that
+    assert "/_cs/chuyen" not in W.nginx_conf(ssl) and "cs_wz_la_phu" in W.nginx_conf(ssl)

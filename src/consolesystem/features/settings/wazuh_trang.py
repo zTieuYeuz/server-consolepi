@@ -160,7 +160,7 @@ def _khung(origin, chuyen):
         sid = session.get("wz_sid")
         if not sid:
             sid = session["wz_sid"] = secrets.token_hex(8)
-        ma = WP.tao_ma(session.get("uid"), session.get("user"), session.get("ver"), session.get("mfa_ok"), sid)
+        ma = WP.tao_ma(session.get("uid"), session.get("user"), session.get("ver"), session.get("mfa_ok"), sid, WZ.doc_ten_phu()[0])
         if ma is None:
             return None
         src = origin + "/_cs/chuyen?ma=" + ma

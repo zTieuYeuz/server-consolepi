@@ -19,7 +19,7 @@ def test_sua_bao_mat_bat_xff_va_proxy_giu_basic():
     assert re.search(r"basic_internal_auth_domain:.*?http_enabled: true", c, re.S)       # tai khoan he thong van vao bang basic
     assert re.search(r"jwt_auth_domain:.*?http_enabled: false", c, re.S) and "anonymous_auth_enabled: false" in c
     assert '- "cs_wazuh_admin"' in m and "cs_wazuh_read:" in m and "cs_wazuh_read:" in r
-    assert re.search(r'kibana_read_only:\n  reserved: false\n  backend_roles:\n  - "cs_wazuh_read"', m)
+    assert "kibana_read_only" not in m        # vai nay lam app wz-home 'Application Not Found' voi vai chi xem (wazuh-4)
 
 
 def test_sua_bao_mat_tep_doi_dang_thi_bao_loi():

@@ -662,9 +662,7 @@ def sua_bao_mat(cfg, roles_mapping, roles):
     if c == cfg or m == roles_mapping or not re.search(r"proxy_auth_domain:.*?http_enabled: true", c, re.S) or not re.search(r"xff:\s*\n\s*enabled: true", c):
         raise ValueError("Tệp bảo mật mặc định của ảnh Wazuh đổi dạng: không áp được đăng nhập một lần.")
     m += '\ncs_wazuh_read:\n  reserved: false\n  backend_roles:\n  - "cs_wazuh_read"\n  description: "Console System: Wazuh chi xem"\n'
-    if "\nkibana_read_only:" in m:
-        raise ValueError("Tệp bảo mật mặc định của ảnh Wazuh đã có kibana_read_only: cần xem lại.")
-    m += 'kibana_read_only:\n  reserved: false\n  backend_roles:\n  - "cs_wazuh_read"\n'
+    # KHONG anh xa kibana_read_only: vai do bat readonly_mode cua plugin bao mat Dashboard -> app wz-home thanh 'Application Not Found'. Chi doc do cs_wazuh_read (Indexer) + vai readonly (API Wazuh) bao dam.
     return c, m, roles.rstrip("\n") + "\n" + VAI_DOC
 
 
@@ -798,6 +796,14 @@ def doc_ten_phu():
         return None, None
 
 
+def ten_phu_cua_host(host_header):
+    """Header Host cua request toi nguon Wazuh: khop CHINH XAC ten phu da luu (khong phan biet hoa/thuong, cong tuy chon 443/CONG_WAZUH_WEB) -> tra ten phu; khong thi None.
+    Ten khac cung mien goc (ke chiem ten phu anh em) khong bao gio khop."""
+    tp, _ = doc_ten_phu()
+    m = re.fullmatch(r"([a-z0-9.-]{1,253})(?::(\d{1,5}))?", (host_header or "").lower())
+    return tp if tp and m and m.group(1) == tp and m.group(2) in (None, "443", str(CONG_WAZUH_WEB)) else None
+
+
 def dat_ten_phu(ten_phu, ten_console):
     """Luu (hoac xoa neu rong) ten phu, ghi lai nginx neu Wazuh dang bat. Tra (ok, tb)."""
     if not ten_phu and not ten_console:
@@ -845,25 +851,28 @@ def nginx_conf(ssl_dong, ten_phu=None, ten_console=None):
     ma_sai = "Mã chuyển phiên hết hạn hoặc đã dùng. Quay lại Console và mở lại tab Wazuh."
     dn = ('<!doctype html><meta charset=utf-8><title>Wazuh</title><body style="font-family:sans-serif;margin:2em">'
           'Phiên Console đã hết hạn hoặc chưa đăng nhập. <a target="_top" href="$cs_wz_console/login">Đăng nhập Console</a> rồi mở lại tab Wazuh.</body>')
-    ten = ""
+    ten = phu = ""
     if ten_phu:
         h = ten_phu.replace(".", "\\.")
         ten = f'    "~*^{h}(:[0-9]+)?$" "https://{ten_console}";\n'
+        phu = f'    "~*^{h}(:[0-9]+)?$" 1;\n'
     ssl = "".join("    %s\n" % d for d in ssl_dong)
     chuyen = f"""
-    # Doi MA chuyen phien (<= 60 giay, 1 lan, do Console cap cho nguoi da dang nhap) lay cookie RIENG cua nguon Wazuh (HttpOnly, Secure, SameSite=Lax; het han <= 8 gio; Console dang xuat/thu quyen -> vo hieu ngay)
+    # Doi MA chuyen phien (<= 60 giay, 1 lan, do Console cap cho nguoi da dang nhap) lay cookie RIENG cua nguon Wazuh (HttpOnly, Secure, SameSite=Lax; song theo phien Console (nhan roi/dang xuat); Console dang xuat/thu quyen -> vo hieu ngay)
     location = /_cs_wz_doi {{
         internal;
         proxy_pass              http://127.0.0.1:5000/_auth-wazuh-doi;
         proxy_pass_request_body off;
         proxy_set_header        Content-Length "";
         proxy_set_header        Cookie "";
-        proxy_set_header        X-CS-Wz-Uri $request_uri;          # (auth_request: $arg_ma cua subrequest la rong; $request_uri la cua yeu cau goc)
+        proxy_set_header        X-CS-Wz-Uri $request_uri;
+        proxy_set_header        X-CS-Wz-Host $http_host;          # (auth_request: $arg_ma cua subrequest la rong; $request_uri la cua yeu cau goc)
         proxy_set_header        X-Forwarded-Proto $scheme;
         proxy_set_header        X-ConsolePi-Local "";
     }}
     location = /_cs/chuyen {{
         # Chong 'dang nhap ho' (login CSRF): ma cua NGUOI KHAC khong the dua vao trinh duyet nan nhan bang lien ket/dieu huong - chi nhan khi do KHUNG IFRAME cua trang Console (cung mien goc) goi.
+        if ($cs_wz_la_phu = 0) {{ return 403; }}          # chi dung TEN PHU da nhap (ten anh em cung mien/IP LAN: khong nhan ma)
         if ($http_sec_fetch_dest != "iframe") {{ return 403; }}
         if ($http_sec_fetch_site != "same-site") {{ return 403; }}
         auth_request /_cs_wz_doi;
@@ -893,6 +902,9 @@ map "$http_sec_fetch_dest|$http_sec_fetch_mode|$http_sec_fetch_site" $cs_wz_sfs 
 map $http_host $cs_wz_cha {{
     default "https://$host http://$host";
 {ten}}}
+map $http_host $cs_wz_la_phu {{
+    default 0;
+{phu}}}
 server {{
     listen {CONG_WAZUH_WEB} ssl;
     listen [::]:{CONG_WAZUH_WEB} ssl;
@@ -914,6 +926,7 @@ server {{
         proxy_set_header        X-Forwarded-For $remote_addr;
         proxy_set_header        X-ConsolePi-Local "";
         proxy_set_header        X-Original-URI "";
+        proxy_set_header        X-CS-Wz-Host $http_host;
     }}
 {chuyen}    location @cs_wz_dn {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 401 '{dn}'; }}
     location @cs_wz_cam {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 403 '{cam}'; }}
