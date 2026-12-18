@@ -116,3 +116,10 @@ def test_v22_tu_tat_ghi_doc_va_khong_bat_khi_o_day(tmp_path, monkeypatch):
     monkeypatch.setattr(SL, "dung_luong_loi", lambda goc=None: "O day.")
     ok, tb = W.dat_syslog(True, "192.168.1.0/24")
     assert not ok and "O day." in tb
+
+
+def test_v22_doi_cau_hinh_rsyslog_doi_compose_de_tao_lai_container(monkeypatch):
+    a = _dv()["syslog.rsyslog"]["environment"]
+    monkeypatch.setattr(SL, "BURST", 7)
+    b = yaml.safe_load(W.compose("5.0.0", "1g"))["services"]["syslog.rsyslog"]["environment"]
+    assert a != b and a[0].startswith("CS_CONF_SHA=")

@@ -481,6 +481,12 @@ def _han_che(ten):
     security_opt: ["no-new-privileges:true"]"""
 
 
+def _sha_conf(ten):
+    """Doi noi dung tep cau hinh bind-mount (rsyslog.conf/ossec.conf) -> bien moi truong doi -> compose TAO LAI container (up -d khong tu doc lai tep doi). Khong co no thi cap nhat Console khong ap ma cau hinh moi."""
+    from consolesystem.core import wazuh_syslog as SL
+    return hashlib.sha256(getattr(SL, ten)().encode()).hexdigest()[:16]
+
+
 def compose(phien_ban, heap="1g", digest=None):
     """docker-compose.yml (host network) THEO wazuh-docker v5.0.0 single-node: moi duong dan container giu nguyen, volume dat ten tro vao thu muc duoi data/wazuh va wazuh-du-lieu.
     Ten may wazuh.indexer/manager/dashboard -> 127.0.0.1 (extra_hosts) de chung chi chinh thuc dung nguyen. KHONG co 'ports:' (host network). Mat khau chi qua secrets (tep 600)."""
@@ -580,6 +586,8 @@ services:
     tmpfs: ["/var/spool/rsyslog", "/run", "/tmp"]
     mem_limit: 256m
     pids_limit: 256
+    environment:
+      - CS_CONF_SHA={_sha_conf("rsyslog_conf")}
     volumes:
       - ${{CS_WAZUH_DIR}}/syslog/rsyslog.conf:/etc/rsyslog.conf:ro
       - ${{CS_WAZUH_LON}}/syslog:/var/syslog-in
@@ -597,6 +605,7 @@ services:
     env_file: [{{path: "${{CS_WAZUH_BM}}/syslog-agent.env", required: false}}]
     environment:
       - WAZUH_AGENT_NAME={TEN_AGENT_SYSLOG}
+      - CS_CONF_SHA={_sha_conf("ossec_conf")}
     volumes:
       - wazuh-syslog-agent-etc:/var/ossec/etc
       - wazuh-syslog-agent-queue:/var/ossec/queue
