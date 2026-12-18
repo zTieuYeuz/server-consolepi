@@ -111,7 +111,7 @@ def test_khung_lan_cung_may_tro_cong_8446_va_csp_chi_cho_nguon_do(app, kho, phie
     c, _ = _dn_mfa(app, "nv.wz1", [_quyen()], "192.168.1.5")
     r = c.get("/wazuh-vao", headers={"Host": "192.168.1.5"}, environ_overrides=ENV)
     t = r.get_data(as_text=True)
-    assert r.status_code == 200 and 'src="https://192.168.1.5:8446/"' in t and 'referrerpolicy="no-referrer"' in t
+    assert r.status_code == 200 and 'src="https://192.168.1.5:8446/app/wz-home"' in t and 'referrerpolicy="no-referrer"' in t
     assert r.headers["Content-Security-Policy"].startswith("frame-src https://192.168.1.5:8446;") and "frame-ancestors 'self'" in r.headers["Content-Security-Policy"]
     assert "/wazuh/" not in t.replace("/wazuh-vao", "")                                                 # khong con duong /wazuh/ tren 443
 

@@ -29,6 +29,7 @@ CHUC_NANG = "wazuh"
 CONG_LOOPBACK = (9200, 5601, 55000)       # Indexer, Dashboard, API: 5601 root + nginx; 9200 va 55000 chi root + container Wazuh (nft)
 CONG_NOI_BO_KHAC = (9300, 9600, 1516)     # indexer transport, performance analyzer, cluster manager: host network se mo ra moi giao dien neu khong chan
 CONG_AUTHD = 1515                         # W3: authd nghe 0.0.0.0 nhung 5.0 ghi danh bang token qua 1517: DONG tu LAN (nft), manager van nghe de container dung noi bo
+VAO_WAZUH = "/app/wz-home"                # trang vao khung: Dashboard mac dinh (/) tra "Application Not Found" cho nguoi dung moi chua co route mac dinh
 CONG_WAZUH_WEB = 8446                     # nguon rieng cua Wazuh Dashboard (nginx HTTPS, auth_request toi Console): mo ra LAN khi Wazuh bat
 CONG_CONTAINER_CHO_PHEP = (9200, 9300, 9600, 5601, 55000, 1514, 1516, 1517)      # cong LOCAL ma container Wazuh duoc noi toi (them DNS toi resolver, xem nft_luat)
 CONG_AGENT = (1514, 1517)                 # 5.0: agent ghi danh + gui du lieu qua HTTPS 1517 (khong con 1515 / mat khau ghi danh); 1514 remoted. Mo cho ca LAN
@@ -864,14 +865,20 @@ def nginx_conf(ssl_dong, ten_phu=None, ten_console=None):
     location @cs_wz_dat {{
         add_header Set-Cookie "{TEN_COOKIE_CHUYEN}=$cs_wz_ck; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=$cs_wz_gy" always;
         add_header Cache-Control "no-store" always;
-        return 302 /;
+        return 302 {VAO_WAZUH};
     }}
-    location @cs_wz_ma_sai {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; return 403 '{ma_sai}'; }}
+    location @cs_wz_ma_sai {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 403 '{ma_sai}'; }}
 """ if ten_phu else ""
     return f"""# Console System - Wazuh o NGUON RIENG (cong {CONG_WAZUH_WEB}). Tao tu dong boi core/wazuh.py - KHONG sua tay. Include o muc http cua config/nginx-console-pi.conf.
 map $http_host $cs_wz_console {{
     default "https://$host";
 {ten}}}
+# Wazuh Dashboard 5.0 tu chan moi yeu cau Sec-Fetch-Site same-site/cross-site tru dieu huong cap cao nhat (chong trang khac tai tai nguyen cua no) => khung iframe tu Console (cung mien goc) bi 403 o lan nap dau.
+# Chi dung truong hop do: dieu huong iframe cung mien goc (Console nhung Wazuh) duoc khai bao same-origin cho Dashboard. Moi yeu cau khac (anh, script, fetch, iframe cua trang cross-site...) giu nguyen header that.
+map "$http_sec_fetch_dest|$http_sec_fetch_mode|$http_sec_fetch_site" $cs_wz_sfs {{
+    default $http_sec_fetch_site;
+    "iframe|navigate|same-site" "same-origin";
+}}
 map $http_host $cs_wz_cha {{
     default "https://$host http://$host";
 {ten}}}
@@ -885,6 +892,7 @@ server {{
     if ($cs_origin_host = $http_host) {{ set $cs_ori ""; }}
     if ($cs_ori) {{ return 403; }}
     client_max_body_size 16m;
+    absolute_redirect off;          # qua Cloudflare khach thay https://ten-phu (cong 443), KHONG phai cong {CONG_WAZUH_WEB}: Location chi co duong dan
     location = /_cs_wz_auth {{
         internal;
         proxy_pass              http://127.0.0.1:5000/_auth-wazuh;
@@ -896,9 +904,9 @@ server {{
         proxy_set_header        X-ConsolePi-Local "";
         proxy_set_header        X-Original-URI "";
     }}
-{chuyen}    location @cs_wz_dn {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; return 401 '{dn}'; }}
-    location @cs_wz_cam {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; return 403 '{cam}'; }}
-    location @cs_wz_loi {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; return 503 '{loi}'; }}
+{chuyen}    location @cs_wz_dn {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 401 '{dn}'; }}
+    location @cs_wz_cam {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 403 '{cam}'; }}
+    location @cs_wz_loi {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 503 '{loi}'; }}
     location / {{
         auth_request /_cs_wz_auth;
         auth_request_set $cs_wz_user $upstream_http_x_cs_wazuh_user;
@@ -915,6 +923,7 @@ server {{
         proxy_set_header x-proxy-user $cs_wz_user;
         proxy_set_header x-proxy-roles $cs_wz_roles;
         proxy_set_header Cookie $cs_wz_cookie;
+        proxy_set_header Sec-Fetch-Site $cs_wz_sfs;
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_hide_header Content-Security-Policy;

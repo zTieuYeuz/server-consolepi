@@ -227,7 +227,7 @@ def _get(ng, path, headers=None, host=None, method="GET", cong=None):
 def test_nginx_chua_dang_nhap_thi_trang_dang_nhap_trong_khung_khong_toi_wazuh(ng):
     st, h, b = _get(ng, "/app/home")
     assert st == 401 and 'target="_top"' in b and "https://pi.lan/login" in b and h["cache-control"] == "no-store"      # khung khong mo duoc trang dang nhap Console (khac nguon): mo o cua so chinh
-    assert "frame-ancestors" not in b
+    assert h["content-security-policy"] == "frame-ancestors https://pi.lan http://pi.lan"                      # trang loi cung chi duoc nhung boi Console
 
 
 def test_nginx_khong_quyen_403(ng):
@@ -251,6 +251,18 @@ def test_nginx_ghi_de_header_nguoi_dung_va_cat_cookie_console(ng):
     assert "default-src 'self'" in csp and "'unsafe-eval'" in csp and "*" not in csp.replace("'self'", "")
     assert "frame-ancestors https://pi.lan http://pi.lan" in csp           # chi dung nguon Console (cung host), khong 'self' cua Wazuh, khong *
     assert "x-frame-options" not in h and h["x-content-type-options"] == "nosniff"
+
+
+def test_nginx_chi_khung_iframe_cung_mien_goc_duoc_khai_bao_same_origin_cho_dashboard(ng):
+    """Dashboard 5.0 chan Sec-Fetch-Site same-site/cross-site (tru navigate+document): chi dieu huong IFRAME same-site tu Console duoc sua thanh same-origin; moi thu khac giu nguyen."""
+    ok = {"Cookie": "cs=ok"}
+    sfs = lambda h: json.loads(_get(ng, "/", dict(ok, **h))[2])["h"].get("sec-fetch-site")      # noqa: E731
+    assert sfs({"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Site": "same-site"}) == "same-origin"
+    assert sfs({"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Site": "cross-site"}) == "cross-site"      # trang cua mien khac nhung Wazuh: van bi Dashboard chan
+    assert sfs({"Sec-Fetch-Dest": "image", "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Site": "same-site"}) == "same-site"      # <img>/script/fetch tu cong khac cung may: van bi Dashboard chan
+    assert sfs({"Sec-Fetch-Dest": "empty", "Sec-Fetch-Mode": "cors", "Sec-Fetch-Site": "same-site"}) == "same-site"
+    assert sfs({"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Mode": "nested-navigate", "Sec-Fetch-Site": "same-site"}) == "same-site"
+    assert sfs({}) is None
 
 
 def test_nginx_khong_bao_gio_bao_console_la_man_hinh_cuc_bo(ng):
@@ -279,7 +291,7 @@ def test_nginx_chuyen_phien_ten_phu_doi_ma_lay_cookie_rieng(ng):
                 {"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Site": "cross-site"}, {"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Site": "same-origin"}):
         assert _get(ng, "/_cs/chuyen?ma=" + MA_HOP_LE, sai, host=ten)[0] == 403, sai          # chong 'dang nhap ho': ma khong dung duoc ngoai khung Console
     st, h, _ = _get(ng, "/_cs/chuyen?ma=" + MA_HOP_LE, khung, host=ten)
-    assert st == 302 and h["location"].endswith("/")
+    assert st == 302 and h["location"] == "/app/wz-home"          # tuong doi: qua Cloudflare khong duoc them :8446
     ck = h["set-cookie"]
     assert ck.startswith("__Host-cs-wz=" + CK_CHUYEN) and all(x in ck for x in ("Path=/", "Secure", "HttpOnly", "SameSite=Lax", "Max-Age=28800")) and "Domain" not in ck
     assert _get(ng, "/_cs/chuyen?ma=sai", khung, host=ten)[0] == 403 and _get(ng, "/_cs/chuyen", khung, host=ten)[0] == 403

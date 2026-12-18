@@ -152,7 +152,7 @@ def _khung(origin, chuyen):
     import secrets
 
     from consolesystem.core import wazuh_phien as WP
-    src = origin + "/"
+    src = origin + WZ.VAO_WAZUH
     if chuyen:
         from consolesystem.web import auth as _auth
         if WZ.quyet_dinh_cong(_auth.nguoi_hien_tai())[0] != 200:          # chi cap ma cho nguoi VAO DUOC Wazuh luc nay (quyen + 2 lop)
