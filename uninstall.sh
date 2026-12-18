@@ -40,6 +40,7 @@ done
 if [[ -f /etc/nginx/sites-enabled/console-pi.conf || -f /etc/nginx/sites-available/console-pi.conf ]]; then
     rm -f /etc/nginx/sites-enabled/console-pi.conf /etc/nginx/sites-available/console-pi.conf
     rm -f /etc/nginx/conf.d/console-pi-giamsat.conf /etc/nginx/console-pi-giamsat/giamsat.conf; rmdir /etc/nginx/console-pi-giamsat 2>/dev/null || true   # Giam sat (2.0.16)
+    rm -f /etc/nginx/console-pi-wazuh/wazuh.conf; rmdir /etc/nginx/console-pi-wazuh 2>/dev/null || true   # Wazuh (2.1.0)
     rm -f /etc/nginx/console-pi-web-tls/https.conf /etc/nginx/console-pi-web-tls/https.conf.hong; rmdir /etc/nginx/console-pi-web-tls 2>/dev/null || true   # HTTPS 443 (2.0.15)
     systemctl reload nginx 2>/dev/null || true
     echo "    Da go site nginx cua Console Pi (nginx van chay, khong con site nao duoc bat)"
@@ -51,6 +52,12 @@ for u in /etc/systemd/system/console-system-ttyd@*.service \
 done
 rm -f /etc/systemd/system/console-system-ttyd@.service
 nft delete table inet console_kuma 2>/dev/null || true; rm -rf /opt/uptime-kuma   # Giam sat: luat tuong lua + ma Kuma da cai (du lieu o /var/lib/console-system giu nguyen)
+# Wazuh (2.1.0): dung container (KHONG xoa du lieu: /var/lib/console-system/data/wazuh + wazuh-du-lieu giu nguyen), go luat tuong lua + slice. Docker va ảnh de lai.
+if command -v docker >/dev/null 2>&1 && [[ -f /var/lib/console-system/data/wazuh/docker-compose.yml ]]; then
+    docker compose -p console-wazuh -f /var/lib/console-system/data/wazuh/docker-compose.yml --env-file /var/lib/console-system/data/wazuh/.env down 2>/dev/null || true
+fi
+nft delete table inet console_wazuh 2>/dev/null || true
+systemctl stop cswazuh.slice 2>/dev/null || true; rm -f /etc/systemd/system/cswazuh.slice /etc/sysctl.d/99-console-wazuh.conf
 systemctl daemon-reload
 systemctl start getty@tty1 2>/dev/null || true
 

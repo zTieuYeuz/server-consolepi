@@ -310,7 +310,7 @@ copy_tree() {   # copy_tree <nguon> <dich>
     [[ -f "$SRC_DIR/uninstall.sh" ]] && install -m 755 "$SRC_DIR/uninstall.sh" "$INSTALL_DIR/uninstall.sh"
     # Cong cu cai them (cai-winrm.sh, cai-vnc.sh) - giao dien Quan ly may tram nhac duong dan /opt/console-pi/tools/
     mkdir -p "$INSTALL_DIR/tools"
-    for f in "$SRC_DIR"/tools/cai-*.sh; do
+    for f in "$SRC_DIR"/tools/cai-*.sh "$SRC_DIR"/tools/go-wazuh.sh; do
         [[ -f "$f" ]] && install -m 755 "$f" "$INSTALL_DIR/tools/$(basename "$f")"
     done
     # Ban va Uptime Kuma (Giam sat): cai-uptime-kuma.sh doc tu tools/kuma-ban-va/ canh no

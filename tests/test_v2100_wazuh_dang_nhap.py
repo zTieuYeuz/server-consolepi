@@ -114,3 +114,27 @@ def test_script_api_doc_id_luat_bat_ke_thu_tu_khoa(tmp_path, json_get):
     kich = W.SCRIPT_API.replace("/run/secrets/wazuh-credentials", str(cred)).replace("seq 1 40", "seq 1 1")
     r = subprocess.run(["bash", "-s", "--", "cs_wazuh_admin", "1"], input=kich, capture_output=True, text=True, env={"PATH": str(tmp_path) + ":/usr/bin:/bin"})
     assert r.returncode == 0, r.stderr
+
+
+def test_compose_khong_tu_chay_khi_khoi_dong_may():
+    c = W.compose("5.0.0")
+    assert c.count('restart: "no"') == 3 and "unless-stopped" not in c and "always" not in c.replace("# ", "")
+
+
+def test_khoi_dong_nap_nft_truoc_roi_moi_chay_container(monkeypatch, tmp_path):
+    import time as _t
+    thu = []
+    monkeypatch.delenv("CONSOLE_PI_DATA", raising=False)
+    monkeypatch.setattr(W.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(W, "dang_bat", lambda: True)
+    monkeypatch.setattr(W, "nap_tuong_lua", lambda *a, **k: (thu.append("nft"), (True, ""))[1])
+    monkeypatch.setattr(W, "_ghi_nginx", lambda: (thu.append("nginx"), (True, ""))[1])
+    monkeypatch.setattr(W, "_lenh_compose", lambda a: ["compose"] + list(a))
+    monkeypatch.setattr(W, "_chay", lambda l, **k: (thu.append(" ".join(l)), type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())[1])
+    monkeypatch.setattr(W.threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda s: target()})())
+    W.khoi_dong()
+    assert thu == ["nft", "nginx", "docker info", "compose up -d"]
+    thu.clear()
+    monkeypatch.setattr(W, "nap_tuong_lua", lambda *a, **k: (thu.append("nft"), (False, "loi"))[1])
+    W.khoi_dong()
+    assert thu == ["nft"]                                         # nft loi -> KHONG chay container (khong de cong API tran ra LAN)

@@ -312,7 +312,7 @@ def compose(phien_ban, heap="1g", digest=None):
     d = lambda ten: f"@{digest[ten]}" if digest and ten in digest else ""      # noqa: E731
     chung = f"""    network_mode: host
     cgroup_parent: {SLICE}
-    restart: unless-stopped
+    restart: "no"          # KHONG tu chay khi Docker/may khoi dong: Console moi (khoi_dong) nap nft TRUOC roi moi 'up -d'. Lui ve Console cu (khong biet Wazuh) -> khoi dong lai may thi Wazuh KHONG chay, khong co cong 55000 tran ra LAN
     extra_hosts: ["wazuh.indexer:127.0.0.1", "wazuh.manager:127.0.0.1", "wazuh.dashboard:127.0.0.1"]
     logging: {{driver: json-file, options: {{max-size: "50m", max-file: "5"}}}}"""
     cc = "${CS_WAZUH_CC}"                 # = <bi mat>/certs (docker compose doc tu .env do Console ghi)
@@ -965,8 +965,23 @@ def khoi_dong():
         ok, tb = _ghi_nginx()
         if not ok:
             _bo_qua(RuntimeError(tb), "wazuh")
+        threading.Thread(target=_chay_container_luc_khoi_dong, daemon=True).start()          # sau khi nft da nap
     except Exception as e:        # noqa: BLE001
         _bo_qua(e, "wazuh.khoi_dong")
+
+
+def _chay_container_luc_khoi_dong():
+    """May vua khoi dong: Docker co the chua len. Doi toi 2 phut roi 'compose up -d' (khong lam gi neu da chay)."""
+    try:
+        for _ in range(60):
+            if _chay(["docker", "info"], timeout=20).returncode == 0:
+                break
+            time.sleep(2)
+        r = _chay(_lenh_compose(["up", "-d"]), timeout=900)
+        if r.returncode != 0:
+            _bo_qua(RuntimeError((r.stderr or r.stdout)[-200:]), "wazuh.up")
+    except Exception as e:        # noqa: BLE001
+        _bo_qua(e, "wazuh.up")
 
 
 # ------------------------------------------------------------------------------------------------- cap nhat
