@@ -425,7 +425,18 @@ def docker_khong_dung_tuong_lua(dir_net="/sys/class/net", iptables_save=None):
     """W8: bang chung Docker DANG CHAY khong dung tuong lua (docker info khong liet ke iptables): khong co cau docker0 va khong co chuoi DOCKER trong iptables/nft. Tra (ok, ly do)."""
     if os.path.exists(os.path.join(dir_net, "docker0")):
         return False, "Máy có cầu mạng docker0: Docker đang chạy với iptables bật."
-    ra = iptables_save() if iptables_save else (_chay(["iptables-save"], timeout=30).stdout or "") + (_chay(["nft", "list", "ruleset"], timeout=30).stdout or "")
+    if iptables_save:
+        ra = iptables_save()
+    else:
+        ra = ""
+        for lenh in (["iptables-save"], ["nft", "list", "ruleset"]):      # khong doc duoc bang luat = khong chung minh duoc: DUNG (fail-closed)
+            try:
+                r = _chay(lenh, timeout=30)
+            except (OSError, subprocess.SubprocessError) as e:
+                return False, "Không chạy được %s: %s" % (lenh[0], e)
+            if r.returncode != 0:
+                return False, "%s lỗi (mã %s): không kiểm được tường lửa." % (lenh[0], r.returncode)
+            ra += r.stdout or ""
     if re.search(r"^\s*(:DOCKER\b|chain DOCKER\b)", ra, re.M):
         return False, "Tường lửa đang có chuỗi DOCKER: Docker đang chạy với iptables bật."
     return True, ""

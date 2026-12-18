@@ -275,3 +275,11 @@ def test_ap_api_loopback_khong_theo_lien_ket(tmp_path, monkeypatch):
     monkeypatch.setattr(W, "_chay", lambda *a, **k: pytest.fail("khong duoc khoi dong lai khi tep la lien ket"))
     ok, tb = W.ap_api_loopback()
     assert not ok and bi_mat.read_text() == "host: ['0.0.0.0']\n"
+
+
+def test_docker_tuong_lua_thieu_cong_cu_thi_dung(monkeypatch, tmp_path):
+    def hong(*a, **k):
+        raise FileNotFoundError("iptables-save")
+    monkeypatch.setattr(W, "_chay", hong)
+    ok, ly = W.docker_khong_dung_tuong_lua(dir_net=str(tmp_path))
+    assert not ok and "iptables-save" in ly
