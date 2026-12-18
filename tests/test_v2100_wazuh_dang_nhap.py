@@ -72,3 +72,12 @@ def test_ap_luat_api_loi_thi_bao_khong_nuot(monkeypatch):
     monkeypatch.setattr(W, "_chay", lambda l, **k: type("R", (), {"returncode": 1, "stdout": "", "stderr": "khong lay duoc token API"})())
     ok, tb = W.ap_luat_api()
     assert not ok and "token" in tb
+
+
+def test_thu_het_token_api_goi_revoke_trong_manager_va_bao_loi(monkeypatch):
+    got = []
+    monkeypatch.setattr(W, "_chay", lambda l, **k: (got.append(l), type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())[1])
+    assert W.thu_het_token_api() is True
+    assert got[0][:3] == ["docker", "exec", W.MANAGER] and "/security/user/revoke" in got[0][-1] and "-X PUT" in got[0][-1]
+    monkeypatch.setattr(W, "_chay", lambda l, **k: type("R", (), {"returncode": 1, "stdout": "", "stderr": "x"})())
+    assert W.thu_het_token_api() is False

@@ -188,8 +188,20 @@ def thu_quyen():
     try:
         if dang_bat():
             subprocess.Popen(_lenh_compose(["restart", "wazuh.dashboard"]), cwd=dir_du_lieu(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            thu_het_token_api()
     except (OSError, subprocess.SubprocessError) as e:
         _bo_qua(e, "wazuh.thu_quyen")
+
+
+def thu_het_token_api():
+    """Thu MOI token API Wazuh (cookie wz-token cua trinh duyet song toi 15 phut, mang quyen luc cap): doi quyen/khoa/xoa -> trinh duyet tu xin token moi dung quyen moi. Tra True neu API tra loi 'error: 0'."""
+    kich = ('. /run/secrets/wazuh-credentials; A=https://127.0.0.1:55000; '
+            'T=$(curl -sk -u "wazuh:${WAZUH_MANAGER_API_PASSWORD}" -X POST "$A/security/user/authenticate?raw=true"); [ -n "$T" ] || exit 1; '
+            'curl -sk -X PUT -H "Authorization: Bearer $T" "$A/security/user/revoke" | grep -q \'"error": 0\'')
+    r = _chay(["docker", "exec", MANAGER, "bash", "-c", kich], timeout=60)
+    if r.returncode != 0:
+        _bo_qua(RuntimeError((r.stderr or r.stdout or "revoke that bai")[-200:]), "wazuh.thu_het_token_api")
+    return r.returncode == 0
 
 
 # ------------------------------------------------------------------------------------------------- syslog + tuong lua
