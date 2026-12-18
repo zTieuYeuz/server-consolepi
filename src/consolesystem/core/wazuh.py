@@ -726,7 +726,7 @@ def ap_api_loopback():
     """C: API Manager (55000) chi nghe 127.0.0.1 (them lop ben canh nft: nft bi xoa thi API khong lo ra LAN). Doi cau hinh -> khoi dong lai manager. Tra (ok, loi)."""
     f = os.path.join(dir_du_lieu(), "volumes", "api-configuration", "api.yaml")
     try:          # thu muc nay container ghi duoc: khong theo lien ket (doc/chown theo lien ket = doc tep host, doi chu tep host)
-        fd = os.open(f, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(f, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)      # NONBLOCK: tep FIFO do container dat khong lam treo Console
         with os.fdopen(fd, encoding="utf-8") as fh:
             if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
                 return False, "%s không phải tệp thường." % f
