@@ -1,0 +1,55 @@
+"""wazuh-1 giai doan 3: dang nhap mot lan (sua tep bao mat cua anh 5.0.0 THAT), heap, cau hinh chung chi."""
+import os
+import re
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from consolesystem.core import wazuh as W  # noqa: E402
+
+CFG = open(os.path.join(os.path.dirname(__file__), "fixtures", "wazuh500-security-config.yml"), encoding="utf-8").read()
+RM = 'all_access:\n  reserved: false\n  backend_roles:\n  - "admin"\n  description: "Maps admin to all_access"\nkibana_server:\n  reserved: true\n'
+
+
+def test_sua_bao_mat_bat_xff_va_proxy_giu_basic():
+    c, m, r = W.sua_bao_mat(CFG, RM, "_meta:\n  type: roles\n")
+    assert re.search(r"xff:\s*\n\s*enabled: true\s*\n\s*internalProxies: '127\\.0\\.0\\.1'", c)
+    assert re.search(r"proxy_auth_domain:.*?http_enabled: true", c, re.S)
+    assert re.search(r"basic_internal_auth_domain:.*?http_enabled: true", c, re.S)       # tai khoan he thong van vao bang basic
+    assert re.search(r"jwt_auth_domain:.*?http_enabled: false", c, re.S) and "anonymous_auth_enabled: false" in c
+    assert '- "cs_wazuh_admin"' in m and "cs_wazuh_read:" in m and "cs_wazuh_read:" in r
+
+
+def test_sua_bao_mat_tep_doi_dang_thi_bao_loi():
+    with pytest.raises(ValueError):
+        W.sua_bao_mat("config:\n  dynamic: {}\n", RM, "")
+    with pytest.raises(ValueError):
+        W.sua_bao_mat(CFG, "other:\n  x: 1\n", "")
+
+
+def test_vai_doc_khong_co_quyen_ghi_chi_muc_wazuh():
+    assert "indices_all" in W.VAI_DOC and '".kibana*"' in W.VAI_DOC
+    assert re.search(r'index_patterns: \["\*"\]\n\s+allowed_actions: \["read"', W.VAI_DOC)
+
+
+@pytest.mark.parametrize("kb,heap", [(7_900_000, "1g"), (16_000_000, "3g"), (33_000_000, "7g"), (400_000_000, "31g"), (0, "1g")])
+def test_heap_theo_ram(kb, heap):
+    assert W.heap_cho("MemTotal:   %d kB\n" % kb) == heap
+
+
+def test_heap_khong_doc_duoc_ram_thi_toi_thieu():
+    assert W.heap_cho("") == "1g"
+
+
+def test_cau_hinh_chung_chi_la_danh_sach_khoi_va_manager_co_ip_may():
+    y = W.cau_hinh_chung_chi(["10.1.2.3", "127.0.0.1", "10.1.2.3"])
+    assert y.count('"10.1.2.3"') == 1 and "wazuh.manager" in y
+    man = y.split("manager:")[1].split("dashboard:")[0]
+    assert '"10.1.2.3"' in man and '"127.0.0.1"' in man
+    ind = y.split("indexer:")[1].split("manager:")[0]
+    assert "10.1.2.3" not in ind                                  # Indexer/Dashboard chi loopback
+
+
+def test_dashboard_khoi_co_basepath_va_proxy():
+    assert 'server.basePath: "/wazuh"' in W.DASH_KHOI and 'auth.type: "proxy"' in W.DASH_KHOI and W.DASH_KHOI.startswith(W._DANH_DAU)

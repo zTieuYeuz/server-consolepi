@@ -85,6 +85,18 @@ def kiem_ram(meminfo):
     return True, ""
 
 
+def _meminfo():
+    with open("/proc/meminfo", encoding="utf-8") as f:
+        return f.read()
+
+
+def heap_cho(meminfo):
+    """Heap Indexer theo RAM may: 1/4 RAM, toi thieu 1g, toi da 31g (Console + may tram dung chung RAM)."""
+    m = re.search(r"^MemTotal:\s+(\d+)\s*kB", meminfo, re.M)
+    gb = int(m.group(1)) // 1048576 if m else 0
+    return "%dg" % max(1, min(31, gb // 4))
+
+
 def _mat_khau():
     kho = ("abcdefghijkmnopqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", KY_TU_DAC_BIET)
     c = [secrets.choice(k) for k in kho] + [secrets.choice("".join(kho)) for _ in range(28)]
@@ -217,10 +229,8 @@ table inet {BANG_NFT} {{
 {syslog_in}  }}
   chain output {{
     type filter hook output priority 0; policy accept;
-    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {noi_bo} ip daddr 127.0.0.0/8 reject with tcp reset
-    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {noi_bo} ip6 daddr ::1 reject with tcp reset
-    meta l4proto tcp tcp dport {{ {ds} }} ip daddr 127.0.0.0/8 meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
-    meta l4proto tcp tcp dport {{ {ds} }} ip6 daddr ::1 meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
+    socket cgroupv2 level 1 "{SLICE}" meta l4proto tcp tcp dport {noi_bo} fib daddr type local reject with tcp reset
+    meta l4proto tcp tcp dport {{ {ds} }} fib daddr type local meta skuid != {{ 0, {uid} }} socket cgroupv2 level 1 != "{SLICE}" reject with tcp reset
   }}
 }}
 """
@@ -357,7 +367,7 @@ services:
       - WAZUH_API_URL=https://wazuh.manager
       - OPENSEARCH_SSL_CERTIFICATE_AUTHORITIES=/usr/share/wazuh-dashboard/config/certs/indexer-ca.pem
       - WAZUH_API_CA=/usr/share/wazuh-dashboard/config/certs/manager-ca.pem
-      - OPENSEARCH_REQUEST_HEADERS_ALLOWLIST=["securitytenant","Authorization","x-proxy-user","x-proxy-roles"]
+      - OPENSEARCH_REQUEST_HEADERS_ALLOWLIST=["securitytenant","Authorization","x-proxy-user","x-proxy-roles","x-forwarded-for"]
     volumes:
       - {cc}/wazuh.dashboard.pem:/usr/share/wazuh-dashboard/config/certs/dashboard.pem
       - {cc}/wazuh.dashboard-key.pem:/usr/share/wazuh-dashboard/config/certs/dashboard-key.pem
@@ -395,6 +405,75 @@ def _lenh_compose(args):
     import shutil
     base = ["docker", "compose"] if not shutil.which("docker-compose") else ["docker-compose"]
     return base + ["-p", "console-wazuh", "-f", os.path.join(dir_du_lieu(), "docker-compose.yml"), "--env-file", os.path.join(dir_du_lieu(), ".env")] + list(args)
+
+
+# ------------------------------------------------------------------------------------------------- dang nhap mot lan (proxy auth)
+IDX = "console-wazuh-wazuh.indexer-1"
+DASH = "console-wazuh-wazuh.dashboard-1"
+_DIR_SEC = "/usr/share/wazuh-indexer/config/wazuh-indexer-security/"
+_DASH_YML = "/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml"
+_DANH_DAU = "# --- Console System: dang nhap mot lan"
+DASH_KHOI = _DANH_DAU + """ (tu dong ghi, dung sua tay)
+server.basePath: "%s"
+server.rewriteBasePath: true
+opensearch_security.auth.type: "proxy"
+opensearch_security.proxycache.user_header: "x-proxy-user"
+opensearch_security.proxycache.roles_header: "x-proxy-roles"
+""" % TIEN_TO
+VAI_DOC = """
+cs_wazuh_read:
+  reserved: false
+  description: "Console System: Wazuh chi xem"
+  cluster_permissions:
+  - "cluster_composite_ops_ro"
+  index_permissions:
+  - index_patterns: ["*"]
+    allowed_actions: ["read", "indices:admin/mappings/get", "indices:admin/resolve/index", "indices:admin/aliases/get", "indices:admin/get", "indices:monitor/settings/get"]
+  - index_patterns: [".kibana*", ".opensearch_dashboards*"]
+    allowed_actions: ["indices_all"]
+"""
+
+
+def sua_bao_mat(cfg, roles_mapping, roles):
+    """Tu tep mac dinh cua anh -> ban cho dang nhap mot lan: xff chi tin 127.0.0.1 (nginx -> dashboard -> indexer deu loopback), mien proxy bat (basic van con cho tai khoan he thong),
+    cs_wazuh_admin -> all_access, cs_wazuh_read -> vai chi doc. Tra (config, rolesmapping, roles). Tep mac dinh doi dang (anh moi) -> ValueError: KHONG am tham bo qua."""
+    c = re.sub(r"(xff:\s*\n\s*enabled:) false(\s*\n\s*internalProxies:) '[^']*'", r"\1 true\2 '127\\.0\\.0\\.1'", cfg)
+    c = re.sub(r"(proxy_auth_domain:.*?http_enabled:) false", r"\1 true", c, count=1, flags=re.S)
+    m = roles_mapping.replace('  backend_roles:\n  - "admin"', '  backend_roles:\n  - "admin"\n  - "cs_wazuh_admin"', 1)
+    if c == cfg or m == roles_mapping or not re.search(r"proxy_auth_domain:.*?http_enabled: true", c, re.S) or not re.search(r"xff:\s*\n\s*enabled: true", c):
+        raise ValueError("Tệp bảo mật mặc định của ảnh Wazuh đổi dạng: không áp được đăng nhập một lần.")
+    m += '\ncs_wazuh_read:\n  reserved: false\n  backend_roles:\n  - "cs_wazuh_read"\n  description: "Console System: Wazuh chi xem"\n'
+    return c, m, roles.rstrip("\n") + "\n" + VAI_DOC
+
+
+def _exec(ctn, cmd, inp=None, timeout=300):
+    return _chay(["docker", "exec", "-i", ctn, "sh", "-c", cmd], input=inp, timeout=timeout)
+
+
+def ap_dang_nhap_mot_lan():
+    """Idempotent (luon bat dau tu tep cua anh): nap config/rolesmapping/roles vao chi muc bao mat cua Indexer bang securityadmin cua anh, them khoi cau hinh vao yml Dashboard, khoi dong lai Dashboard. Tra (ok, loi)."""
+    goc = {}
+    for ten in ("config", "roles_mapping", "roles"):
+        r = _exec(IDX, "cat " + _DIR_SEC + ten + ".yml")
+        if r.returncode != 0 or not r.stdout:
+            return False, "Không đọc được %s.yml của Indexer: %s" % (ten, (r.stderr or "")[-200:])
+        goc[ten] = r.stdout
+    try:
+        moi = sua_bao_mat(goc["config"], goc["roles_mapping"], goc["roles"])
+    except ValueError as e:
+        return False, str(e)
+    for (ten, loai), noi_dung in zip((("config", "config"), ("roles_mapping", "rolesmapping"), ("roles", "roles")), moi):
+        r = _exec(IDX, "cat > /tmp/cs-%s.yml" % ten, noi_dung)
+        if r.returncode == 0:
+            r = _exec(IDX, "for i in 1 2 3 4 5 6; do FILE=/tmp/cs-%s.yml TYPE=%s /securityadmin.sh >/tmp/cs-log 2>&1 && rc=0 && break; rc=1; grep -q ' 429 ' /tmp/cs-log || break; sleep 20; done; "
+                                "cat /tmp/cs-log; rm -f /tmp/cs-%s.yml /tmp/cs-log; exit $rc" % (ten, loai, ten))
+        if r.returncode != 0:
+            return False, "securityadmin (%s) lỗi: %s" % (loai, (r.stdout + r.stderr)[-250:])
+    r = _exec(DASH, "grep -q '%s' %s || cat >> %s" % (_DANH_DAU, _DASH_YML, _DASH_YML), DASH_KHOI)
+    if r.returncode != 0:
+        return False, "Không ghi được cấu hình Dashboard: " + (r.stderr or "")[-200:]
+    r = _chay(["docker", "restart", DASH], timeout=120)
+    return r.returncode == 0, (r.stderr or "")[-200:]
 
 
 # ------------------------------------------------------------------------------------------------- nginx /wazuh/
@@ -560,7 +639,7 @@ def _buoc_bat():
         for _, (g, con) in VOLUME.items():
             os.makedirs(os.path.join(dir_du_lieu() + "/volumes" if g == "nho" else dir_du_lieu_lon(), con), exist_ok=True)
         bao_dam_bi_mat()
-        ghi_nguyen_tu(os.path.join(dir_du_lieu(), "docker-compose.yml"), compose(PHIEN_BAN).encode(), 0o644)
+        ghi_nguyen_tu(os.path.join(dir_du_lieu(), "docker-compose.yml"), compose(PHIEN_BAN, heap_cho(_meminfo())).encode(), 0o644)
         ghi_nguyen_tu(os.path.join(dir_du_lieu(), ".env"), env_compose().encode(), 0o644)
         return True, ""
 
@@ -577,6 +656,9 @@ def _buoc_bat():
         r = _chay(_lenh_compose(["up", "-d"]), timeout=600)
         return r.returncode == 0, (r.stderr or r.stdout)[-300:]
 
+    def dang_nhap():
+        return ap_dang_nhap_mot_lan()
+
     def cho_khoe():
         han = time.time() + 900
         while time.time() < han:
@@ -589,7 +671,7 @@ def _buoc_bat():
 
     return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Cấu hình máy (sysctl, slice)", cau_hinh_may),
             ("Nạp luật tường lửa riêng của Wazuh", tuong_lua), ("Tạo thư mục, mật khẩu, compose", thu_muc_va_bi_mat), ("Tải ảnh Wazuh (vài GB)", keo_anh),
-            ("Sinh chứng chỉ", chung_chi), ("Khởi động Wazuh", chay), ("Chờ Wazuh khỏe", cho_khoe)]
+            ("Sinh chứng chỉ", chung_chi), ("Khởi động Wazuh", chay), ("Đăng nhập một lần (Console ↔ Wazuh)", dang_nhap), ("Chờ Wazuh khỏe", cho_khoe)]
 
 
 def _tat_ca_khoe(ps_json):
