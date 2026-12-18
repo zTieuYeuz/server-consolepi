@@ -540,10 +540,11 @@ def _buoc_bat():
     def cau_hinh_may():
         ghi_nguyen_tu(FILE_SYSCTL, b"vm.max_map_count=262144\n", 0o644)
         ghi_nguyen_tu(DICH_VU_SLICE_FILE, b"[Unit]\nDescription=Console System Wazuh containers\n[Slice]\n", 0o644)
-        _chay(["sysctl", "-w", "vm.max_map_count=262144"])
-        _chay(["systemctl", "daemon-reload"])
-        r = _chay(["systemctl", "start", SLICE])
-        return r.returncode == 0, (r.stderr or r.stdout)[-300:]
+        for lenh in (["sysctl", "-w", "vm.max_map_count=262144"], ["systemctl", "daemon-reload"], ["systemctl", "start", SLICE]):
+            r = _chay(lenh)
+            if r.returncode != 0:
+                return False, "%s lỗi: %s" % (" ".join(lenh[:2]), (r.stderr or r.stdout)[-250:])
+        return True, ""
 
     def tuong_lua():
         return nap_tuong_lua()
@@ -603,33 +604,43 @@ def _sinh_chung_chi():
 
 
 def bat_nen(buoc=None):
-    """Chay cac buoc, ghi tien do. Loi o buoc nao -> dung, bao ro (khong lui nua chung: du lieu va Docker giu nguyen de thu lai)."""
+    """Chay cac buoc, ghi tien do. Loi o buoc nao -> dung, bao ro (khong lui nua chung: du lieu va Docker giu nguyen de thu lai). Moi ngoai le -> tien do 'loi' (thread khong chet im)."""
     if not _KHOA_JOB.acquire(blocking=False):
         return False
     try:
-        ds = buoc or _buoc_bat()
-        ghi_nguyen_tu(_file_bat(), b"1\n", 0o644)
-        for i, (nhan, f) in enumerate(ds):
-            _ghi_tien_do(nhan, int(100 * i / len(ds)))
-            try:
-                ok, tb = f()
-            except Exception as e:        # noqa: BLE001 - moi buoc: loi la dung job + bao ro
-                ok, tb = False, "%s: %s" % (type(e).__name__, e)
-            if not ok:
-                with contextlib.suppress(OSError):
-                    os.remove(_file_bat())
-                _ghi_tien_do(nhan, int(100 * i / len(ds)), True, False, tb or "Lỗi không rõ")
-                return False
-        ok2, tb2 = _ghi_nginx()
-        if not ok2:
-            with contextlib.suppress(OSError):
-                os.remove(_file_bat())
-            _ghi_tien_do("Cấu hình nginx", 95, True, False, tb2)
-            return False
-        _ghi_tien_do("Xong", 100, True, True, "Đã bật Wazuh.")
-        return True
+        return _bat_nen(buoc)
+    except Exception as e:        # noqa: BLE001
+        with contextlib.suppress(OSError):
+            os.remove(_file_bat())
+        with contextlib.suppress(Exception):
+            _ghi_tien_do("Lỗi", 100, True, False, "%s: %s" % (type(e).__name__, e))
+        return False
     finally:
         _KHOA_JOB.release()
+
+
+def _bat_nen(buoc):
+    ds = buoc or _buoc_bat()
+    ghi_nguyen_tu(_file_bat(), b"1\n", 0o644)
+    for i, (nhan, f) in enumerate(ds):
+        _ghi_tien_do(nhan, int(100 * i / len(ds)))
+        try:
+            ok, tb = f()
+        except Exception as e:        # noqa: BLE001 - moi buoc: loi la dung job + bao ro
+            ok, tb = False, "%s: %s" % (type(e).__name__, e)
+        if not ok:
+            with contextlib.suppress(OSError):
+                os.remove(_file_bat())
+            _ghi_tien_do(nhan, int(100 * i / len(ds)), True, False, tb or "Lỗi không rõ")
+            return False
+    ok2, tb2 = _ghi_nginx()
+    if not ok2:
+        with contextlib.suppress(OSError):
+            os.remove(_file_bat())
+        _ghi_tien_do("Cấu hình nginx", 95, True, False, tb2)
+        return False
+    _ghi_tien_do("Xong", 100, True, True, "Đã bật Wazuh.")
+    return True
 
 
 def bat():
@@ -655,13 +666,20 @@ def tat():
             os.remove(p)
     if not _go_nginx():
         return False, "Không xóa được %s: đường vào Wazuh VẪN CÒN. Xóa tệp rồi chạy: sudo systemctl reload nginx." % FILE_NGINX
-    _chay(["systemctl", "reload", "nginx"])
+    rl = _chay(["systemctl", "reload", "nginx"])
+    if rl.returncode != 0:
+        return False, "Đã xóa cấu hình nginx của Wazuh nhưng nginx KHÔNG nạp lại được: đường vào /wazuh/ có thể còn. " + (rl.stderr or rl.stdout)[-200:]
     if os.path.exists(os.path.join(dir_du_lieu(), "docker-compose.yml")):
         r = _chay(_lenh_compose(["down"]), timeout=300)          # KHONG -v: volume (du lieu) con nguyen
         if r.returncode != 0:
             return False, "Đã gỡ đường vào Wazuh nhưng container CHƯA dừng được; giữ luật tường lửa. " + (r.stderr or r.stdout)[-200:]
     go_tuong_lua()
     return True, "Đã tắt Wazuh (dữ liệu giữ nguyên trong %s và %s)." % (dir_du_lieu(), dir_du_lieu_lon())
+
+
+def _go_san_sang():
+    with contextlib.suppress(OSError):
+        os.remove(os.path.join(DD.THU_MUC_DU_LIEU, "wazuh.san-sang"))
 
 
 def _go_nginx():
@@ -684,12 +702,12 @@ def _ghi_nginx():
     t = _chay(["nginx", "-t"])
     if t.returncode != 0:
         _go_nginx()
-        _chay(["nginx", "-s", "reload"])
-        return False, "Cấu hình nginx cho Wazuh bị lỗi, đã gỡ: " + (t.stderr or t.stdout)[-300:]
+        return False, "Cấu hình nginx cho Wazuh bị lỗi, đã gỡ tệp (nginx đang chạy vẫn dùng cấu hình cũ cho tới lần nạp sau): " + (t.stderr or t.stdout)[-300:]
     r = _chay(["systemctl", "reload", "nginx"])
     if r.returncode != 0:
         _go_nginx()
-        return False, "nginx không nạp lại được. Đã gỡ cấu hình Wazuh: " + (r.stderr or r.stdout)[-200:]
+        r2 = _chay(["systemctl", "reload", "nginx"])
+        return False, "nginx không nạp lại được. Đã gỡ cấu hình Wazuh%s: %s" % ("" if r2.returncode == 0 else " nhưng nginx vẫn KHÔNG nạp lại được (kiểm tra nginx -t)", (r.stderr or r.stdout)[-200:])
     return True, ""
 
 
@@ -788,7 +806,10 @@ def cap_nhat(ban_moi, ghi_sao=None):
     with open(f, encoding="utf-8") as fh:
         compose_cu = fh.read()
     (ghi_sao or _sao_cau_hinh)()
-    _chay(_lenh_compose(["down"]), timeout=300)
+    _go_san_sang()
+    d = _chay(_lenh_compose(["down"]), timeout=300)
+    if d.returncode != 0:
+        return False, "Không dừng được Wazuh để cập nhật (giữ nguyên bản %s): %s" % (cu, (d.stderr or d.stdout)[-200:])
     ghi_nguyen_tu(f, compose(ban_moi).encode(), 0o644)
     r = _chay(_lenh_compose(["pull"]), timeout=3600)
     ok = r.returncode == 0 and _chay(_lenh_compose(["up", "-d"]), timeout=600).returncode == 0
@@ -805,7 +826,9 @@ def cap_nhat(ban_moi, ghi_sao=None):
         return True, "Đã cập nhật Wazuh %s → %s." % (cu, ban_moi)
     _chay(_lenh_compose(["down"]), timeout=300)
     ghi_nguyen_tu(f, compose_cu.encode(), 0o644)
-    _chay(_lenh_compose(["up", "-d"]), timeout=600)
+    u = _chay(_lenh_compose(["up", "-d"]), timeout=600)
+    if u.returncode != 0:
+        return False, "Cập nhật %s lỗi và quay về %s CŨNG LỖI (%s): dữ liệu còn nguyên, cần xử lý tay (docker compose up -d trong %s)." % (ban_moi, cu, (u.stderr or u.stdout)[-150:], dir_du_lieu())
     return False, "Cập nhật %s lỗi (không khỏe sau khi đổi): đã quay về %s, dữ liệu giữ nguyên." % (ban_moi, cu)
 
 
@@ -825,9 +848,12 @@ def truoc_khoi_phuc():
     """Dung Wazuh truoc khi thay cay data/ (tep dang mo). Tra True neu da dung (de bat lai sau)."""
     try:
         if os.geteuid() == 0 and dang_bat() and os.path.exists(os.path.join(dir_du_lieu(), "docker-compose.yml")):
-            _chay(_lenh_compose(["down"]), timeout=300)
+            _go_san_sang()
+            d = _chay(_lenh_compose(["down"]), timeout=300)
+            if d.returncode != 0:
+                raise RuntimeError("docker compose down loi: " + (d.stderr or d.stdout)[-150:])
             return True
-    except (OSError, subprocess.SubprocessError) as e:
+    except (OSError, subprocess.SubprocessError, RuntimeError) as e:
         _bo_qua(e, "wazuh.truoc_khoi_phuc")
     return False
 

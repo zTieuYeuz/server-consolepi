@@ -425,3 +425,42 @@ def test_referer_tu_wazuh_bi_chan_o_console_tru_auth():
     assert c.get("/_auth", headers=ref).status_code == 403 and c.get("/_auth-giamsat", headers=ref).status_code == 403
     assert c.get("/x", headers={"Referer": "https://pi.lan/wazuh-vao"}).status_code == 200      # trang khung cua Console (menu) khong bi chan
     assert c.get("/x").status_code == 200
+
+
+def test_sysctl_hong_thi_buoc_cau_hinh_may_bao_loi(may, monkeypatch):
+    goc = W._chay
+
+    def chay(lenh, **kw):
+        r = goc(lenh, **kw)
+        if lenh[0] == "sysctl":
+            r.returncode, r.stderr = 1, "khong ghi duoc"
+        return r
+    monkeypatch.setattr(W, "_chay", chay)
+    monkeypatch.setattr(W, "FILE_SYSCTL", str(may[0] / "s.conf"))
+    monkeypatch.setattr(W, "DICH_VU_SLICE_FILE", str(may[0] / "x.slice"))
+    nhan = dict((n, f) for n, f in W._buoc_bat())
+    ok, tb = nhan["Cấu hình máy (sysctl, slice)"]()
+    assert not ok and "sysctl" in tb
+
+
+def test_tat_nginx_reload_hong_thi_khong_bao_da_tat(may, monkeypatch):
+    goc = W._chay
+    monkeypatch.setattr(W, "_chay", lambda l, **k: (lambda r: (setattr(r, "returncode", 1), r)[1] if l[:3] == ["systemctl", "reload", "nginx"] else r)(goc(l, **k)))
+    ok, tb = W.tat()
+    assert not ok and "nginx" in tb
+
+
+def test_ngoai_le_ngoai_vong_buoc_van_ghi_tien_do_loi(may, monkeypatch):
+    monkeypatch.setattr(W, "_ghi_nginx", lambda: 1 / 0)
+    assert not W.bat_nen([("b", lambda: (True, ""))])
+    td = W.doc_tien_do()
+    assert td["xong"] and not td["ok"] and not W.dang_bat()
+
+
+def test_cap_nhat_down_hong_thi_giu_nguyen_va_bo_co_san_sang(may, monkeypatch):
+    log = _cu(may)
+    open(os.path.join(W.DD.THU_MUC_DU_LIEU, "wazuh.san-sang"), "w").write("1")
+    goc = W._chay
+    monkeypatch.setattr(W, "_chay", lambda l, **k: (lambda r: (setattr(r, "returncode", 1), r)[1] if l[:2] == ["dc", "down"] else r)(goc(l, **k)))
+    ok, tb = W.cap_nhat("5.0.1", ghi_sao=lambda: None)
+    assert not ok and W.ban_dang_chay() == "5.0.0" and not W.san_sang()
