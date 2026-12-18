@@ -25,7 +25,7 @@ from ui.gioithieu import DUONG_CONG_KHAI as _LOGO
 from ui import duongdan as _DD
 from consolesystem.core import token_tai as _TT
 # Logo/favicon cong khai: trang dang nhap phai hien duoc logo truoc khi dang nhap
-PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat"} | _LOGO
+PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat", "/_auth-wazuh"} | _LOGO
 
 SECRET_FILE = _DD.FILE_FLASK_SECRET
 
@@ -824,5 +824,18 @@ def register_auth(app):
         except Exception as e:        # noqa: BLE001 - kho nguoi dung/nhom he thong loi: khong bao gio mo cong
             print("[giam-sat] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
             return "", 403
+
+    @app.route("/_auth-wazuh")
+    def nginx_auth_wazuh():
+        """nginx hoi truoc MOI request /wazuh/: 200 + X-CS-Wazuh-User/Roles (nginx chuyen thanh x-proxy-user/roles cho Wazuh), 401, 403, 503. Loi bat ky -> 403 (fail-closed)."""
+        from consolesystem.core import wazuh as _wz
+        if session.get("user") and _qua_han_nhan_roi():
+            return "", 401
+        try:
+            ma, ten, vt = _wz.quyet_dinh_cong(nguoi_hien_tai())
+        except Exception as e:        # noqa: BLE001 - kho nguoi dung hong: khong bao gio mo cong
+            print("[wazuh] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
+            return "", 403
+        return "", ma, ({"X-CS-Wazuh-User": ten, "X-CS-Wazuh-Roles": vt} if ma == 200 else {})
 
     return app

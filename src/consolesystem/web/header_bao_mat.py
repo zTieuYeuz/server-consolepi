@@ -36,7 +36,7 @@ class PhienTheoGiaoThuc(SecureCookieSessionInterface):
 # <img src=/logout>, CSS url(), iframe de goi chung bang phien cua nguoi xem. Chi cho DIEU HUONG that (go dia chi, bam lien ket/nut, tai ve).
 _GET_PHU = re.compile(r"^/(logout|settings/sao-luu|uem/may/[^/]+/duyet-file/tai|rustdesk/vnc/tai/[^/]+|phien/api/csv/xuat|deployos/wizard/bat-dau)$")
 _GET_PHU_AGENT = re.compile(r"^/uem/agent/cai/[^/]+\.ps1$")      # PowerShell tren may Windows goi (khong co Accept/Sec-Fetch): chi chan theo Sec-Fetch + Referer
-_TIEN_TO_GIAM_SAT = "/giam-sat/app/"
+_TIEN_TO_GIAM_SAT = ("/giam-sat/app/", "/wazuh/")      # trang cung nguon co the chua noi dung do nguoi dung/agent day len (ten agent, log)
 
 
 def _chan_get_tac_dung_phu():

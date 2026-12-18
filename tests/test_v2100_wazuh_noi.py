@@ -1,0 +1,408 @@
+"""wazuh-1 (giai doan 2): NOI Wazuh vao Console (khong can sudo/Docker): RBAC, /_auth-wazuh, menu, nginx THAT, bat/tat/cap nhat (lenh he thong gia), sao luu. Moi diem co doi chung."""
+import http.client
+import http.server
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+import pytest
+
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(GOC, "src"))
+from consolesystem.core import nguoidung as ND  # noqa: E402
+from consolesystem.core import phan_quyen as PQ  # noqa: E402
+from consolesystem.core import wazuh as W  # noqa: E402
+
+
+# ------------------------------------------------------------------------------------------------- RBAC
+def test_wazuh_la_chuc_nang_3_muc_khong_mac_dinh_ke_ca_nhom_chi_xem():
+    assert ND.CHUC_NANG["wazuh"] == 3 and "wazuh" in ND.KHONG_MAC_DINH
+    assert "wazuh" not in ND.quyen_mau("vanhanh")
+    assert "wazuh" not in ND.quyen_mau("chixem")          # doi chung: log nhay cam khong tu nhien vao nhom 'Chi xem' tao san
+    assert "may-tram" in ND.quyen_mau("chixem")           # (nhom van dung cho chuc nang khac)
+
+
+def test_bang_quyen_menu_vao_can_wazuh_bat_tat_la_super():
+    cho = lambda nc, pt, d: PQ.quyet_dinh(nc, pt, d)[0]      # noqa: E731
+    cx, tq, khong = PQ.NguCanh(False, {"wazuh": "xem"}), PQ.NguCanh(False, {"wazuh": "toan"}), PQ.NguCanh(False, {"giam-sat": "toan"})
+    assert cho(cx, "GET", "/wazuh-vao") and cho(tq, "GET", "/wazuh-vao") and not cho(khong, "GET", "/wazuh-vao")
+    for nc in (cx, tq, khong):                              # bat/tat/cap nhat/lenh agent: chi Super Admin
+        for ac in ("bat", "tat", "cap-nhat", "syslog-bat", "lenh-agent"):
+            assert not cho(nc, "POST", "/he-thong-dich-vu/wazuh/" + ac)
+    assert cho(PQ.NguCanh(True), "POST", "/he-thong-dich-vu/wazuh/bat")
+
+
+# ------------------------------------------------------------------------------------------------- cua /wazuh/
+def _n(quyen=None, super_admin=False, **kw):
+    return dict({"nc": PQ.NguCanh(super_admin, quyen or {}), "ten": "an.nguyen", "mfa_da_cai": True}, **kw)
+
+
+@pytest.fixture()
+def san_sang(monkeypatch):
+    monkeypatch.setattr(W, "dang_bat", lambda: True)
+    monkeypatch.setattr(W, "san_sang", lambda: True)
+
+
+def test_cua_wazuh_ma_tra_ve(san_sang):
+    q = W.quyet_dinh_cong
+    assert q(None)[0] == 401 and q(_n(cuc_bo=True))[0] == 401 and q(_n(hong=True))[0] == 401
+    assert q(_n({"wazuh": "xem"})) == (200, "an.nguyen", "cs_wazuh_read")
+    assert q(_n({"wazuh": "toan"})) == (200, "an.nguyen", "cs_wazuh_admin")
+    assert q(_n({}, True)) == (200, "an.nguyen", "cs_wazuh_admin")
+    assert q(_n({"giam-sat": "toan"}))[0] == 403                        # co quyen chuc nang khac: khong
+    assert q(_n({"wazuh": "xem"}, mfa_da_cai=False))[0] == 403         # khong phai Super Admin PHAI co 2 lop, ke ca chi xem
+    assert q(_n({"wazuh": "toan"}, cai_mfa=True))[0] == 403
+    assert q(_n({}, True, mfa_da_cai=False))[0] == 200                  # Super Admin khong bat buoc
+
+
+@pytest.mark.parametrize("ten", ["a b", "a\r\nX-Proxy-Roles: all_access", "a;b", "", "x" * 65])
+def test_ten_la_khong_di_vao_header(san_sang, ten):
+    assert W.quyet_dinh_cong(_n({"wazuh": "toan"}, ten=ten))[0] == 403
+
+
+def test_chua_bat_hoac_chua_san_sang_thi_503(monkeypatch):
+    monkeypatch.setattr(W, "dang_bat", lambda: False)
+    assert W.quyet_dinh_cong(_n({"wazuh": "toan"}))[0] == 503
+    monkeypatch.setattr(W, "dang_bat", lambda: True)
+    monkeypatch.setattr(W, "san_sang", lambda: False)
+    assert W.quyet_dinh_cong(_n({"wazuh": "toan"}))[0] == 503
+
+
+def test_menu_wazuh_chi_hien_khi_bat(monkeypatch):
+    from consolesystem.web import layout as L
+    nc = PQ.NguCanh(False, {"wazuh": "xem"})
+    tim = lambda: [c[0] for m in L._nav_cho(nc) if m[0] == "nhom" for c in m[3]]      # noqa: E731
+    monkeypatch.setattr(W, "dang_bat", lambda: False)
+    assert "/wazuh-vao" not in tim()
+    monkeypatch.setattr(W, "dang_bat", lambda: True)
+    assert "/wazuh-vao" in tim()
+
+
+def test_nguoi_vao_duoc_doi_quyen_thi_mat_khoi_tap():
+    d = {"nguoi_dung": {"u1": {"trang_thai": "hoat_dong", "super_admin": True, "ver": 1}, "u2": {"trang_thai": "khoa", "super_admin": True, "ver": 1}}}
+    kq = W.nguoi_vao_duoc(d)
+    assert kq == {"u1:1:toan"}
+
+
+# ------------------------------------------------------------------------------------------------- nginx THAT
+class _May(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+
+
+def _chay(handler):
+    s = _May(("127.0.0.1", 0), handler)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+class _Console(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        ck = self.headers.get("Cookie", "")
+        if self.path.startswith("/_auth-wazuh"):
+            if "cs=ok" in ck:
+                self.send_response(200)
+                self.send_header("X-CS-Wazuh-User", "alice")
+                self.send_header("X-CS-Wazuh-Roles", "cs_wazuh_read")
+            else:
+                self.send_response(403 if "cs=cam" in ck else 401)
+        else:
+            self.send_response(200)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+
+class _Dashboard(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        b = json.dumps({"path": self.path, "h": {k.lower(): v for k, v in self.headers.items()}}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Set-Cookie", "security_authentication=x; Path=/")
+        self.send_header("Content-Security-Policy", "default-src *")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+
+@pytest.fixture(scope="module")
+def ng(tmp_path_factory):
+    if not shutil.which("nginx"):
+        pytest.skip("khong co nginx")
+    d = tmp_path_factory.mktemp("ngwz")
+    con, dash = _chay(_Console), _chay(_Dashboard)
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    p80 = s.getsockname()[1]
+    s.close()
+    (d / "snip").mkdir()
+    (d / "gs").mkdir()
+    (d / "wz").mkdir()
+    snippet = W.nginx_conf().replace("127.0.0.1:5000", "127.0.0.1:%d" % con.server_port).replace("127.0.0.1:%d;" % W.CONG_DASHBOARD, "127.0.0.1:%d;" % dash.server_port)
+    (d / "wz" / "wazuh.conf").write_text(snippet)
+    t = open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8").read()
+    t = t.replace("/etc/nginx/console-pi-web-tls/", str(d / "snip") + "/").replace("/etc/nginx/console-pi-giamsat/", str(d / "gs") + "/").replace("/etc/nginx/console-pi-wazuh/", str(d / "wz") + "/")
+    t = t.replace("listen 80 default_server;", "listen %d default_server;" % p80).replace("    listen [::]:80 default_server;\n", "").replace("listen 127.0.0.1:8880;", "").replace("127.0.0.1:5000", "127.0.0.1:%d" % con.server_port)
+    (d / "cs.conf").write_text(t)
+    (d / "n.conf").write_text(f"""worker_processes 1; pid {d}/n.pid; error_log {d}/err.log info; daemon off;
+events {{ worker_connections 64; }}
+http {{ access_log off; client_body_temp_path {d}/cb; proxy_temp_path {d}/pt; fastcgi_temp_path {d}/fc; uwsgi_temp_path {d}/uw; scgi_temp_path {d}/sc;
+include {d}/cs.conf;
+}}""")
+    r = subprocess.run(["nginx", "-t", "-p", str(d), "-c", str(d / "n.conf")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr                          # doi chung: conf that cua repo + wazuh.conf nap duoc
+    p = subprocess.Popen(["nginx", "-p", str(d), "-c", str(d / "n.conf")], stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        try:
+            socket.create_connection(("127.0.0.1", p80), timeout=0.2).close()
+            break
+        except OSError:
+            time.sleep(0.1)
+    yield p80
+    p.terminate()
+    p.wait(10)
+    con.shutdown()
+    dash.shutdown()
+
+
+def _get(p80, path, headers=None):
+    c = http.client.HTTPConnection("127.0.0.1", p80, timeout=5)
+    h = {"Host": "pi.lan:%d" % p80}
+    h.update(headers or {})
+    c.request("GET", path, headers=h)
+    r = c.getresponse()
+    return r.status, {k.lower(): v for k, v in r.getheaders()}, r.read().decode()
+
+
+def test_nginx_chua_dang_nhap_ve_login_khong_cham_wazuh(ng):
+    st, h, _ = _get(ng, "/wazuh/app/home")
+    assert st in (302, 401) and "wazuh" not in h.get("location", "").replace("/wazuh/", "")
+
+
+def test_nginx_khong_quyen_403(ng):
+    st, _, b = _get(ng, "/wazuh/", {"Cookie": "cs=cam"})
+    assert st == 403 and "quyền" in b
+
+
+def test_nginx_ghi_de_header_nguoi_dung_va_cat_cookie_console(ng):
+    st, h, b = _get(ng, "/wazuh/app/home?x=1", {"Cookie": "cs=ok; session=PHIEN-CONSOLE; other=1", "x-proxy-user": "admin", "x-proxy-roles": "all_access",
+                                                 "Authorization": "Basic YWRtaW46YWRtaW4="})
+    assert st == 200
+    r = json.loads(b)
+    assert r["path"] == "/wazuh/app/home?x=1"                              # duong dan giu nguyen (server.basePath)
+    assert r["h"]["x-proxy-user"] == "alice" and r["h"]["x-proxy-roles"] == "cs_wazuh_read"      # header client gui bi ghi de
+    assert "PHIEN-CONSOLE" not in r["h"].get("cookie", "") and "other=1" in r["h"].get("cookie", "")
+    assert "authorization" not in r["h"] or r["h"]["authorization"] == ""
+    assert "path=/wazuh/" in h["set-cookie"].lower()                       # cookie cua Wazuh chi co hieu luc duoi /wazuh/
+    assert "default-src 'self'" in h["content-security-policy"] and "*" not in h["content-security-policy"].replace("'self'", "")
+
+
+def test_nginx_header_client_van_bi_xoa_khi_con_cookie_sai(ng):
+    st, _, _ = _get(ng, "/wazuh/", {"Cookie": "cs=no", "x-proxy-user": "admin", "x-proxy-roles": "all_access"})
+    assert st != 200                                                       # khong qua cua thi khong toi Wazuh
+
+
+# ------------------------------------------------------------------------------------------------- bat / tat / cap nhat (lenh he thong gia)
+@pytest.fixture()
+def may(tmp_path, monkeypatch):
+    """Thu muc du lieu gia + _chay ghi lai. Khong dung root/Docker/nft that."""
+    monkeypatch.setattr(W.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
+    monkeypatch.setattr(W.DD, "GOC", str(tmp_path))
+    monkeypatch.setattr(W.DD, "BO_CUC_MOI", True)
+    os.makedirs(tmp_path / "data")
+    log = []
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+
+    def chay(lenh, **kw):
+        log.append(list(lenh))
+        r = R()
+        if "ps" in lenh and "--format" in lenh:
+            r.stdout = "\n".join(json.dumps({"Service": s, "Health": "healthy"}) for s in ("a", "b", "c"))
+        return r
+    monkeypatch.setattr(W, "_chay", chay)
+    monkeypatch.setattr(W, "FILE_NGINX", str(tmp_path / "wazuh.conf"))
+    monkeypatch.setattr(W, "DIR_NGINX", str(tmp_path))
+    monkeypatch.setattr(W.time, "sleep", lambda s: None)
+    monkeypatch.setattr(W, "nap_tuong_lua", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(W, "go_tuong_lua", lambda: log.append(["nft-go"]))
+    monkeypatch.setattr(W, "_lenh_compose", lambda a: ["dc"] + list(a))
+    monkeypatch.setattr(W.os, "geteuid", lambda: 0)
+    return tmp_path, log
+
+
+def test_daemon_json_tat_iptables_va_di_truoc_khi_cai_docker():
+    d = json.loads(W.docker_json())
+    assert d["iptables"] is False and d["ip6tables"] is False and d["ip-masq"] is False and d["ip-forward"] is False and d["bridge"] == "none"
+    nhan = [n for n, _ in W._buoc_bat()]
+    assert nhan.index("Ghi cấu hình Docker (không đụng tường lửa)") < nhan.index("Cài Docker") < nhan.index("Khởi động Wazuh")
+    assert nhan.index("Nạp luật tường lửa riêng của Wazuh") < nhan.index("Khởi động Wazuh")      # nft + slice truoc khi chay container
+    assert nhan.index("Cấu hình máy (sysctl, slice)") < nhan.index("Nạp luật tường lửa riêng của Wazuh")
+
+
+def test_bat_nen_loi_o_buoc_nao_dung_ngay_va_bao_ro(may):
+    tmp, log = may
+    ds = [("b1", lambda: (True, "")), ("b2", lambda: (False, "hong roi")), ("b3", lambda: (log.append("KHONG DUOC CHAY"), (True, ""))[1])]
+    assert not W.bat_nen(ds)
+    td = W.doc_tien_do()
+    assert td["xong"] and not td["ok"] and td["buoc"] == "b2" and "hong roi" in td["tb"]
+    assert "KHONG DUOC CHAY" not in log and not W.dang_bat()
+    assert not os.path.exists(W.FILE_NGINX)                                # chua len nginx khi chua khoe
+
+
+def test_bat_nen_xong_thi_ghi_nginx_va_co_bat(may):
+    tmp, log = may
+    assert W.bat_nen([("b1", lambda: (True, ""))])
+    assert W.dang_bat() and os.path.isfile(W.FILE_NGINX) and W.doc_tien_do()["ok"]
+    assert ["nginx", "-t"] in log
+
+
+def test_nginx_t_hong_thi_go_conf_va_khong_bat(may, monkeypatch):
+    tmp, log = may
+    goc = W._chay
+
+    def chay(lenh, **kw):
+        r = goc(lenh, **kw)
+        if lenh == ["nginx", "-t"]:
+            r.returncode, r.stderr = 1, "loi cu phap"
+        return r
+    monkeypatch.setattr(W, "_chay", chay)
+    assert not W.bat_nen([("b1", lambda: (True, ""))])
+    assert not os.path.exists(W.FILE_NGINX) and not W.dang_bat()
+
+
+def test_tat_dung_han_khong_xoa_du_lieu(may):
+    tmp, log = may
+    W.bat_nen([("b1", lambda: (True, ""))])
+    os.makedirs(W.dir_du_lieu(), exist_ok=True)
+    (tmp / "data" / "wazuh" / "docker-compose.yml").write_text("x")
+    keep = tmp / "data" / "wazuh" / "volumes" / "etc"
+    keep.mkdir(parents=True)
+    (keep / "client.keys").write_text("khoa-agent")
+    ok, tb = W.tat()
+    assert ok and not W.dang_bat() and not os.path.exists(W.FILE_NGINX)
+    assert ["dc", "down"] in log and not any("-v" in c or "--volumes" in c for c in log if c and c[0] == "dc")      # khong bao gio xoa volume
+    assert (keep / "client.keys").read_text() == "khoa-agent" and ["nft-go"] in log
+
+
+def test_tat_container_khong_dung_duoc_thi_giu_luat_tuong_lua(may, monkeypatch):
+    tmp, log = may
+    os.makedirs(W.dir_du_lieu(), exist_ok=True)
+    (tmp / "data" / "wazuh" / "docker-compose.yml").write_text("x")
+    goc = W._chay
+    monkeypatch.setattr(W, "_chay", lambda l, **k: (lambda r: (setattr(r, "returncode", 1), r)[1] if l[:2] == ["dc", "down"] else r)(goc(l, **k)))
+    ok, tb = W.tat()
+    assert not ok and ["nft-go"] not in log
+
+
+# ------------------------------------------------------------------------------------------------- cap nhat
+def _rel(*ban, pre=()):
+    return json.dumps([{"tag_name": "v" + b, "prerelease": b in pre} for b in ban])
+
+
+def test_ban_moi_nhat_chi_on_dinh_cung_major_va_lon_hon():
+    assert W.ban_moi_nhat(_rel("5.0.1", "5.1.0", "5.2.0-rc1" if False else "5.1.2", "4.14.11", "6.0.0", pre=("5.1.2",)), "5.0.0") == "5.1.0"
+    assert W.ban_moi_nhat(_rel("4.14.11", "5.0.0"), "4.13.0") == "4.14.11"          # 4.x khong bi keo len 5.x (khong ho tro nang tai cho)
+    assert W.ban_moi_nhat(_rel("5.0.0"), "5.0.0") is None and W.ban_moi_nhat("rac", "5.0.0") is None and W.ban_moi_nhat(_rel("5.0.1"), "x") is None
+
+
+def _cu(may, ban="5.0.0"):
+    tmp, log = may
+    os.makedirs(W.dir_du_lieu(), exist_ok=True)
+    (tmp / "data" / "wazuh" / "docker-compose.yml").write_text(W.compose(ban))
+    return log
+
+
+def test_cap_nhat_thanh_cong_doi_ca_3_khoi(may):
+    log = _cu(may)
+    ok, tb = W.cap_nhat("5.0.1", ghi_sao=lambda: log.append(["sao"]))
+    c = open(os.path.join(W.dir_du_lieu(), "docker-compose.yml")).read()
+    assert ok and W.ban_dang_chay() == "5.0.1"
+    for khoi in ("manager", "indexer", "dashboard"):
+        assert "wazuh/wazuh-%s:5.0.1" % khoi in c and ":5.0.0" not in c
+    assert log.index(["sao"]) < log.index(["dc", "down"]) and ["dc", "up", "-d"] in log      # luu cau hinh TRUOC khi doi
+    assert not any("-v" in x for x in log if x and x[0] == "dc")
+
+
+def test_cap_nhat_khong_khoe_thi_quay_ve_ban_cu_giu_du_lieu(may, monkeypatch):
+    log = _cu(may)
+    goc = W._chay
+
+    def chay(lenh, **kw):
+        r = goc(lenh, **kw)
+        if "ps" in lenh and "5.0.1" in open(os.path.join(W.dir_du_lieu(), "docker-compose.yml")).read():
+            r.stdout = json.dumps({"Service": "a", "Health": "unhealthy"})
+        return r
+    monkeypatch.setattr(W, "_chay", chay)
+    monkeypatch.setattr(W.time, "time", iter(range(0, 10_000, 400)).__next__)       # het han 15 phut nhanh
+    ok, tb = W.cap_nhat("5.0.1", ghi_sao=lambda: None)
+    assert not ok and "quay về 5.0.0" in tb and W.ban_dang_chay() == "5.0.0"
+    assert log[-1] == ["dc", "up", "-d"]
+
+
+def test_cap_nhat_tu_choi_nhay_major_va_ban_la(may):
+    _cu(may, "4.14.11")
+    assert not W.cap_nhat("5.0.0")[0] and not W.cap_nhat("5.0.0; rm")[0]
+
+
+# ------------------------------------------------------------------------------------------------- syslog, token, sao luu
+def test_syslog_dai_xau_bi_tu_choi_truoc_khi_cham_nft(may, monkeypatch):
+    called = []
+    monkeypatch.setattr(W, "nap_tuong_lua", lambda *a: called.append(a) or (True, ""))
+    assert not W.dat_syslog(True, "0.0.0.0/0")[0] and not W.dat_syslog(True, "x; flush ruleset")[0] and not called
+    assert W.doc_syslog() == (False, None)
+
+
+def test_syslog_bat_luu_va_nap_nft_loi_thi_khong_luu(may, monkeypatch):
+    W.bat_nen([("b", lambda: (True, ""))])
+    assert W.dat_syslog(True, "10.1.0.0/16")[0] and W.doc_syslog() == (True, "10.1.0.0/16")
+    monkeypatch.setattr(W, "nap_tuong_lua", lambda *a: (False, "nft hong"))
+    assert not W.dat_syslog(False)[0] and W.doc_syslog() == (True, "10.1.0.0/16")     # nap loi: trang thai cu giu nguyen
+    open(W._file_syslog(), "w").write('{"bat": true, "dai_ip": "0.0.0.0/0"}')
+    assert W.doc_syslog() == (False, None)                                          # tep sua tay thanh dai nguy hiem -> tat
+
+
+def test_token_agent_hoi_manager_qua_ca_cua_may_va_kiem_ten(may, tmp_path):
+    if not shutil.which("openssl"):
+        pytest.skip("khong co openssl")
+    os.makedirs(W.dir_bi_mat() + "/certs", exist_ok=True)
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(tmp_path / "k"), "-out", W.dir_bi_mat() + "/certs/root-ca.pem", "-subj", "/CN=ca", "-days", "2"],
+                   check=True, capture_output=True)
+    goi = []
+
+    class P:
+        def __init__(s, b):
+            s.b = b
+
+        def read(s):
+            return s.b
+
+    def mo(req, timeout, context):
+        goi.append((req.full_url, context.check_hostname, context.verify_mode))
+        return P(b"JWT" if "authenticate" in req.full_url else json.dumps({"data": {"token": "T" * 40}}).encode())
+    assert W.tao_token_agent("192.168.1.10", "mk", mo) == ("T" * 40, "")
+    assert all(u.startswith("https://127.0.0.1:55000/") and ch and vm.name == "CERT_REQUIRED" for u, ch, vm in goi)      # kiem chuoi CA va ten: khong tat kiem tra TLS
+    assert W.tao_token_agent("khong-phai-ip", "mk", mo)[0] is None
+
+
+def test_sao_luu_gom_cau_hinh_khong_gom_indexer(may):
+    from consolesystem.features.backup import saoluu as SL
+    tmp, _ = may
+    for p in ("data/wazuh/volumes/etc", "secrets/wazuh", "wazuh-du-lieu/indexer"):
+        os.makedirs(tmp / p)
+    (tmp / "data/wazuh/volumes/etc/client.keys").write_text("k")
+    (tmp / "secrets/wazuh/bi-mat.json").write_text("{}")
+    (tmp / "wazuh-du-lieu/indexer/chi-muc").write_text("rat-lon")
+    files, _ = SL.liet_ke(str(tmp), "cauhinh")
+    assert "data/wazuh/volumes/etc/client.keys" in files and "secrets/wazuh/bi-mat.json" in files
+    assert not any("wazuh-du-lieu" in k for k in files)

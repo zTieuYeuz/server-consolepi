@@ -16,7 +16,8 @@ def _form(hanh_dong, nut, cls="btn"):
             % (hanh_dong, _E(CSRF.token()), cls, nut))
 
 
-def trang(msg="", ok=True):
+def trang(msg="", ok=True, them=""):
+    from consolesystem.features.settings import wazuh_trang as WT
     t = GS.trang_thai()
     m = '<div class="msg %s">%s</div>' % ("ok" if ok else "err", _E(msg)) if msg else ""
     if t["bat"]:
@@ -31,7 +32,7 @@ def trang(msg="", ok=True):
         ly = t["dieu_kien"]
         nut = _form("bat", "Bật Giám sát") if not ly else ""
         ghi = ('<div class="msg err">Chưa bật được:<ul>%s</ul></div>' % "".join("<li>%s</li>" % _E(x) for x in ly)) if ly else ""
-    return render_page(m + f"""<div class="card"><h3>Giám sát (Uptime Kuma) · chỉ Super Admin</h3>
+    return render_page(m + WT.the(them) + f"""<div class="card"><h3>Giám sát (Uptime Kuma) · chỉ Super Admin</h3>
 <p>{tt}</p>{ghi}<p>{nut}</p></div>
 <div class="card"><h3>Cần biết trước khi bật</h3><ul>
 <li>Uptime Kuma <b>nằm trong Console</b> (cùng địa chỉ, cùng đăng nhập): bấm mục <b>Giám sát</b> trong menu. Không có cổng hay tên miền riêng; mở được qua cổng nào của Console thì Giám sát mở được qua cổng đó.</li>

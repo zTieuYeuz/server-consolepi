@@ -100,6 +100,7 @@ NAV_ITEMS = [
     ("nhom", "Hệ thống dịch vụ", "🧩", [            # kuma-8: Tổng quan (bật/tắt dịch vụ, chỉ Super Admin) + Giám sát (hiện khi đang bật, theo quyền "giam-sat")
         ("/he-thong-dich-vu", "Tổng quan dịch vụ", "🧩"),
         ("/giam-sat", "Giám sát", "📈"),
+        ("/wazuh-vao", "Wazuh", "🛡️"),
     ]),
 
     ("nhom", "Quản lý người dùng", "👥", [          # 2.0.10 : 3 tab quản lý chỉ người có quyền thấy (lọc theo quyền thật trong _nav_cho)
@@ -133,10 +134,12 @@ def _nav_cho(nc):
             return False
     from consolesystem.core import giamsat as GS
     gs_bat = GS.dang_bat()                    # Giam sat tat -> an muc (khong co gi de mo)
+    from consolesystem.core import wazuh as WZ
+    wz_bat = WZ.dang_bat()
     kq = []
     for m in NAV_ITEMS:
         if m[0] == "nhom":
-            con = [c for c in m[3] if (c[0] != "/giam-sat" or gs_bat) and thay(c[0])]
+            con = [c for c in m[3] if (c[0] != "/giam-sat" or gs_bat) and (c[0] != "/wazuh-vao" or wz_bat) and thay(c[0])]
             if con:
                 kq.append(m[:3] + (con,))
         elif thay(m[0]):

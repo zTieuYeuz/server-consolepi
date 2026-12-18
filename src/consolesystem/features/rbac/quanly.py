@@ -36,6 +36,7 @@ HIEN_THI = {
     "ket-noi-console": ("Kết nối vào Console (WiFi, Bluetooth, Internet)", "Khác", None, ""),
     "nhat-ky": ("Nhật ký", "Khác", None, ""),
     "cai-dat-chung": ("Cài đặt chung", "Khác", None, ""),
+    "wazuh": ("Wazuh (an ninh/SIEM)", "Khác", None, "Xem cảnh báo, FIM, lỗ hổng của máy trạm. “Toàn quyền” = quản trị Wazuh (xóa agent, chạy lệnh trên agent): ngang quyền quản trị. Không có trong nhóm tạo sẵn; phải tick riêng; người không phải Super Admin phải bật 2 lớp."),
     "giam-sat": ("Giám sát (Uptime Kuma)", "Khác", None, "Vào là toàn quyền trong Uptime Kuma: thêm/xóa giám sát và xem khóa gửi cảnh báo (Telegram, email...). Không có trong nhóm tạo sẵn, kể cả Quản trị; phải tick riêng."),
 }
 HIEN_THI_TUY_CHON = {"thiet-bi-mang.serial": ("Gồm cổng console (serial)", "thiet-bi-mang",

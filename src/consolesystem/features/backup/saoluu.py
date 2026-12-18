@@ -30,6 +30,7 @@ import time
 from ui import dichuyen as DM
 from ui import duongdan as DD
 from consolesystem.core import giamsat as GS
+from consolesystem.core import wazuh as WZ
 from consolesystem.core import sqlite as SQ
 
 DINH_DANG = 1
@@ -314,6 +315,8 @@ def khoi_phuc(duong, goc=None):
     tong = sum(t["byte"] for t in mf["tep"])
     kuma_dung = GS.truoc_khoi_phuc() if goc == DD.GOC else False       # Kuma giu tep DB mo: dung truoc khi thay cay du lieu, bat lai o hau_khoi_phuc
     _KUMA["dung"] = kuma_dung
+    wz_dung = WZ.truoc_khoi_phuc() if goc == DD.GOC else False       # Wazuh: down (khong -v) truoc khi thay data/; goi luu GOM cau hinh+khoa agent+chung chi (data/wazuh, secrets/wazuh), KHONG gom du lieu Indexer (wazuh-du-lieu, ngoai data/)
+    _KUMA["wz"] = wz_dung
     with DM._khoa(goc):
         try:
             _cho_trong(goc, tong * 2)
@@ -323,6 +326,8 @@ def khoi_phuc(duong, goc=None):
         except BaseException:
             if kuma_dung:
                 GS.sau_khoi_phuc(True)           # loi truoc khi dong vao du lieu: bat Kuma lai, dung de no nam im
+            if wz_dung:
+                WZ.sau_khoi_phuc(True)
             raise
         ben_canh = os.path.join(goc, ".truoc-khoiphuc-%d" % os.getpid())
         da_doi = []
@@ -379,6 +384,8 @@ def khoi_phuc(duong, goc=None):
             _tra_lai(goc, ben_canh, da_doi)
             if kuma_dung:
                 GS.sau_khoi_phuc(True)
+            if wz_dung:
+                WZ.sau_khoi_phuc(True)
             raise
         finally:
             shutil.rmtree(tam, ignore_errors=True)
@@ -437,6 +444,8 @@ def hau_khoi_phuc(goc=None):
     if goc == DD.GOC:
         da_dung, _KUMA["dung"] = _KUMA["dung"], False
         tb += GS.sau_khoi_phuc(da_dung)
+        wz_dung, _KUMA["wz"] = _KUMA.get("wz", False), False
+        tb += WZ.sau_khoi_phuc(wz_dung)
     try:                                                      # may moi: dat lai lien ket WiFi da luu... tu ban sao luu
         from consolesystem.core import gomdulieu as GOM
         tb += ["Gom dữ liệu: " + x for x in GOM.gom(goc)]

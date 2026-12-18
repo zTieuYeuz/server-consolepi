@@ -26,9 +26,10 @@ def test_ram_khong_doc_duoc_thi_tu_choi():
 
 def test_bi_mat_manh_va_khac_nhau(tmp_path):
     b = W.sinh_bi_mat()
-    assert len({b["indexer_admin"], b["dashboard"], b["api"]}) == 3
+    assert len(set(b.values())) == 5
+    cho_phep = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,_+:@%^=~-")      # luat mat khau cua Wazuh 5.0 (password-policy.sh): 12-64, 4 loai
     for v in b.values():
-        assert 16 <= len(v) <= 64 and any(c.isupper() for c in v) and any(c.islower() for c in v) and any(c.isdigit() for c in v) and any(c in W.KY_TU_DAC_BIET for c in v)
+        assert 12 <= len(v) <= 64 and set(v) <= cho_phep and any(c.isupper() for c in v) and any(c.islower() for c in v) and any(c.isdigit() for c in v) and any(c in W.KY_TU_DAC_BIET for c in v)
     assert W.sinh_bi_mat() != b
 
 
@@ -38,6 +39,10 @@ def test_luu_bi_mat_quyen_600_va_khong_ghi_de(tmp_path):
     assert stat.S_IMODE(os.stat(f).st_mode) == 0o600 and stat.S_IMODE(os.stat(os.path.dirname(f)).st_mode) == 0o700
     assert W.bao_dam_bi_mat(f) == b                          # lan 2 giu nguyen (khong doi mat khau da dung de khoi tao Indexer)
     json.load(open(f))
+    for ten, khoa in W.TEP_BI_MAT.items():                    # moi container chi nhan tep cua minh, 600
+        e = os.path.join(os.path.dirname(f), "credentials", ten + ".env")
+        assert stat.S_IMODE(os.stat(e).st_mode) == 0o600
+        assert {l.split("=")[0] for l in open(e).read().split()} == set(khoa)
 
 
 @pytest.mark.parametrize("xau", ["10.0.0.0/8", "192.168.1.5", "2001:db8::/32"])
@@ -80,7 +85,12 @@ def test_compose_khong_lo_cong_va_dung_heap_va_cgroup():
     assert "network_mode: host" in c and "cgroup_parent: console-wazuh.slice" in c
     assert "-Xms1g -Xmx1g" in c and "5.0.0" in c
     assert "ports:" not in c and "SecretPassword" not in c and "PASSWORD=kibanaserver" not in c
-    assert "/var/lib/console-system" not in c and "${CS_WAZUH_DATA}" in c
+    assert "/var/lib/console-system" not in c and "${CS_WAZUH_NHO}" in c and "${CS_WAZUH_LON}" in c
+    for ten in W.VOLUME:                                         # moi volume cua wazuh-docker v5.0.0 deu tro vao thu muc cua Console (mat 1 cai = mat du lieu khi cap nhat)
+        assert ten + ": {driver: local, driver_opts: {type: none, o: bind" in c
+    for mot_dung in ("api/configuration", "/etc/wazuh-manager", "var/multigroups", "/var/wazuh-manager/data", "wazuh-dashboard/plugins/wazuh/public/assets/custom"):
+        assert mot_dung in c
+    assert "SERVER_HOST=127.0.0.1" in c and "network.host=127.0.0.1" in c and "x-proxy-user" in c
 
 
 def test_compose_heap_la_tham_so_hop_le():
@@ -91,8 +101,11 @@ def test_compose_heap_la_tham_so_hop_le():
 
 
 def test_lenh_cai_agent_dien_san_ip_va_ban():
-    w, l = W.lenh_cai_agent("192.168.1.10", "5.0.0")
-    assert "WAZUH_MANAGER='192.168.1.10'" in w and "wazuh-agent-5.0.0-1.msi" in w
-    assert "WAZUH_MANAGER='192.168.1.10'" in l and "5.0.0-1" in l
+    tok = "eyJ2ZXIiOjEs" + "a" * 30
+    w, l = W.lenh_cai_agent("192.168.1.10", "5.0.0", tok)
+    assert "WAZUH_ENROLLMENT_TOKEN='%s'" % tok in w and "wazuh-agent-5.0.0-1.msi" in w and "5.0.0-1" in l and tok in l
+    for xau in ("1.2.3.4'; calc", "1.2.3.4"):
+        with pytest.raises(ValueError):
+            W.lenh_cai_agent(xau + "x", "5.0.0", tok)
     with pytest.raises(ValueError):
-        W.lenh_cai_agent("1.2.3.4'; calc", "5.0.0")
+        W.lenh_cai_agent("1.2.3.4", "5.0.0", "x'; calc; '" + "a" * 30)

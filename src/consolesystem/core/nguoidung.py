@@ -32,10 +32,10 @@ THU_TU = {m: i for i, m in enumerate(MUC)}
 CHUC_NANG = {
     "thiet-bi-mang": 2, "may-tram": 3, "ag-winget": 3, "ag-kho": 3, "ag-kichban": 3, "ag-dot": 3, "ag-lichsu": 3, "ho-tro-tu-xa": 2, "cau-hinh-profile": 2,
     "uem-quan-tri": 2, "ag-capnhatwin": 2, "cong-cu-mang": 2, "cai-windows": 2, "cai-phan-mem-lan": 2, "kho-luu-tru": 2, "ket-noi-console": 2, "nhat-ky": 3, "cai-dat-chung": 3,
-    "giam-sat": 2,
+    "giam-sat": 2, "wazuh": 3,
 }
 # Chuc nang KHONG vao nhom tao san ("Van hanh") ke ca Quan tri: phai duoc Super Admin tick tung nhom (Giam sat = Uptime Kuma, vao la toan quyen, giu ca khoa gui canh bao)
-KHONG_MAC_DINH = ("ag-capnhatwin", "giam-sat")
+KHONG_MAC_DINH = ("ag-capnhatwin", "giam-sat", "wazuh")
 TUY_CHON = ("thiet-bi-mang.serial", "thiet-bi-mang.remote-file", "thiet-bi-mang.serial-may-khach")       # o tick trong nhom vai tro (mac dinh TAT): "Gom cong console (serial)"
 LOAI = ("local", "linux", "azure")
 MAU_TEN = re.compile(r"[a-z0-9._@-]{3,64}")                      # tai khoan local (do Console tao)
@@ -109,6 +109,7 @@ def kho_hong():
 def _sua(fn):
     """Doc-sua-ghi nguyen tu duoi khoa. fn(d) sua d tai cho, co the tra gia tri. Kho hong -> LoiNguoiDung (khong de de len)."""
     from consolesystem.core import giamsat as GS         # tre: giamsat khong duoc keo vong import
+    from consolesystem.core import wazuh as WZ
     with _KHOA:
         d, hong = _doc_tho()
         if hong:
@@ -118,11 +119,21 @@ def _sua(fn):
         except Exception:                                                # loi o day khong duoc chan viec sua nguoi dung
             truoc = None
             GS.thu_quyen()                                               # khong biet ai dang vao: cat het cho chac
+        try:
+            truoc_wz = WZ.nguoi_vao_duoc(d) if WZ.dang_bat() else None
+        except Exception:
+            truoc_wz = None
+            WZ.thu_quyen()
         kq = fn(d)
         if not _hop_le(d):
             raise LoiNguoiDung("Dữ liệu người dùng không hợp lệ.")
         ghi_json(FILE, d, mode=0o600, ensure_ascii=False, indent=1, sort_keys=True)
         _CACHE["khoa"] = None
+        if truoc_wz is not None:
+            try:
+                WZ.sau_khi_doi_nguoi_dung(truoc_wz, WZ.nguoi_vao_duoc(d))
+            except Exception:
+                WZ.thu_quyen()
         if truoc is not None:
             try:
                 GS.sau_khi_doi_nguoi_dung(truoc, GS.nguoi_vao_duoc(d))     # thu quyen/khoa/xoa/doi mat khau -> khoi dong lai Kuma (cat socket dang mo)
@@ -189,7 +200,7 @@ def quyen_mau(loai):
     if loai == "vanhanh":
         # "Cap nhat Windows" mac dinh chi quan tri: khong vao nhom tao san va quyen mau cua man hinh cuc bo
         return {cn: "toan" for cn in CHUC_NANG if cn not in KHONG_MAC_DINH}
-    return {cn: "xem" for cn, so in CHUC_NANG.items() if so == 3}
+    return {cn: "xem" for cn, so in CHUC_NANG.items() if so == 3 and cn not in KHONG_MAC_DINH}     # wazuh (log nhay cam) khong vao nhom chi xem tao san
 
 
 def khoi_tao_mac_dinh():

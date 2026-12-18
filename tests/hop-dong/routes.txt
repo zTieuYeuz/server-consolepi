@@ -1,6 +1,7 @@
 /	GET	home
 /_auth	GET	nginx_auth_check
 /_auth-giamsat	GET	nginx_auth_giamsat
+/_auth-wazuh	GET	nginx_auth_wazuh
 /api/send-keys	POST	api_send_keys
 /api/status	GET	api_status
 /api/suckhoe	GET	api_suc_khoe
@@ -179,6 +180,12 @@
 /he-thong-dich-vu	GET	giam_sat_trang
 /he-thong-dich-vu/giam-sat/bat	POST	giam_sat_bat
 /he-thong-dich-vu/giam-sat/tat	POST	giam_sat_tat
+/he-thong-dich-vu/wazuh/bat	POST	wazuh_bat
+/he-thong-dich-vu/wazuh/cap-nhat	POST	wazuh_cap_nhat
+/he-thong-dich-vu/wazuh/lenh-agent	POST	wazuh_lenh_agent
+/he-thong-dich-vu/wazuh/syslog-bat	POST	wazuh_syslog_bat
+/he-thong-dich-vu/wazuh/syslog-tat	POST	wazuh_syslog_tat
+/he-thong-dich-vu/wazuh/tat	POST	wazuh_tat
 /healthz	GET	healthz
 /kho-trung-tam	GET	deployos_kho
 /khoa-may	GET,POST	khoa_may_trang
@@ -460,6 +467,7 @@
 /uem/trien-khai/lich-su	GET	uem_td_ls
 /uem/trien-khai/tt/<dot>	GET	uem_td_tt
 /vkeyboard.js	GET	nettools.vkeyboard_js
+/wazuh-vao	GET	wazuh_vao
 /wifi	GET	wifi_page
 /wifi-add	POST	wifi_add
 /wifi-connect-saved	POST	wifi_connect_saved
