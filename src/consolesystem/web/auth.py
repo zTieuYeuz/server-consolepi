@@ -25,7 +25,7 @@ from ui.gioithieu import DUONG_CONG_KHAI as _LOGO
 from ui import duongdan as _DD
 from consolesystem.core import token_tai as _TT
 # Logo/favicon cong khai: trang dang nhap phai hien duoc logo truoc khi dang nhap
-PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat", "/_auth-wazuh"} | _LOGO
+PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat", "/_auth-wazuh", "/_auth-wazuh-doi"} | _LOGO
 
 SECRET_FILE = _DD.FILE_FLASK_SECRET
 
@@ -211,12 +211,29 @@ def _tinh_nguoi_hien_tai():
         if _is_local_screen():
             return {"ten": "", "uid": None, "nc": _pq.ngu_canh_cuc_bo(), "cuc_bo": True, "cai_mfa": False}
         return None
+    return _nguoi_tu_phien(ten, session.get("uid"), session.get("ver"), session.get("mfa_ok"))
+
+
+def _thu_hoi_phien_wazuh():
+    """Dang xuat/doi phien Console: cookie Wazuh (ten phu) gan phien nay vo hieu NGAY. Loi kho khong chan dang xuat nhung duoc ghi nhat ky."""
+    sid = session.get("wz_sid")
+    if sid:
+        try:
+            from consolesystem.core import wazuh_phien as _wp
+            _wp.thu_hoi_sid(sid)
+        except Exception as e:        # noqa: BLE001
+            _bo_qua(e, "wazuh.thu_hoi_phien")
+
+
+def _nguoi_tu_phien(ten, uid, ver, mfa_ok):
+    """Nguoi dung THAT theo (ten, uid, ver, mfa_ok) cua mot phien (cookie Console, hoac phien chuyen sang Wazuh): kiem lai ban ghi MOI LAN nen khoa/doi mat khau/doi MFA co hieu luc ngay."""
+    from consolesystem.core import nguoidung as _nd
+    from consolesystem.core import phan_quyen as _pq
     d = _nd.doc()
-    uid, ver = session.get("uid"), session.get("ver")
     rec = None
     if uid:
         rec = d["nguoi_dung"].get(uid)
-        if not rec or rec["trang_thai"] != "hoat_dong" or rec["ver"] != ver or (rec["mfa"]["da_cai"] and not session.get("mfa_ok")):
+        if not rec or rec["trang_thai"] != "hoat_dong" or rec["ver"] != ver or (rec["mfa"]["da_cai"] and not mfa_ok):
             return {"hong": True}
     else:
         uid, rec = _nd.tim_theo_ten(ten, d)
@@ -571,6 +588,7 @@ def _hoan_tat_phien(uid, ten=None, rec=None):
     """Tao phien Flask moi {user, uid, ver, mfa_ok} (uid=None: tai khoan he thong chua co ban ghi). Tra redirect: /tai-khoan/cai-mfa neu phai cai MFA, nguoc lai '/'."""
     from consolesystem.core import nguoidung as _nd
     from ui.errlog import ghi_thao_tac
+    _thu_hoi_phien_wazuh()
     session.clear()
     session.permanent = True
     session["hoat_dong"] = __import__("time").time()
@@ -735,6 +753,7 @@ def register_auth(app):
         from ui.errlog import ghi_thao_tac
         if session.get("user"):
             ghi_thao_tac("Đăng xuất")
+        _thu_hoi_phien_wazuh()
         session.clear()
         return redirect("/login")
 
@@ -827,15 +846,35 @@ def register_auth(app):
 
     @app.route("/_auth-wazuh")
     def nginx_auth_wazuh():
-        """nginx hoi truoc MOI request /wazuh/: 200 + X-CS-Wazuh-User/Roles (nginx chuyen thanh x-proxy-user/roles cho Wazuh), 401, 403, 503. Loi bat ky -> 403 (fail-closed)."""
+        """nginx (nguon rieng cua Wazuh) hoi truoc MOI request: 200 + X-CS-Wazuh-User/Roles (nginx chuyen thanh x-proxy-user/roles), 401, 403, 503. Loi bat ky -> 403 (fail-closed).
+        Danh tinh: cookie phien Console (cung may khac cong: cookie toi duoc) HOAC, khong co, cookie rieng cua nguon Wazuh (ten phu/Cloudflare, do /_auth-wazuh-doi cap)
+        -> ban ghi phien chuyen, duoc kiem quyen/khoa/doi mat khau/MFA THAT lai moi lan."""
         from consolesystem.core import wazuh as _wz
+        from consolesystem.core import wazuh_phien as _wp
         if session.get("user") and _qua_han_nhan_roi():
             return "", 401
         try:
-            ma, ten, vt = _wz.quyet_dinh_cong(nguoi_hien_tai())
+            n = nguoi_hien_tai()
+            if n is None:
+                ck = request.cookies.get(_wp.TEN_COOKIE)
+                r = _wp.tra_phien(ck) if ck else None
+                n = _nguoi_tu_phien(r["ten"], r["uid"], r["ver"], r["mfa_ok"]) if r else None
+            ma, ten, vt = _wz.quyet_dinh_cong(n)
         except Exception as e:        # noqa: BLE001 - kho nguoi dung hong: khong bao gio mo cong
             print("[wazuh] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
             return "", 403
         return "", ma, ({"X-CS-Wazuh-User": ten, "X-CS-Wazuh-Roles": vt} if ma == 200 else {})
+
+    @app.route("/_auth-wazuh-doi")
+    def nginx_auth_wazuh_doi():
+        """nginx (nguon Wazuh, ten phu) doi MA chuyen phien (tham so `ma` trong URI goc, header X-CS-Wz-Uri; dung 1 lan, <= 60 giay) lay cookie rieng cua nguon Wazuh: 200 + X-CS-Wz-Cookie/X-CS-Wz-Giay, khac -> 403."""
+        from consolesystem.core import wazuh_phien as _wp
+        m = _re.search(r"[?&]ma=([0-9a-f]{64})(?:&|$)", request.headers.get("X-CS-Wz-Uri", ""))
+        try:
+            kq = _wp.doi_ma(m.group(1) if m else "")
+        except Exception as e:        # noqa: BLE001 - loi kho: tu choi
+            print("[wazuh] loi doi ma chuyen phien: %s" % type(e).__name__, flush=True)
+            return "", 403
+        return ("", 200, {"X-CS-Wz-Cookie": kq[0], "X-CS-Wz-Giay": str(kq[1]), "Cache-Control": "no-store"}) if kq else ("", 403, {"Cache-Control": "no-store"})
 
     return app

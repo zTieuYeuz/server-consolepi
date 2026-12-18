@@ -1,10 +1,10 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""Wazuh trong "He thong dich vu" (chi Super Admin bat/tat/cap nhat) + muc menu /wazuh-vao (khung tro /wazuh/, theo quyen 'wazuh'). Logic: core/wazuh.py."""
+"""Wazuh trong "He thong dich vu" (chi Super Admin bat/tat/cap nhat) + muc menu /wazuh-vao (khung tro NGUON RIENG cua Wazuh, cong 8446 hoac ten phu Cloudflare; theo quyen 'wazuh'). Logic: core/wazuh.py."""
 import html
 import ipaddress
 import socket
 
-from flask import request
+from flask import make_response, request, session
 
 from consolesystem.core import wazuh as WZ
 from consolesystem.web import csrf as CSRF
@@ -53,7 +53,7 @@ def the(lenh=""):
                  _form("syslog-tat", "Tắt syslog", "btn gray") if sys_bat else ""))
         nut = (_form("tat", "Tắt Wazuh (giữ dữ liệu)", "btn gray") + " " + _form("cap-nhat", "Kiểm tra và cập nhật Wazuh") + " " +
                _form("lenh-agent", "Tạo lệnh cài agent", "btn", '<input name="ip" value="%s" maxlength="45" size="16"> ' % _E(_ip_may())))
-        ghi = sl + lenh
+        ghi = sl + khoi_ten_phu() + lenh
     else:
         tt = "Đang tắt (mặc định). Dữ liệu cũ (nếu có) vẫn được giữ."
         ly = t["dieu_kien"]
@@ -62,7 +62,27 @@ def the(lenh=""):
     return f"""{loi_job}<div class="card"><h3>Wazuh (an ninh, SIEM) · chỉ Super Admin</h3><p>{tt}</p>{ghi}<p>{nut}</p>
 <ul><li>Bật sẽ <b>tải Docker và ảnh Wazuh từ Internet</b> (nhiều GB), cần máy từ 8 GB RAM. Mở qua mục <b>Wazuh</b> trong menu (cùng đăng nhập Console).</li>
 <li>Dữ liệu ở <code style="overflow-wrap:anywhere">{_E(t["du_lieu"])}</code> (cấu hình, khóa agent, chứng chỉ: có trong sao lưu) và <code style="overflow-wrap:anywhere">{_E(t["du_lieu_lon"])}</code> (Indexer: lớn, <b>không</b> có trong sao lưu).</li>
-<li>Cổng mở ra mạng: 1514, 1517 (agent), 514 chỉ khi bật syslog. Các cổng 9200, 5601, 55000 chỉ dùng nội bộ.</li></ul></div>"""
+<li>Cổng mở ra mạng: 1514, 1517 (agent), <b>8446</b> (giao diện Wazuh, <b>sau đăng nhập Console</b>), 514 chỉ khi bật syslog. Các cổng 9200, 5601, 55000 chỉ dùng nội bộ.</li></ul></div>"""
+
+
+def khoi_ten_phu():
+    """Qua Cloudflare chi co cong 443/ten mien: cho nhap ten phu (vd wazuh.example.com) + dia chi Console, kem huong dan them vao cloudflared."""
+    tp, tc = WZ.doc_ten_phu()
+    tt = ('<div class="msg ok">Đang dùng tên phụ <b>%s</b> (Console: <b>%s</b>).</div>' % (_E(tp), _E(tc))) if tp else "<p>Chưa đặt tên phụ (chỉ dùng được trong mạng nội bộ: <code>https://IP-máy:%d/</code>).</p>" % WZ.CONG_WAZUH_WEB
+    ct = (tp or "wazuh.example.com")
+    return ('<div class="card"><h4>Truy cập Wazuh qua Cloudflare (tên phụ)</h4>%s'
+            '<p>Cloudflare chỉ chuyển cổng 443 theo tên miền, nên Wazuh cần <b>một tên phụ riêng</b> cùng miền gốc với Console. Đăng nhập một lần vẫn hoạt động: Console cấp mã ngắn hạn (60 giây, dùng một lần) để đổi lấy cookie riêng của Wazuh.</p>'
+            '<form method="post" action="/he-thong-dich-vu/wazuh/ten-phu"><input type="hidden" name="csrf" value="%s">'
+            'Tên phụ của Wazuh: <input name="ten_phu" value="%s" placeholder="wazuh.example.com" maxlength="253" size="26"> '
+            'Địa chỉ Console qua Cloudflare: <input name="ten_console" value="%s" placeholder="console.example.com" maxlength="253" size="26"> '
+            '<button class="btn" type="submit">Lưu</button> <small>(để trống cả hai rồi Lưu = bỏ)</small></form>'
+            '<p><b>Thêm vào cloudflared</b> (Zero Trust → Tunnels → tunnel của Console → Public hostname → Add): Hostname <code>%s</code>, Type <b>HTTPS</b>, URL <code>localhost:%d</code>, mục <i>Additional settings → TLS</i>: bật <b>No TLS Verify</b>; <b>không</b> đặt “HTTP Host Header”. '
+            'Hoặc trong <code>config.yml</code>:</p><pre style="white-space:pre-wrap">ingress:\n  - hostname: %s\n    service: https://localhost:%d\n    originRequest:\n      noTLSVerify: true\n  # ... các hostname khác của Console, rồi dòng cuối: - service: http_status:404</pre></div>'
+            % (tt, _E(CSRF.token()), _E(tp or ""), _E(tc or ""), _E(ct), WZ.CONG_WAZUH_WEB, _E(ct), WZ.CONG_WAZUH_WEB))
+
+
+def ten_phu():
+    return _hanh_dong(lambda: WZ.dat_ten_phu((request.form.get("ten_phu") or "").strip().lower(), (request.form.get("ten_console") or "").strip().lower()))
 
 
 def _hanh_dong(fn):
@@ -127,8 +147,27 @@ _CSS = (".gs-khung{display:flex;flex-direction:column;height:calc(100vh - 130px)
         ".gs-khung iframe{flex:1;width:100%;border:0;background:#fff}")
 
 
+def _khung(origin, chuyen):
+    """Trang khung. CSP frame-src CHI cho dung nguon Wazuh. Qua ten phu: sinh ma chuyen phien (1 lan, 60 giay) gan nguoi dung + phien Console."""
+    import secrets
+
+    from consolesystem.core import wazuh_phien as WP
+    src = origin + "/"
+    if chuyen:
+        sid = session.get("wz_sid")
+        if not sid:
+            sid = session["wz_sid"] = secrets.token_hex(8)
+        ma = WP.tao_ma(session.get("uid"), session.get("user"), session.get("ver"), session.get("mfa_ok"), sid)
+        if ma is None:
+            return None
+        src = origin + "/_cs/chuyen?ma=" + ma
+    r = make_response(render_page('<div class="gs-khung"><iframe src="%s" title="Wazuh" referrerpolicy="no-referrer"></iframe></div>' % _E(src), active="/wazuh-vao", title="Wazuh", extra_css=_CSS, an_tieu_de=True))
+    r.headers["Content-Security-Policy"] = "frame-src %s; frame-ancestors 'self'; base-uri 'self'; object-src 'none'" % origin
+    return r
+
+
 def vao():
-    """Muc menu Wazuh: trang Console co khung cung nguon tro /wazuh/. Quyen kiem boi bang quyen; nginx kiem lai o MOI request."""
+    """Muc menu Wazuh: trang Console co khung tro NGUON RIENG cua Wazuh. Quyen kiem boi bang quyen; nginx cua Wazuh kiem lai o MOI request."""
     from consolesystem.web import auth as _auth
     n = _auth.nguoi_hien_tai()
     tb = lambda tt, nd: render_page('<div class="card"><h3>%s</h3><p>%s</p></div>' % (tt, nd), active="/wazuh-vao", title="Wazuh")      # noqa: E731
@@ -138,10 +177,12 @@ def vao():
         return tb("Wazuh đang tắt", "Wazuh chưa được bật trên máy này." + (' Super Admin bật tại <a href="/he-thong-dich-vu">Hệ thống dịch vụ</a>.' if _auth.la_quan_tri() else " Liên hệ Super Admin."))
     if not WZ.san_sang():
         return tb("Wazuh chưa sẵn sàng", "Wazuh đang khởi động hoặc đã dừng. Chờ ít phút rồi tải lại.")
-    return render_page('<div class="gs-khung"><iframe src="/wazuh/" title="Wazuh"></iframe></div>', active="/wazuh-vao", title="Wazuh", extra_css=_CSS, an_tieu_de=True)
+    origin, chuyen = WZ.url_khung(request.host, bool(request.headers.get("Cf-Ray") or request.headers.get("Cf-Connecting-Ip")))
+    r = _khung(origin, chuyen)
+    return r if r is not None else tb("Wazuh", "Hệ thống đang bận, tải lại sau ít giây.")
 
 
 def register_wazuh(app):
-    for ten, fn in (("bat", bat), ("tat", tat), ("cap-nhat", cap_nhat), ("syslog-bat", syslog_bat), ("syslog-tat", syslog_tat), ("lenh-agent", lenh_agent)):
+    for ten, fn in (("bat", bat), ("tat", tat), ("cap-nhat", cap_nhat), ("syslog-bat", syslog_bat), ("syslog-tat", syslog_tat), ("lenh-agent", lenh_agent), ("ten-phu", ten_phu)):
         app.add_url_rule("/he-thong-dich-vu/wazuh/" + ten, "wazuh_" + ten.replace("-", "_"), fn, methods=["POST"])
     app.add_url_rule("/wazuh-vao", "wazuh_vao", vao)

@@ -90,7 +90,11 @@ def test_nguoi_vao_duoc_doi_quyen_thi_mat_khoi_tap():
     assert kq == {"u1:1:toan"}
 
 
-# ------------------------------------------------------------------------------------------------- nginx THAT
+# ------------------------------------------------------------------------------------------------- nginx THAT (nguon rieng cua Wazuh)
+MA_HOP_LE = "ab" * 32
+CK_CHUYEN = "cd" * 32
+
+
 class _May(http.server.ThreadingHTTPServer):
     daemon_threads = True
 
@@ -107,8 +111,17 @@ class _Console(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         ck = self.headers.get("Cookie", "")
-        if self.path.startswith("/_auth-wazuh"):
-            if "cs=ok" in ck:
+        ket = []
+        if self.path.startswith("/_auth-wazuh-doi"):
+            if "?ma=" + MA_HOP_LE in self.headers.get("X-CS-Wz-Uri", ""):
+                self.send_response(200)
+                self.send_header("X-CS-Wz-Cookie", CK_CHUYEN)
+                self.send_header("X-CS-Wz-Giay", "28800")
+            else:
+                self.send_response(403)
+        elif self.path.startswith("/_auth-wazuh"):
+            self.server.thay.append(self.headers.get("X-ConsolePi-Local"))
+            if "cs=ok" in ck or "__Host-cs-wz=" + CK_CHUYEN in ck:
                 self.send_response(200)
                 self.send_header("X-CS-Wazuh-User", "alice")
                 self.send_header("X-CS-Wazuh-Roles", "cs_wazuh_read")
@@ -130,26 +143,52 @@ class _Dashboard(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Set-Cookie", "security_authentication=x; Path=/")
         self.send_header("Content-Security-Policy", "default-src *")
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Length", str(len(b)))
         self.end_headers()
         self.wfile.write(b)
 
+    do_POST = do_GET
+
+
+def _chung_chi(d):
+    import datetime
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    k = ec.generate_private_key(ec.SECP256R1())
+    ten = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "pi.lan")])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    c = (x509.CertificateBuilder().subject_name(ten).issuer_name(ten).public_key(k.public_key()).serial_number(1).not_valid_before(now - datetime.timedelta(days=1))
+         .not_valid_after(now + datetime.timedelta(days=2)).sign(k, hashes.SHA256()))
+    (d / "c.pem").write_bytes(c.public_bytes(serialization.Encoding.PEM))
+    (d / "k.pem").write_bytes(k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL, serialization.NoEncryption()))
+
+
+def _cong_trong():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
 
 @pytest.fixture(scope="module")
 def ng(tmp_path_factory):
+    """nginx THAT: conf THAT cua repo (config/nginx-console-pi.conf: maps, Origin) + file .http do W.nginx_conf() sinh (CO ten phu), doi cong; Console va Dashboard gia."""
     if not shutil.which("nginx"):
         pytest.skip("khong co nginx")
     d = tmp_path_factory.mktemp("ngwz")
     con, dash = _chay(_Console), _chay(_Dashboard)
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    p80 = s.getsockname()[1]
-    s.close()
-    (d / "snip").mkdir()
-    (d / "gs").mkdir()
-    (d / "wz").mkdir()
-    snippet = W.nginx_conf().replace("127.0.0.1:5000", "127.0.0.1:%d" % con.server_port).replace("127.0.0.1:%d;" % W.CONG_DASHBOARD, "127.0.0.1:%d;" % dash.server_port)
-    (d / "wz" / "wazuh.conf").write_text(snippet)
+    con.thay = []
+    p80, pwz = _cong_trong(), _cong_trong()
+    for x in ("snip", "gs", "wz"):
+        (d / x).mkdir()
+    _chung_chi(d)
+    ssl = ["ssl_certificate %s/c.pem;" % d, "ssl_certificate_key %s/k.pem;" % d, "ssl_protocols TLSv1.2 TLSv1.3;"]
+    snippet = (W.nginx_conf(ssl, "wazuh.example.com", "console.example.com").replace("127.0.0.1:5000", "127.0.0.1:%d" % con.server_port).replace("127.0.0.1:%d;" % W.CONG_DASHBOARD, "127.0.0.1:%d;" % dash.server_port)
+               .replace("listen %d ssl;" % W.CONG_WAZUH_WEB, "listen %d ssl;" % pwz).replace("    listen [::]:%d ssl;\n" % W.CONG_WAZUH_WEB, ""))
+    (d / "wz" / "wazuh-nguon.http").write_text(snippet)
     t = open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8").read()
     t = t.replace("/etc/nginx/console-pi-web-tls/", str(d / "snip") + "/").replace("/etc/nginx/console-pi-giamsat/", str(d / "gs") + "/").replace("/etc/nginx/console-pi-wazuh/", str(d / "wz") + "/")
     t = t.replace("listen 80 default_server;", "listen %d default_server;" % p80).replace("    listen [::]:80 default_server;\n", "").replace("listen 127.0.0.1:8880;", "").replace("127.0.0.1:5000", "127.0.0.1:%d" % con.server_port)
@@ -160,68 +199,102 @@ http {{ access_log off; client_body_temp_path {d}/cb; proxy_temp_path {d}/pt; fa
 include {d}/cs.conf;
 }}""")
     r = subprocess.run(["nginx", "-t", "-p", str(d), "-c", str(d / "n.conf")], capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr                          # doi chung: conf that cua repo + wazuh.conf nap duoc
+    assert r.returncode == 0, r.stderr                          # doi chung: conf that cua repo + file .http nap duoc o muc http
     p = subprocess.Popen(["nginx", "-p", str(d), "-c", str(d / "n.conf")], stderr=subprocess.DEVNULL)
     for _ in range(50):
         try:
-            socket.create_connection(("127.0.0.1", p80), timeout=0.2).close()
+            socket.create_connection(("127.0.0.1", pwz), timeout=0.2).close()
             break
         except OSError:
             time.sleep(0.1)
-    yield p80
+    yield type("NG", (), {"p": pwz, "p80": p80, "con": con})
     p.terminate()
     p.wait(10)
     con.shutdown()
     dash.shutdown()
 
 
-def _get(p80, path, headers=None):
-    c = http.client.HTTPConnection("127.0.0.1", p80, timeout=5)
-    h = {"Host": "pi.lan:%d" % p80}
+def _get(ng, path, headers=None, host=None, method="GET", cong=None):
+    import ssl as _ssl
+    c = http.client.HTTPSConnection("127.0.0.1", cong or ng.p, timeout=5, context=_ssl._create_unverified_context())
+    h = {"Host": host or "pi.lan:%d" % ng.p}
     h.update(headers or {})
-    c.request("GET", path, headers=h)
+    c.request(method, path, headers=h)
     r = c.getresponse()
     return r.status, {k.lower(): v for k, v in r.getheaders()}, r.read().decode()
 
 
-def test_nginx_chua_dang_nhap_ve_login_khong_cham_wazuh(ng):
-    st, h, _ = _get(ng, "/wazuh/app/home")
-    assert st in (302, 401) and "wazuh" not in h.get("location", "").replace("/wazuh/", "")
+def test_nginx_chua_dang_nhap_thi_trang_dang_nhap_trong_khung_khong_toi_wazuh(ng):
+    st, h, b = _get(ng, "/app/home")
+    assert st == 401 and 'target="_top"' in b and "https://pi.lan/login" in b and h["cache-control"] == "no-store"      # khung khong mo duoc trang dang nhap Console (khac nguon): mo o cua so chinh
+    assert "frame-ancestors" not in b
 
 
 def test_nginx_khong_quyen_403(ng):
-    st, _, b = _get(ng, "/wazuh/", {"Cookie": "cs=cam"})
+    st, _, b = _get(ng, "/", {"Cookie": "cs=cam"})
     assert st == 403 and "quyền" in b
 
 
 def test_nginx_ghi_de_header_nguoi_dung_va_cat_cookie_console(ng):
-    st, h, b = _get(ng, "/wazuh/app/home?x=1", {"Cookie": "cs=ok; session=PHIEN-CONSOLE; __Host-cs-session=PHIEN-HTTPS; session=lap; other=1; security_authentication=SA; wz-token=T1; wz-user=u%2Fx; wz-api=default; wz-evil=1; xwz-token=2", "x-proxy-user": "admin", "x-proxy-roles": "all_access",
-                                                 "Authorization": "Basic YWRtaW46YWRtaW4="})
+    st, h, b = _get(ng, "/app/home?x=1", {"Cookie": "cs=ok; session=PHIEN-CONSOLE; __Host-cs-session=PHIEN-HTTPS; session=lap; other=1; security_authentication=SA; wz-token=T1; wz-user=u%2Fx; wz-api=default; wz-evil=1; xwz-token=2; __Host-cs-wz=" + CK_CHUYEN,
+                                          "x-proxy-user": "admin", "x-proxy-roles": "all_access", "X_Proxy_Roles": "all_access", "Authorization": "Basic YWRtaW46YWRtaW4="})
     assert st == 200
     r = json.loads(b)
-    assert r["path"] == "/wazuh/app/home?x=1"                              # duong dan giu nguyen (server.basePath)
+    assert r["path"] == "/app/home?x=1"                                    # o goc cua nguon rieng: khong con basePath /wazuh
     assert r["h"]["x-proxy-user"] == "alice" and r["h"]["x-proxy-roles"] == "cs_wazuh_read"      # header client gui bi ghi de
-    assert ";;" not in r["h"]["cookie"] and not r["h"]["cookie"].startswith(";") and not r["h"]["cookie"].endswith(";")
-    qua = sorted(x.strip() for x in r["h"].get("cookie", "").split(";") if x)       # danh sach cho phep: cookie phien Console (http LAN HAY https __Host-) khong qua, cookie la cung khong
-    assert qua == sorted(["security_authentication=SA", "wz-token=T1", "wz-user=u%2Fx", "wz-api=default"])
+    assert "x_proxy_roles" not in r["h"]
+    qua = sorted(x.strip() for x in r["h"].get("cookie", "").split(";") if x)
+    assert qua == sorted(["security_authentication=SA", "wz-token=T1", "wz-user=u%2Fx", "wz-api=default"])      # cookie phien Console + cookie chuyen phien KHONG toi Wazuh
     assert "authorization" not in r["h"] or r["h"]["authorization"] == ""
-    assert "path=/wazuh/" in h["set-cookie"].lower()                       # cookie cua Wazuh chi co hieu luc duoi /wazuh/
-    assert "default-src 'self'" in h["content-security-policy"] and "*" not in h["content-security-policy"].replace("'self'", "")
+    assert h["set-cookie"] == "security_authentication=x; Path=/"          # cookie cua Wazuh giu nguyen
+    csp = h["content-security-policy"]
+    assert "default-src 'self'" in csp and "'unsafe-eval'" in csp and "*" not in csp.replace("'self'", "")
+    assert "frame-ancestors https://pi.lan http://pi.lan" in csp           # chi dung nguon Console (cung host), khong 'self' cua Wazuh, khong *
+    assert "x-frame-options" not in h and h["x-content-type-options"] == "nosniff"
 
 
-def test_nginx_logo_goc_ui_logos_qua_auth_va_them_basepath(ng):
-    st, _, b = _get(ng, "/ui/logos/google_groups.svg", {"Cookie": "cs=ok; wz-token=T", "x-proxy-user": "admin"})
-    r = json.loads(b)
-    assert st == 200 and r["path"] == "/wazuh/ui/logos/google_groups.svg"
-    assert r["h"].get("cookie", "") == "" and r["h"].get("x-proxy-user", "") == ""      # khong lo cookie / header sang yeu cau tinh
-    assert _get(ng, "/ui/logos/google_groups.svg")[0] != 200                          # chua dang nhap
-    assert _get(ng, "/ui/logos/a/b.svg", {"Cookie": "cs=ok"})[0] == 404                # chi tep truc tiep trong thu muc logo
-    assert "/wazuh/ui" not in _get(ng, "/ui/logos/%2e%2e/x", {"Cookie": "cs=ok"})[2]    # nginx chuan hoa .. -> khong khop location logo, khong toi Dashboard
+def test_nginx_khong_bao_gio_bao_console_la_man_hinh_cuc_bo(ng):
+    ng.con.thay.clear()
+    _get(ng, "/", {"Cookie": "cs=ok", "X-ConsolePi-Local": "1"})
+    assert ng.con.thay and set(ng.con.thay) <= {None, ""}                  # header do client gui khong toi Console; nginx dat rong
+
+
+def test_nginx_origin_khac_host_cong_bi_chan(ng):
+    ok = {"Cookie": "cs=ok"}
+    assert _get(ng, "/", dict(ok, Origin="https://pi.lan:%d" % ng.p))[0] == 200            # dung host:cong (Origin co ca cong: so voi $http_host, khong phai $host)
+    assert _get(ng, "/", dict(ok, Origin="https://pi.lan"))[0] == 403                      # cung host KHAC cong (chinh trang Console cong 443)
+    assert _get(ng, "/", dict(ok, Origin="null"))[0] == 403
+    assert _get(ng, "/x", dict(ok, Origin="https://evil.example"), method="POST")[0] == 403
 
 
 def test_nginx_header_client_van_bi_xoa_khi_con_cookie_sai(ng):
-    st, _, _ = _get(ng, "/wazuh/", {"Cookie": "cs=no", "x-proxy-user": "admin", "x-proxy-roles": "all_access"})
+    st, _, _ = _get(ng, "/", {"Cookie": "cs=no", "x-proxy-user": "admin", "x-proxy-roles": "all_access"})
     assert st != 200                                                       # khong qua cua thi khong toi Wazuh
+
+
+def test_nginx_chuyen_phien_ten_phu_doi_ma_lay_cookie_rieng(ng):
+    ten = "wazuh.example.com:%d" % ng.p
+    st, h, _ = _get(ng, "/_cs/chuyen?ma=" + MA_HOP_LE, host=ten)
+    assert st == 302 and h["location"].endswith("/")
+    ck = h["set-cookie"]
+    assert ck.startswith("__Host-cs-wz=" + CK_CHUYEN) and all(x in ck for x in ("Path=/", "Secure", "HttpOnly", "SameSite=Lax", "Max-Age=28800")) and "Domain" not in ck
+    assert _get(ng, "/_cs/chuyen?ma=sai", host=ten)[0] == 403 and _get(ng, "/_cs/chuyen", host=ten)[0] == 403
+    st, h, b = _get(ng, "/app/x", {"Cookie": "__Host-cs-wz=" + CK_CHUYEN}, host=ten)          # co cookie chuyen: auth_request cua Console van hoi MOI lan
+    assert st == 200 and "__Host-cs-wz" not in json.loads(b)["h"].get("cookie", "")
+    assert "frame-ancestors https://console.example.com;" in h["content-security-policy"] + ";" and "pi.lan" not in h["content-security-policy"]
+    assert _get(ng, "/app/x", {"Cookie": "__Host-cs-wz=" + "00" * 32}, host=ten)[0] == 401
+    st, _, b = _get(ng, "/", host=ten)
+    assert st == 401 and "https://console.example.com/login" in b          # het phien -> nut ve dang nhap Console cua ten phu
+
+
+def test_nginx_khong_co_ten_phu_thi_khong_co_duong_chuyen_phien():
+    c = W.nginx_conf(["ssl_certificate /x/c.pem;"])
+    assert "_cs/chuyen" not in c and "_cs_wz_doi" not in c and "listen 8446 ssl;" in c and "listen [::]:8446 ssl;" in c
+    for dong in ("ssl_certificate /x; include /etc/passwd;", "ssl_certificate /x }", ""):
+        with pytest.raises(ValueError):
+            W.nginx_conf([dong])
+    with pytest.raises(ValueError):
+        W.nginx_conf(["ssl_certificate /x/c.pem;"], "wazuh.example.com\" { }", "console.example.com")
 
 
 # ------------------------------------------------------------------------------------------------- bat / tat / cap nhat (lenh he thong gia)
@@ -244,8 +317,11 @@ def may(tmp_path, monkeypatch):
             r.stdout = "\n".join(json.dumps({"Service": s, "Health": "healthy"}) for s in ("a", "b", "c"))
         return r
     monkeypatch.setattr(W, "_chay", chay)
-    monkeypatch.setattr(W, "FILE_NGINX", str(tmp_path / "wazuh.conf"))
+    monkeypatch.setattr(W, "FILE_NGINX", str(tmp_path / "wazuh-nguon.http"))
+    monkeypatch.setattr(W, "FILE_NGINX_CU", str(tmp_path / "wazuh.conf"))
     monkeypatch.setattr(W, "DIR_NGINX", str(tmp_path))
+    monkeypatch.setattr(W, "ssl_cua_console", lambda duong=None: ["ssl_certificate /x/c.pem;", "ssl_certificate_key /x/k.pem;"])
+    monkeypatch.setattr(W, "_cong_nghe", lambda cong, cho=8.0: True)
     monkeypatch.setattr(W.time, "sleep", lambda s: None)
     monkeypatch.setattr(W, "nap_tuong_lua", lambda *a, **k: (True, ""))
     monkeypatch.setattr(W, "ap_dang_nhap_mot_lan", lambda: (True, ""))
@@ -424,22 +500,20 @@ def test_sao_luu_gom_cau_hinh_khong_gom_indexer(may):
     assert not any("wazuh-du-lieu" in k for k in files)
 
 
-def test_referer_tu_wazuh_bi_chan_o_console_tru_auth():
+def test_console_khong_con_chot_referer_wazuh_va_duong_wazuh_tren_443():
+    """W1/W10: Wazuh o nguon rieng -> bo chot Referer (vuot duoc bang no-referrer) va loi 403 trong khung; khong con location /wazuh/ trong server 443."""
     from consolesystem.web import header_bao_mat as HB
     from flask import Flask
     a = Flask(__name__)
     HB.dang_ky(a)
     a.add_url_rule("/x", "x", lambda: "ok", methods=["GET", "POST"])
-    a.add_url_rule("/_auth-wazuh", "aw", lambda: "ok")
-    a.add_url_rule("/_auth", "a0", lambda: "ok")
-    a.add_url_rule("/_auth-giamsat", "ag", lambda: "ok")
     c = a.test_client()
-    ref = {"Referer": "https://pi.lan/wazuh/app/home"}
-    assert c.get("/x", headers=ref).status_code == 403 and c.post("/x", headers=ref).status_code == 403
-    assert c.get("/_auth-wazuh", headers=ref).status_code == 200                 # nginx hoi quyen: Referer cua trang Wazuh duoc chuyen nguyen
-    assert c.get("/_auth", headers=ref).status_code == 403 and c.get("/_auth-giamsat", headers=ref).status_code == 403
-    assert c.get("/x", headers={"Referer": "https://pi.lan/wazuh-vao"}).status_code == 200      # trang khung cua Console (menu) khong bi chan
-    assert c.get("/x").status_code == 200
+    assert c.get("/x", headers={"Referer": "https://pi.lan/wazuh/app/home"}).status_code == 200 and c.get("/login", headers={"Referer": "https://pi.lan/wazuh/app/home"}).status_code != 403
+    assert not hasattr(HB, "_chan_tu_trang_wazuh")
+    chinh = open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8").read()
+    assert "location /wazuh/" not in chinh and "console-pi-wazuh/*.conf" not in chinh and "console-pi-wazuh/*.http;" in chinh
+    assert chinh.index("console-pi-wazuh/*.http;") < chinh.index("\nserver {")          # include o muc http, TRUOC khoi server 443
+    assert "/wazuh/" not in W.nginx_conf(["ssl_certificate /x/c.pem;"]).replace("# Console System - Wazuh", "")
 
 
 def test_sysctl_hong_thi_buoc_cau_hinh_may_bao_loi(may, monkeypatch):

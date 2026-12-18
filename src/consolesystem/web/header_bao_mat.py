@@ -36,7 +36,7 @@ class PhienTheoGiaoThuc(SecureCookieSessionInterface):
 # <img src=/logout>, CSS url(), iframe de goi chung bang phien cua nguoi xem. Chi cho DIEU HUONG that (go dia chi, bam lien ket/nut, tai ve).
 _GET_PHU = re.compile(r"^/(logout|settings/sao-luu|uem/may/[^/]+/duyet-file/tai|rustdesk/vnc/tai/[^/]+|phien/api/csv/xuat|deployos/wizard/bat-dau)$")
 _GET_PHU_AGENT = re.compile(r"^/uem/agent/cai/[^/]+\.ps1$")      # PowerShell tren may Windows goi (khong co Accept/Sec-Fetch): chi chan theo Sec-Fetch + Referer
-_TIEN_TO_GIAM_SAT = ("/giam-sat/app/", "/wazuh/")      # trang cung nguon co the chua noi dung do nguoi dung/agent day len (ten agent, log)
+_TIEN_TO_GIAM_SAT = "/giam-sat/app/"
 
 
 def _chan_get_tac_dung_phu():
@@ -54,24 +54,16 @@ def _chan_get_tac_dung_phu():
             abort(403)
     elif not agent and "text/html" not in request.headers.get("Accept", "text/html"):
         abort(403)
+    if request.headers.get("Sec-Fetch-Site") in ("same-site", "cross-site"):      # wazuh-3: Wazuh o cong khac CUNG MAY = same-site (cookie Console van gui): dieu huong tu do khong duoc kich hoat /logout...
+        abort(403)
     ref = request.headers.get("Referer")
     if ref and urlsplit(ref).path.startswith(_TIEN_TO_GIAM_SAT):
         abort(403)
     return None
 
 
-def _chan_tu_trang_wazuh():
-    """Wazuh Dashboard CUNG NGUON voi Console (chap nhan theo thiet ke): moi request Console co Referer tu /wazuh/ bi chan (moi phuong thuc) -> trang/XSS trong Wazuh khong dung phien Console de lam viec cua Console
-    bang trinh duyet nguoi xem. Chi ngoai le DUNG /_auth-wazuh (nginx hoi quyen, chuyen nguyen Referer cua trang Wazuh); /_auth va /_auth-giamsat cung bi chan (trang Wazuh khong duoc xin vao Console/Giam sat). GIOI HAN: chi ngan duoc khi trinh duyet gui Referer (Wazuh co the dat no-referrer)."""
-    ref = request.headers.get("Referer")
-    if ref and urlsplit(ref).path.startswith("/wazuh/") and request.path != "/_auth-wazuh":
-        abort(403)
-    return None
-
-
 def dang_ky(app):
     app.session_interface = PhienTheoGiaoThuc()
-    app.before_request(_chan_tu_trang_wazuh)
     app.before_request(_chan_get_tac_dung_phu)
 
     @app.after_request

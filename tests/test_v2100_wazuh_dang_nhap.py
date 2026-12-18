@@ -52,8 +52,9 @@ def test_cau_hinh_chung_chi_la_danh_sach_khoi_va_manager_co_ip_may():
     assert "10.1.2.3" not in ind                                  # Indexer/Dashboard chi loopback
 
 
-def test_dashboard_khoi_co_basepath_va_proxy():
-    assert 'server.basePath: "/wazuh"' in W.DASH_KHOI and 'auth.type: "proxy"' in W.DASH_KHOI and W.DASH_KHOI.startswith(W._DANH_DAU)
+def test_dashboard_khoi_o_goc_khong_basepath_va_proxy():
+    assert "basePath" not in W.DASH_KHOI and "rewriteBasePath" not in W.DASH_KHOI          # nguon rieng: Wazuh o goc (/)
+    assert 'auth.type: "proxy"' in W.DASH_KHOI and W.DASH_KHOI.startswith(W._DANH_DAU)
 
 
 def test_ap_luat_api_chay_trong_container_manager_khong_dua_mat_khau_qua_tien_trinh(monkeypatch):

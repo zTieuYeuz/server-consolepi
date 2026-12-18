@@ -2,6 +2,7 @@
 /_auth	GET	nginx_auth_check
 /_auth-giamsat	GET	nginx_auth_giamsat
 /_auth-wazuh	GET	nginx_auth_wazuh
+/_auth-wazuh-doi	GET	nginx_auth_wazuh_doi
 /api/send-keys	POST	api_send_keys
 /api/status	GET	api_status
 /api/suckhoe	GET	api_suc_khoe
@@ -186,6 +187,7 @@
 /he-thong-dich-vu/wazuh/syslog-bat	POST	wazuh_syslog_bat
 /he-thong-dich-vu/wazuh/syslog-tat	POST	wazuh_syslog_tat
 /he-thong-dich-vu/wazuh/tat	POST	wazuh_tat
+/he-thong-dich-vu/wazuh/ten-phu	POST	wazuh_ten_phu
 /healthz	GET	healthz
 /kho-trung-tam	GET	deployos_kho
 /khoa-may	GET,POST	khoa_may_trang

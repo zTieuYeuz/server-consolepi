@@ -10,6 +10,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import ssl
 import stat
 import subprocess
@@ -48,12 +49,12 @@ KY_TU_DAC_BIET = "._+=~-"                 # tap con cua bo ky tu Wazuh cho phep 
 _HEAP = re.compile(r"[1-9][0-9]{0,2}[mg]")
 _VER = re.compile(r"[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}")
 DICH_VU_SLICE_FILE = "/etc/systemd/system/" + SLICE
-FILE_NGINX = "/etc/nginx/console-pi-wazuh/wazuh.conf"
+FILE_NGINX = "/etc/nginx/console-pi-wazuh/wazuh-nguon.http"          # include o muc HTTP (server rieng cong CONG_WAZUH_WEB); duoi .http de ban Console cu (include *.conf trong server 443) bo qua
+FILE_NGINX_CU = "/etc/nginx/console-pi-wazuh/wazuh.conf"          # wazuh-1/2: /wazuh/ cung nguon tren 443 (DA BO) - don khi gap
 FILE_NGINX_CHINH = "/etc/nginx/sites-available/console-pi.conf"
 DIR_NGINX = "/etc/nginx/console-pi-wazuh"
 FILE_DOCKER_JSON = "/etc/docker/daemon.json"
 FILE_SYSCTL = "/etc/sysctl.d/99-console-wazuh.conf"
-TIEN_TO = "/wazuh"
 RSYSLOG_ANH = "rsyslog/rsyslog-collector:2026-10"      # rsyslog CHINH THUC cua du an rsyslog (Ubuntu 24.04, rsyslog 8.2610); anh 'syslog_appliance_alpine' bi bo vi la ban 2018
 TEN_AGENT_SYSLOG = "console-syslog"
 SERVICES_SYSLOG = ("syslog.rsyslog", "syslog.agent")
@@ -497,7 +498,7 @@ services:
     image: wazuh/wazuh-dashboard:{phien_ban}{d("dashboard")}
 {chung}
     depends_on: {{wazuh.indexer: {{condition: service_healthy}}, wazuh.manager: {{condition: service_healthy}}}}
-    healthcheck: {{test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{{http_code}}' http://127.0.0.1:{CONG_DASHBOARD}{TIEN_TO}/api/status | grep -qE '^(200|30[0-9]|401)$'"], interval: 30s, timeout: 10s, retries: 3, start_period: 30s}}      # 401 = dang song, chi chua dang nhap (proxy auth)
+    healthcheck: {{test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{{http_code}}' http://127.0.0.1:{CONG_DASHBOARD}/api/status | grep -qE '^(200|30[0-9]|401)$'"], interval: 30s, timeout: 10s, retries: 3, start_period: 30s}}      # 401 = dang song, chi chua dang nhap (proxy auth)
     secrets: [{{source: dashboard_credentials, target: wazuh-credentials}}]
     environment:
       - SERVER_HOST=127.0.0.1
@@ -622,12 +623,10 @@ _DIR_SEC = "/usr/share/wazuh-indexer/config/wazuh-indexer-security/"
 _DASH_YML = "/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml"
 _DANH_DAU = "# --- Console System: dang nhap mot lan"
 DASH_KHOI = _DANH_DAU + """ (tu dong ghi, dung sua tay)
-server.basePath: "%s"
-server.rewriteBasePath: true
 opensearch_security.auth.type: "proxy"
 opensearch_security.proxycache.user_header: "x-proxy-user"
 opensearch_security.proxycache.roles_header: "x-proxy-roles"
-""" % TIEN_TO
+"""      # KHONG co server.basePath: Wazuh o goc (/) cua nguon rieng. Ban wazuh-1/2 co basePath: ap_dang_nhap_mot_lan xoa khoi cu roi ghi lai
 VAI_DOC = """
 cs_wazuh_read:
   reserved: false
@@ -680,7 +679,7 @@ def ap_dang_nhap_mot_lan():
                                 "cat /tmp/cs-log; rm -f /tmp/cs-%s.yml /tmp/cs-log; exit $rc" % (ten, loai, ten))
         if r.returncode != 0:
             return False, "securityadmin (%s) lỗi: %s" % (loai, (r.stdout + r.stderr)[-250:])
-    r = _exec(DASH, "grep -q '%s' %s || cat >> %s" % (_DANH_DAU, _DASH_YML, _DASH_YML), DASH_KHOI)
+    r = _exec(DASH, "sed -i '/^%s/,$d' %s && cat >> %s" % (_DANH_DAU, _DASH_YML, _DASH_YML), DASH_KHOI)          # luon thay khoi cu (co the con basePath cua ban truoc) bang khoi hien tai
     if r.returncode != 0:
         return False, "Không ghi được cấu hình Dashboard: " + (r.stderr or "")[-200:]
     r = _chay(["docker", "restart", DASH], timeout=120)
@@ -751,79 +750,205 @@ def ap_luat_api():
     return r.returncode == 0, (r.stderr or r.stdout)[-300:]
 
 
-# ------------------------------------------------------------------------------------------------- nginx /wazuh/
-def nginx_conf():
-    """Location /wazuh/ sau auth_request cua Console. Console TRUYEN nguoi dung sang Wazuh: nginx LUON ghi de x-proxy-user / x-proxy-roles (rong neu khong co) nen header nguoi dung tu gui khong qua duoc.
-    Cookie phien Console bi cat truoc khi toi Wazuh (Wazuh co cookie rieng); cookie Wazuh bi gioi han duong /wazuh/. CSP rieng /wazuh/ (CSP Console va /giam-sat/ khong doi)."""
+# ------------------------------------------------------------------------------------------------- nginx: NGUON RIENG cua Wazuh
+# W1 (anh chon B): Wazuh Dashboard KHONG con cung nguon voi Console. Chay o server nginx HTTPS rieng (cong CONG_WAZUH_WEB), dung chung chung chi Console;
+# script cua Wazuh (CSP rieng, co 'unsafe-eval') khong goi duoc API Console: khac nguon + CSP connect-src/form-action 'self' + luat Origin cua nginx + CSRF/Sec-Fetch cua Console.
+_HOST = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}[a-z0-9]")
+
+
+def ten_mien_hop_le(x):
+    return isinstance(x, str) and bool(_HOST.fullmatch(x))
+
+
+def kiem_ten_phu(ten_phu, ten_console):
+    """Ten phu (vd wazuh.example.com) + dia chi Console qua Cloudflare (vd console.example.com). Tra (ok, loi). Phai CUNG mien goc (cookie SameSite=Lax trong khung): cha cua ten phu la duoi cua ten Console."""
+    if not ten_mien_hop_le(ten_phu) or not ten_mien_hop_le(ten_console):
+        return False, "Tên miền không hợp lệ (chỉ chữ thường, số, gạch ngang, dấu chấm; ví dụ wazuh.example.com)."
+    if ten_phu == ten_console:
+        return False, "Tên phụ của Wazuh phải KHÁC địa chỉ Console."
+    cha = ten_phu.split(".", 1)[1]
+    if cha.count(".") < 1 or not (ten_console == cha or ten_console.endswith("." + cha)):
+        return False, "Tên phụ và địa chỉ Console phải cùng miền gốc (ví dụ console.example.com và wazuh.example.com), nếu không trình duyệt không gửi cookie trong khung."
+    return True, ""
+
+
+def _file_ten_phu():
+    return os.path.join(DD.THU_MUC_DU_LIEU, "wazuh-ten-phu.json")
+
+
+def doc_ten_phu():
+    """(ten_phu, ten_console) da luu hoac (None, None). Hong/khong hop le -> (None, None) (an toan: khong co ten phu)."""
+    try:
+        with open(_file_ten_phu(), encoding="utf-8") as f:
+            d = json.load(f)
+        return (d["ten_phu"], d["ten_console"]) if kiem_ten_phu(d["ten_phu"], d["ten_console"])[0] else (None, None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None, None
+
+
+def dat_ten_phu(ten_phu, ten_console):
+    """Luu (hoac xoa neu rong) ten phu, ghi lai nginx neu Wazuh dang bat. Tra (ok, tb)."""
+    if not ten_phu and not ten_console:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(_file_ten_phu())
+        ok, tb = _ghi_nginx() if dang_bat() else (True, "")
+        return ok, "Đã bỏ tên phụ." if ok else tb
+    ok, tb = kiem_ten_phu(ten_phu, ten_console)
+    if not ok:
+        return False, tb
+    cu = doc_ten_phu()
+    ghi_nguyen_tu(_file_ten_phu(), json.dumps({"ten_phu": ten_phu, "ten_console": ten_console}).encode(), 0o644)
+    if dang_bat():
+        ok, tb = _ghi_nginx()
+        if not ok:
+            if cu[0]:
+                ghi_nguyen_tu(_file_ten_phu(), json.dumps({"ten_phu": cu[0], "ten_console": cu[1]}).encode(), 0o644)
+            else:
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(_file_ten_phu())
+            return False, tb
+    return True, "Đã lưu tên phụ %s (Console: %s)." % (ten_phu, ten_console)
+
+
+def ssl_cua_console(duong=None):
+    """Cac dong ssl_* cua server HTTPS Console (core/web_tls.py ghi): Wazuh dung CHUNG chung chi. Khong co (HTTPS Console chua bat) -> FileNotFoundError."""
+    from consolesystem.core import web_tls
+    with open(duong or web_tls.FILE_NGINX, encoding="utf-8") as f:
+        ds = [d.strip() for d in f if d.strip().startswith("ssl_")]
+    if not any(d.startswith("ssl_certificate ") or d.startswith("ssl_certificate\t") or re.match(r"ssl_certificate\s", d) for d in ds):
+        raise FileNotFoundError("không có ssl_certificate")
+    return ds
+
+
+def nginx_conf(ssl_dong, ten_phu=None, ten_console=None):
+    """TOAN BO file http-level (map + server) cho nguon rieng cua Wazuh. Console TRUYEN nguoi dung sang Wazuh: nginx LUON ghi de x-proxy-user/x-proxy-roles; cookie Console khong toi Wazuh (danh sach cho phep).
+    Co ten phu (Cloudflare): them 1 doi tuong 'doi ma' /_cs/chuyen (cookie rieng nguon Wazuh) + frame-ancestors dung dia chi Console."""
+    for d in ssl_dong:
+        if not re.fullmatch(r"ssl_[a-z_]+\s+[^;{}\s]+(\s+[^;{}\s]+)*;", d):
+            raise ValueError("dong ssl khong hop le")
+    if ten_phu and not kiem_ten_phu(ten_phu, ten_console)[0]:
+        raise ValueError("ten phu khong hop le")
+    cam = "Tài khoản này chưa được cấp quyền “Wazuh”, hoặc chưa bật xác thực hai lớp (mở /tai-khoan/cai-mfa trong Console)."
     loi = "Wazuh chưa sẵn sàng. Tải lại sau ít phút; nếu vẫn lỗi hãy báo quản trị viên."
-    cam = "Tài khoản này chưa được cấp quyền “Wazuh”, hoặc chưa bật xác thực hai lớp (mở /tai-khoan/cai-mfa)."
-    return f"""# Console System - Wazuh duoi {TIEN_TO}/. Tao tu dong boi core/wazuh.py - KHONG sua tay. Duoc include tu khoi server cua config/nginx-console-pi.conf.
-location = /_cs_wz_auth {{
-    internal;
-    proxy_pass              http://127.0.0.1:5000/_auth-wazuh;
-    proxy_pass_request_body off;
-    proxy_set_header        Content-Length "";
-    proxy_set_header        X-Forwarded-Proto $scheme;
-    proxy_set_header        X-Real-IP $remote_addr;
-    proxy_set_header        X-Forwarded-For $remote_addr;
-    proxy_set_header        X-ConsolePi-Local $cp_man_hinh_tai_cho;
-    proxy_set_header        X-Original-URI "";
-}}
-location @cs_wz_cam {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; return 403 '{cam}'; }}
-location @cs_wz_loi {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; return 503 '{loi}'; }}
-location = {TIEN_TO} {{ return 302 {TIEN_TO}/; }}
-location {TIEN_TO}/ {{
+    ma_sai = "Mã chuyển phiên hết hạn hoặc đã dùng. Quay lại Console và mở lại tab Wazuh."
+    dn = ('<!doctype html><meta charset=utf-8><title>Wazuh</title><body style="font-family:sans-serif;margin:2em">'
+          'Phiên Console đã hết hạn hoặc chưa đăng nhập. <a target="_top" href="$cs_wz_console/login">Đăng nhập Console</a> rồi mở lại tab Wazuh.</body>')
+    ten = ""
+    if ten_phu:
+        h = ten_phu.replace(".", "\\.")
+        ten = f'    "~*^{h}(:[0-9]+)?$" "https://{ten_console}";\n'
+    ssl = "".join("    %s\n" % d for d in ssl_dong)
+    chuyen = f"""
+    # Doi MA chuyen phien (<= 60 giay, 1 lan, do Console cap cho nguoi da dang nhap) lay cookie RIENG cua nguon Wazuh (HttpOnly, Secure, SameSite=Lax; het han <= 8 gio; Console dang xuat/thu quyen -> vo hieu ngay)
+    location = /_cs_wz_doi {{
+        internal;
+        proxy_pass              http://127.0.0.1:5000/_auth-wazuh-doi;
+        proxy_pass_request_body off;
+        proxy_set_header        Content-Length "";
+        proxy_set_header        Cookie "";
+        proxy_set_header        X-CS-Wz-Uri $request_uri;          # (auth_request: $arg_ma cua subrequest la rong; $request_uri la cua yeu cau goc)
+        proxy_set_header        X-Forwarded-Proto $scheme;
+        proxy_set_header        X-ConsolePi-Local "";
+    }}
+    location = /_cs/chuyen {{
+        auth_request /_cs_wz_doi;
+        auth_request_set $cs_wz_ck $upstream_http_x_cs_wz_cookie;
+        auth_request_set $cs_wz_gy $upstream_http_x_cs_wz_giay;
+        error_page 401 403 = @cs_wz_ma_sai;
+        error_page 500 502 503 504 = @cs_wz_loi;
+        try_files /khong-co-tep-nay @cs_wz_dat;          # 'return' chay o giai doan rewrite (TRUOC auth_request): phai di qua try_files de chi chay SAU khi Console da xac nhan ma
+    }}
+    location @cs_wz_dat {{
+        add_header Set-Cookie "{TEN_COOKIE_CHUYEN}=$cs_wz_ck; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=$cs_wz_gy" always;
+        add_header Cache-Control "no-store" always;
+        return 302 /;
+    }}
+    location @cs_wz_ma_sai {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; return 403 '{ma_sai}'; }}
+""" if ten_phu else ""
+    return f"""# Console System - Wazuh o NGUON RIENG (cong {CONG_WAZUH_WEB}). Tao tu dong boi core/wazuh.py - KHONG sua tay. Include o muc http cua config/nginx-console-pi.conf.
+map $http_host $cs_wz_console {{
+    default "https://$host";
+{ten}}}
+map $http_host $cs_wz_cha {{
+    default "https://$host http://$host";
+{ten}}}
+server {{
+    listen {CONG_WAZUH_WEB} ssl;
+    listen [::]:{CONG_WAZUH_WEB} ssl;
+{ssl}    server_name _;
+    # Origin (neu co) phai la chinh host:cong cua request (giong server Console): POST cheo nguon -> 403
+    set $cs_ori "";
+    if ($cs_origin_host != "") {{ set $cs_ori 1; }}
+    if ($cs_origin_host = $http_host) {{ set $cs_ori ""; }}
+    if ($cs_ori) {{ return 403; }}
     client_max_body_size 16m;
-    auth_request /_cs_wz_auth;
-    auth_request_set $cs_wz_user $upstream_http_x_cs_wazuh_user;
-    auth_request_set $cs_wz_roles $upstream_http_x_cs_wazuh_roles;
-    error_page 401 = @go_login;
-    error_page 403 = @cs_wz_cam;
-    error_page 500 502 503 504 = @cs_wz_loi;
-    proxy_pass http://127.0.0.1:{CONG_DASHBOARD};
-    proxy_http_version 1.1;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $connection_upgrade;
-    proxy_set_header Host $http_host;
-    proxy_set_header Authorization "";
-    proxy_set_header x-proxy-user $cs_wz_user;
-    proxy_set_header x-proxy-roles $cs_wz_roles;
-    proxy_set_header Cookie $cs_wz_cookie;
-    proxy_set_header X-Forwarded-For $remote_addr;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_cookie_path / {TIEN_TO}/;
-    proxy_hide_header Content-Security-Policy;
-    proxy_hide_header X-Frame-Options;
-    proxy_hide_header Access-Control-Allow-Origin;
-    add_header Content-Security-Policy "{CSP_WAZUH}" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header Referrer-Policy "same-origin" always;
-    proxy_read_timeout 3600s;
-    proxy_send_timeout 3600s;
-    proxy_buffering off;
-}}
-# Wazuh 5.0.0 co 1 chi (logo google_groups) goi /ui/logos/* thieu basePath -> chi cho dung thu muc logo, cung qua auth_request
-location ^~ /ui/logos/ {{
-    auth_request /_cs_wz_auth;
-    error_page 500 502 503 504 = @cs_wz_loi;
-    rewrite ^/ui/logos/([A-Za-z0-9_.-]+)$ {TIEN_TO}/ui/logos/$1 break;
-    return 404;
-    proxy_pass http://127.0.0.1:{CONG_DASHBOARD};
-    proxy_set_header Cookie "";
-    proxy_set_header x-proxy-user "";
-    proxy_set_header x-proxy-roles "";
-    add_header X-Content-Type-Options "nosniff" always;
+    location = /_cs_wz_auth {{
+        internal;
+        proxy_pass              http://127.0.0.1:5000/_auth-wazuh;
+        proxy_pass_request_body off;
+        proxy_set_header        Content-Length "";
+        proxy_set_header        X-Forwarded-Proto $scheme;
+        proxy_set_header        X-Real-IP $remote_addr;
+        proxy_set_header        X-Forwarded-For $remote_addr;
+        proxy_set_header        X-ConsolePi-Local "";
+        proxy_set_header        X-Original-URI "";
+    }}
+{chuyen}    location @cs_wz_dn {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; return 401 '{dn}'; }}
+    location @cs_wz_cam {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; return 403 '{cam}'; }}
+    location @cs_wz_loi {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; return 503 '{loi}'; }}
+    location / {{
+        auth_request /_cs_wz_auth;
+        auth_request_set $cs_wz_user $upstream_http_x_cs_wazuh_user;
+        auth_request_set $cs_wz_roles $upstream_http_x_cs_wazuh_roles;
+        error_page 401 = @cs_wz_dn;
+        error_page 403 = @cs_wz_cam;
+        error_page 500 502 503 504 = @cs_wz_loi;
+        proxy_pass http://127.0.0.1:{CONG_DASHBOARD};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $http_host;
+        proxy_set_header Authorization "";
+        proxy_set_header x-proxy-user $cs_wz_user;
+        proxy_set_header x-proxy-roles $cs_wz_roles;
+        proxy_set_header Cookie $cs_wz_cookie;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header Access-Control-Allow-Origin;
+        add_header Content-Security-Policy "{CSP_WAZUH}; frame-ancestors $cs_wz_cha" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "same-origin" always;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }}
 }}
 """
 
 
-# CSP RIENG cho /wazuh/ (Wazuh Dashboard / OpenSearch Dashboards can 'unsafe-eval' va style noi tuyen: se thu hep sau khi di qua tung trang bang Chromium that). Khong anh huong CSP Console, /giam-sat/.
+# CSP RIENG cua nguon Wazuh (Wazuh Dashboard / OpenSearch Dashboards can 'unsafe-eval' va style noi tuyen; CHI nguon nay). frame-ancestors dat theo tung request (nginx map). Khong anh huong CSP Console, /giam-sat/.
 CSP_WAZUH = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
-             "worker-src 'self' blob:; frame-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'")
-# Cookie toi Wazuh: DANH SACH CHO PHEP (maps $cs_wz_c* -> $cs_wz_cookie trong config/nginx-console-pi.conf), khong phai danh sach chan: cookie phien Console ('session' http, '__Host-cs-session' https) khong bao gio qua duoc.
+             "worker-src 'self' blob:; frame-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'")
+TEN_COOKIE_CHUYEN = "__Host-cs-wz"      # = core/wazuh_phien.TEN_COOKIE
+# Cookie toi Wazuh: DANH SACH CHO PHEP (maps $cs_wz_c* -> $cs_wz_cookie trong config/nginx-console-pi.conf), khong phai danh sach chan: cookie phien Console ('session' http, '__Host-cs-session' https) va cookie chuyen phien khong bao gio qua duoc.
 COOKIE_WAZUH = ("security_authentication", "wz-token", "wz-user", "wz-api")      # DA XAC NHAN bang Chromium that (5.0.0): thieu wz-token/wz-user -> moi goi API Wazuh 401
 
+
+def url_khung(host_console, la_cloudflare=False):
+    """Dia chi nguon Wazuh de nhung trong khung (Console goi). Co ten phu va khach den qua Cloudflare -> (https://<ten phu>, True: dung chuyen phien); khong thi (https://<cung host>:CONG_WAZUH_WEB, False)."""
+    from urllib.parse import urlsplit
+    tp, _ = doc_ten_phu()
+    if tp and la_cloudflare:
+        return "https://" + tp, True
+    try:
+        h = urlsplit("//" + (host_console or "")).hostname or ""
+    except ValueError:
+        h = ""
+    if not re.fullmatch(r"[A-Za-z0-9.:-]{1,253}", h):
+        h = "localhost"
+    return "https://%s:%d" % (("[%s]" % h) if ":" in h else h, CONG_WAZUH_WEB), False
 
 
 # ------------------------------------------------------------------------------------------------- lenh cai agent
@@ -903,10 +1028,21 @@ def dieu_kien(meminfo=None):
         ly.append(tb)
     try:
         with open(FILE_NGINX_CHINH, encoding="utf-8") as f:
-            if DIR_NGINX not in f.read():
+            if DIR_NGINX + "/*.http" not in f.read():
                 ly.append("Cấu hình nginx của Console chưa có phần Wazuh (cần bản Console mới: chạy lại install.sh hoặc cập nhật).")
     except OSError:
         ly.append("Không đọc được cấu hình nginx của Console (%s)." % FILE_NGINX_CHINH)
+    try:
+        ssl_cua_console()
+    except (OSError, ValueError):
+        ly.append("HTTPS của Console chưa bật: Wazuh chạy ở nguồn riêng (cổng %d) bằng chứng chỉ HTTPS của Console. Bật HTTPS tại trang cài chứng chỉ rồi thử lại." % CONG_WAZUH_WEB)
+    if not os.path.exists(FILE_NGINX):          # chua co server cua minh: cong phai trong (cong 8443 la cua agent Windows; tranh moi dich vu khac)
+        try:
+            with socket.socket(socket.AF_INET6 if socket.has_ipv6 else socket.AF_INET) as so:
+                so.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                so.bind(("::" if socket.has_ipv6 else "0.0.0.0", CONG_WAZUH_WEB))
+        except OSError:
+            ly.append("Cổng %d đang bị chương trình khác dùng: Wazuh cần cổng này (kiểm: ss -ltnp)." % CONG_WAZUH_WEB)
     return ly + kiem_id_container()
 
 
@@ -1187,21 +1323,41 @@ def _go_san_sang():
 
 
 def _go_nginx():
-    try:
-        os.remove(FILE_NGINX)
-    except FileNotFoundError:
-        pass
-    except OSError:
-        return False
-    return True
+    """Xoa conf nguon rieng + conf cu (/wazuh/ cung nguon cua wazuh-1/2). False neu khong xoa duoc."""
+    ok = True
+    for f in (FILE_NGINX, FILE_NGINX_CU):
+        try:
+            os.remove(f)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            ok = False
+    return ok
+
+
+def _cong_nghe(cong, cho=8.0):
+    han = time.time() + cho
+    while time.time() < han:
+        try:
+            socket.create_connection(("127.0.0.1", cong), timeout=1).close()
+            return True
+        except OSError:
+            time.sleep(0.5)
+    return False
 
 
 def _ghi_nginx():
-    """Ghi conf + nginx -t + nap lai. Loi -> go conf (Console van chay nhu cu). Tra (ok, tb)."""
+    """Ghi conf (server nguon rieng) + nginx -t + nap lai + kiem cong thuc su nghe. Loi -> go conf (Console van chay nhu cu). Tra (ok, tb)."""
     try:
+        ten_phu, ten_console = doc_ten_phu()
+        conf = nginx_conf(ssl_cua_console(), ten_phu, ten_console)
         os.makedirs(DIR_NGINX, mode=0o755, exist_ok=True)
-        ghi_nguyen_tu(FILE_NGINX, nginx_conf().encode("utf-8"), 0o644)
-    except OSError as e:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(FILE_NGINX_CU)
+        ghi_nguyen_tu(FILE_NGINX, conf.encode("utf-8"), 0o644)
+    except FileNotFoundError:
+        return False, "HTTPS của Console chưa bật (không thấy chứng chỉ để dùng cho cổng %d)." % CONG_WAZUH_WEB
+    except (OSError, ValueError) as e:
         return False, "Không ghi được %s: %s" % (FILE_NGINX, e)
     t = _chay(["nginx", "-t"])
     if t.returncode != 0:
@@ -1212,6 +1368,10 @@ def _ghi_nginx():
         _go_nginx()
         r2 = _chay(["systemctl", "reload", "nginx"])
         return False, "nginx không nạp lại được. Đã gỡ cấu hình Wazuh%s: %s" % ("" if r2.returncode == 0 else " nhưng nginx vẫn KHÔNG nạp lại được (kiểm tra nginx -t)", (r.stderr or r.stdout)[-200:])
+    if not _cong_nghe(CONG_WAZUH_WEB):          # nginx bao 'reload' xong ca khi KHONG mo duoc cong (bi chiem): phai thay cong that su nghe
+        _go_nginx()
+        _chay(["systemctl", "reload", "nginx"])
+        return False, "nginx đã nạp lại nhưng cổng %d KHÔNG mở (có thể đang bị chương trình khác dùng). Đã gỡ cấu hình Wazuh." % CONG_WAZUH_WEB
     return True, ""
 
 
