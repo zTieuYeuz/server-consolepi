@@ -851,6 +851,9 @@ def nginx_conf(ssl_dong, ten_phu=None, ten_console=None):
         proxy_set_header        X-ConsolePi-Local "";
     }}
     location = /_cs/chuyen {{
+        # Chong 'dang nhap ho' (login CSRF): ma cua NGUOI KHAC khong the dua vao trinh duyet nan nhan bang lien ket/dieu huong - chi nhan khi do KHUNG IFRAME cua trang Console (cung mien goc) goi.
+        if ($http_sec_fetch_dest != "iframe") {{ return 403; }}
+        if ($http_sec_fetch_site != "same-site") {{ return 403; }}
         auth_request /_cs_wz_doi;
         auth_request_set $cs_wz_ck $upstream_http_x_cs_wz_cookie;
         auth_request_set $cs_wz_gy $upstream_http_x_cs_wz_giay;

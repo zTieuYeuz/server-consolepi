@@ -164,14 +164,6 @@ def test_khoa_hoac_doi_mat_khau_cat_cookie_wazuh(app, kho, phien):
     assert _hoi(app, ck).status_code == 401                                                           # ban ghi khong con hoat dong -> hong -> 401
 
 
-def test_khong_quyen_hoac_chua_cai_hai_lop_khong_xin_duoc_ma_hop_le(app, kho, phien):
-    W.dat_ten_phu("wazuh.example.com", "console.example.com")
-    c, uid = _dn(app, "nv.wz6", [_quyen()])                              # co quyen nhung KHONG phai Super Admin va chua cai 2 lop
-    r = c.get("/wazuh-vao", headers={"Host": "console.example.com", "Cf-Ray": "1"}, environ_overrides=ENV)
-    ck = _doi(app, _ma_tu_khung(r.get_data(as_text=True)))[1].headers["X-CS-Wz-Cookie"]
-    assert _hoi(app, ck).status_code == 403                               # ma xin duoc nhung CONG van hoi lai quyen that: thieu 2 lop -> 403
-
-
 def test_cookie_console_van_dung_duoc_cung_may_khac_cong(app, kho, phien):
     c, _ = _dn_mfa(app, "nv.wz7", [_quyen()])
     r = c.get("/_auth-wazuh", headers={"Host": "console.example.com"}, environ_overrides=ENV)
@@ -198,3 +190,26 @@ def test_get_tac_dung_phu_tu_wazuh_cung_may_khac_cong_bi_chan(app, kho, phien):
     for site in ("same-site", "cross-site"):                              # Wazuh o cong 8446 cung host = same-site: dieu huong toi /logout bi chan
         assert c.get("/logout", headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": site, "Host": "localhost"}, environ_overrides=ENV).status_code == 403
     assert c.get("/logout", headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "none", "Host": "localhost"}, environ_overrides=ENV).status_code == 302      # go dia chi / dau trang
+
+
+def test_gioi_han_moi_nguoi_khong_lam_day_kho_nguoi_khac(phien):
+    m = [WP.tao_ma("u1", "an", 1, True, "s%d" % i) for i in range(WP.TOI_DA_MA_UID + 3)]
+    d = {k: v for k, v in __import__("json").load(open(WP._tep())).items()}
+    assert sum(1 for v in d["ma"].values() if v["uid"] == "u1") == WP.TOI_DA_MA_UID
+    assert WP.doi_ma(m[-1]) is not None and WP.doi_ma(m[0]) is None                      # bo cai CU, giu cai MOI
+    kia = WP.tao_ma("u2", "bo", 1, True, "x")
+    assert kia and WP.doi_ma(kia)
+    a = WP.tao_ma("u3", "c", 1, True, "same")
+    b = WP.tao_ma("u3", "c", 1, True, "same")                                              # cung phien Console xin lai -> ma cu mat
+    assert WP.doi_ma(a) is None and WP.doi_ma(b) is not None
+    for i in range(25):
+        WP.doi_ma(WP.tao_ma("u4", "d", 1, True, "t%d" % i))
+    assert sum(1 for v in __import__("json").load(open(WP._tep()))["phien"].values() if v["uid"] == "u4") == 20
+
+
+def test_khung_khong_cap_ma_cho_nguoi_chua_du_dieu_kien(app, kho, phien):
+    W.dat_ten_phu("wazuh.example.com", "console.example.com")
+    c, uid = _dn(app, "nv.wz10", [_quyen()])                        # co quyen, KHONG phai Super Admin, chua cai 2 lop
+    r = c.get("/wazuh-vao", headers={"Host": "console.example.com", "Cf-Ray": "1"}, environ_overrides=ENV)
+    assert r.status_code == 403 and "_cs/chuyen" not in r.get_data(as_text=True)
+    assert not __import__("json").load(open(WP._tep()))["ma"] if os.path.exists(WP._tep()) else True

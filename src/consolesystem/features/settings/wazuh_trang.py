@@ -154,6 +154,9 @@ def _khung(origin, chuyen):
     from consolesystem.core import wazuh_phien as WP
     src = origin + "/"
     if chuyen:
+        from consolesystem.web import auth as _auth
+        if WZ.quyet_dinh_cong(_auth.nguoi_hien_tai())[0] != 200:          # chi cap ma cho nguoi VAO DUOC Wazuh luc nay (quyen + 2 lop)
+            return make_response(render_page('<div class="card"><h3>Wazuh</h3><p>Tài khoản này chưa được cấp quyền “Wazuh”, hoặc chưa bật xác thực hai lớp.</p></div>', active="/wazuh-vao", title="Wazuh"), 403)
         sid = session.get("wz_sid")
         if not sid:
             sid = session["wz_sid"] = secrets.token_hex(8)

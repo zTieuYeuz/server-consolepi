@@ -274,11 +274,15 @@ def test_nginx_header_client_van_bi_xoa_khi_con_cookie_sai(ng):
 
 def test_nginx_chuyen_phien_ten_phu_doi_ma_lay_cookie_rieng(ng):
     ten = "wazuh.example.com:%d" % ng.p
-    st, h, _ = _get(ng, "/_cs/chuyen?ma=" + MA_HOP_LE, host=ten)
+    khung = {"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Site": "same-site"}
+    for sai in ({}, {"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "cross-site"}, {"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "none"},      # lien ket / go dia chi
+                {"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Site": "cross-site"}, {"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Site": "same-origin"}):
+        assert _get(ng, "/_cs/chuyen?ma=" + MA_HOP_LE, sai, host=ten)[0] == 403, sai          # chong 'dang nhap ho': ma khong dung duoc ngoai khung Console
+    st, h, _ = _get(ng, "/_cs/chuyen?ma=" + MA_HOP_LE, khung, host=ten)
     assert st == 302 and h["location"].endswith("/")
     ck = h["set-cookie"]
     assert ck.startswith("__Host-cs-wz=" + CK_CHUYEN) and all(x in ck for x in ("Path=/", "Secure", "HttpOnly", "SameSite=Lax", "Max-Age=28800")) and "Domain" not in ck
-    assert _get(ng, "/_cs/chuyen?ma=sai", host=ten)[0] == 403 and _get(ng, "/_cs/chuyen", host=ten)[0] == 403
+    assert _get(ng, "/_cs/chuyen?ma=sai", khung, host=ten)[0] == 403 and _get(ng, "/_cs/chuyen", khung, host=ten)[0] == 403
     st, h, b = _get(ng, "/app/x", {"Cookie": "__Host-cs-wz=" + CK_CHUYEN}, host=ten)          # co cookie chuyen: auth_request cua Console van hoi MOI lan
     assert st == 200 and "__Host-cs-wz" not in json.loads(b)["h"].get("cookie", "")
     assert "frame-ancestors https://console.example.com;" in h["content-security-policy"] + ";" and "pi.lan" not in h["content-security-policy"]

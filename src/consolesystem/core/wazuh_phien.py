@@ -21,7 +21,8 @@ HAN_MA = 60                      # giay
 HAN_PHIEN = 8 * 3600             # tran tuyet doi cua cookie Wazuh (= thoi gian nhan roi toi da cua phien Console)
 TEN_COOKIE = "__Host-cs-wz"
 _HEX = re.compile(r"[0-9a-f]{64}")
-_MAX = 2000                      # chan do day kho (moi ma/phien do nguoi da dang nhap tao)
+_MAX = 2000                      # chan do day kho toan cuc: day thi bo cai CU NHAT (khong tu choi nguoi moi)
+TOI_DA_MA_UID = 5                # moi nguoi: toi da 5 ma cung luc, 20 phien (qua thi bo cai cu nhat): mot nguoi khong lam day kho cua nguoi khac
 
 
 def _tep():
@@ -60,9 +61,8 @@ def tao_ma(uid, ten, ver, mfa_ok, sid, bay_gio=None):
     t = bay_gio or time.time()
     ma = secrets.token_hex(32)
     with _kho(t) as d:
-        if len(d["ma"]) >= _MAX:
-            return None
-        d["ma"][_bam(ma)] = {"uid": uid, "ten": ten, "ver": ver, "mfa_ok": bool(mfa_ok), "sid": sid, "het": t + HAN_MA}
+        _xoa(d, lambda r: r.get("sid") == sid, ("ma",))          # phien Console nay xin ma moi -> ma cu cua no (chua dung) bo
+        _chen(d, "ma", _bam(ma), {"uid": uid, "ten": ten, "ver": ver, "mfa_ok": bool(mfa_ok), "sid": sid, "het": t + HAN_MA}, TOI_DA_MA_UID)
     return ma
 
 
@@ -73,11 +73,11 @@ def doi_ma(ma, bay_gio=None):
     t = bay_gio or time.time()
     with _kho(t) as d:
         r = d["ma"].pop(_bam(ma), None)
-        if r is None or r["het"] <= t or len(d["phien"]) >= _MAX:
+        if r is None or r["het"] <= t:
             return None
         ck = secrets.token_hex(32)
         het = t + HAN_PHIEN
-        d["phien"][_bam(ck)] = {"uid": r["uid"], "ten": r["ten"], "ver": r["ver"], "mfa_ok": r["mfa_ok"], "sid": r["sid"], "het": het}
+        _chen(d, "phien", _bam(ck), {"uid": r["uid"], "ten": r["ten"], "ver": r["ver"], "mfa_ok": r["mfa_ok"], "sid": r["sid"], "het": het}, 20)
     return ck, int(het - t)
 
 
@@ -112,9 +112,18 @@ def thu_het():
         return _xoa(d, lambda r: True)
 
 
-def _xoa(d, dieu_kien):
+def _chen(d, loai, khoa, rec, toi_da_uid):
+    """Them ban ghi; vuot gioi han cua nguoi do (roi cua ca kho) thi bo cai het han SOM NHAT (ban ghi moi co han muon nhat nen o lai)."""
+    d[loai][khoa] = rec
+    for loc, toi_da in ((lambda v: v["uid"] == rec["uid"], toi_da_uid), (lambda v: True, _MAX)):
+        ds = sorted((k for k, v in d[loai].items() if loc(v)), key=lambda k: d[loai][k]["het"])
+        for k in ds[:max(0, len(ds) - toi_da)]:
+            d[loai].pop(k, None)
+
+
+def _xoa(d, dieu_kien, loai_xoa=("ma", "phien")):
     n = 0
-    for loai in ("ma", "phien"):
+    for loai in loai_xoa:
         for k in [k for k, v in d[loai].items() if dieu_kien(v)]:
             del d[loai][k]
             n += 1
