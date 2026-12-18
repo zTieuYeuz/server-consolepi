@@ -39,7 +39,7 @@ DIR_NGINX = "/etc/nginx/console-pi-wazuh"
 FILE_DOCKER_JSON = "/etc/docker/daemon.json"
 FILE_SYSCTL = "/etc/sysctl.d/99-console-wazuh.conf"
 TIEN_TO = "/wazuh"
-COOKIE_CONSOLE = "session"                # ten cookie phien Flask (mac dinh): bi cat truoc khi toi Wazuh
+TEN_TIEN_TO = "cs-"                       # tien to ten nguoi dung chuyen sang Wazuh: khong bao gio trung user noi bo (admin, kibanaserver...) trong rolesmapping theo ten
 _KHOA_JOB = threading.Lock()
 
 
@@ -145,7 +145,7 @@ def quyet_dinh_cong(n):
     ten = str(n.get("ten") or "")
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.@-]{0,63}", ten):
         return (403,) + khong[1:]                      # ten la di vao header proxy: chi nhan ky tu an toan
-    return (200 if (dang_bat() and san_sang()) else 503), ten, vt
+    return (200 if (dang_bat() and san_sang()) else 503), TEN_TIEN_TO + ten, vt      # quyen chi theo vai tro (x-proxy-roles), khong theo ten
 
 
 def san_sang():
@@ -453,8 +453,8 @@ location {TIEN_TO}/ {{
 # CSP RIENG cho /wazuh/ (Wazuh Dashboard / OpenSearch Dashboards can 'unsafe-eval' va style noi tuyen: se thu hep sau khi di qua tung trang bang Chromium that). Khong anh huong CSP Console, /giam-sat/.
 CSP_WAZUH = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
              "worker-src 'self' blob:; frame-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'")
-# map nginx (muc http, trong config/nginx-console-pi.conf): bo cookie phien Console khoi yeu cau toi Wazuh
-MAP_COOKIE = 'map $http_cookie $cs_wz_cookie { default $http_cookie; "~^(?<a>.*?)(?:^|;\\s*)%s=[^;]*(?:;\\s*)?(?<b>.*)$" "$a$b"; }' % COOKIE_CONSOLE
+# Cookie toi Wazuh: DANH SACH CHO PHEP (map $cs_wz_cookie trong config/nginx-console-pi.conf), khong phai danh sach chan: cookie phien Console ('session' http, '__Host-cs-session' https) khong bao gio qua duoc.
+# CAN XAC NHAN o giai doan Docker: Wazuh 5.0 dung cookie nao (security_authentication?) va co can them ten nao.
 
 
 # ------------------------------------------------------------------------------------------------- lenh cai agent

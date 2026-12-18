@@ -51,9 +51,10 @@ def san_sang(monkeypatch):
 def test_cua_wazuh_ma_tra_ve(san_sang):
     q = W.quyet_dinh_cong
     assert q(None)[0] == 401 and q(_n(cuc_bo=True))[0] == 401 and q(_n(hong=True))[0] == 401
-    assert q(_n({"wazuh": "xem"})) == (200, "an.nguyen", "cs_wazuh_read")
-    assert q(_n({"wazuh": "toan"})) == (200, "an.nguyen", "cs_wazuh_admin")
-    assert q(_n({}, True)) == (200, "an.nguyen", "cs_wazuh_admin")
+    assert q(_n({"wazuh": "xem"})) == (200, "cs-an.nguyen", "cs_wazuh_read")          # ten co tien to cs-: khong trung user noi bo cua Wazuh
+    assert q(_n({"wazuh": "toan"})) == (200, "cs-an.nguyen", "cs_wazuh_admin")
+    assert q(_n({}, True)) == (200, "cs-an.nguyen", "cs_wazuh_admin")
+    assert q(_n({"wazuh": "xem"}, ten="kibanaserver"))[1] == "cs-kibanaserver"
     assert q(_n({"giam-sat": "toan"}))[0] == 403                        # co quyen chuc nang khac: khong
     assert q(_n({"wazuh": "xem"}, mfa_da_cai=False))[0] == 403         # khong phai Super Admin PHAI co 2 lop, ke ca chi xem
     assert q(_n({"wazuh": "toan"}, cai_mfa=True))[0] == 403
@@ -194,13 +195,13 @@ def test_nginx_khong_quyen_403(ng):
 
 
 def test_nginx_ghi_de_header_nguoi_dung_va_cat_cookie_console(ng):
-    st, h, b = _get(ng, "/wazuh/app/home?x=1", {"Cookie": "cs=ok; session=PHIEN-CONSOLE; other=1", "x-proxy-user": "admin", "x-proxy-roles": "all_access",
+    st, h, b = _get(ng, "/wazuh/app/home?x=1", {"Cookie": "cs=ok; session=PHIEN-CONSOLE; __Host-cs-session=PHIEN-HTTPS; session=lap; other=1; security_authentication=SA", "x-proxy-user": "admin", "x-proxy-roles": "all_access",
                                                  "Authorization": "Basic YWRtaW46YWRtaW4="})
     assert st == 200
     r = json.loads(b)
     assert r["path"] == "/wazuh/app/home?x=1"                              # duong dan giu nguyen (server.basePath)
     assert r["h"]["x-proxy-user"] == "alice" and r["h"]["x-proxy-roles"] == "cs_wazuh_read"      # header client gui bi ghi de
-    assert "PHIEN-CONSOLE" not in r["h"].get("cookie", "") and "other=1" in r["h"].get("cookie", "")
+    assert r["h"].get("cookie") == "security_authentication=SA"           # danh sach cho phep: cookie phien Console (http LAN HAY https __Host-) khong qua, cookie la cung khong
     assert "authorization" not in r["h"] or r["h"]["authorization"] == ""
     assert "path=/wazuh/" in h["set-cookie"].lower()                       # cookie cua Wazuh chi co hieu luc duoi /wazuh/
     assert "default-src 'self'" in h["content-security-policy"] and "*" not in h["content-security-policy"].replace("'self'", "")
@@ -406,3 +407,18 @@ def test_sao_luu_gom_cau_hinh_khong_gom_indexer(may):
     files, _ = SL.liet_ke(str(tmp), "cauhinh")
     assert "data/wazuh/volumes/etc/client.keys" in files and "secrets/wazuh/bi-mat.json" in files
     assert not any("wazuh-du-lieu" in k for k in files)
+
+
+def test_referer_tu_wazuh_bi_chan_o_console_tru_auth():
+    from consolesystem.web import header_bao_mat as HB
+    from flask import Flask
+    a = Flask(__name__)
+    HB.dang_ky(a)
+    a.add_url_rule("/x", "x", lambda: "ok", methods=["GET", "POST"])
+    a.add_url_rule("/_auth-wazuh", "aw", lambda: "ok")
+    c = a.test_client()
+    ref = {"Referer": "https://pi.lan/wazuh/app/home"}
+    assert c.get("/x", headers=ref).status_code == 403 and c.post("/x", headers=ref).status_code == 403
+    assert c.get("/_auth-wazuh", headers=ref).status_code == 200                 # nginx hoi quyen: Referer cua trang Wazuh duoc chuyen nguyen
+    assert c.get("/x", headers={"Referer": "https://pi.lan/wazuh-vao"}).status_code == 200      # trang khung cua Console (menu) khong bi chan
+    assert c.get("/x").status_code == 200

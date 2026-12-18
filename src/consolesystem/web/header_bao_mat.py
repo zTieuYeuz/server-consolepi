@@ -60,8 +60,18 @@ def _chan_get_tac_dung_phu():
     return None
 
 
+def _chan_tu_trang_wazuh():
+    """Wazuh Dashboard CUNG NGUON voi Console (chap nhan theo thiet ke): moi request Console co Referer tu /wazuh/ bi chan (moi phuong thuc) -> trang/XSS trong Wazuh khong dung phien Console de lam viec cua Console
+    bang trinh duyet nguoi xem. Ngoai /_auth* (nginx hoi quyen, chuyen nguyen Referer cua trang Wazuh). GIOI HAN: chi ngan duoc khi trinh duyet gui Referer (Wazuh co the dat no-referrer)."""
+    ref = request.headers.get("Referer")
+    if ref and urlsplit(ref).path.startswith("/wazuh/") and not request.path.startswith("/_auth"):
+        abort(403)
+    return None
+
+
 def dang_ky(app):
     app.session_interface = PhienTheoGiaoThuc()
+    app.before_request(_chan_tu_trang_wazuh)
     app.before_request(_chan_get_tac_dung_phu)
 
     @app.after_request
