@@ -41,6 +41,7 @@ FILE_SYSCTL = "/etc/sysctl.d/99-console-wazuh.conf"
 TIEN_TO = "/wazuh"
 TEN_TIEN_TO = "cs-"                       # tien to ten nguoi dung chuyen sang Wazuh: khong bao gio trung user noi bo (admin, kibanaserver...) trong rolesmapping theo ten
 _KHOA_JOB = threading.Lock()
+HAN_KHOE = 900                            # giay cho 3 container khoe (bat va cap nhat)
 
 
 def _chay(lenh, **kw):
@@ -413,6 +414,35 @@ def env_compose():
     return "CS_WAZUH_NHO=%s\nCS_WAZUH_LON=%s\nCS_WAZUH_BM=%s\nCS_WAZUH_CC=%s\n" % (dir_du_lieu() + "/volumes", dir_du_lieu_lon(), dir_bi_mat(), dir_bi_mat() + "/certs")
 
 
+def ghim_digest(ver):
+    """digest (sha256:...) cua 3 anh vua keo (docker image inspect). Thieu 1 cai -> {} (khong ghim nua chung, compose giu tag)."""
+    kq = {}
+    for ten in ("manager", "indexer", "dashboard"):
+        r = _chay(["docker", "image", "inspect", "--format", "{{index .RepoDigests 0}}", "wazuh/wazuh-%s:%s" % (ten, ver)], timeout=60)
+        m = re.search(r"@(sha256:[0-9a-f]{64})\s*$", r.stdout or "") if r.returncode == 0 else None
+        if not m:
+            return {}
+        kq[ten] = m.group(1)
+    return kq
+
+
+def heap_dang_dung(compose_txt):
+    m = re.search(r"-Xms([1-9][0-9]{0,2}[mg])\b", compose_txt or "")
+    return m.group(1) if m else None
+
+
+def ghi_compose(ver, heap=None, digest=None):
+    """Ghi docker-compose.yml: heap giu nguyen neu da co (khong doi am tham khi cap nhat), digest ghim neu co."""
+    f = os.path.join(dir_du_lieu(), "docker-compose.yml")
+    if heap is None:
+        try:
+            with open(f, encoding="utf-8") as fh:
+                heap = heap_dang_dung(fh.read())
+        except OSError:
+            heap = None
+    ghi_nguyen_tu(f, compose(ver, heap or heap_cho(_meminfo()), digest).encode(), 0o644)
+
+
 def _lenh_compose(args):
     """Debian: goi docker-compose (v2, lenh doc lap) hoac plugin 'docker compose'. Kiem luc chay."""
     import shutil
@@ -587,7 +617,7 @@ COOKIE_WAZUH = ("security_authentication", "wz-token", "wz-user", "wz-api")     
 # ------------------------------------------------------------------------------------------------- lenh cai agent
 def lenh_cai_agent(ip, phien_ban, token):
     """(lenh Windows PowerShell, lenh Linux deb) dien san IP may Console, dung ban va token ghi danh (5.0 CHI ghi danh bang token, qua HTTPS 1517, khong con mat khau).
-    CHUA KIEM tren agent 5.0 that: ten bien/goi khi cai bang goi (khac Docker) phai doi chieu tai lieu chinh thuc."""
+    Duong dan/ten dich vu doi chieu tai lieu chinh thuc 5.0 (URL .deb/.msi HEAD 200; dich vu Windows 'WazuhSvc'); .deb THU THAT bang agent container o muc [9]."""
     try:
         ip = str(ipaddress.ip_address(ip))
     except ValueError:
@@ -595,10 +625,11 @@ def lenh_cai_agent(ip, phien_ban, token):
     if not _VER.fullmatch(phien_ban) or not re.fullmatch(r"[A-Za-z0-9_.=-]{20,4096}", token or ""):
         raise ValueError("phien ban hoac token khong hop le")
     g = phien_ban[0]
-    w = (f"Invoke-WebRequest -Uri https://packages.wazuh.com/{g}.x/windows/wazuh-agent-{phien_ban}-1.msi -OutFile $env:TEMP\\wazuh-agent.msi; "
-         f"msiexec.exe /i $env:TEMP\\wazuh-agent.msi /q WAZUH_ENROLLMENT_TOKEN='{token}'; NET START Wazuh")
-    l = (f"curl -fsSLO https://packages.wazuh.com/{g}.x/apt/pool/main/w/wazuh-agent/wazuh-agent_{phien_ban}-1_amd64.deb && "
-         f"sudo WAZUH_ENROLLMENT_TOKEN='{token}' dpkg -i ./wazuh-agent_{phien_ban}-1_amd64.deb && sudo systemctl enable --now wazuh-agent")
+    goc = f"https://packages.wazuh.com/production/{g}.x"          # DUNG duong dan chinh thuc (khong co 'production/' thi 403); da kiem HEAD 200: .deb va .msi 5.0.0
+    w = (f"Invoke-WebRequest -Uri {goc}/windows/wazuh-agent-{phien_ban}.msi -OutFile $env:TEMP\\wazuh-agent.msi; "
+         f"msiexec.exe /i $env:TEMP\\wazuh-agent.msi /q WAZUH_ENROLLMENT_TOKEN='{token}'; NET START WazuhSvc")
+    l = (f"curl -fsSLO {goc}/apt/pool/main/w/wazuh-agent/wazuh-agent_{phien_ban}_amd64.deb && "
+         f"sudo WAZUH_ENROLLMENT_TOKEN='{token}' dpkg -i ./wazuh-agent_{phien_ban}_amd64.deb && sudo systemctl daemon-reload && sudo systemctl enable --now wazuh-agent")
     return w, l
 
 
@@ -685,7 +716,7 @@ def _buoc_bat():
         for _, (g, con) in VOLUME.items():
             os.makedirs(os.path.join(dir_du_lieu() + "/volumes" if g == "nho" else dir_du_lieu_lon(), con), exist_ok=True)
         bao_dam_bi_mat()
-        ghi_nguyen_tu(os.path.join(dir_du_lieu(), "docker-compose.yml"), compose(PHIEN_BAN, heap_cho(_meminfo())).encode(), 0o644)
+        ghi_compose(PHIEN_BAN)
         ghi_nguyen_tu(os.path.join(dir_du_lieu(), ".env"), env_compose().encode(), 0o644)
         return True, ""
 
@@ -696,6 +727,8 @@ def _buoc_bat():
 
     def keo_anh():
         r = _chay(_lenh_compose(["pull"]), timeout=3600)
+        if r.returncode == 0:
+            ghi_compose(PHIEN_BAN, digest=ghim_digest(PHIEN_BAN) or None)          # ghim digest: tag khong bi doi nghia sau nay
         return r.returncode == 0, (r.stderr or r.stdout)[-300:]
 
     def chay():
@@ -707,7 +740,7 @@ def _buoc_bat():
         return (ok, tb) if not ok else ap_luat_api()
 
     def cho_khoe():
-        han = time.time() + 900
+        han = time.time() + HAN_KHOE
         while time.time() < han:
             r = _chay(_lenh_compose(["ps", "--format", "json"]), timeout=60)
             if r.returncode == 0 and _tat_ca_khoe(r.stdout):
@@ -995,14 +1028,20 @@ def cap_nhat(ban_moi, ghi_sao=None):
     d = _chay(_lenh_compose(["down"]), timeout=300)
     if d.returncode != 0:
         return False, "Không dừng được Wazuh để cập nhật (giữ nguyên bản %s): %s" % (cu, (d.stderr or d.stdout)[-200:])
-    ghi_nguyen_tu(f, compose(ban_moi).encode(), 0o644)
+    heap = heap_dang_dung(compose_cu)
+    ghi_compose(ban_moi, heap)
+    ly_do = "không khỏe sau khi đổi"
     try:
         r = _chay(_lenh_compose(["pull"]), timeout=3600)
+        if r.returncode == 0:
+            ghi_compose(ban_moi, heap, ghim_digest(ban_moi) or None)
+        else:
+            ly_do = "không tải được ảnh %s (%s)" % (ban_moi, (r.stderr or r.stdout)[-80:].strip())
         ok = r.returncode == 0 and _chay(_lenh_compose(["up", "-d"]), timeout=600).returncode == 0
     except (OSError, subprocess.SubprocessError):          # het gio/loi lenh: van quay ve ban cu
         ok = False
     if ok:
-        han = time.time() + 900
+        han = time.time() + HAN_KHOE
         ok = False
         while time.time() < han:
             p = _chay(_lenh_compose(["ps", "--format", "json"]), timeout=60)
@@ -1011,13 +1050,16 @@ def cap_nhat(ban_moi, ghi_sao=None):
                 break
             time.sleep(10)
     if ok:
-        return True, "Đã cập nhật Wazuh %s → %s." % (cu, ban_moi)
+        ok2, tb2 = ap_dang_nhap_mot_lan()                      # idempotent: dam bao dang nhap mot lan + luat API sau khi doi anh
+        if ok2:
+            ok2, tb2 = ap_luat_api()
+        return True, "Đã cập nhật Wazuh %s → %s.%s" % (cu, ban_moi, "" if ok2 else " CẢNH BÁO: chưa áp lại đăng nhập một lần (%s): bấm Bật lại hoặc xem nhật ký." % tb2[-120:])
     _chay(_lenh_compose(["down"]), timeout=300)
     ghi_nguyen_tu(f, compose_cu.encode(), 0o644)
     u = _chay(_lenh_compose(["up", "-d"]), timeout=600)
     if u.returncode != 0:
         return False, "Cập nhật %s lỗi và quay về %s CŨNG LỖI (%s): dữ liệu còn nguyên, cần xử lý tay (docker compose up -d trong %s)." % (ban_moi, cu, (u.stderr or u.stdout)[-150:], dir_du_lieu())
-    return False, "Cập nhật %s lỗi (không khỏe sau khi đổi): đã quay về %s, dữ liệu giữ nguyên." % (ban_moi, cu)
+    return False, "Cập nhật %s lỗi (%s): đã quay về %s, dữ liệu giữ nguyên." % (ban_moi, ly_do, cu)
 
 
 def _sao_cau_hinh():

@@ -81,3 +81,22 @@ def test_thu_het_token_api_goi_revoke_trong_manager_va_bao_loi(monkeypatch):
     assert got[0][:3] == ["docker", "exec", W.MANAGER] and "/security/user/revoke" in got[0][-1] and "-X PUT" in got[0][-1]
     monkeypatch.setattr(W, "_chay", lambda l, **k: type("R", (), {"returncode": 1, "stdout": "", "stderr": "x"})())
     assert W.thu_het_token_api() is False
+
+
+def test_heap_dang_dung_doc_tu_compose_va_compose_ghim_digest():
+    c = W.compose("5.0.0", "2g", {"manager": "sha256:" + "a" * 64, "indexer": "sha256:" + "b" * 64, "dashboard": "sha256:" + "c" * 64})
+    assert W.heap_dang_dung(c) == "2g" and W.heap_dang_dung("khong co") is None
+    assert "wazuh/wazuh-manager:5.0.0@sha256:" + "a" * 64 in c and "wazuh/wazuh-indexer:5.0.0@sha256:" + "b" * 64 in c and W.ban_dang_chay is not None
+
+
+def test_ghim_digest_du_ba_anh_hoac_khong_ghim(monkeypatch):
+    d = "docker.io/wazuh/x@sha256:" + "d" * 64 + "\n"
+    monkeypatch.setattr(W, "_chay", lambda l, **k: type("R", (), {"returncode": 0, "stdout": d, "stderr": ""})())
+    assert set(W.ghim_digest("5.0.0")) == {"manager", "indexer", "dashboard"}
+    n = {"i": 0}
+
+    def thieu(l, **k):
+        n["i"] += 1
+        return type("R", (), {"returncode": 0 if n["i"] < 3 else 1, "stdout": d, "stderr": ""})()
+    monkeypatch.setattr(W, "_chay", thieu)
+    assert W.ghim_digest("5.0.0") == {}

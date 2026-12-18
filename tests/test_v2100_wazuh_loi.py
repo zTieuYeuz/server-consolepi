@@ -104,7 +104,8 @@ def test_compose_heap_la_tham_so_hop_le():
 def test_lenh_cai_agent_dien_san_ip_va_ban():
     tok = "eyJ2ZXIiOjEs" + "a" * 30
     w, l = W.lenh_cai_agent("192.168.1.10", "5.0.0", tok)
-    assert "WAZUH_ENROLLMENT_TOKEN='%s'" % tok in w and "wazuh-agent-5.0.0-1.msi" in w and "5.0.0-1" in l and tok in l
+    assert "WAZUH_ENROLLMENT_TOKEN='%s'" % tok in w and "production/5.x/windows/wazuh-agent-5.0.0.msi" in w and "WazuhSvc" in w
+    assert "production/5.x/apt/pool/main/w/wazuh-agent/wazuh-agent_5.0.0_amd64.deb" in l and tok in l and "5.0.0-1" not in l + w      # URL co '-1' tra 403
     for xau in ("1.2.3.4'; calc", "1.2.3.4"):
         with pytest.raises(ValueError):
             W.lenh_cai_agent(xau + "x", "5.0.0", tok)
