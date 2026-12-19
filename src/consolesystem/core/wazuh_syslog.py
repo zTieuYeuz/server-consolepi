@@ -187,7 +187,7 @@ def dang_chay():
 
 
 def _tai_anh():
-    r = W._chay(W._lenh_compose(["pull", "syslog.rsyslog", "syslog.agent"], syslog=True), timeout=1800)
+    r = W._chay(W._lenh_compose(["pull", "--policy", "missing", "syslog.rsyslog", "syslog.agent"], syslog=True), timeout=1800)
     if r.returncode != 0:
         return False, "không tải được ảnh syslog: " + (r.stderr or r.stdout)[-200:]
     W.ghi_compose(W.ban_dang_chay() or W.PHIEN_BAN, digest=W.ghim_digest(W.ban_dang_chay() or W.PHIEN_BAN) or None)
@@ -234,8 +234,28 @@ def _chay_len():
     return r.returncode == 0, (r.stderr or r.stdout)[-250:]
 
 
+def tep_log_loi():
+    return os.path.join(W.dir_du_lieu_lon(), "syslog-agent-loi.log")
+
+
+def _luu_log_loi():
+    """Giu log agent truoc khi that bai -> container bi go (khong thi het dau vet). Che token ghi danh; chi root doc."""
+    r = W._chay(["docker", "logs", "--tail", "300", CONTAINER_AGENT], timeout=30)
+    with open(tep_token(), encoding="utf-8") as f:
+        tok = f.read().strip().partition("=")[2]
+    log = r.stdout + r.stderr
+    ghi_nguyen_tu(tep_log_loi(), (log.replace(tok, "***") if tok else log).encode(), 0o600)
+
+
 def _cho():
-    return (True, "") if cho_agent_ket_noi() else (False, "Agent cục bộ chưa kết nối được manager sau 3 phút (xem: docker logs %s)" % CONTAINER_AGENT)
+    if cho_agent_ket_noi():
+        return True, ""
+    try:
+        _luu_log_loi()
+        o = " (nhật ký: %s)" % tep_log_loi()
+    except (OSError, subprocess.SubprocessError) as e:
+        o = " (không lưu được nhật ký: %s)" % type(e).__name__
+    return False, "Agent cục bộ chưa kết nối được manager sau 3 phút" + o
 
 
 def bat_bo_nhan():

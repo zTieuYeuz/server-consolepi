@@ -148,7 +148,9 @@ class _Dashboard(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
-    do_POST = do_GET
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))          # khong doc het than -> dong ket noi som -> nginx 502 that thuong
+        self.do_GET()
 
 
 def _chung_chi(d):
@@ -700,6 +702,22 @@ def test_syslog_nen_that_bai_thi_thu_hoi_cong_514(may, monkeypatch):
     W._syslog_nen(True)
     assert W.doc_syslog() == (False, None) and "tat" in log and ("nft", False, None) in log
     assert ghi[-1][1]["ok"] is False and "hong" in ghi[-1][1]["tb"]
+
+
+def test_agent_khong_ket_noi_thi_giu_log_che_token(may, monkeypatch):
+    from types import SimpleNamespace as NS
+    from consolesystem.core import wazuh_syslog as SL
+    os.makedirs(W.dir_bi_mat(), exist_ok=True)
+    os.makedirs(W.dir_du_lieu_lon(), exist_ok=True)
+    with open(SL.tep_token(), "w") as f:
+        f.write("WAZUH_ENROLLMENT_TOKEN=abc==\n")
+    monkeypatch.setattr(SL, "cho_agent_ket_noi", lambda: False)
+    monkeypatch.setattr(W, "_chay", lambda *a, **k: NS(returncode=0, stdout="dung abc== de ghi danh\n", stderr="loi TLS\n"))
+    ok, tb = SL._cho()
+    assert not ok and SL.tep_log_loi() in tb
+    assert open(SL.tep_log_loi()).read() == "dung *** de ghi danh\nloi TLS\n" and os.stat(SL.tep_log_loi()).st_mode & 0o777 == 0o600
+    monkeypatch.setattr(W, "_chay", lambda *a, **k: (_ for _ in ()).throw(OSError("khong co docker")))
+    assert SL._cho()[0] is False                                    # khong luu duoc log van bao loi binh thuong
 
 
 def test_don_cu_chi_xoa_tep_switch_cu(tmp_path):
