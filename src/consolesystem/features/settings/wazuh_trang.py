@@ -38,7 +38,7 @@ def the(lenh=""):
     td = t["tien_do"]
     dang_chay_nen = not td.get("xong", True)
     if dang_chay_nen:
-        return ('<meta http-equiv="refresh" content="5"><div class="card"><h3>Wazuh · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%s"></progress></div>'
+        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu"><div class="card"><h3>Wazuh · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%s"></progress></div>'
                 % (_E(str(td.get("buoc", ""))), td.get("pct", 0), int(td.get("pct", 0))))
     loi_job = '<div class="msg err">Lần gần nhất lỗi ở bước “%s”: %s</div>' % (_E(str(td.get("buoc", ""))), _E(str(td.get("tb", "")))) if not td.get("ok", True) else ""
     if t["bat"]:

@@ -359,6 +359,32 @@ def test_daemon_json_tat_iptables_va_di_truoc_khi_cai_docker():
     assert nhan.index("Cấu hình máy (sysctl, slice)") < nhan.index("Nạp luật tường lửa riêng của Wazuh")
 
 
+@pytest.mark.parametrize("co,can", [({"docker-cli"}, ["docker.io", "docker-compose", "docker-cli"]), ({"docker-compose-v2"}, ["docker.io", "docker-compose-v2"])])
+def test_cai_docker_tren_may_sach_chua_co_lenh_docker(may, monkeypatch, co, can):
+    """Debian 13 (docker-cli la goi rieng) va Ubuntu. May sach: khong duoc goi lenh docker (FileNotFoundError)."""
+    from types import SimpleNamespace as NS
+    cai = []
+
+    def chay(lenh, **kw):
+        if lenh[0] == "docker":
+            raise FileNotFoundError("docker")
+        if lenh[0] == "apt-cache":
+            return NS(returncode=0, stderr="", stdout="%s:\n  Installed: (none)\n  Candidate: %s\n" % (lenh[2], "1.0" if lenh[2] in co else "(none)"))
+        cai.append(lenh)
+        return NS(returncode=0, stdout="", stderr="")
+    monkeypatch.setattr(W, "_chay", chay)
+    monkeypatch.setattr(W.shutil, "which", lambda t: None)
+    buoc = dict(W._buoc_bat())
+    assert buoc["Cài Docker"]() == (True, "") and cai[0] == ["apt-get", "update"] and cai[1][cai[1].index("--no-install-recommends") + 1:] == can
+
+
+def test_trang_dang_xu_ly_tu_tai_lai_ve_trang_tong_quan(may):
+    """Trang nay tra loi POST /he-thong-dich-vu/wazuh/<viec>: refresh khong co url= se GET dung duong POST do -> chuyen huong vong."""
+    from consolesystem.features.settings import wazuh_trang as WT
+    W._ghi_tien_do("Syslog: x", 40)
+    assert 'content="5;url=/he-thong-dich-vu"' in WT.the()
+
+
 def test_bat_nen_loi_o_buoc_nao_dung_ngay_va_bao_ro(may):
     tmp, log = may
     ds = [("b1", lambda: (True, "")), ("b2", lambda: (False, "hong roi")), ("b3", lambda: (log.append("KHONG DUOC CHAY"), (True, ""))[1])]

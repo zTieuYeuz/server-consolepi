@@ -10,6 +10,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import socket
 import ssl
 import stat
@@ -675,7 +676,6 @@ def ghi_compose(ver, heap=None, digest=None):
 def _lenh_compose(args, syslog=False):
     """Debian: goi docker-compose (v2, lenh doc lap) hoac plugin 'docker compose'. Kiem luc chay.
     'down' LUON kem profile syslog (dung ca bo nhan syslog neu dang chay); 'up'/'pull' chi kem khi syslog=True."""
-    import shutil
     base = ["docker", "compose"] if not shutil.which("docker-compose") else ["docker-compose"]
     pf = ["--profile", "syslog"] if (syslog or list(args)[:1] == ["down"]) else []
     return base + ["-p", "console-wazuh", "-f", os.path.join(dir_du_lieu(), "docker-compose.yml"), "--env-file", os.path.join(dir_du_lieu(), ".env")] + pf + list(args)
@@ -1171,6 +1171,11 @@ def dieu_kien(meminfo=None):
     return ly + kiem_id_container()
 
 
+def docker_chay():
+    """May da co lenh docker va dockerd tra loi. May sach CHUA co lenh docker: False (khong nem FileNotFoundError)."""
+    return bool(shutil.which("docker")) and _chay(["docker", "version"], timeout=20).returncode == 0
+
+
 def _buoc_bat():
     """Danh sach (nhan, ham -> (ok, loi)). THU TU quan trong: daemon.json TRUOC khi cai Docker; nft + slice TRUOC khi chay container; nginx SAU CUNG (sau khi dashboard khoe)."""
     def daemon():
@@ -1192,18 +1197,23 @@ def _buoc_bat():
         return True, ""
 
     def docker_an_toan():          # Docker co san va dang chay voi iptables bat: KHONG chay container (se co luat NAT/FORWARD cua Docker); khong tu khoi dong lai (dung container khac cua may)
-        if _chay(["docker", "version"], timeout=20).returncode != 0:
+        if not docker_chay():
             return True, ""
         ok, ly = docker_khong_dung_tuong_lua()
         return (True, "") if ok else (False, ly + " Đã ghi cấu hình tắt iptables vào %s; chạy: sudo systemctl restart docker (sẽ dừng container khác nếu có), xóa cầu docker0 rồi bật lại Wazuh." % FILE_DOCKER_JSON)
 
     def cai_docker():
-        if _chay(["docker", "version"], timeout=20).returncode == 0:
+        if docker_chay():
             return True, ""
         # Debian 13: goi 'docker-compose' la v2; Ubuntu: v2 nam o 'docker-compose-v2' ('docker-compose' o do la ban 1.x cu)
-        cd = _chay(["apt-cache", "policy", "docker-compose-v2"], timeout=60).stdout or ""
-        compose_pkg = "docker-compose-v2" if "Candidate: (none)" not in cd and "Candidate:" in cd else "docker-compose"
-        r = _chay(["apt-get", "install", "-y", "--no-install-recommends", "docker.io", compose_pkg], timeout=1800, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
+        _chay(["apt-get", "update"], timeout=600)          # may cai tu ISO co the chua co danh sach goi; loi o day khong dung: buoc install duoi bao loi ro hon
+        def co_goi(ten):
+            cd = _chay(["apt-cache", "policy", ten], timeout=60, env=dict(os.environ, LC_ALL="C")).stdout or ""
+            return "Candidate:" in cd and "Candidate: (none)" not in cd
+        goi = ["docker.io", "docker-compose-v2" if co_goi("docker-compose-v2") else "docker-compose"]
+        if co_goi("docker-cli"):          # Debian 13: lenh 'docker' nam o goi rieng, docker.io chi Recommends no (Ubuntu: nam san trong docker.io)
+            goi.append("docker-cli")
+        r = _chay(["apt-get", "install", "-y", "--no-install-recommends"] + goi, timeout=1800, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
         return r.returncode == 0, (r.stderr or r.stdout)[-300:]
 
     def cau_hinh_may():
@@ -1317,7 +1327,6 @@ def lenh_chay_chung_chi(thu_muc, ver, lenh_bash):
 def _sinh_chung_chi():
     """Sinh chung chi bang wazuh-certs-tool CHINH THUC (packages.wazuh.com), chay TRONG container cua anh manager (khong chay script tai ve bang root tren may), mang tat.
     Ket qua: <bi mat>/certs (root:101, 640; khoa admin 600) - dung dung ten tep ma compose gan vao. Khoa CA giu o <bi mat>/ca (600) de cap lai khi doi IP."""
-    import shutil
     import tempfile
     cc, ca = os.path.join(dir_bi_mat(), "certs"), os.path.join(dir_bi_mat(), "ca")
     ver = PHIEN_BAN
