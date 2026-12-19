@@ -193,7 +193,7 @@ def ng(tmp_path_factory):
     t = t.replace("/etc/nginx/console-pi-web-tls/", str(d / "snip") + "/").replace("/etc/nginx/console-pi-giamsat/", str(d / "gs") + "/").replace("/etc/nginx/console-pi-wazuh/", str(d / "wz") + "/")
     t = t.replace("listen 80 default_server;", "listen %d default_server;" % p80).replace("    listen [::]:80 default_server;\n", "").replace("listen 127.0.0.1:8880;", "").replace("127.0.0.1:5000", "127.0.0.1:%d" % con.server_port)
     (d / "cs.conf").write_text(t)
-    (d / "n.conf").write_text(f"""worker_processes 1; pid {d}/n.pid; error_log {d}/err.log info; daemon off;
+    (d / "n.conf").write_text(f"""{"user root;" if os.geteuid() == 0 else ""} worker_processes 1; pid {d}/n.pid; error_log {d}/err.log info; daemon off;
 events {{ worker_connections 64; }}
 http {{ access_log off; client_body_temp_path {d}/cb; proxy_temp_path {d}/pt; fastcgi_temp_path {d}/fc; uwsgi_temp_path {d}/uw; scgi_temp_path {d}/sc;
 include {d}/cs.conf;
@@ -770,6 +770,20 @@ def test_v27_vai_chi_xem_van_goi_api_doc_thuong_va_body_qua_to_bi_tu_choi(ng):
 def test_v27_loc_khong_bi_vuot_bang_bien_the_duong_dan(ng, path):
     st, b = _post(ng, '{"path":"/agents/002/key"}', "cs=ok", path)
     assert st == 200 and json.loads(b)["h"]["x-proxy-roles"] == "cs_wazuh_chan"
+
+
+@pytest.mark.parametrize("co", [1_040_000, 1_046_000, 1_047_500, 1_048_200])
+@pytest.mark.parametrize("khuc", [1024, 4096])
+def test_v31_body_chunked_lon_khong_vuot_loc(ng, co, khuc):
+    goi = b'{"path":"/agents/002/key","method":"GET"' + b" " * (co - 41) + b"}"
+    for ck, vai in (("cs=ok", "cs_wazuh_chan"), ("cs=admin", "cs_wazuh_admin")):
+        st, b = _post(ng, (goi[i:i + khuc] for i in range(0, len(goi), khuc)), ck)
+        assert st == 200 and json.loads(b)["h"]["x-proxy-roles"] == vai
+
+
+def test_v32_api_csv_cung_bi_loc(ng):
+    assert json.loads(_post(ng, '{"path":"/agents/002/key"}', "cs=ok", "/api/csv")[1])["h"]["x-proxy-roles"] == "cs_wazuh_chan"
+    assert json.loads(_post(ng, '{"path":"/agents"}', "cs=ok", "/api/csv")[1])["h"]["x-proxy-roles"] == "cs_wazuh_read"
 
 
 def test_v27_co_content_encoding_thi_vai_xem_bi_doi_vai(ng):

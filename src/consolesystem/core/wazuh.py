@@ -904,7 +904,7 @@ def nginx_conf(ssl_dong, ten_phu=None, ten_console=None):
     loi = "Wazuh chưa sẵn sàng. Tải lại sau ít phút; nếu vẫn lỗi hãy báo quản trị viên."
     ma_sai = "Mã chuyển phiên hết hạn hoặc đã dùng. Quay lại Console và mở lại tab Wazuh."
     dn = ('<!doctype html><meta charset=utf-8><title>Wazuh</title><body style="font-family:sans-serif;margin:2em">'
-          'Phiên Console đã hết hạn hoặc chưa đăng nhập. <a target="_top" href="$cs_wz_console/login">Đăng nhập Console</a> rồi mở lại tab Wazuh.</body>')
+          'Phiên Console đã hết hạn hoặc chưa đăng nhập. <a target="_top" href="$cs_wz_console/login">Đăng nhập Console</a> (bấm không được thì tải lại trang bằng F5) rồi mở lại tab Wazuh.</body>')
     ten = phu = ""
     if ten_phu:
         h = ten_phu.replace(".", "\\.")
@@ -983,11 +983,12 @@ map "$http_sec_fetch_dest|$http_sec_fetch_mode|$http_sec_fetch_site" $cs_wz_sfs 
     default $http_sec_fetch_site;
     "iframe|navigate|same-site" "same-origin";
 }}
-map "$cs_wz_roles|$http_content_encoding|$request_body" $cs_wz_vai_goi {{
+map "$cs_wz_roles|$http_content_encoding|$request_body_file|$request_body" $cs_wz_vai_goi {{
     default $cs_wz_roles;
     # V2-7: vai chi xem + noi dung goi co '/key' hoac cach viet vong (u-escape, gach cheo nguoc, %) -> doi vai gui sang Wazuh thanh vai KHONG co quyen (Wazuh tu choi); \\x5c = dau gach cheo nguoc
     "~*^cs_wazuh_read[|][^|]+[|]" "cs_wazuh_chan";           # co Content-Encoding (gzip...): khong doc duoc noi dung de loc -> vai chan
-    "~*^cs_wazuh_read[|][|](?s:.*)(/key|\\x5cu|\\x5c/|%)" "cs_wazuh_chan";
+    "~*^cs_wazuh_read[|][|][^|]+[|]" "cs_wazuh_chan";        # V3-1: body nam o tep tam (chunked lon) -> $request_body rong, khong loc duoc -> vai chan
+    "~*^cs_wazuh_read[|][|][|](?s:.*)(/key|\\x5cu|\\x5c/|%)" "cs_wazuh_chan";
 }}
 map $http_host $cs_wz_cha {{
     default "https://$host http://$host";
@@ -1021,8 +1022,8 @@ server {{
 {chuyen}    location @cs_wz_dn {{ default_type "text/html; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 401 '{dn}'; }}
     location @cs_wz_cam {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 403 '{cam}'; }}
     location @cs_wz_loi {{ default_type "text/plain; charset=utf-8"; add_header Cache-Control "no-store" always; add_header Content-Security-Policy "frame-ancestors $cs_wz_cha" always; return 503 '{loi}'; }}
-    # V2-7: vai Chi xem khong duoc doc khoa agent (GET /agents/<id>/key) qua cua /api/request cua plugin: RBAC Wazuh khong tach duoc (cung quyen agent:read). Loc theo NOI DUNG goi: $request_body chi doc duoc SAU khi nginx doc body, nen quyet dinh nam o gia tri header (proxy_set_header), khong o duong dan proxy_pass.
-    location ~* ^/api/request/*$ {{
+    # V2-7: vai Chi xem khong duoc doc khoa agent (GET /agents/<id>/key) qua cua /api/request, /api/csv cua plugin: RBAC Wazuh khong tach duoc (cung quyen agent:read). Loc theo NOI DUNG goi: $request_body chi doc duoc SAU khi nginx doc body, nen quyet dinh nam o gia tri header (proxy_set_header), khong o duong dan proxy_pass.
+    location ~* ^/api/(request|csv)/*$ {{
         client_max_body_size 1m;
         client_body_buffer_size 1m;
         client_body_in_single_buffer on;          # ep body vao bo nho: thieu thi $request_body rong (body to hon bo dem -> tep tam) va bo loc bi vuot
