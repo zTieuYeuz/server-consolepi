@@ -7,6 +7,9 @@
 **Đọc trước khi nâng cấp:**
 - **Phải khởi động lại máy sau khi nâng cấp.**
 - **Wazuh cần tối thiểu 8 GB RAM** (Console từ chối bật nếu ít hơn). Khuyên dùng 12–16 GB: lúc rảnh Wazuh dùng khoảng 5 GB.
+- **Wazuh lưu dữ liệu lớn dần** (thư mục `wazuh-du-lieu`, có thể hàng chục GB sau vài tuần): hãy theo dõi dung lượng đĩa. Console chưa cảnh báo riêng cho phần này.
+- **Sau khi khởi động lại máy, Wazuh và nhận syslog cần khoảng 5 phút** mới sẵn sàng (Console đợi 3 container Wazuh khỏe rồi mới bật syslog).
+- Chụp snapshot máy ảo (ESXi...) khi Wazuh đang chạy có thể làm 2 container (`wazuh.manager`, `syslog.agent`) tự dừng. Nếu gặp: chạy `docker compose -p console-wazuh up -d`.
 - Bật dịch vụ lần đầu cần Internet để tải Docker và ảnh (khoảng 4–5 phút).
 - Tài khoản dùng Giám sát hoặc Wazuh nên bật xác thực 2 lớp.
 

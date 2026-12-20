@@ -204,3 +204,17 @@ def test_khung_migrate_khong_dung_toi_wazuh_du_lieu_cap_1(root):
         shutil.rmtree(tam, ignore_errors=True)
     M.khoi_phuc(str(root), tgz)
     assert open(p).read() == "LON"
+
+
+def test_khoi_phuc_bi_giet_giua_chung_thi_lan_sau_nhat_lai_wazuh(root):
+    """Wazuh nam lai trong .khoiphuc-giu-* thi lan migrate sau dua ve cho cu, va khong nen no vao sao luu."""
+    r = str(root)
+    giu = os.path.join(r, ".khoiphuc-giu-xyz", "data", "wazuh")
+    os.makedirs(giu)
+    open(os.path.join(giu, "ossec.conf"), "w").write("CAUHINH")
+    os.makedirs(os.path.join(r, "data"), exist_ok=True)
+    import tarfile
+    assert not [n for n in tarfile.open(M.sao_luu(r)).getnames() if ".khoiphuc-" in n]
+    M.nhat_lai_giu(r)
+    assert open(os.path.join(r, "data", "wazuh", "ossec.conf")).read() == "CAUHINH"
+    assert not os.path.exists(os.path.join(r, ".khoiphuc-giu-xyz"))

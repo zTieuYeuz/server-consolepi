@@ -125,9 +125,22 @@ def _khoa(root):
 def _muc_nho(root):
     """Cac muc cap 1 cua thu muc du lieu se sao luu/khoi phuc (bo qua thu muc nang + khoa + file tam)."""
     for ten in sorted(os.listdir(root)):
-        if ten in THU_MUC_NANG or ten == ".migrate.lock" or ten.endswith(".tmp"):
+        if ten in THU_MUC_NANG or ten == ".migrate.lock" or ten.endswith(".tmp") or ten.startswith(".khoiphuc-"):
             continue
         yield ten
+
+
+def nhat_lai_giu(root):
+    """Khoi phuc bi giet giua chung (het gio, mat dien) de Wazuh/Kuma nam lai trong .khoiphuc-giu-*: dua ve cho cu (chi khi cho cu dang trong), roi don."""
+    for ten in os.listdir(root):
+        if not ten.startswith(".khoiphuc-giu-"):
+            continue
+        for rel in BO_QUA_MIGRATE:
+            g, dich = os.path.join(root, ten, rel), os.path.join(root, rel)
+            if os.path.lexists(g) and not os.path.lexists(dich):
+                os.makedirs(os.path.dirname(dich), exist_ok=True)
+                os.replace(g, dich)
+        shutil.rmtree(os.path.join(root, ten), ignore_errors=True)
 
 
 def sao_luu(root):
@@ -219,6 +232,7 @@ def _chay_chuoi(root, buoc, huong):
 
 def _thuc_hien(root, buoc, huong):
     with _khoa(root):
+        nhat_lai_giu(root)
         tgz = sao_luu(root)
         _nhat_ky(root, viec=huong, buoc=[b[0] for b in buoc], sao_luu=tgz)
         tam = _ban_sao_thu(root)
