@@ -61,7 +61,8 @@ def tat():
     return trang(tb, ok)
 
 
-_CSS = (".gs-khung{display:flex;flex-direction:column;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:420px;background:var(--nen-the,#0b0e14);border-radius:10px;overflow:hidden}"
+_CSS = (".content:has(.gs-khung),body.cd-cu .content:has(.gs-khung){max-width:none!important}"
+        ".gs-khung{display:flex;flex-direction:column;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:420px;background:var(--nen-the,#0b0e14);border-radius:10px;overflow:hidden}"
         ".gs-bar{display:flex;align-items:center;gap:8px;padding:6px 8px;justify-content:flex-end}"
         ".gs-khung iframe{flex:1;width:100%;border:0;background:#fff}"
         ".gs-khung:fullscreen{height:100vh;border-radius:0}")

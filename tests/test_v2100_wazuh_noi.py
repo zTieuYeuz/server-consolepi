@@ -849,3 +849,10 @@ def test_v23_tep_ngay_la_lien_ket_khong_bi_theo(tmp_path):
     (tmp_path / _t.strftime("switch-%Y-%m-%d.log", _t.gmtime())).symlink_to(muc)
     SL.giu_tep_ngay(str(tmp_path))
     assert oct(muc.stat().st_mode & 0o777) == "0o600"                        # khong chmod tep dich cua lien ket
+
+
+def test_khung_nhung_giai_het_be_ngang_khi_thu_gon_thanh_ben():
+    """Loi anh Thoai thay 20/12: thu nho thanh trai thi khung Wazuh/Giam sat van dung o 1500px (.content co max-width)."""
+    from consolesystem.features.settings import giam_sat as GS, wazuh_trang as WT
+    for css in (WT._CSS, GS._CSS):
+        assert ".content:has(.gs-khung)" in css and "max-width:none!important" in css

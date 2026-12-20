@@ -144,7 +144,8 @@ def _ip_ok(ip):
         return False
 
 
-_CSS = (".gs-khung{display:flex;flex-direction:column;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:420px;border-radius:10px;overflow:hidden}"
+_CSS = (".content:has(.gs-khung),body.cd-cu .content:has(.gs-khung){max-width:none!important}"
+        ".gs-khung{display:flex;flex-direction:column;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:420px;border-radius:10px;overflow:hidden}"
         ".gs-khung iframe{flex:1;width:100%;border:0;background:#fff}")
 
 
