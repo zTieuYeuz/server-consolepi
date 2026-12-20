@@ -22,6 +22,7 @@ import os
 import queue
 import shutil
 import socket
+import stat
 import tarfile
 import tempfile
 import threading
@@ -68,6 +69,14 @@ def _bi_loai(arc):
     return arc.endswith((".tmp", ".lock", ".bak")) or ".hong-" in arc or any(arc == t or arc.startswith(t + "/") for t in LOAI_TRU)
 
 
+def _la_tep_thuong(fp):
+    """Chi tep thuong (khong lien ket, khong socket/FIFO/thiet bi): socket cua agent syslog dang song lam tarfile loi 'Errno 6' va hong ca buoc sao luu truoc khi nang cap (QA 20/12)."""
+    try:
+        return stat.S_ISREG(os.lstat(fp).st_mode)
+    except OSError:
+        return False
+
+
 def liet_ke(goc, che_do):
     """{arcname: duong that} cho file va [(arcname, duong)] cho thu muc. deploy/storage co the la lien ket -> theo ban that."""
     pham_vi = PHAM_VI_TOANBO if che_do == "toanbo" else PHAM_VI_CAUHINH
@@ -89,7 +98,7 @@ def liet_ke(goc, che_do):
                 dirs[base + "/" + x] = os.path.join(d, x)
             for f in sorted(fs):
                 fp = os.path.join(d, f)
-                if os.path.islink(fp) or _bi_loai(base + "/" + f) or (base + "/" + f) in (TEN_DB, TEN_DB_KUMA) + TEP_DB_PHU + TEP_DB_KUMA_PHU:
+                if not _la_tep_thuong(fp) or _bi_loai(base + "/" + f) or (base + "/" + f) in (TEN_DB, TEN_DB_KUMA) + TEP_DB_PHU + TEP_DB_KUMA_PHU:
                     continue
                 files[base + "/" + f] = fp
     return files, dirs

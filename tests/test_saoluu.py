@@ -226,3 +226,30 @@ def test_khoi_phuc_khi_mat_sach_du_lieu_va_ca_schema_version(may, tmp_path):
 def test_sao_luu_van_chay_khi_schema_version_hong(may, tmp_path):
     open(os.path.join(may, "schema_version.json"), "w").write("{hong")
     assert S.tao_goi(may, "cauhinh", str(tmp_path / "x.tar.gz"))["schema"] == 0
+
+
+def test_sao_luu_bo_qua_socket_va_fifo_khong_hong(may, tmp_path):
+    """QA 20/12: socket song cua agent syslog (data/wazuh/volumes/syslog-agent-queue/sockets/agent) lam buoc sao luu truoc nang cap loi Errno 6."""
+    import socket
+    goc = may
+    d = os.path.join(goc, "data", "wazuh", "volumes", "syslog-agent-queue", "sockets")
+    os.makedirs(d, exist_ok=True)
+    sk = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    cwd = os.getcwd()
+    os.chdir(d)                                  # duong AF_UNIX toi da ~108 ky tu: bind theo ten tuong doi
+    try:
+        sk.bind("agent")
+    finally:
+        os.chdir(cwd)
+    os.mkfifo(os.path.join(d, "ong"))
+    open(os.path.join(d, "binh-thuong.txt"), "w").write("x")
+    try:
+        ra = str(tmp_path / "sl.tar.gz")
+        S.tao_goi(goc, "cauhinh", ra)
+        S.kiem_goi(ra)
+        with tarfile.open(ra) as tf:
+            ten = tf.getnames()
+        assert any(n.endswith("sockets/binh-thuong.txt") for n in ten)
+        assert not any(n.endswith("sockets/agent") or n.endswith("sockets/ong") for n in ten)
+    finally:
+        sk.close()
