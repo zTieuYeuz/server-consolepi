@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.1.0 - 20/12/2026
+
+**Bản lớn:** thêm hai dịch vụ chạy ngay trong Console, **Giám sát (Uptime Kuma)** và **Wazuh 5.0.0 (SIEM)**, gom vào nhóm menu mới **Hệ thống dịch vụ**. Hai dịch vụ chạy bằng Docker trên máy x86, **không chạy trên Raspberry Pi**, và mặc định tắt.
+
+**Đọc trước khi nâng cấp:**
+- **Phải khởi động lại máy sau khi nâng cấp.**
+- **Wazuh cần tối thiểu 8 GB RAM** (Console từ chối bật nếu ít hơn). Khuyên dùng 12–16 GB: lúc rảnh Wazuh dùng khoảng 5 GB.
+- Bật dịch vụ lần đầu cần Internet để tải Docker và ảnh (khoảng 4–5 phút).
+- Tài khoản dùng Giám sát hoặc Wazuh nên bật xác thực 2 lớp.
+
+- **Hệ thống dịch vụ (mới):** trang "Tổng quan dịch vụ" có nút Bật/Tắt cho Giám sát và Wazuh. Bật xong thì tab của dịch vụ hiện trong menu, mở ngay trong Console, không phải đăng nhập lại. Các mục lớn của menu nhớ trạng thái thu gọn khi tải lại trang (F5).
+- **Giám sát (Uptime Kuma):** dữ liệu nằm ở thư mục riêng, **tắt rồi bật lại không mất dữ liệu**.
+- **Wazuh 5.0.0 (mới):** mở ở cổng riêng `8446` (HTTPS) nhưng hiện trong tab Console; qua Cloudflare dùng tên phụ cùng đường hầm.
+  - Dữ liệu Wazuh lưu bền: tắt/bật và khởi động lại máy đều không mất (cập nhật lên bản Wazuh mới chưa kiểm thật).
+  - Phân quyền: vai Chỉ xem không đọc được khóa agent; vai quản trị làm đủ chức năng.
+  - Agent Wazuh vào qua các cổng `1514` và `1517` từ cả mạng LAN; cổng agent của Console (`8443`) vẫn chạy song song.
+  - **Nhận syslog từ switch (cổng 514, UDP và TCP):** bật trong trang Tổng quan dịch vụ, chọn dải IP được gửi. Có giới hạn tốc độ và trần dung lượng, tự tắt khi đầy. **Lưu ý: syslog UDP có thể bị giả IP nguồn.** Đã kiểm: dòng SSH đăng nhập sai gửi vào sinh đúng cảnh báo.
+  - Tường lửa: chỉ thêm bảng riêng của Giám sát và Wazuh; tắt dịch vụ thì quay về như cũ.
+  - Máy sạch Debian 13: Console tự cài Docker (có `docker-cli`) rồi dựng đủ 3 dịch vụ Wazuh khỏe.
+- **Giao diện:** khung Giám sát/Wazuh giãn hết bề ngang khi thu nhỏ thanh bên.
+
+**Chưa kiểm (nói thật để anh/chị cân nhắc):**
+- Agent Wazuh trên máy Windows thật; cập nhật Wazuh lên bản 5.0.x mới; sao lưu và khôi phục khi có Wazuh trên máy thật.
+- Syslog từ thiết bị Cisco thật (dòng thử `%LINK-3-UPDOWN` chưa sinh cảnh báo; dòng SSH thì đạt).
+- Safari và Firefox; truy cập qua Cloudflare thật; switch thật; kết quả quét lỗ hổng thật; thử tạo/xóa tệp theo dõi (FIM).
+- Wazuh trên máy ít hơn 8 GB đã được kiểm là bị từ chối bật; máy 8–10 GB chưa thử.
+
 ## 2.0.13 - 08/12/2026
 
 **Nên cập nhật:** bản này vá lỗi bảo mật ở agent trên máy Windows và ở Remote Desktop.
