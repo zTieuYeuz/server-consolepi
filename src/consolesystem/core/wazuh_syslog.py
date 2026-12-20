@@ -45,9 +45,11 @@ def rsyslog_conf():
 global(workDirectory="/var/spool/rsyslog" maxMessageSize="8k" net.enableDNS="off" parser.escapeControlCharactersOnReceive="on" compatibility.defaults.secure="strict")
 module(load="imudp")
 module(load="imtcp" maxSessions="100")
-template(name="cs_dong" type="string" string="<%PRI%>%timegenerated:::date-rfc3164% %fromhost-ip% %syslogtag%%msg%\\n")
+template(name="cs_dong" type="string" string="<%PRI%>%timegenerated:::date-rfc3164% %fromhost-ip% %$.cs_tag%%msg:::sp-if-no-1st-sp%%msg%\\n")
 template(name="cs_tep" type="string" string="/var/syslog-in/switch-%$year%-%$month%-%$day%.log")
 ruleset(name="cs_nhan") {
+  # RFC5424 (logger moi, vai thiet bi) cho app-name khong co ':' va noi dung khong bat dau bang dau cach -> 'sshdFailed...': Wazuh khong nhan ra chuong trinh nen khong khop decoder
+  if ($syslogtag != "" and not ($syslogtag endswith ":") and not ($syslogtag endswith "]")) then { set $.cs_tag = $syslogtag & ":"; } else { set $.cs_tag = $syslogtag; }
   action(type="omfile" dynaFile="cs_tep" template="cs_dong" dirCreateMode="0750" fileCreateMode="0640" flushOnTXEnd="on")
 }
 input(type="imudp" port="514" ruleset="cs_nhan" ratelimit.interval="1" ratelimit.burst="BURST")

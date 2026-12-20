@@ -856,3 +856,10 @@ def test_khung_nhung_giai_het_be_ngang_khi_thu_gon_thanh_ben():
     from consolesystem.features.settings import giam_sat as GS, wazuh_trang as WT
     for css in (WT._CSS, GS._CSS):
         assert ".content:has(.gs-khung)" in css and "max-width:none!important" in css
+
+
+def test_mau_rsyslog_luon_co_dau_hai_cham_va_dau_cach_giua_tag_va_noi_dung():
+    """NV4 20/12: log RFC5424 ra 'sshdFailed password...' -> Wazuh khong nhan chuong trinh. Da thu that tren rsyslog 8.2610: 4 kieu dong deu ra 'tag: noi dung'."""
+    from consolesystem.core import wazuh_syslog as SL
+    c = SL.rsyslog_conf()
+    assert "%$.cs_tag%%msg:::sp-if-no-1st-sp%%msg%" in c and 'set $.cs_tag = $syslogtag & ":"' in c and "%syslogtag%%msg%" not in c
