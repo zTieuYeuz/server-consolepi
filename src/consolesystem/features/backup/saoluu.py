@@ -297,7 +297,7 @@ def kiem_goi(duong):
 
 
 def _giai_ra(duong, dich, mf):
-    kw = {"filter": "tar"} if hasattr(tarfile, "tar_filter") else {}
+    kw = {"filter": DM.loc_giu_quyen} if hasattr(tarfile, "tar_filter") else {}      # "tar" thuan xoa quyen ghi cua nhom: hong thu muc Wazuh
     with tarfile.open(duong, "r:gz") as tf:
         for tv in tf:
             if tv.name == TEN_MANIFEST:

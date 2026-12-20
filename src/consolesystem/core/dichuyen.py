@@ -131,12 +131,20 @@ def sao_luu(root):
     return duong
 
 
+def loc_giu_quyen(member, path):
+    """Bo loc "tar" cua Python xoa quyen GHI cua nhom (0770 -> 0750): thu muc cau hinh Wazuh can bit nay, thieu thi manager tu chan khoi dong ('UNSAFE ... missing 0020'). Giu quyen goc, chi bo setuid/setgid/sticky va quyen ghi cua 'nguoi khac'; chan duong dan/lien ket nguy hiem van do bo loc "tar" lam."""
+    m = tarfile.tar_filter(member, path)
+    if m is None:
+        return None
+    return m.replace(mode=member.mode & 0o775, deep=False)
+
+
 def khoi_phuc(root, tgz):
     """Dua phan nho cua thu muc du lieu ve DUNG nhu trong ban sao luu (xoa file moi sinh them)."""
     with tempfile.TemporaryDirectory(dir=root, prefix=".khoiphuc-") as tam:
         with tarfile.open(tgz) as t:
             if hasattr(tarfile, "data_filter"):
-                t.extractall(tam, filter="tar")  # nosec B202 - bo loc chuan "tar" cua Python
+                t.extractall(tam, filter=loc_giu_quyen)  # nosec B202 - bo loc "tar" cua Python + giu quyen ghi nhom
             else:                                     # Python < 3.11.4 (Debian 12 goc): tu loc - chi file/thu muc, ten nam trong `tam`
                 for m in t.getmembers():
                     if not (m.isfile() or m.isdir()) or m.name.startswith(("/", "..")) or ".." in m.name.split("/"):

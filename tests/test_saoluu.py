@@ -253,3 +253,22 @@ def test_sao_luu_bo_qua_socket_va_fifo_khong_hong(may, tmp_path):
         assert not any(n.endswith("sockets/agent") or n.endswith("sockets/ong") for n in ten)
     finally:
         sk.close()
+
+
+def test_giai_ra_va_khoi_phuc_giu_quyen_ghi_nhom_cua_thu_muc(may, tmp_path):
+    """QA 20/12: bo loc 'tar' lam /etc/wazuh-manager mat 0020 (0770 -> 0750) sau hoan tac -> Wazuh manager tu chan khoi dong."""
+    goc = may
+    d = os.path.join(goc, "data", "wazuh", "etc-mau")
+    os.makedirs(d, exist_ok=True)
+    os.chmod(d, 0o770)
+    f = os.path.join(d, "ossec.conf")
+    open(f, "w").write("x")
+    os.chmod(f, 0o660)
+    ra = str(tmp_path / "q.tar.gz")
+    S.tao_goi(goc, "cauhinh", ra)
+    dich = str(tmp_path / "giai")
+    os.makedirs(dich)
+    mf = S.kiem_goi(ra)
+    S._giai_ra(ra, dich, mf)
+    assert oct(os.stat(os.path.join(dich, "data", "wazuh", "etc-mau")).st_mode & 0o777) == "0o770"
+    assert oct(os.stat(os.path.join(dich, "data", "wazuh", "etc-mau", "ossec.conf")).st_mode & 0o777) == "0o660"
