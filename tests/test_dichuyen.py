@@ -185,3 +185,22 @@ def test_khung_migrate_bo_qua_wazuh_kuma_va_giu_nguyen_khi_khoi_phuc(root):
     assert open(os.path.join(str(root), "data", "wazuh", "volumes", "etc", "ossec.conf")).read() == "WZ-moi-hon"    # Wazuh nguyen ven tai cho
     assert open(os.path.join(str(root), "data", "uptime-kuma", "kuma.db")).read() == "KUMA"
     assert not [x for x in os.listdir(str(root)) if x.startswith(".khoiphuc-")]
+
+
+def test_khung_migrate_khong_dung_toi_wazuh_du_lieu_cap_1(root):
+    """QA 20/12 (doc /proc/<pid>/fd): wazuh-du-lieu (12 GB, ngoai data/) bi nen+chep moi lan migrate. Thu muc cap 1 nay phai ngoai sao luu/chep thu va khoi phuc khong xoa."""
+    import shutil
+    import tarfile
+    p = os.path.join(str(root), "wazuh-du-lieu", "indexer", "to.sst")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w").write("LON")
+    tgz = M.sao_luu(str(root))
+    with tarfile.open(tgz) as t:
+        assert not [n for n in t.getnames() if "wazuh-du-lieu" in n]
+    tam = M._ban_sao_thu(str(root))
+    try:
+        assert not os.path.exists(os.path.join(tam, "wazuh-du-lieu"))
+    finally:
+        shutil.rmtree(tam, ignore_errors=True)
+    M.khoi_phuc(str(root), tgz)
+    assert open(p).read() == "LON"

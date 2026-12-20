@@ -28,7 +28,7 @@ import time
 
 TEN_FILE_PHIEN_BAN = "schema_version.json"
 TEN_NHAT_KY = "migrate.log"
-THU_MUC_NANG = ("deploy", "storage", "backups", "updates")      # khong sao luu/khong chep thu
+THU_MUC_NANG = ("deploy", "storage", "backups", "updates", "wazuh-du-lieu")      # khong sao luu/khong chep thu
 # Trang thai cua Wazuh/Uptime Kuma (hang tram MB, co socket song) khong thuoc migration: sao luu/chep thu/khoi phuc cua khung migrate BO QUA, giu nguyen tai cho
 # (QA 20/12: nen+chep ca data/wazuh moi lan migrate lam buoc chuyen du lieu keo ~15 phut roi het gio).
 BO_QUA_MIGRATE = ("data/wazuh", "data/uptime-kuma")
