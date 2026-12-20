@@ -29,6 +29,14 @@ import time
 TEN_FILE_PHIEN_BAN = "schema_version.json"
 TEN_NHAT_KY = "migrate.log"
 THU_MUC_NANG = ("deploy", "storage", "backups", "updates")      # khong sao luu/khong chep thu
+# Trang thai cua Wazuh/Uptime Kuma (hang tram MB, co socket song) khong thuoc migration: sao luu/chep thu/khoi phuc cua khung migrate BO QUA, giu nguyen tai cho
+# (QA 20/12: nen+chep ca data/wazuh moi lan migrate lam buoc chuyen du lieu keo ~15 phut roi het gio).
+BO_QUA_MIGRATE = ("data/wazuh", "data/uptime-kuma")
+
+
+def _bi_bo_qua(arc):
+    arc = arc.strip("/")
+    return any(arc == t or arc.startswith(t + "/") for t in BO_QUA_MIGRATE)
 THU_MUC_SAO_LUU = "backups"
 
 
@@ -127,7 +135,7 @@ def sao_luu(root):
     duong = os.path.join(root, THU_MUC_SAO_LUU, "truoc-migrate-%s-%d.tgz" % (time.strftime("%Y%m%d-%H%M%S"), os.getpid()))
     with tarfile.open(duong, "w:gz") as t:
         for ten in _muc_nho(root):
-            t.add(os.path.join(root, ten), arcname=ten)
+            t.add(os.path.join(root, ten), arcname=ten, filter=lambda ti: None if _bi_bo_qua(ti.name) else ti)
     return duong
 
 
@@ -150,13 +158,30 @@ def khoi_phuc(root, tgz):
                     if not (m.isfile() or m.isdir()) or m.name.startswith(("/", "..")) or ".." in m.name.split("/"):
                         raise ValueError("ban sao luu migrate chua muc khong an toan: %r" % m.name)
                 t.extractall(tam)  # nosec B202 - da loc tung muc o tren
-        for ten in list(_muc_nho(root)):
-            if ten.startswith(".khoiphuc-"):
-                continue
-            p = os.path.join(root, ten)
-            shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
-        for ten in os.listdir(tam):
-            os.replace(os.path.join(tam, ten), os.path.join(root, ten))
+        giu = tempfile.mkdtemp(dir=root, prefix=".khoiphuc-giu-")           # cung o dia: doi ten tuc thi, khong chep
+        try:
+            for rel in BO_QUA_MIGRATE:                                         # Wazuh/Kuma dang chay: dung xoa roi thay bang ban cu
+                p = os.path.join(root, rel)
+                if os.path.lexists(p):
+                    os.makedirs(os.path.dirname(os.path.join(giu, rel)), exist_ok=True)
+                    os.replace(p, os.path.join(giu, rel))
+            for ten in list(_muc_nho(root)):
+                if ten.startswith(".khoiphuc-"):
+                    continue
+                p = os.path.join(root, ten)
+                shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
+            for ten in os.listdir(tam):
+                os.replace(os.path.join(tam, ten), os.path.join(root, ten))
+        finally:
+            for rel in BO_QUA_MIGRATE:
+                g = os.path.join(giu, rel)
+                if os.path.lexists(g):
+                    dich = os.path.join(root, rel)
+                    os.makedirs(os.path.dirname(dich), exist_ok=True)
+                    if os.path.lexists(dich):                                  # ban sao luu cu (truoc dinh dang nay) co chep: uu tien ban dang chay
+                        shutil.rmtree(dich) if os.path.isdir(dich) and not os.path.islink(dich) else os.remove(dich)
+                    os.replace(g, dich)
+            shutil.rmtree(giu, ignore_errors=True)
 
 
 def _ban_sao_thu(root):
@@ -164,7 +189,8 @@ def _ban_sao_thu(root):
     for ten in _muc_nho(root):
         nguon, dich = os.path.join(root, ten), os.path.join(tam, ten)
         if os.path.isdir(nguon):
-            shutil.copytree(nguon, dich, symlinks=True)
+            shutil.copytree(nguon, dich, symlinks=True,
+                            ignore=lambda d, names: [n for n in names if _bi_bo_qua(os.path.relpath(os.path.join(d, n), root))])
         else:
             shutil.copy2(nguon, dich)
     return tam

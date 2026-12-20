@@ -157,3 +157,31 @@ def test_nhat_ky_ghi_tung_dong_json(root):
 
 def test_danh_sach_that_cua_san_pham_hop_le(root):
     assert M.chay(root, M.MIGRATIONS) == len(M.MIGRATIONS)
+
+
+def test_khung_migrate_bo_qua_wazuh_kuma_va_giu_nguyen_khi_khoi_phuc(root):
+    """QA 20/12: nen+chep ca data/wazuh (hang tram MB) moi lan migrate lam buoc chuyen du lieu treo ~15 phut. Wazuh/Kuma khong thuoc migration: khong sao luu, khong chep thu, khoi phuc khong xoa."""
+    import tarfile
+    for rel, nd in (("data/wazuh/volumes/etc/ossec.conf", "WZ"), ("data/uptime-kuma/kuma.db", "KUMA"), ("data/nho.json", "v1")):
+        p = os.path.join(str(root), rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "w").write(nd)
+    tgz = M.sao_luu(str(root))
+    with tarfile.open(tgz) as t:
+        ten = t.getnames()
+    assert any(n.endswith("data/nho.json") for n in ten)
+    assert not any("wazuh" in n or "uptime-kuma" in n for n in ten)
+    tam = M._ban_sao_thu(str(root))
+    try:
+        assert os.path.exists(os.path.join(tam, "data", "nho.json"))
+        assert not os.path.exists(os.path.join(tam, "data", "wazuh")) and not os.path.exists(os.path.join(tam, "data", "uptime-kuma"))
+    finally:
+        import shutil
+        shutil.rmtree(tam, ignore_errors=True)
+    open(os.path.join(str(root), "data", "nho.json"), "w").write("v2-hong")
+    open(os.path.join(str(root), "data", "wazuh", "volumes", "etc", "ossec.conf"), "w").write("WZ-moi-hon")   # dich vu dang chay ghi tiep trong luc migrate
+    M.khoi_phuc(str(root), tgz)
+    assert open(os.path.join(str(root), "data", "nho.json")).read() == "v1"                                   # du lieu migration ve dung ban cu
+    assert open(os.path.join(str(root), "data", "wazuh", "volumes", "etc", "ossec.conf")).read() == "WZ-moi-hon"    # Wazuh nguyen ven tai cho
+    assert open(os.path.join(str(root), "data", "uptime-kuma", "kuma.db")).read() == "KUMA"
+    assert not [x for x in os.listdir(str(root)) if x.startswith(".khoiphuc-")]
