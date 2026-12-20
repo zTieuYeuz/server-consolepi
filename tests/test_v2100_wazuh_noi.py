@@ -654,6 +654,8 @@ def test_compose_co_2_dich_vu_syslog_profile_va_han_che():
     assert "/etc/rsyslog.conf:ro" in rx and "ports:" not in c
     ag = c.split("  syslog.agent:")[1].split("\nsecrets:")[0]
     assert "cgroup_parent: " + W.SLICE in ag and "required: false" in ag and "/var/syslog-in:ro" in ag and "WAZUH_AGENT_NAME=console-syslog" in ag
+    # tmpfs phu data_tmp lam anh agent mat internal_options.conf -> wazuh-execd thoat ngay (loi that tren may .33, tai hien tren .31)
+    assert "/var/ossec/data_tmp" not in [t.split(":")[0] for t in ag.split("tmpfs: [")[1].split("]")[0].replace('"', "").split(", ")]
     assert W._tat_ca_khoe("\n".join(json.dumps(x) for x in ({"Service": "wazuh.manager", "Health": "healthy"}, {"Service": "wazuh.indexer", "Health": "healthy"},
                                                               {"Service": "wazuh.dashboard", "Health": "healthy"}, {"Service": "syslog.rsyslog", "Health": ""})))      # syslog khong lam hong "khoe"
     try:

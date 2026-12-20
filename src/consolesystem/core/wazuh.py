@@ -599,7 +599,8 @@ services:
 {chung}
 {_han_che("agent")}
     read_only: true
-    tmpfs: ["/tmp:size=32m", "/run:size=8m", "/var/ossec/logs:size=64m", "/var/ossec/tmp:size=32m", "/var/ossec/backup:size=16m", "/var/ossec/data_tmp:size=16m", "/var/ossec/var:size=32m"]
+    # KHONG che /var/ossec/data_tmp bang tmpfs: anh agent lay internal_options.conf + ossec.conf mac dinh tu do (che di -> execd.debug thieu, agent thoat sau 2 giay)
+    tmpfs: ["/tmp:size=32m", "/run:size=8m", "/var/ossec/logs:size=64m", "/var/ossec/tmp:size=32m", "/var/ossec/backup:size=16m", "/var/ossec/var:size=32m"]
     entrypoint: ["/bin/bash", "-c", "mkdir -p /var/ossec/var/run /var/ossec/var/upgrade /var/ossec/var/incoming /var/ossec/var/wodles /var/ossec/var/audit && chmod 750 /var/ossec/var && chmod 770 /var/ossec/var/run /var/ossec/var/incoming /var/ossec/var/wodles && chgrp -R wazuh /var/ossec/var && exec /usr/local/bin/tini -- /entrypoint.sh"]      # tmpfs che var/ cua anh: dung lai thu muc con
     depends_on: [syslog.rsyslog]
     mem_limit: 512m
