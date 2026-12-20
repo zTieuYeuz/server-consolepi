@@ -305,7 +305,7 @@ def test_4b_bam_lay_lai_sau_khi_nginx_go_thi_bat_lai_duoc(mt, monkeypatch):
 # ------------------------------------------------------------------ 5. khong them IP tun diem-diem vao CA noi bo; trang huong dan noi dung
 def test_5_ip_tun_diem_diem_khong_vao_ca_noi_bo_con_wg_tailscale_thi_co(mt, monkeypatch):
     ip_a = """1: lo    inet 127.0.0.1/8 scope host lo
-2: ens34    inet 192.168.110.31/24 brd 192.168.110.255 scope global ens34
+2: ens34    inet 192.168.1.31/24 brd 192.168.1.255 scope global ens34
 5: tailscale0    inet 100.101.102.103/32 scope global tailscale0
 6: wg0    inet 10.8.0.1/24 scope global wg0
 7: tun0    inet 10.9.0.6 peer 10.9.0.5/32 scope global tun0
@@ -313,7 +313,7 @@ def test_5_ip_tun_diem_diem_khong_vao_ca_noi_bo_con_wg_tailscale_thi_co(mt, monk
     monkeypatch.undo()
     monkeypatch.setattr(W.subprocess, "run", lambda *a, **k: types.SimpleNamespace(stdout=ip_a, returncode=0))
     ips = W._ips_may()
-    assert {"100.101.102.103", "10.8.0.1", "192.168.110.31"} <= ips
+    assert {"100.101.102.103", "10.8.0.1", "192.168.1.31"} <= ips
     assert "10.9.0.6" not in ips and "10.9.0.5" not in ips
 
 
