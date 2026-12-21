@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.1 - 20/12/2026
+
+**Sửa lỗi bản 2.1.0:** hai dịch vụ mới (Giám sát, Wazuh) không bật được trên máy cài từ ISO hoặc nâng cấp qua cập nhật. Nên nâng cấp lên bản này nếu đã dùng 2.1.0.
+
+- **Wazuh:** trên Debian 13 nhóm `netdev` mang số 101 (trùng số của container Wazuh) và bộ cài thêm tài khoản quản trị vào nhóm đó, nên Console từ chối bật. Nay Console tự đổi **số** của nhóm `netdev` sang số trống (giữ nguyên thành viên, chuyển các tệp đang mang số cũ) rồi bật. Chỉ áp dụng cho `netdev`; nhóm khác trùng số vẫn bị chặn như cũ.
+- **Giám sát:** Uptime Kuma không được đóng gói sẵn trong ISO và gói cập nhật, và cập nhật không cài dịch vụ `console-system-kuma` mới. Nay lần bật đầu tiên Console tự cài (cần Internet, vài phút): cài Node.js/npm bằng apt nếu thiếu, dựng Uptime Kuma bằng `tools/cai-uptime-kuma.sh` (kiểm SHA256 mã nguồn), chép dịch vụ vào hệ thống rồi bật. Trang Tổng quan dịch vụ hiện tiến độ và tự tải lại.
+
 ## 2.1.0 - 20/12/2026
 
 **Bản lớn:** thêm hai dịch vụ chạy ngay trong Console, **Giám sát (Uptime Kuma)** và **Wazuh 5.0.0 (SIEM)**, gom vào nhóm menu mới **Hệ thống dịch vụ**. Hai dịch vụ chạy bằng Docker trên máy x86, **không chạy trên Raspberry Pi**, và mặc định tắt.

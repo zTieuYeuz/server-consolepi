@@ -283,3 +283,25 @@ def test_docker_tuong_lua_thieu_cong_cu_thi_dung(monkeypatch, tmp_path):
     monkeypatch.setattr(W, "_chay", hong)
     ok, ly = W.docker_khong_dung_tuong_lua(dir_net=str(tmp_path))
     assert not ok and "iptables-save" in ly
+
+
+def test_netdev_so_101_khong_chan_bat_ma_duoc_doi_so():
+    """Debian 13: netdev=101 co administrator (bo cai them vao). Khong chan bat, nhung nhom khac van bi chan."""
+    from types import SimpleNamespace as N
+    nd = lambda i: N(gr_name="netdev", gr_mem=["administrator"])      # noqa: E731
+    khong = lambda i: (_ for _ in ()).throw(KeyError(i))              # noqa: E731
+    assert W.kiem_id_container(nd, khong) != []
+    assert W.kiem_id_container(nd, khong, bo_qua_netdev=True) == []
+    assert W.kiem_id_container(lambda i: N(gr_name="lxd", gr_mem=["pi"]), khong, bo_qua_netdev=True) != []
+
+    lenh = []
+    cho = lambda l, **kw: lenh.append(l) or N(returncode=0, stdout="", stderr="")      # noqa: E731
+    ok, _ = W.doi_so_nhom_netdev(nd, lambda: [N(gr_gid=101), N(gr_gid=998), N(gr_gid=997)], cho)
+    assert ok and lenh[0] == ["groupmod", "-g", "996", "netdev"]
+    assert lenh[1][:5] == ["find", "/", "-xdev", "-gid", "101"] and "996" in lenh[1]
+    lenh.clear()
+    assert W.doi_so_nhom_netdev(lambda i: N(gr_name="lxd", gr_mem=["pi"]), lambda: [], cho) == (True, "") and lenh == []      # khong dung toi nhom khac
+    assert W.doi_so_nhom_netdev(khong, lambda: [], cho) == (True, "") and lenh == []
+    bad = lambda l, **kw: N(returncode=8, stdout="", stderr="loi")      # noqa: E731
+    ok, tb = W.doi_so_nhom_netdev(nd, lambda: [N(gr_gid=101)], bad)
+    assert not ok and "netdev" in tb

@@ -1046,6 +1046,9 @@ def he_thong(tmp_path, monkeypatch):
     monkeypatch.setattr(GS, "FILE_NGINX_CU", str(tmp_path / "cu-8444.conf"))
     monkeypatch.setattr(GS.os, "geteuid", lambda: 0)
     monkeypatch.setattr(GS, "dieu_kien", lambda: [])
+    monkeypatch.setattr(GS, "_kuma_co_san", lambda: True)
+    (tmp_path / "unit").write_text("[Unit]\n")
+    monkeypatch.setattr(GS, "FILE_UNIT", str(tmp_path / "unit"))
     monkeypatch.setattr(GS, "_tai_khoan", lambda: True)
     monkeypatch.setattr(GS, "bao_dam_thu_muc", lambda: os.makedirs(GS.dir_du_lieu(), exist_ok=True))
     monkeypatch.setattr(GS, "nginx_conf", lambda: "server {}\n")
@@ -1441,3 +1444,55 @@ def test_node_cve_2026_143945_bi_tu_choi(tmp_path):
         rc, err = chay(v); assert "CVE-2026-143945" not in err and "can Node >=" not in err, (v, err)
     for v in ("v20.3.9", "v18.0.0", "vabc"):
         rc, err = chay(v); assert rc == 2 and "can Node >= 20.4" in err, (v, err)
+
+
+def test_bat_khi_chua_co_kuma_thi_cai_o_nen_khong_chan_request(he_thong, monkeypatch):
+    """ISO/OTA khong dong goi san Kuma: bat() tra ngay, viec cai chay o luong nen (khong de request treo vai phut)."""
+    monkeypatch.setattr(GS, "_kuma_co_san", lambda: False)
+    chay = []
+    monkeypatch.setattr(GS.threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda self: chay.append(target)})())
+    ok, tb = GS.bat()
+    assert ok and "nền" in tb and chay == [GS._cai_nen]
+    assert GS.doc_tien_do()["dang"] is True
+    assert GS.bat()[0] is False                                                        # dang cai: lan bam thu hai bi tu choi, khong cai hai lan
+    GS._KHOA_CAI.release()
+
+
+def test_cai_nen_goi_apt_roi_script_roi_bat_dich_vu(he_thong, monkeypatch):
+    nk, _ = he_thong
+    monkeypatch.setattr(GS, "_kuma_co_san", lambda: True)                              # sau khi script chay xong: Kuma da co
+    monkeypatch.setattr("shutil.which", lambda c: None if c == "node" else "/usr/bin/" + c)
+    GS._KHOA_CAI.acquire()
+    GS._cai_nen()
+    assert any(x.startswith("apt-get install -y") for x in nk) and any(x.startswith("bash " + GS.SCRIPT_CAI) for x in nk)
+    assert any(x.startswith("systemctl enable --now") for x in nk) and GS.dang_bat()
+    td = GS.doc_tien_do()
+    assert td["dang"] is False and td["ok"] is True
+    assert not GS._KHOA_CAI.locked()
+
+
+def test_cai_nen_apt_loi_thi_bao_loi_va_khong_bat(he_thong, monkeypatch):
+    nk, _ = he_thong
+    monkeypatch.setattr(GS, "_kuma_co_san", lambda: False)
+    monkeypatch.setattr("shutil.which", lambda c: None)
+    ban = GS._chay
+    monkeypatch.setattr(GS, "_chay", lambda c, **kw: type("R", (), {"returncode": 100, "stdout": "", "stderr": "E: khong co mang"})() if c[0] == "apt-get" else ban(c, **kw))
+    GS._KHOA_CAI.acquire()
+    GS._cai_nen()
+    td = GS.doc_tien_do()
+    assert td["dang"] is False and td["ok"] is False and "Internet" in td["tb"]
+    assert not GS.dang_bat() and not GS._KHOA_CAI.locked()
+
+
+def test_cai_unit_chep_don_vi_moi_tu_ban_dang_chay(tmp_path, monkeypatch):
+    """OTA chi cap nhat don vi da co: don vi Kuma MOI phai duoc chep vao /etc lan bat dau tien."""
+    nguon = tmp_path / "sd"
+    nguon.mkdir()
+    (nguon / (GS.DICH_VU + ".service")).write_text("[Unit]\nDescription=x\n")
+    monkeypatch.setattr(GS, "NGUON_UNIT", (str(nguon),))
+    monkeypatch.setattr(GS, "FILE_UNIT", str(tmp_path / "etc.service"))
+    monkeypatch.setattr(GS, "_chay", lambda c, **kw: type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())
+    assert GS._cai_unit() == (True, "") and (tmp_path / "etc.service").read_text().startswith("[Unit]")
+    monkeypatch.setattr(GS, "NGUON_UNIT", ())
+    monkeypatch.setattr(GS, "FILE_UNIT", str(tmp_path / "khong.service"))
+    assert GS._cai_unit()[0] is False

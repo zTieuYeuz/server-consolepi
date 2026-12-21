@@ -8,11 +8,13 @@ Mo hinh: trinh duyet -> nginx (80/443, cung server voi Console) -> /giam-sat (tr
   * Tuong lua (nft, theo uid): chi root va worker nginx toi duoc 3001; nap luc dich vu khoi dong, khong nap duoc thi dich vu KHONG chay.
 Quyen: Super Admin luon vao; nguoi khac chi khi nhom vai tro co chuc nang 'giam-sat' (2 muc; KHONG nam trong nhom tao san) VA da cai 2 lop. Thu quyen -> khoi dong lai Kuma de cat ket noi dang mo."""
 import contextlib
+import json
 import os
 import pwd
 import re
 import stat
 import subprocess
+import threading
 import time
 
 from consolesystem.core import duongdan as DD
@@ -31,6 +33,9 @@ FILE_NGINX_CU = "/etc/nginx/conf.d/console-pi-giamsat.conf"      # ban chang 1 (
 FILE_NGINX_CHINH = "/etc/nginx/sites-available/console-pi.conf"
 FLAG_SAN_SANG = os.environ.get("CS_KUMA_FLAG", "/run/console-kuma/san-sang")        # RuntimeDirectory cua dich vu: mat khi dich vu dung; chi ghi SAU khi Kuma da thiet lap xong
 BANG_NFT = "console_kuma"
+SCRIPT_CAI = os.environ.get("CS_KUMA_SCRIPT", "/opt/console-pi/tools/cai-uptime-kuma.sh")
+FILE_UNIT = "/etc/systemd/system/%s.service" % DICH_VU
+NGUON_UNIT = ("/opt/console-pi/system/systemd", "/usr/local/share/console-system/systemd", "/opt/console-pi/systemd")      # ban cap nhat OTA / ISO / cai tay
 CHUC_NANG = "giam-sat"
 
 
@@ -281,10 +286,10 @@ def dieu_kien():
                 ly.append("Cấu hình nginx của Console chưa có phần Giám sát (cần bản Console mới: chạy lại install.sh hoặc cập nhật).")
     except OSError:
         ly.append("Không đọc được cấu hình nginx của Console (%s)." % FILE_NGINX_CHINH)
-    if not _kuma_co_san():
-        ly.append("Chưa có Uptime Kuma trên máy (%s). Chạy: sudo tools/cai-uptime-kuma.sh" % DIR_APP)
-    if not os.path.exists("/etc/systemd/system/%s.service" % DICH_VU):
-        ly.append("Chưa cài dịch vụ %s (chạy lại install.sh)." % DICH_VU)
+    if not _kuma_co_san() and not os.path.isfile(SCRIPT_CAI):
+        ly.append("Chưa có Uptime Kuma trên máy (%s) và thiếu %s để tự cài (cần bản Console mới: chạy lại install.sh hoặc cập nhật)." % (DIR_APP, SCRIPT_CAI))
+    if not os.path.exists(FILE_UNIT) and _nguon_unit() is None:
+        ly.append("Chưa cài dịch vụ %s và không thấy tệp dịch vụ để cài (chạy lại install.sh)." % DICH_VU)
     return ly
 
 
@@ -371,7 +376,97 @@ def _lui(tb):
     return False, tb
 
 
+def _nguon_unit():
+    for d in NGUON_UNIT:
+        f = os.path.join(d, DICH_VU + ".service")
+        if os.path.isfile(f):
+            return f
+    return None
+
+
+def _file_tien_do():
+    return os.path.join(DD.THU_MUC_DU_LIEU, "giamsat-cai.json")
+
+
+def doc_tien_do():
+    """Tien do cai Kuma o nen: {'dang': bool, 'buoc': str, 'ok': bool, 'tb': str}. Khong co tep = khong dang cai."""
+    try:
+        with open(_file_tien_do(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"dang": False, "buoc": "", "ok": True, "tb": ""}
+
+
+def _ghi_tien_do(buoc, dang=True, ok=True, tb=""):
+    ghi_nguyen_tu(_file_tien_do(), json.dumps({"dang": dang, "buoc": buoc, "ok": ok, "tb": tb, "luc": int(time.time())}).encode(), 0o644)
+
+
+_KHOA_CAI = threading.Lock()
+
+
+def _cai_unit():
+    """OTA khong cai don vi systemd MOI (chi cap nhat don vi da co): lan dau bat thi chep tu ban dang chay."""
+    if os.path.exists(FILE_UNIT):
+        return True, ""
+    nguon = _nguon_unit()
+    if nguon is None:
+        return False, "Không thấy tệp dịch vụ %s.service để cài." % DICH_VU
+    try:
+        with open(nguon, "rb") as f:
+            ghi_nguyen_tu(FILE_UNIT, f.read(), 0o644)
+    except OSError as e:
+        return False, "Không cài được dịch vụ %s: %s" % (DICH_VU, e)
+    _chay(["systemctl", "daemon-reload"])
+    return True, ""
+
+
+def _cai_kuma():
+    """Cai Kuma tren may nay (can Internet, vai phut): goi Node.js/npm/patch qua apt neu thieu, roi tools/cai-uptime-kuma.sh (kiem SHA256 ma nguon, ap ban va duong dan con). Tra (ok, thong bao)."""
+    import shutil
+    thieu = [c for c in ("node", "npm", "patch", "curl", "tar") if shutil.which(c) is None]
+    if thieu:
+        _ghi_tien_do("Đang cài Node.js và công cụ cần thiết (%s)…" % ", ".join(thieu))
+        r = _chay(["apt-get", "install", "-y", "nodejs", "npm", "patch", "curl", "tar"], timeout=1500, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
+        if r.returncode != 0:
+            return False, "Không cài được Node.js/npm bằng apt (cần Internet): %s" % (r.stderr or r.stdout)[-300:]
+    _ghi_tien_do("Đang tải và dựng Uptime Kuma (vài phút, cần Internet)…")
+    r = _chay(["bash", SCRIPT_CAI, DIR_CAI], timeout=2400)
+    if r.returncode != 0 or not _kuma_co_san():
+        return False, "Không cài được Uptime Kuma: %s" % (r.stderr or r.stdout)[-400:].strip()
+    return True, ""
+
+
+def _cai_nen():
+    try:
+        ok, tb = _cai_kuma()
+        if ok:
+            _ghi_tien_do("Đang bật dịch vụ Giám sát…")
+            ok, tb = _bat_that()
+        _ghi_tien_do("Xong" if ok else "Lỗi", dang=False, ok=ok, tb=tb)
+    except Exception as e:          # noqa: BLE001 - luong nen: loi nao cung phai ra tien do, khong de ket "dang cai"
+        _bo_qua(e, "giamsat.cai_nen")
+        _ghi_tien_do("Lỗi", dang=False, ok=False, tb="Lỗi khi cài Uptime Kuma: %s" % type(e).__name__)
+    finally:
+        _KHOA_CAI.release()
+
+
 def bat():
+    """Bat Giam sat. Kuma chua co tren may (ISO/OTA khong dong goi san) thi cai o nen roi moi bat; da co thi bat ngay. Can root."""
+    if os.geteuid() != 0:
+        return False, "Cần chạy bằng root."
+    ly = dieu_kien()
+    if ly:
+        return False, " ".join(ly)
+    if _kuma_co_san():
+        return _bat_that()
+    if not _KHOA_CAI.acquire(blocking=False):
+        return False, "Đang cài Uptime Kuma, xem tiến độ bên dưới."
+    _ghi_tien_do("Bắt đầu…")
+    threading.Thread(target=_cai_nen, daemon=True).start()
+    return True, "Đang cài Uptime Kuma ở nền (vài phút, cần Internet). Tải lại trang để xem tiến độ."
+
+
+def _bat_that():
     """Bat Giam sat. THU TU de khong co luc nao Kuma chua thiet lap ma nguoi ngoai vao duoc: dich vu len + thiet lap xong (ExecStartPost) -> roi moi them location nginx. Can root."""
     if os.geteuid() != 0:
         return False, "Cần chạy bằng root."
@@ -387,6 +482,9 @@ def bat():
         ghi_nguyen_tu(_file_bat(), b"1\n", 0o644)
     except OSError as e:
         return False, "Không ghi được trạng thái/thư mục dữ liệu: %s" % e
+    ok_u, tb_u = _cai_unit()
+    if not ok_u:
+        return False, tb_u
     _chay(["systemctl", "daemon-reload"])
     r = _chay(["systemctl", "enable", "--now", DICH_VU], timeout=180)
     if r.returncode != 0 or _chay(["systemctl", "is-active", "--quiet", DICH_VU]).returncode != 0:

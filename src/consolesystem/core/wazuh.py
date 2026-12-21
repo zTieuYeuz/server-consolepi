@@ -105,7 +105,7 @@ def slice_unit(meminfo):
     return "[Unit]\nDescription=Console System Wazuh containers\n[Slice]\nMemoryAccounting=yes\nMemoryMax=%d\n" % tran
 
 
-def kiem_id_container(nhom=None, nguoi=None):
+def kiem_id_container(nhom=None, nguoi=None, bo_qua_netdev=False):
     """W7: uid/gid 101 cua container phai khong trung NHOM co thanh vien / nguoi dung dang nhap duoc tren may (tep Wazuh mang so nay, nhom do doc/ghi duoc khoa agent, cau hinh Manager).
     Tra danh sach ly do (rong = on). `nhom`/`nguoi` de test thay the grp/pwd."""
     import grp
@@ -113,7 +113,7 @@ def kiem_id_container(nhom=None, nguoi=None):
     ly = []
     try:
         g = (nhom or grp.getgrgid)(ID_CONTAINER)
-        if g.gr_mem:
+        if g.gr_mem and not (bo_qua_netdev and g.gr_name == "netdev"):
             ly.append("Nhóm số %d trên máy này là “%s” và có thành viên (%s); Wazuh dùng số này cho tệp dữ liệu nên các thành viên đó đọc/ghi được khóa và cấu hình Wazuh. Gỡ thành viên khỏi nhóm hoặc đổi số nhóm rồi bật lại." % (ID_CONTAINER, g.gr_name, ", ".join(g.gr_mem)))
     except KeyError:
         pass
@@ -1169,7 +1169,30 @@ def dieu_kien(meminfo=None):
                 so.bind(("::" if socket.has_ipv6 else "0.0.0.0", CONG_WAZUH_WEB))
         except OSError:
             ly.append("Cổng %d đang bị chương trình khác dùng: Wazuh cần cổng này (kiểm: ss -ltnp)." % CONG_WAZUH_WEB)
-    return ly + kiem_id_container()
+    return ly + kiem_id_container(bo_qua_netdev=True)       # netdev (so 101 tren Debian 13, bo cai them administrator vao do): bat() tu doi so nhom, khong chan
+
+
+def doi_so_nhom_netdev(nhom=None, tat_ca=None, chay=None):
+    """Debian 13: nhom `netdev` mang so 101 va bo cai them tai khoan dau tien vao do -> trung so uid/gid cua container Wazuh. Doi SO cua netdev sang so trong (998 tro xuong), giu nguyen thanh vien,
+    chuyen tep dang mang so cu. Chi dung cho `netdev`; nhom khac van bi chan o kiem_id_container. Tra (ok, thong bao). `nhom`/`tat_ca`/`chay` de test thay the."""
+    import grp
+    try:
+        g = (nhom or grp.getgrgid)(ID_CONTAINER)
+    except KeyError:
+        return True, ""
+    if g.gr_name != "netdev":
+        return True, ""
+    dung = {x.gr_gid for x in (tat_ca or grp.getgrall)()}
+    moi = next((i for i in range(998, 499, -1) if i not in dung), None)
+    if moi is None:
+        return False, "Không tìm được số nhóm trống để đổi số của nhóm netdev."
+    chay = chay or _chay
+    r = chay(["groupmod", "-g", str(moi), "netdev"])
+    if r.returncode != 0:
+        return False, "Không đổi được số nhóm netdev: %s" % (r.stderr or r.stdout).strip()[:200]
+    chay(["find", "/", "-xdev", "-gid", str(ID_CONTAINER), "-exec", "chgrp", "-h", str(moi), "{}", "+"], timeout=300)      # tep tren o goc dang mang so cu; loi khong chan (nhom da doi)
+    print("[wazuh] da doi so nhom netdev %d -> %d (so %d danh cho container Wazuh)" % (ID_CONTAINER, moi, ID_CONTAINER), flush=True)
+    return True, ""
 
 
 def docker_chay():
@@ -1415,6 +1438,9 @@ def bat():
         return False, " ".join(ly)
     if _KHOA_JOB.locked():
         return False, "Đang bật Wazuh, xem tiến độ bên dưới."
+    ok, tb = doi_so_nhom_netdev()
+    if not ok:
+        return False, tb
     _ghi_tien_do("Bắt đầu", 0)
     threading.Thread(target=bat_nen, daemon=True).start()
     return True, "Đang bật Wazuh ở nền (vài phút đến vài chục phút tùy mạng)."
