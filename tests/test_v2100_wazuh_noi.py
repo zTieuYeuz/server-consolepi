@@ -915,3 +915,10 @@ def test_cai_docker_da_chay_thieu_compose_apt_loi_bao_loi(may, monkeypatch):
     _may_docker_chay(monkeypatch, co_compose=False, apt_loi=True)
     ok, ly = dict(W._buoc_bat())["Cài Docker"]()
     assert not ok and "khong cai duoc" in ly
+
+
+def test_docker_an_toan_loi_bao_khoi_dong_lai_may_khong_phai_restart_docker(may, monkeypatch):
+    monkeypatch.setattr(W, "docker_chay", lambda: True)
+    monkeypatch.setattr(W, "docker_khong_dung_tuong_lua", lambda *a, **k: (False, "Co chuoi DOCKER."))
+    ok, ly = dict(W._buoc_bat())["Kiểm Docker không dùng tường lửa"]()
+    assert not ok and "KHỞI ĐỘNG LẠI MÁY" in ly and "systemctl restart docker" not in ly

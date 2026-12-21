@@ -1228,7 +1228,7 @@ def _buoc_bat():
         if not docker_chay():
             return True, ""
         ok, ly = docker_khong_dung_tuong_lua()
-        return (True, "") if ok else (False, ly + " Đã ghi cấu hình tắt iptables vào %s; chạy: sudo systemctl restart docker (sẽ dừng container khác nếu có), xóa cầu docker0 rồi bật lại Wazuh." % FILE_DOCKER_JSON)
+        return (True, "") if ok else (False, ly + " Đã ghi cấu hình tắt iptables vào %s; hãy KHỞI ĐỘNG LẠI MÁY (khởi động lại Docker không đủ: luật tường lửa DOCKER cũ vẫn còn), rồi bật lại Wazuh; RDP (cs-guacd) tự lên lại." % FILE_DOCKER_JSON)
 
     def rdp_guacd():          # RDP (cs-guacd kieu cau mang + -p) hong khi Docker khong con cau mang: tao lai kieu host (mot ham dung chung o rdp.py)
         if not docker_chay():
