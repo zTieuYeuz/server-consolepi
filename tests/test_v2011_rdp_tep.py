@@ -934,3 +934,39 @@ def test_R6_gitignore_bo_graphify_out():
     for d in ("graphify-out/graph.json", "src/graphify-out/graph.json"):
         r = subprocess.run(["git", "-C", goc, "check-ignore", "-q", "--no-index", d], timeout=20)
         assert r.returncode == 0, d + " chua nam trong .gitignore"
+
+
+# ---------------------------------------------------------------------------------- 2.1.2: guacd --network host (Wazuh tat cau mang Docker)
+def test_guacd_script_host_network_chi_nghe_loopback():
+    s = _script()
+    assert "--network host" in s and "/opt/guacamole/sbin/guacd -b 127.0.0.1" in s and "-p 127.0.0.1:4822" not in s
+
+
+def _inspect(monkeypatch, rc, out="", err="", chay=None):
+    from types import SimpleNamespace as NS
+    goi = []
+
+    def run(lenh, **k):
+        goi.append(lenh)
+        if lenh[0] == "docker":
+            return NS(returncode=rc, stdout=out, stderr=err)
+        return NS(returncode=0 if chay is None else chay)
+    monkeypatch.setattr(RDP.subprocess, "run", run)
+    monkeypatch.setattr(RDP, "LOG_CAI", os.devnull)
+    return goi
+
+
+@pytest.mark.parametrize("rc,out,err", [(0, "host\n", ""), (1, "", "Error: No such object: cs-guacd")])
+def test_chuyen_guacd_bo_qua_khi_da_host_hoac_khong_co(monkeypatch, rc, out, err):
+    goi = _inspect(monkeypatch, rc, out, err)
+    assert RDP.chuyen_guacd_sang_host() == (True, "") and len(goi) == 1
+
+
+def test_chuyen_guacd_tao_lai_khi_kieu_cu_va_bao_loi(monkeypatch):
+    goi = _inspect(monkeypatch, 0, "default\n")
+    assert RDP.chuyen_guacd_sang_host() == (True, "") and goi[1][0] == "bash" and "--network host" in goi[1][2]
+    _inspect(monkeypatch, 0, "default\n", chay=1)
+    ok, loi = RDP.chuyen_guacd_sang_host()
+    assert not ok and "cs-guacd" in loi
+    _inspect(monkeypatch, 1, "", "Cannot connect to the Docker daemon")
+    assert RDP.chuyen_guacd_sang_host()[0] is False

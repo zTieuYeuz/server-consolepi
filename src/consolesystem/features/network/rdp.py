@@ -3,7 +3,7 @@
 Remote Desktop (RDP) ngay trong trinh duyet, qua guacd (Apache Guacamole) chay bang Docker tren chinh may Console System.
 
   trinh duyet (guacamole-common-js) --WebSocket /uem-vnc-ws/<ma>--> Console System --TCP 127.0.0.1:4822--> guacd --RDP 3389--> may Windows
-  * guacd chi nghe 127.0.0.1 (khong lo ra mang). Duong WebSocket dung chung cau noi da co (core/ws_cau): phai dang nhap moi vao duoc.
+  * guacd chay --network host va chi nghe 127.0.0.1 (-b 127.0.0.1; khong lo ra mang). Duong WebSocket dung chung cau noi da co (core/ws_cau): phai dang nhap moi vao duoc.
   * Mat khau RDP chi nam trong bo nho cua phien (khong ghi dia), ma phien chi dung de mo ket noi trong 2 phut.
   * Quản trị viên chon Docker guacd (28/10/2026) vi Debian 13 khong con goi guacd; can Internet luc cai lan dau.
 """
@@ -90,10 +90,11 @@ mkdir -p {thu} && chmod 0711 {thu}
 # 2.0.11 T-2 (chot 01/12): guacd chay bang USER HE THONG RIENG - khong trung tai khoan nguoi that tren Pi (uid 1000 = administrator, user kiosk).
 # Thu muc phien chown theo uid nay (Console doc bang docker exec id). Khong chay duoc -> LUI VE user mac dinh cua image (uid 1000), ghi ro trong log.
 if ! id -u {user_rieng} >/dev/null 2>&1; then useradd --system --no-create-home --shell /usr/sbin/nologin {user_rieng} || true; fi
-# R-3: cong mo chua du (docker-proxy nhan ket noi ca khi guacd trong container da chet) -> bat tay "select" va doi guacd tra "args".
+# R-3: cong mo chua du (cong co the dang do tien trinh khac giu / guacd da chet) -> bat tay "select" va doi guacd tra "args".
 bat_tay() {{ ( exec 3<>/dev/tcp/127.0.0.1/{cong} || exit 1; printf '6.select,3.rdp;' >&3; IFS= read -r -t 5 -d ';' r <&3; case "$r" in 4.args,*) exit 0;; esac; exit 1 ) 2>/dev/null; }}
 cho_cong() {{ for i in $(seq 1 {cho}); do bat_tay && return 0; sleep 1; done; return 1; }}
-chay() {{ docker rm -f {ten} >/dev/null 2>&1 || true; docker run -d --name {ten} --restart unless-stopped -p 127.0.0.1:4822:4822 -v {thu}:{thu} "$@" {anh}; }}
+# 2.1.2: --network host (khong -p): Wazuh tat iptables/cau mang cua Docker nen -p khong con nghe. guacd bi ep chi nghe loopback bang '-b 127.0.0.1' (khong lo ra LAN).
+chay() {{ docker rm -f {ten} >/dev/null 2>&1 || true; docker run -d --name {ten} --restart unless-stopped --network host -v {thu}:{thu} "$@" {anh} /opt/guacamole/sbin/guacd -b 127.0.0.1 -L info -f; }}
 echo "Tai va chay {anh}..."
 if id -u {user_rieng} >/dev/null 2>&1; then
   GU=$(id -u {user_rieng}); GG=$(id -g {user_rieng})
@@ -111,6 +112,29 @@ echo "LOI: guacd chua mo cong 4822"; exit 1
 USER_GUACD = RT.USER_RIENG       # user he thong rieng cho container guacd (T-2)
 
 
+def _chay_script_cai(f):
+    return subprocess.run(["bash", "-c", _SCRIPT_CAI.format(ten=TEN_CONTAINER, anh=ANH_GUACD, thu=RT.THU_MUC, user_rieng=USER_GUACD, cho=30, cong=GUACD[1])], stdout=f, stderr=subprocess.STDOUT, timeout=1800)
+
+
+def chuyen_guacd_sang_host():
+    """Wazuh tat cau mang Docker: cs-guacd kieu cu (cau mang + -p) se khong con nghe cong 4822. Co container cu -> tao lai kieu host. Tra (ok, loi); khong co container / da host -> (True, "")."""
+    try:
+        r = subprocess.run(["docker", "inspect", "--format", "{{.HostConfig.NetworkMode}}", TEN_CONTAINER], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, "không chạy được docker inspect %s: %s" % (TEN_CONTAINER, e)
+    if r.returncode != 0:
+        return (True, "") if "no such" in r.stderr.lower() else (False, "docker inspect %s lỗi: %s" % (TEN_CONTAINER, r.stderr.strip()[-200:]))      # khong co container la binh thuong
+    if r.stdout.strip() == "host":
+        return True, ""
+    try:
+        with open(LOG_CAI, "w", encoding="utf-8") as f:
+            ok = _chay_script_cai(f).returncode == 0
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, "tạo lại %s lỗi: %s" % (TEN_CONTAINER, e)
+    RT.xoa_cache_guacd()
+    return (True, "") if ok else (False, "tạo lại %s (RDP) theo kiểu mạng host lỗi, xem %s" % (TEN_CONTAINER, LOG_CAI))
+
+
 def cai_guacd(n=None):
     """Cai Docker (neu chua co) + chay container guacd, chay nen, ghi log. Lui ve user mac dinh cua image -> ghi nhat ky thao tac (R-1)."""
     if _CAI["dang"]:
@@ -120,7 +144,7 @@ def cai_guacd(n=None):
         _CAI["dang"] = True
         try:
             with open(LOG_CAI, "w", encoding="utf-8") as f:
-                subprocess.run(["bash", "-c", _SCRIPT_CAI.format(ten=TEN_CONTAINER, anh=ANH_GUACD, thu=RT.THU_MUC, user_rieng=USER_GUACD, cho=30, cong=GUACD[1])], stdout=f, stderr=subprocess.STDOUT, timeout=1800)
+                _chay_script_cai(f)
             with open(LOG_CAI, encoding="utf-8", errors="replace") as f:
                 if "(LUI VE)" in f.read():                 # dong XONG cua duong lui (a) - khong ghi khi lui ve cung that bai (LOI)
                     _ghi_nhat_ky(n, "Remote Desktop: guacd lùi về user mặc định của image",
