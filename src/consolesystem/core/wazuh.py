@@ -1236,15 +1236,18 @@ def _buoc_bat():
         return HOOK_RDP_GUACD() if HOOK_RDP_GUACD else (False, "chưa nạp hàm chuyển RDP (guacd) sang mạng host")
 
     def cai_docker():
-        if docker_chay():
+        co_docker = docker_chay()
+        if co_docker and (shutil.which("docker-compose") or _chay(["docker", "compose", "version"], timeout=20).returncode == 0):
             return True, ""
         # Debian 13: goi 'docker-compose' la v2; Ubuntu: v2 nam o 'docker-compose-v2' ('docker-compose' o do la ban 1.x cu)
         _chay(["apt-get", "update"], timeout=600)          # may cai tu ISO co the chua co danh sach goi; loi o day khong dung: buoc install duoi bao loi ro hon
         def co_goi(ten):
             cd = _chay(["apt-cache", "policy", ten], timeout=60, env=dict(os.environ, LC_ALL="C")).stdout or ""
             return "Candidate:" in cd and "Candidate: (none)" not in cd
-        goi = ["docker.io", "docker-compose-v2" if co_goi("docker-compose-v2") else "docker-compose"]
-        if co_goi("docker-cli"):          # Debian 13: lenh 'docker' nam o goi rieng, docker.io chi Recommends no (Ubuntu: nam san trong docker.io)
+        goi = ["docker-compose-v2" if co_goi("docker-compose-v2") else "docker-compose"]
+        if not co_docker:                 # Docker da chay (vd. do cai RDP): chi them compose, khong cai lai docker.io
+            goi.insert(0, "docker.io")
+        if not co_docker and co_goi("docker-cli"):          # Debian 13: lenh 'docker' nam o goi rieng, docker.io chi Recommends no (Ubuntu: nam san trong docker.io)
             goi.append("docker-cli")
         r = _chay(["apt-get", "install", "-y", "--no-install-recommends"] + goi, timeout=1800, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
         return r.returncode == 0, (r.stderr or r.stdout)[-300:]

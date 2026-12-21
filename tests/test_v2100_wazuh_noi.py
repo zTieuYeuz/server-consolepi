@@ -878,3 +878,40 @@ def test_buoc_rdp_guacd_sau_khi_docker_an_toan_va_goi_ham_chung(monkeypatch):
     monkeypatch.setattr(W, "docker_chay", lambda: True)
     monkeypatch.setattr(W, "HOOK_RDP_GUACD", None)
     assert dict(W._buoc_bat())["Chuyển RDP (guacd) sang mạng host"]()[0] is False       # khong nap duoc = bao loi, khong bo qua im lang
+
+
+def _may_docker_chay(monkeypatch, co_compose, apt_loi=False):
+    from types import SimpleNamespace as NS
+    lenh_da = []
+
+    def chay(lenh, **kw):
+        lenh_da.append(lenh)
+        if lenh[:2] == ["docker", "compose"]:
+            return NS(returncode=0 if co_compose else 1, stdout="", stderr="")
+        if lenh[0] == "apt-cache":
+            return NS(returncode=0, stderr="", stdout="Candidate: 1.0\n" if lenh[2] == "docker-compose-v2" else "Candidate: (none)\n")
+        if lenh[0] == "apt-get" and lenh[1] == "install" and apt_loi:
+            return NS(returncode=100, stdout="", stderr="E: khong cai duoc")
+        return NS(returncode=0, stdout="", stderr="")
+    monkeypatch.setattr(W, "_chay", chay)
+    monkeypatch.setattr(W, "docker_chay", lambda: True)
+    monkeypatch.setattr(W.shutil, "which", lambda t: None)
+    return lenh_da
+
+
+def test_cai_docker_da_chay_va_co_compose_khong_goi_apt(may, monkeypatch):
+    da = _may_docker_chay(monkeypatch, co_compose=True)
+    assert dict(W._buoc_bat())["Cài Docker"]() == (True, "") and not [l for l in da if l[0].startswith("apt")]
+
+
+def test_cai_docker_da_chay_thieu_compose_chi_cai_goi_compose(may, monkeypatch):
+    da = _may_docker_chay(monkeypatch, co_compose=False)
+    assert dict(W._buoc_bat())["Cài Docker"]() == (True, "")
+    cai = [l for l in da if l[:2] == ["apt-get", "install"]]
+    assert da[1] == ["apt-get", "update"] and len(cai) == 1 and cai[0][cai[0].index("--no-install-recommends") + 1:] == ["docker-compose-v2"]
+
+
+def test_cai_docker_da_chay_thieu_compose_apt_loi_bao_loi(may, monkeypatch):
+    _may_docker_chay(monkeypatch, co_compose=False, apt_loi=True)
+    ok, ly = dict(W._buoc_bat())["Cài Docker"]()
+    assert not ok and "khong cai duoc" in ly
