@@ -1200,6 +1200,10 @@ def docker_chay():
     return bool(shutil.which("docker")) and _chay(["docker", "version"], timeout=20).returncode == 0
 
 
+# features/network/rdp.py gan ham vao day khi nap (core khong duoc import features: tests/test_kien_truc.py R1)
+HOOK_RDP_GUACD = None
+
+
 def _buoc_bat():
     """Danh sach (nhan, ham -> (ok, loi)). THU TU quan trong: daemon.json TRUOC khi cai Docker; nft + slice TRUOC khi chay container; nginx SAU CUNG (sau khi dashboard khoe)."""
     def daemon():
@@ -1229,8 +1233,7 @@ def _buoc_bat():
     def rdp_guacd():          # RDP (cs-guacd kieu cau mang + -p) hong khi Docker khong con cau mang: tao lai kieu host (mot ham dung chung o rdp.py)
         if not docker_chay():
             return True, ""
-        from consolesystem.features.network.rdp import chuyen_guacd_sang_host
-        return chuyen_guacd_sang_host()
+        return HOOK_RDP_GUACD() if HOOK_RDP_GUACD else (False, "chưa nạp hàm chuyển RDP (guacd) sang mạng host")
 
     def cai_docker():
         if docker_chay():

@@ -135,6 +135,10 @@ def chuyen_guacd_sang_host():
     return (True, "") if ok else (False, "tạo lại %s (RDP) theo kiểu mạng host lỗi, xem %s" % (TEN_CONTAINER, LOG_CAI))
 
 
+from consolesystem.core import wazuh as _wazuh   # noqa: E402  (khong import nguoc o core: R1)
+_wazuh.HOOK_RDP_GUACD = chuyen_guacd_sang_host
+
+
 def cai_guacd(n=None):
     """Cai Docker (neu chua co) + chay container guacd, chay nen, ghi log. Lui ve user mac dinh cua image -> ghi nhat ky thao tac (R-1)."""
     if _CAI["dang"]:
