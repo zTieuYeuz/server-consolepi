@@ -1496,3 +1496,14 @@ def test_cai_unit_chep_don_vi_moi_tu_ban_dang_chay(tmp_path, monkeypatch):
     monkeypatch.setattr(GS, "NGUON_UNIT", ())
     monkeypatch.setattr(GS, "FILE_UNIT", str(tmp_path / "khong.service"))
     assert GS._cai_unit()[0] is False
+
+
+def test_tien_do_cai_bi_gian_doan_khong_ket_o_dang_cai(he_thong):
+    """May/Console khoi dong lai giua luc cai Kuma: tep van ghi dang=true nhung luong nen da chet -> khong duoc an nut Bat mai mai."""
+    GS._ghi_tien_do("Đang dựng")
+    assert GS.doc_tien_do()["dang"] is True                                            # tien trinh nay van song
+    d = json.load(open(GS._file_tien_do()))
+    d["vt"] = "da-chet"                                                                # dau van tay khac = tien trinh cu khong con
+    open(GS._file_tien_do(), "w").write(json.dumps(d))
+    td = GS.doc_tien_do()
+    assert td["dang"] is False and td["ok"] is False and "gián đoạn" in td["tb"]

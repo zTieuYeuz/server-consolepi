@@ -392,13 +392,16 @@ def doc_tien_do():
     """Tien do cai Kuma o nen: {'dang': bool, 'buoc': str, 'ok': bool, 'tb': str}. Khong co tep = khong dang cai."""
     try:
         with open(_file_tien_do(), encoding="utf-8") as f:
-            return json.load(f)
+            d = json.load(f)
     except (OSError, ValueError):
         return {"dang": False, "buoc": "", "ok": True, "tb": ""}
+    if d.get("dang") and dau_van_tay(d.get("pid", 0)) != d.get("vt"):      # Console khoi dong lai / may tat giua luc cai: luong nen da chet, dung ket o 'dang cai' (an nut Bat mai mai)
+        return {"dang": False, "buoc": "Bị gián đoạn", "ok": False, "tb": "Việc cài Uptime Kuma bị gián đoạn (Console hoặc máy khởi động lại giữa chừng). Bấm Bật Giám sát để cài lại."}
+    return d
 
 
 def _ghi_tien_do(buoc, dang=True, ok=True, tb=""):
-    ghi_nguyen_tu(_file_tien_do(), json.dumps({"dang": dang, "buoc": buoc, "ok": ok, "tb": tb, "luc": int(time.time())}).encode(), 0o644)
+    ghi_nguyen_tu(_file_tien_do(), json.dumps({"dang": dang, "buoc": buoc, "ok": ok, "tb": tb, "luc": int(time.time()), "pid": os.getpid(), "vt": dau_van_tay(os.getpid())}).encode(), 0o644)
 
 
 _KHOA_CAI = threading.Lock()
