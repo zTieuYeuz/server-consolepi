@@ -1226,6 +1226,12 @@ def _buoc_bat():
         ok, ly = docker_khong_dung_tuong_lua()
         return (True, "") if ok else (False, ly + " Đã ghi cấu hình tắt iptables vào %s; chạy: sudo systemctl restart docker (sẽ dừng container khác nếu có), xóa cầu docker0 rồi bật lại Wazuh." % FILE_DOCKER_JSON)
 
+    def rdp_guacd():          # RDP (cs-guacd kieu cau mang + -p) hong khi Docker khong con cau mang: tao lai kieu host (mot ham dung chung o rdp.py)
+        if not docker_chay():
+            return True, ""
+        from consolesystem.features.network.rdp import chuyen_guacd_sang_host
+        return chuyen_guacd_sang_host()
+
     def cai_docker():
         if docker_chay():
             return True, ""
@@ -1309,7 +1315,7 @@ def _buoc_bat():
         from consolesystem.core import wazuh_syslog as SL
         return SL.bat_bo_nhan()
 
-    return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Kiểm Docker không dùng tường lửa", docker_an_toan), ("Cấu hình máy (sysctl, slice)", cau_hinh_may),
+    return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Kiểm Docker không dùng tường lửa", docker_an_toan), ("Chuyển RDP (guacd) sang mạng host", rdp_guacd), ("Cấu hình máy (sysctl, slice)", cau_hinh_may),
             ("Nạp luật tường lửa riêng của Wazuh", tuong_lua), ("Tạo thư mục, mật khẩu, compose", thu_muc_va_bi_mat), ("Tải ảnh Wazuh (vài GB)", keo_anh),
             ("Sinh chứng chỉ", chung_chi), ("Khởi động Wazuh", chay), ("Đăng nhập một lần (Console ↔ Wazuh)", dang_nhap), ("Chờ Wazuh khỏe", cho_khoe),
             ("Bộ nhận syslog (nếu đã bật)", syslog_cu)]

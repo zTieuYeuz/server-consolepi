@@ -863,3 +863,14 @@ def test_mau_rsyslog_luon_co_dau_hai_cham_va_dau_cach_giua_tag_va_noi_dung():
     from consolesystem.core import wazuh_syslog as SL
     c = SL.rsyslog_conf()
     assert "%$.cs_tag%%msg:::sp-if-no-1st-sp%%msg%" in c and 'set $.cs_tag = $syslogtag & ":"' in c and "%syslogtag%%msg%" not in c
+
+
+def test_buoc_rdp_guacd_sau_khi_docker_an_toan_va_goi_ham_chung(monkeypatch):
+    nhan = [n for n, _ in W._buoc_bat()]
+    assert nhan.index("Kiểm Docker không dùng tường lửa") < nhan.index("Chuyển RDP (guacd) sang mạng host") < nhan.index("Khởi động Wazuh")
+    from consolesystem.features.network import rdp
+    monkeypatch.setattr(W, "docker_chay", lambda: True)
+    monkeypatch.setattr(rdp, "chuyen_guacd_sang_host", lambda: (False, "loi gia"))
+    assert dict(W._buoc_bat())["Chuyển RDP (guacd) sang mạng host"]() == (False, "loi gia")
+    monkeypatch.setattr(W, "docker_chay", lambda: False)
+    assert dict(W._buoc_bat())["Chuyển RDP (guacd) sang mạng host"]() == (True, "")
