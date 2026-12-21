@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.2 - 21/12/2026
+
+**Sửa lỗi bản 2.1.1:** truy cập từ xa (RDP) hỏng khi bật Wazuh trên máy đã dùng RDP.
+
+- **RDP (guacd) và Wazuh chạy chung:** Wazuh tắt cầu mạng mặc định của Docker, nên `cs-guacd` (chạy qua cầu mạng và cổng `-p`) vẫn báo "Up" nhưng cổng 4822 không còn nghe, RDP không mở được. Nay `cs-guacd` chạy theo mạng của máy (`--network host`) và chỉ nghe `127.0.0.1` (không lộ ra LAN). Khi bật Wazuh, nếu máy đang có `cs-guacd` kiểu cũ thì Console tự tạo lại theo kiểu mới; lỗi ở bước này được báo ra, không bỏ qua im lặng.
+
 ## 2.1.1 - 20/12/2026
 
 **Sửa lỗi bản 2.1.0:** hai dịch vụ mới (Giám sát, Wazuh) không bật được trên máy cài từ ISO hoặc nâng cấp qua cập nhật. Nên nâng cấp lên bản này nếu đã dùng 2.1.0.
