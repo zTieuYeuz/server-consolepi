@@ -5,6 +5,7 @@
 **Sửa lỗi bản 2.1.1:** truy cập từ xa (RDP) hỏng khi bật Wazuh trên máy đã dùng RDP.
 
 - **RDP (guacd) và Wazuh chạy chung:** Wazuh tắt cầu mạng mặc định của Docker, nên `cs-guacd` (chạy qua cầu mạng và cổng `-p`) vẫn báo "Up" nhưng cổng 4822 không còn nghe, RDP không mở được. Nay `cs-guacd` chạy theo mạng của máy (`--network host`) và chỉ nghe `127.0.0.1` (không lộ ra LAN). Khi bật Wazuh, nếu máy đang có `cs-guacd` kiểu cũ thì Console tự tạo lại theo kiểu mới; lỗi ở bước này được báo ra, không bỏ qua im lặng.
+- **Bật Wazuh trên máy đã dùng RDP:** Docker do bước cài RDP cài không có `docker compose`, nên Wazuh lỗi ở bước tải ảnh. Nay Console tự cài thêm gói compose khi thiếu (không cài lại Docker). Nếu Docker đang chạy kiểu cũ (có tường lửa riêng), thông báo nay yêu cầu **khởi động lại cả máy** rồi bật lại Wazuh (chỉ khởi động lại Docker thì luật cũ vẫn còn).
 
 ## 2.1.1 - 20/12/2026
 
