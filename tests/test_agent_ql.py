@@ -95,7 +95,7 @@ def test_script_rustdesk_dung_tep_da_kiem_khong_tai_tu_mang(monkeypatch):
     tep = PS.thu_muc_tam("0123456789abcdef") + "\\bo-cai.exe"
     kiem = PS.chan_co_san("rustdesk", False, "cai") + PS.kiem_doan(tep, "a" * 64, "Purslane")
     sc = RD.script_client("mkabcdef1234", url=RD.URL_CLIENT, sha=RD.SHA_CLIENT, tep=tep, kiem=kiem)
-    assert "Invoke-WebRequest" not in sc and "Copy-Item -LiteralPath '%s'" % tep in sc
+    assert "Invoke-WebRequest" not in sc and "$exe = '%s'" % tep in sc and "Copy-Item" not in sc          # chay tai cho, khong chep sang %TEMP%
     assert sc.index("Get-AuthenticodeSignature") < sc.index("Invoke-CimMethod") and sc.index("-not $mk -and -not $quan") < sc.index("Invoke-CimMethod")
     with pytest.raises(RuntimeError):
         RD.script_client("mkabcdef1234", tep="C:\\x'; calc; '", kiem="")

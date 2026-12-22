@@ -298,9 +298,13 @@ def danh_sach_dot():
     return sorted(((k, _tom_tat(v)) for k, v in DOT_TK.doc().items()), key=lambda x: -x[1]["bat_dau"])
 
 
-def huy_cho(dot_id):
+def huy_cho(dot_id, ca_agent=False):
+    """ca_agent=True CHI cho trang Agent (quyen rieng): dot agent khong huy duoc qua duong ag-dot, giong chay_lai_loi."""
     n = 0
-    for mid, x in ((DOT_TK.doc().get(dot_id) or {}).get("may") or {}).items():
+    d = DOT_TK.doc().get(dot_id) or {}
+    if d.get("hanh_dong") == "agent" and not ca_agent:
+        return 0
+    for mid, x in (d.get("may") or {}).items():
         if x["tt"] in CHO:
             _dat(dot_id, mid, tt="huy", tb="Đã hủy, không chạy nữa.")
             n += 1

@@ -162,7 +162,7 @@ def huy(dot):
     d = UT.DOT_TK.doc().get(dot)
     if not d or d["hanh_dong"] != "agent":
         abort(404)
-    n = UT.huy_cho(dot)
+    n = UT.huy_cho(dot, ca_agent=True)
     return chuyen(GOC, "Đã hủy %d máy đang chờ." % n)
 
 

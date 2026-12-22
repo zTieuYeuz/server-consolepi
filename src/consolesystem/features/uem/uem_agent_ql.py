@@ -149,7 +149,8 @@ def _da_quan_may_chu(may_id, ma):
         return True
     if ma == "rustdesk":                                    # cai bang chuc nang cu cua Console (cai_va_ghi) = dang quan
         from consolesystem.integrations import rustdesk_may_chu as RD
-        return may_id in RD.doc_cfg()["may"]
+        e = RD.doc_cfg()["may"].get(may_id)
+        return bool(e) and not e.get("tay")                 # ID gan tay khong chung minh Console da cai
     return False
 
 
@@ -268,7 +269,7 @@ def _ket_qua_ps(out, err, bi_mat=()):
 
 def khong_thu_lai(tb):
     """Loi KHONG co ich khi thu lai (agent co san, bo cai sai SHA / chu ky): dot khong xep hang thu lai."""
-    return any(x in tb for x in ("không do Console cài", "SHA-256", "Chữ ký bộ cài", "không dùng"))
+    return any(x in tb for x in ("không do Console cài", "SHA-256", "Chữ ký bộ cài", "không dùng", "không an toàn", "chủ sở hữu lạ"))
 
 
 def _ghi_kq(may_id, ma, ok, tb, viec):
@@ -342,7 +343,7 @@ def _lam_mot(c, m, ma, viec, nguoi):
     if x["tt"] != "chua" and not quan:
         return "loi", "Máy đã có %s không do Console cài: Console không cài đè, cập nhật hay gỡ." % a["ten"]
     if viec == "cai" and x["tt"] != "chua":
-        _cap_nhat_sau(mid, ma, "cai", ten_ps, x["ban"])
+        _cap_nhat_sau(mid, ma, "cai", "", x["ban"])                      # chi 'nhan' agent da co: ten may do MAY khai khong thanh ten_agent (dung de xoa ban ghi manager)
         return "da_dat", "%s đã cài sẵn (bản %s)." % (a["ten"], x["ban"] or "?")
     if viec == "go" and x["tt"] == "chua":
         ok, canh = _cap_nhat_sau(mid, ma, "go", ten_ps, "")
@@ -406,8 +407,10 @@ def _cai(c, m, ma, viec, quan, ten_ps=""):
         if tk_local and os.path.exists(tk_local):
             os.unlink(tk_local)
         try:
-            _chay(mid, PS.ps_don_tam(rid), 120)
-        except RuntimeError as e:                 # may mat lien lac: thu muc tam con lai, lan sau (hoac don_tam) se xoa
+            kd, ct = _ket_qua_ps(*_chay(mid, PS.ps_don_tam(rid), 120))
+            if kd != "OK":
+                _ghi_nhat_ky("-", "Dọn thư mục tạm", "máy %s: %s" % (mid, ct))
+        except RuntimeError as e:                 # may mat lien lac: thu muc tam con lai, lan chuan bi sau se don (thu muc cu hon 6 gio)
             _bo_qua(e)
 
 
@@ -427,9 +430,13 @@ def _cai_rustdesk(m, a, rid, tep_may, viec, quan, ten_ps=""):
     ok, tb, _id = RD.cai_va_ghi(chay_ps, mid, url=a["url"], sha=a["sha256"], tep=tep_may, kiem=kiem)
     kq, ct = _ket_qua_ps(raw.get("out", ""), raw.get("err", ""), bi_mat)
     if ok:
-        _chay(mid, PS.ps_dau_da_quan("rustdesk", rid), 120)
-        _cap_nhat_sau(mid, "rustdesk", viec, ten_ps, a["ban"])
-        return "da_lam", "%s RustDesk xong (bản %s)." % (TEN_VIEC[viec], a["ban"])
+        _cap_nhat_sau(mid, "rustdesk", viec, ten_ps, a["ban"])                  # so sach truoc: ghi dau tren may loi khong lam mat dau da quan o may chu
+        try:
+            kd, _ = _ket_qua_ps(*_chay(mid, PS.ps_dau_da_quan("rustdesk", rid), 120))
+        except RuntimeError as e:
+            kd = "LOI"
+            _bo_qua(e)
+        return "da_lam", "%s RustDesk xong (bản %s).%s" % (TEN_VIEC[viec], a["ban"], "" if kd == "OK" else " Chưa ghi được dấu đã quản trên máy (Console vẫn nhớ).")
     if kq in ("CO_SAN", "DA_CO", "SAI_SHA", "SAI_CHU_KY"):
         return _doi_chieu("rustdesk", kq, ct, viec, "")
     return "loi", sach(tb, *bi_mat)

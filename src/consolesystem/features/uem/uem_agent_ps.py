@@ -7,6 +7,7 @@ import re
 from consolesystem.features.uem import uem_agent_dm as DM
 
 _RE_DIR = re.compile(r"[0-9a-f]{16}")
+_MA_BIET = set(DM.DANH_MUC) | set(DM.CHI_NHAN_RA)
 SAO_LUU = "sao-luu\\"
 MA_KQ = ("OK", "OK_KHOI_DONG", "DA_CO", "DA_GO", "CO_SAN", "SAI_SHA", "SAI_CHU_KY", "MSI", "LOI")
 
@@ -14,7 +15,14 @@ MA_KQ = ("OK", "OK_KHOI_DONG", "DA_CO", "DA_GO", "CO_SAN", "SAI_SHA", "SAI_CHU_K
 _AN_TOAN = ("function AnToan($p) { if (-not (Test-Path -LiteralPath $p)) { return $false }\n"
             "  $i = Get-Item -LiteralPath $p -Force; if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }\n"
             "  $o = (Get-Acl -LiteralPath $p).GetOwner([System.Security.Principal.SecurityIdentifier]).Value\n"
-            "  return ($o -eq 'S-1-5-18' -or $o -eq 'S-1-5-32-544') }\n")
+            "  return ($o -eq 'S-1-5-18' -or $o -eq 'S-1-5-32-544') }\n"
+            # tep an toan = chinh tep khong phai lien ket + 3 thu muc tren no (thu muc tam, agent-ql, ConsoleSystem) deu do SYSTEM/Administrators, khong lien ket:
+            # nguoi dung thuong khong doi ten / thay the duoc thu muc nao giua luc kiem va luc chay
+            "function AnToanTep($f) { if (-not (Test-Path -LiteralPath $f)) { return $false }\n"
+            "  if ((Get-Item -LiteralPath $f -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }\n"
+            "  $d = Split-Path -LiteralPath $f -Parent\n"
+            "  for ($i = 0; $i -lt 3; $i++) { if (-not $d -or -not (AnToan $d)) { return $false }; $d = Split-Path -LiteralPath $d -Parent }\n"
+            "  return $true }\n")
 
 
 def _q(s):
@@ -39,7 +47,7 @@ def ps_tham_do():
             "  $s = $null; foreach ($n in $dv) { $s = Get-Service -Name $n -ErrorAction SilentlyContinue | Select-Object -First 1; if ($s) { break } }\n"
             "  $ban = ''; if (Test-Path -LiteralPath $tep) { $ban = (Get-Item -LiteralPath $tep).VersionInfo.ProductVersion }\n"
             "  $tt = 'chua'; if ($s) { if ($s.Status -eq 'Running') { $tt = 'chay' } else { $tt = 'dung' } } elseif ($ban) { $tt = 'dung' }\n"
-            f"  $mk = 0; if (AnToan {_q(DM.THU_MUC_MAY)}) {{ $mk = [int](Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} ($id + '.ok'))) }}\n"
+            f"  $mk = 0; if ((AnToan (Split-Path -LiteralPath {_q(DM.THU_MUC_MAY)} -Parent)) -and (AnToan {_q(DM.THU_MUC_MAY)})) {{ $mk = [int](Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} ($id + '.ok'))) }}\n"
             "  'AG|' + $id + '|' + $tt + '|' + $ban + '|' + $mk\n}\n" + "\n".join(dong))
 
 
@@ -50,7 +58,7 @@ def doc_tham_do(out):
         p = d.strip().split("|")
         if p[0] == "MAY" and len(p) >= 2:
             ten = p[1][:64]
-        elif p[0] == "AG" and len(p) >= 5 and p[2] in ("chay", "dung", "chua"):
+        elif p[0] == "AG" and len(p) >= 5 and p[2] in ("chay", "dung", "chua") and p[1] in _MA_BIET:       # may tram la ke xau: khong nhan ma la / vo han muc
             ag[p[1]] = {"tt": p[2], "ban": p[3][:32], "da_quan": p[4] == "1"}
     return ten, ag
 
@@ -58,6 +66,7 @@ def doc_tham_do(out):
 def _khoa_goc():
     """Dam bao thu muc goc cua Console tren may co that, chu so huu SYSTEM/Administrators, khong phai lien ket, quyen chi SYSTEM + Administrators. Sai: throw (dung)."""
     return (f"$g = {_q(DM.THU_MUC_MAY)}\n"
+            "if (-not (AnToan (Split-Path -LiteralPath $g -Parent))) { throw 'Thư mục dữ liệu của agent Console có chủ sở hữu lạ, là liên kết hoặc chưa có, dừng.' }\n"
             "if (Test-Path -LiteralPath $g) { if (-not (AnToan $g)) { throw 'Thư mục làm việc của Console trên máy có chủ sở hữu lạ hoặc là liên kết, dừng.' } }\n"
             "else { New-Item -ItemType Directory -Path $g | Out-Null }\n"
             "& icacls.exe $g /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null\n"
@@ -68,13 +77,16 @@ def _khoa_goc():
 def ps_chuan_bi(rid):
     """Tao thu muc tam rieng tren may, KHOA QUYEN truoc khi chep bo cai vao. Thu muc cha co san ma chu so huu la nguoi khac / la lien ket: DUNG (nguoi dung thuong
     khong the dat chu so huu la SYSTEM). Khong dua vao dau .ok neu thu muc khong an toan."""
-    return ("$ErrorActionPreference = 'Stop'\n" + _AN_TOAN + _khoa_goc() + f"$d = {_q(thu_muc_tam(rid))}\nNew-Item -ItemType Directory -Path $d | Out-Null\n'KQ|OK|' + $d")
+    mo_coi = ("Get-ChildItem -LiteralPath $g -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[0-9a-f]{16}$' -and $_.LastWriteTime -lt (Get-Date).AddHours(-6) } | "
+              "ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }\n")        # thu muc tam bo lai khi may mat lien lac giua chung
+    return ("$ErrorActionPreference = 'Stop'\n" + _AN_TOAN + _khoa_goc() + mo_coi + f"$d = {_q(thu_muc_tam(rid))}\nNew-Item -ItemType Directory -Path $d | Out-Null\n'KQ|OK|' + $d")
 
 
 def _kiem(tep, sha, hang):
     """Doan kiem: SHA-256 roi chu ky Authenticode (Valid + dung hang). Sai: XOA tep, in KQ roi dung (return)."""
     xoa = "Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue"
     return (f"$f = {_q(tep)}\n"
+            f"if (-not (AnToanTep $f)) {{ {xoa}; 'KQ|LOI|Thư mục chứa bộ cài không an toàn (chủ lạ hoặc là liên kết), đã xóa tệp và không chạy.'; return }}\n"
             "$h = (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower()\n"
             f"if ($h -ne {_q(sha)}) {{ {xoa}; 'KQ|SAI_SHA|Bộ cài không khớp SHA-256, đã xóa.'; return }}\n"
             "$sg = Get-AuthenticodeSignature -LiteralPath $f\n"
@@ -84,7 +96,7 @@ def _kiem(tep, sha, hang):
 
 
 def ps_kiem_tep(tep, sha, hang):
-    return "$ErrorActionPreference = 'Stop'\n" + _kiem(tep, sha, hang) + "'KQ|OK|'"
+    return "$ErrorActionPreference = 'Stop'\n" + _AN_TOAN + _kiem(tep, sha, hang) + "'KQ|OK|'"
 
 
 def _chan_co_san(a, ma, quan, che_do):
@@ -92,7 +104,7 @@ def _chan_co_san(a, ma, quan, che_do):
     return (f"$s = Get-Service -Name {_q(a['dich_vu'])} -ErrorAction SilentlyContinue\n"
             f"$co = [bool]($s -or (Test-Path -LiteralPath {_q(a['tep_ban'])}))\n"
             + _AN_TOAN +
-            f"$mk = (AnToan {_q(DM.THU_MUC_MAY)}) -and (Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} {_q(ma + '.ok')}))\n"
+            f"$mk = (AnToan (Split-Path -LiteralPath {_q(DM.THU_MUC_MAY)} -Parent)) -and (AnToan {_q(DM.THU_MUC_MAY)}) -and (Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} {_q(ma + '.ok')}))\n"
             f"$quan = {'$true' if quan else '$false'}\n"
             "if ($co -and -not $mk -and -not $quan) { 'KQ|CO_SAN|Máy đã có agent không do Console cài; Console không đụng vào.'; return }\n"
             + ("if ($co) { 'KQ|DA_CO|Đã cài sẵn.'; return }\n" if che_do == "cai" else "") +
@@ -129,9 +141,8 @@ def ps_cai_msi(ma, rid, che_do, quan):
     return ("$ErrorActionPreference = 'Stop'\n" + _chan_co_san(a, ma, quan, che_do) +
             f"try {{\n{_kiem(tep, a['sha256'], a['hang_ky'])}$arg = {_q(arg)}\n" + khoa +
             "$p = Start-Process -FilePath msiexec.exe -ArgumentList $arg -Wait -PassThru -WindowStyle Hidden\n$t = $null; $arg = $null\n$c = $p.ExitCode\n"
-            f"if ({_ps_ok(a)} -contains $c) {{\n" + _CHO_DV.format(dv=_q(a["dich_vu"])) +
+            f"if ({_ps_ok(a)} -contains $c) {{\n" + _dau_ma(ma) + "  Set-Content -LiteralPath $dau -Value (Get-Date -Format s)\n" + _CHO_DV.format(dv=_q(a["dich_vu"])) +
             "  if (-not $ok) { 'KQ|LOI|Đã cài nhưng dịch vụ không tự chạy được.'; return }\n"
-            + _dau_ma(ma) + "  Set-Content -LiteralPath $dau -Value (Get-Date -Format s)\n"
             "  if (@(3010, 1641) -contains $c) { 'KQ|OK_KHOI_DONG|' + $c } else { 'KQ|OK|' + $c }\n"
             "} else { 'KQ|MSI|' + $c }\n"
             f"}} finally {{ Remove-Item -LiteralPath {_q(d)} -Recurse -Force -ErrorAction SilentlyContinue }}")
@@ -173,7 +184,9 @@ def ps_dau_da_quan(ma, rid):
 
 
 def ps_don_tam(rid):
-    return f"Remove-Item -LiteralPath {_q(thu_muc_tam(rid))} -Recurse -Force -ErrorAction SilentlyContinue\n'KQ|OK|'"
+    d = _q(thu_muc_tam(rid))
+    return (f"Remove-Item -LiteralPath {d} -Recurse -Force -ErrorAction SilentlyContinue\n"
+            f"if (Test-Path -LiteralPath {d}) {{ 'KQ|LOI|Chưa dọn hết thư mục tạm trên máy.' }} else {{ 'KQ|OK|' }}")
 
 
 def doc_kq(out, err=""):

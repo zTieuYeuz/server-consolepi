@@ -161,7 +161,7 @@ def register_uem_rustdesk(app):
         i, mid = str(j.get("id", "")), str(j.get("mid", ""))
         if not any(x["id"] == i for x in RD.thiet_bi()) or not any(x["id"] == mid for x in DL.MAY.doc()):
             return jsonify({"ok": False, "tb": "ID hoặc máy không hợp lệ."})
-        RD.ghi_may(mid, i)
+        RD.ghi_may(mid, i, tay=True)
         return jsonify({"ok": True, "tb": "Đã gắn ID %s vào máy." % i})
 
     @app.route("/rustdesk/api/xoa-id", methods=["POST"])

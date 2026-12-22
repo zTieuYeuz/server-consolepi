@@ -466,8 +466,7 @@ def script_client(mat_khau, host=None, khoa=None, relay=None, url=None, sha=None
     if tep:
         if not re.fullmatch(r"[A-Za-z0-9:\\._ -]{4,260}", tep):
             raise RuntimeError("Đường dẫn bộ cài RustDesk không hợp lệ.")
-        tai = ("$ErrorActionPreference = 'Stop'\n" + kiem + "$exe = Join-Path $env:TEMP ('rustdesk-setup-' + [guid]::NewGuid().ToString('N') + '.exe')\n"
-               "Copy-Item -LiteralPath '" + tep + "' $exe -Force\n")
+        tai = "$ErrorActionPreference = 'Stop'\n" + kiem + "$exe = '" + tep + "'\n"          # chay NGAY tai thu muc da khoa (khong chep sang %TEMP%: het khe ho giua luc kiem va luc chay)
     else:
         tai = TAI_VE if not ben_canh else (
             "$ErrorActionPreference = 'Stop'\n$goc = Join-Path $PSScriptRoot 'rustdesk-setup.exe'\n"
@@ -536,13 +535,18 @@ def cai_va_ghi(chay_ps, may_id, url=None, sha=None, tep=None, kiem=""):
     return True, "Đã cài RustDesk (máy chủ ID %s, chuyển tiếp %s), ID %s." % (dia_chi()["id"], dia_chi()["relay"], ma.group(1)), ma.group(1)
 
 
-def ghi_may(may_id, id_, mk=None):
-    """Ghi ID RustDesk cua 1 may (vd sau khi chay file cai tu kho bang Trien khai phan mem) de tab Ho tro tu xa ket noi duoc."""
+def ghi_may(may_id, id_, mk=None, tay=False):
+    """Ghi ID RustDesk cua 1 may (vd sau khi chay file cai tu kho bang Trien khai phan mem) de tab Ho tro tu xa ket noi duoc.
+    tay=True: ID do nguoi dung GAN TAY (khong phai Console cai): danh dau `tay`, Quan ly agent KHONG coi la 'da quan' (dau nay giu nguyen qua cac lan ghi sau)."""
     if not may_id or not re.fullmatch(r"\d{6,12}", id_ or ""):
         return
     cfg = doc_cfg()
-    mk = mk or mk_chung() or (cfg["may"].get(may_id) or {}).get("mk", "")
-    cfg["may"][may_id] = {"id": id_, "mk": mk, "luc": int(time.time()), "dong_bo": bool(mk) and mk == cfg.get("mk_chung")}
+    cu = cfg["may"].get(may_id)
+    mk = mk or mk_chung() or (cu or {}).get("mk", "")
+    e = {"id": id_, "mk": mk, "luc": int(time.time()), "dong_bo": bool(mk) and mk == cfg.get("mk_chung")}
+    if cu.get("tay", False) if cu else tay:
+        e["tay"] = True
+    cfg["may"][may_id] = e
     luu_cfg(cfg)
 
 
