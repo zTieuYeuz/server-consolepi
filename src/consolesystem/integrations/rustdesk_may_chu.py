@@ -446,10 +446,11 @@ def script_cau_hinh_nguoi_dung(host=None, khoa=None, relay=None):
             "Read-Host 'Nhan Enter de dong'\n") % t
 
 
-def script_client(mat_khau, host=None, khoa=None, relay=None, url=None, sha=None, ben_canh=False):
+def script_client(mat_khau, host=None, khoa=None, relay=None, url=None, sha=None, ben_canh=False, tep=None, kiem=""):
     """PowerShell cai RustDesk client roi DIEN SAN May chu ID / chuyen tiep / Key, dat mat khau co dinh, in ra ID.
     Mac dinh tai ban chinh thuc tu GitHub (SHA-256 ghim); url/sha cho phep dung file .exe/.msi trong Tai nguyen cua Console System;
-    ben_canh=True: dung bo cai rustdesk-setup.exe nam CANH script (goi MSI), khong can Internet de tai."""
+    ben_canh=True: dung bo cai rustdesk-setup.exe nam CANH script (goi MSI), khong can Internet de tai.
+    tep: duong dan bo cai .exe DA nam tren may (Console gui, Quan ly agent): khong tai, chay `kiem` (PowerShell kiem SHA-256 + chu ky, tu dung neu sai) roi dung tep do."""
     t = _may_chu(host, relay, khoa)
     if not (re.fullmatch(r"[A-Za-z0-9]{8,64}", mat_khau) or MAU_MK.fullmatch(mat_khau)):
         raise RuntimeError("Mật khẩu không hợp lệ.")
@@ -462,10 +463,16 @@ def script_client(mat_khau, host=None, khoa=None, relay=None, url=None, sha=None
     lenh = ("msiexec.exe /i \"' + $exe + '\" /qn /norestart" if msi else "\"' + $exe + '\" --silent-install")
     cai = "$t0 = Get-Date\n$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ('%s') }\n" % lenh + \
           "if ($r.ReturnValue -ne 0) { throw ('Không chạy được bộ cài RustDesk (mã ' + $r.ReturnValue + ').') }"
-    tai = TAI_VE if not ben_canh else (
-        "$ErrorActionPreference = 'Stop'\n$goc = Join-Path $PSScriptRoot 'rustdesk-setup.exe'\n"
-        "if (-not (Test-Path $goc) -or (Get-FileHash $goc -Algorithm SHA256).Hash.ToLower() -ne '%(sha)s') { throw 'Bộ cài RustDesk trong gói bị thiếu hoặc sai SHA-256.' }\n"
-        "$exe = Join-Path $env:TEMP ('rustdesk-setup-' + [guid]::NewGuid().ToString('N') + '.exe')\nCopy-Item $goc $exe -Force\n")
+    if tep:
+        if not re.fullmatch(r"[A-Za-z0-9:\\._ -]{4,260}", tep):
+            raise RuntimeError("Đường dẫn bộ cài RustDesk không hợp lệ.")
+        tai = ("$ErrorActionPreference = 'Stop'\n" + kiem + "$exe = Join-Path $env:TEMP ('rustdesk-setup-' + [guid]::NewGuid().ToString('N') + '.exe')\n"
+               "Copy-Item -LiteralPath '" + tep + "' $exe -Force\n")
+    else:
+        tai = TAI_VE if not ben_canh else (
+            "$ErrorActionPreference = 'Stop'\n$goc = Join-Path $PSScriptRoot 'rustdesk-setup.exe'\n"
+            "if (-not (Test-Path $goc) -or (Get-FileHash $goc -Algorithm SHA256).Hash.ToLower() -ne '%(sha)s') { throw 'Bộ cài RustDesk trong gói bị thiếu hoặc sai SHA-256.' }\n"
+            "$exe = Join-Path $env:TEMP ('rustdesk-setup-' + [guid]::NewGuid().ToString('N') + '.exe')\nCopy-Item $goc $exe -Force\n")
     tai = tai % {"url": url, "sha": sha, "duoi": ".msi" if msi else ".exe"}
     return (tai + r"""%(cai)s
 $rd = Join-Path $env:ProgramFiles 'RustDesk\rustdesk.exe'
@@ -509,13 +516,13 @@ def sha256_tep(duong):
     return h.hexdigest()
 
 
-def cai_va_ghi(chay_ps, may_id, url=None, sha=None):
+def cai_va_ghi(chay_ps, may_id, url=None, sha=None, tep=None, kiem=""):
     """Cai RustDesk len 1 may KEM May chu ID / chuyen tiep / Key va mat khau (mat khau chung neu co, khong thi giu mat khau cu / tao moi),
     roi luu ID vao danh sach may. chay_ps(script) -> (ok, out) la cach chay tren may (agent hoac WinRM). Tra (ok, thong_diep, id)."""
     ban = doc_cfg()["may"].get(may_id) or {}
     mk = mk_chung() or ban.get("mk") or secrets.token_hex(6)
     try:
-        sc = script_client(mk, url=url, sha=sha)
+        sc = script_client(mk, url=url, sha=sha, tep=tep, kiem=kiem)
     except RuntimeError as e:
         return False, str(e), ""
     ok, out = chay_ps(sc)

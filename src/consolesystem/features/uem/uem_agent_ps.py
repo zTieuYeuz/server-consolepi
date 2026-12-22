@@ -1,0 +1,191 @@
+# Console System - (c) 2026 zTieuYeuz. All rights reserved.
+"""Bo dung PowerShell cho Quan ly agent (chay tren may tram qua agent Console, quyen SYSTEM). CHUA chay tren Windows that: moi script duoc ghi ra
+~/hop-thu/agent-1/ps1/ de ben dieu phoi chay thu. Giao thuc dau ra: dong cuoi 'KQ|<MA>|<chi tiet>'. Khong script nao chua khoa/token: khoa di bang TEP
+(doc roi xoa ngay), khong bat nhat ky MSI chi tiet (/l*v). Gia tri chen vao script chi lay tu danh muc (tin cay) hoac do Console tu sinh (hex)."""
+import re
+
+from consolesystem.features.uem import uem_agent_dm as DM
+
+_RE_DIR = re.compile(r"[0-9a-f]{16}")
+SAO_LUU = "sao-luu\\"
+MA_KQ = ("OK", "OK_KHOI_DONG", "DA_CO", "DA_GO", "CO_SAN", "SAI_SHA", "SAI_CHU_KY", "MSI", "LOI")
+
+
+def _q(s):
+    return "'" + str(s).replace("'", "''") + "'"
+
+
+def thu_muc_tam(rid):
+    if not _RE_DIR.fullmatch(rid or ""):
+        raise ValueError("tên thư mục tạm không hợp lệ")
+    return DM.THU_MUC_MAY + "\\" + rid
+
+
+def ps_tham_do():
+    """In 'MAY|<ten may>' va moi agent 'AG|<ma>|<chay|dung|chua>|<phien ban>|<da quan 0/1>' (da quan = co dau Console da cai tren may)."""
+    dong = []
+    for ma, a in DM.DANH_MUC.items():
+        dong.append(f"Doc {_q(ma)} @({_q(a['dich_vu'])}) {_q(a['tep_ban'])}")
+    for ma, a in DM.CHI_NHAN_RA.items():
+        dong.append(f"Doc {_q(ma)} @({','.join(_q(x) for x in a['dich_vu'])}) {_q(a['tep_ban'])}")
+    return ("$ErrorActionPreference = 'SilentlyContinue'\n'MAY|' + $env:COMPUTERNAME\n"
+            "function Doc($id, $dv, $tep) {\n"
+            "  $s = $null; foreach ($n in $dv) { $s = Get-Service -Name $n -ErrorAction SilentlyContinue | Select-Object -First 1; if ($s) { break } }\n"
+            "  $ban = ''; if (Test-Path -LiteralPath $tep) { $ban = (Get-Item -LiteralPath $tep).VersionInfo.ProductVersion }\n"
+            "  $tt = 'chua'; if ($s) { if ($s.Status -eq 'Running') { $tt = 'chay' } else { $tt = 'dung' } } elseif ($ban) { $tt = 'dung' }\n"
+            f"  $mk = [int](Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} ($id + '.ok')))\n"
+            "  'AG|' + $id + '|' + $tt + '|' + $ban + '|' + $mk\n}\n" + "\n".join(dong))
+
+
+def doc_tham_do(out):
+    """(ten_may, {ma: {'tt','ban','da_quan'}}). Dong la bi bo qua."""
+    ten, ag = "", {}
+    for d in (out or "").splitlines():
+        p = d.strip().split("|")
+        if p[0] == "MAY" and len(p) >= 2:
+            ten = p[1][:64]
+        elif p[0] == "AG" and len(p) >= 5 and p[2] in ("chay", "dung", "chua"):
+            ag[p[1]] = {"tt": p[2], "ban": p[3][:32], "da_quan": p[4] == "1"}
+    return ten, ag
+
+
+def ps_chuan_bi(rid):
+    """Tao thu muc tam rieng tren may, KHOA QUYEN (chi SYSTEM + Administrators) truoc khi chep bo cai vao: nguoi dung thuong khong thay duoc tep giua luc chep va chay."""
+    d = thu_muc_tam(rid)
+    return ("$ErrorActionPreference = 'Stop'\n"
+            f"$g = {_q(DM.THU_MUC_MAY)}\nNew-Item -ItemType Directory -Force -Path $g | Out-Null\n"
+            "& icacls.exe $g /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null\n"
+            "if ($LASTEXITCODE -ne 0) { throw 'Không khóa được quyền thư mục tạm (icacls).' }\n"
+            f"$d = {_q(d)}\nNew-Item -ItemType Directory -Path $d | Out-Null\n'KQ|OK|' + $d")
+
+
+def _kiem(tep, sha, hang):
+    """Doan kiem: SHA-256 roi chu ky Authenticode (Valid + dung hang). Sai: XOA tep, in KQ roi dung (return)."""
+    xoa = "Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue"
+    return (f"$f = {_q(tep)}\n"
+            "$h = (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower()\n"
+            f"if ($h -ne {_q(sha)}) {{ {xoa}; 'KQ|SAI_SHA|Bộ cài không khớp SHA-256, đã xóa.'; return }}\n"
+            "$sg = Get-AuthenticodeSignature -LiteralPath $f\n"
+            "$cn = ''; if ($sg.SignerCertificate) { $cn = $sg.SignerCertificate.GetNameInfo('SimpleName', $false) }\n"
+            f"if ($sg.Status -ne 'Valid' -or -not $cn.StartsWith({_q(hang)}, [StringComparison]::OrdinalIgnoreCase)) "
+            f"{{ {xoa}; 'KQ|SAI_CHU_KY|Chữ ký bộ cài không hợp lệ hoặc không đúng hãng, đã xóa.'; return }}\n")
+
+
+def ps_kiem_tep(tep, sha, hang):
+    return "$ErrorActionPreference = 'Stop'\n" + _kiem(tep, sha, hang) + "'KQ|OK|'"
+
+
+def _chan_co_san(a, ma, quan, che_do):
+    """Kiem lai TREN MAY ngay truoc khi lam: agent co san ma Console chua quan (khong co dau 'da quan' va may chu khong xac nhan) -> tu choi."""
+    return (f"$s = Get-Service -Name {_q(a['dich_vu'])} -ErrorAction SilentlyContinue\n"
+            f"$co = [bool]($s -or (Test-Path -LiteralPath {_q(a['tep_ban'])}))\n"
+            f"$mk = Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} {_q(ma + '.ok')})\n"
+            f"$quan = {'$true' if quan else '$false'}\n"
+            "if ($co -and -not $mk -and -not $quan) { 'KQ|CO_SAN|Máy đã có agent không do Console cài; Console không đụng vào.'; return }\n"
+            + ("if ($co) { 'KQ|DA_CO|Đã cài sẵn.'; return }\n" if che_do == "cai" else "") +
+            ("if (-not $co) { 'KQ|DA_GO|Máy không có agent này.'; return }\n" if che_do == "go" else "") +
+            ("if (-not $co) { 'KQ|LOI|Máy chưa cài agent này, không cập nhật được.'; return }\n" if che_do == "nang" else ""))
+
+
+def chan_co_san(ma, quan, che_do):
+    return _chan_co_san(DM.lay(ma), ma, quan, che_do)
+
+
+kiem_doan = _kiem
+
+
+def _dau_ma(ma):
+    return f"$dau = Join-Path {_q(DM.THU_MUC_MAY)} {_q(ma + '.ok')}\n"
+
+
+_CHO_DV = ("$ok = $false\nfor ($i = 0; $i -lt 30 -and -not $ok; $i++) {{ $sv = Get-Service -Name {dv} -ErrorAction SilentlyContinue\n"
+           "  if ($sv -and $sv.Status -ne 'Running') {{ Start-Service -Name {dv} -ErrorAction SilentlyContinue }}\n"
+           "  $sv = Get-Service -Name {dv} -ErrorAction SilentlyContinue; if ($sv -and $sv.Status -eq 'Running') {{ $ok = $true }} else {{ Start-Sleep 2 }} }}\n")
+
+
+def ps_cai_msi(ma, rid, che_do, quan):
+    """Cai/nang cap agent dang MSI: kiem lai SHA + chu ky, (cai moi) doc khoa MSI tu tep roi XOA tep, msiexec /qn (KHONG /l*v), tu khoi dong dich vu, ghi dau 'da quan'."""
+    a = DM.lay(ma)
+    d = thu_muc_tam(rid)
+    tep, tk = d + "\\bo-cai.msi", d + "\\tk.dat"
+    khoa = ""
+    if che_do == "cai" and a["khoa_msi"]:
+        khoa = (f"$t = (Get-Content -LiteralPath {_q(tk)} -Raw).Trim()\nRemove-Item -LiteralPath {_q(tk)} -Force\n"
+                f"$arg = $arg + ' {a['khoa_msi']}=\"' + $t + '\"'\n")
+    arg = a["tham_so_cai"].replace("{TEP}", tep)
+    return ("$ErrorActionPreference = 'Stop'\n" + _chan_co_san(a, ma, quan, che_do) +
+            f"try {{\n{_kiem(tep, a['sha256'], a['hang_ky'])}$arg = {_q(arg)}\n" + khoa +
+            "$p = Start-Process -FilePath msiexec.exe -ArgumentList $arg -Wait -PassThru -WindowStyle Hidden\n$t = $null; $arg = $null\n$c = $p.ExitCode\n"
+            f"if ({_ps_ok(a)} -contains $c) {{\n" + _CHO_DV.format(dv=_q(a["dich_vu"])) +
+            "  if (-not $ok) { 'KQ|LOI|Đã cài nhưng dịch vụ không tự chạy được.'; return }\n"
+            + _dau_ma(ma) + "  Set-Content -LiteralPath $dau -Value (Get-Date -Format s)\n"
+            "  if (@(3010, 1641) -contains $c) { 'KQ|OK_KHOI_DONG|' + $c } else { 'KQ|OK|' + $c }\n"
+            "} else { 'KQ|MSI|' + $c }\n"
+            f"}} finally {{ Remove-Item -LiteralPath {_q(d)} -Recurse -Force -ErrorAction SilentlyContinue }}")
+
+
+def _ps_ok(a):
+    return "@(" + ",".join(str(x) for x in a["ma_thoat_ok"]) + ")"
+
+
+def ps_go(ma, quan):
+    """Go agent: tu choi neu la agent co san; sao luu cau hinh; go bang msiexec /x (MSI) hoac lenh go cua hang (exe); don thu muc con sot; xoa dau 'da quan'."""
+    a = DM.lay(ma)
+    sl = "".join(f"if (Test-Path -LiteralPath {_q(p)}) {{ Copy-Item -LiteralPath {_q(p)} -Destination $sl -Force }}\n" for p in a["sao_luu"])
+    if a["loai"] == "msi":
+        go = ("$g = $null; foreach ($k in 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall') {\n"
+              f"  Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object {{ if ((Get-ItemProperty $_.PSPath).DisplayName -like {_q(a['ten_go'])}) {{ $g = $_.PSChildName }} }} }}\n"
+              "if (-not $g) { 'KQ|LOI|Không tìm thấy mục gỡ cài đặt của agent.'; return }\n"
+              f"$p = Start-Process -FilePath msiexec.exe -ArgumentList ({_q(a['tham_so_go'])}.Replace('{{MA}}', $g)) -Wait -PassThru -WindowStyle Hidden\n$c = $p.ExitCode\n")
+    else:
+        go = ("$u = $null; foreach ($k in 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall') {\n"
+              f"  Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object {{ $x = Get-ItemProperty $_.PSPath; if ($x.DisplayName -like {_q(a['ten_go'])}) {{ $u = $x.UninstallString }} }} }}\n"
+              f"$exe = {_q(a['tep_ban'])}\nif (-not (Test-Path -LiteralPath $exe)) {{ if ($u) {{ $exe = ($u -replace '\"', '') -replace ' --uninstall.*$', '' }} }}\n"
+              f"$p = Start-Process -FilePath $exe -ArgumentList {_q(a['tham_so_go'])} -Wait -PassThru -WindowStyle Hidden\n$c = $p.ExitCode\n"
+              f"Get-Service -Name {_q(a['dich_vu'])} -ErrorAction SilentlyContinue | Where-Object {{ $_.Status -eq 'Running' }} | Stop-Service -Force -ErrorAction SilentlyContinue\n"
+              "Start-Sleep 3\n")
+    don = "".join(
+        f"if (Test-Path -LiteralPath {_q(p)}) {{ if ({'$true' if p == a['don_sau_go'][0] and a['loai'] == 'msi' else '$false'}) {{ if (-not (Get-ChildItem -LiteralPath {_q(p)} -Force -Recurse -File -ErrorAction SilentlyContinue)) {{ Remove-Item -LiteralPath {_q(p)} -Recurse -Force -ErrorAction SilentlyContinue }} }} "
+        f"else {{ Remove-Item -LiteralPath {_q(p)} -Recurse -Force -ErrorAction SilentlyContinue }} }}\n" for p in a["don_sau_go"])
+    return ("$ErrorActionPreference = 'Stop'\n" + _chan_co_san(a, ma, quan, "go") + _dau_ma(ma) +
+            f"$sl = Join-Path {_q(DM.THU_MUC_MAY)} {_q(SAO_LUU + ma)}\nNew-Item -ItemType Directory -Force -Path $sl | Out-Null\n" + sl + go +
+            f"if ({_ps_ok(a)} -contains $c -or $c -eq 1605) {{\n" + don + "  Remove-Item -LiteralPath $dau -Force -ErrorAction SilentlyContinue\n"
+            "  if (@(3010, 1641) -contains $c) { 'KQ|OK_KHOI_DONG|' + $c } else { 'KQ|OK|' + $c }\n} else { 'KQ|MSI|' + $c }")
+
+
+def ps_dau_da_quan(ma, rid):
+    """Sau khi cai bang script rieng (RustDesk): ghi dau 'da quan' va don thu muc tam."""
+    return (_dau_ma(ma) + "Set-Content -LiteralPath $dau -Value (Get-Date -Format s)\n"
+            f"Remove-Item -LiteralPath {_q(thu_muc_tam(rid))} -Recurse -Force -ErrorAction SilentlyContinue\n'KQ|OK|'")
+
+
+def ps_don_tam(rid):
+    return f"Remove-Item -LiteralPath {_q(thu_muc_tam(rid))} -Recurse -Force -ErrorAction SilentlyContinue\n'KQ|OK|'"
+
+
+def doc_kq(out, err=""):
+    """('MA', chi tiet) tu dong 'KQ|...' cuoi cung. Khong co -> ('LOI', loi dep)."""
+    for d in reversed((out or "").splitlines()):
+        p = d.strip().split("|", 2)
+        if p[0] == "KQ" and len(p) >= 2 and p[1] in MA_KQ:
+            return p[1], (p[2] if len(p) > 2 else "")
+    return "LOI", (err or out or "Máy không trả kết quả.").strip()[-300:]
+
+
+# ma loi MSI -> noi dung de hieu (1618 = dang ban: thu lai, khong phai loi that)
+MSI_LOI = {
+    1603: "Bộ cài báo lỗi nghiêm trọng khi cài (mã 1603). Xem nhật ký Windows Installer trên máy.",
+    1618: "Windows đang bận cài phần mềm khác (mã 1618), sẽ thử lại sau.",
+    1619: "Máy không mở được tệp bộ cài (mã 1619).",
+    1620: "Tệp bộ cài hỏng hoặc không đọc được (mã 1620). Máy không bị ảnh hưởng.",
+    1625: "Chính sách của máy chặn việc cài đặt này (mã 1625).",
+    1638: "Đã có phiên bản khác của phần mềm này (mã 1638).",
+}
+
+
+def noi_dung_msi(ma, chi_tiet):
+    try:
+        c = int(str(chi_tiet).split()[0])
+    except (ValueError, IndexError):
+        return "Bộ cài báo lỗi không rõ."
+    return MSI_LOI.get(c, f"Bộ cài báo lỗi (mã {c}).")

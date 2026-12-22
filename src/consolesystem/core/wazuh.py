@@ -1142,6 +1142,27 @@ def trang_thai_agent(ten, mat_khau_api, mo=urllib.request.urlopen):
         return None
 
 
+def xoa_agent_theo_ten(ten, mat_khau_api, mo=urllib.request.urlopen):
+    """Quan ly agent (go agent khoi may): xoa BAN GHI agent ten `ten` o manager (API 55000 loopback). Lich su canh bao o indexer KHONG bi dong toi. Tra (ok, thong_diep): khong co ban ghi = ok."""
+    try:
+        import base64
+        import urllib.parse
+        ctx = ssl.create_default_context(cafile=os.path.join(dir_bi_mat(), "certs", "root-ca.pem"))
+        r = urllib.request.Request("https://127.0.0.1:55000/security/user/authenticate?raw=true", method="POST",
+                                   headers={"Authorization": "Basic " + base64.b64encode(("wazuh:" + mat_khau_api).encode()).decode()})
+        h = {"Authorization": "Bearer " + mo(r, timeout=15, context=ctx).read().decode().strip()}
+        r2 = urllib.request.Request("https://127.0.0.1:55000/agents?select=id&name=" + urllib.parse.quote(ten, safe=""), headers=h)
+        ids = [str(x.get("id")) for x in json.loads(mo(r2, timeout=15, context=ctx).read().decode()).get("data", {}).get("affected_items") or []]
+        ids = [i for i in ids if re.fullmatch(r"\d{3,8}", i) and i != "000"]           # 000 = chinh manager: khong bao gio xoa
+        if not ids:
+            return True, "Manager không có bản ghi agent này."
+        r3 = urllib.request.Request("https://127.0.0.1:55000/agents?status=all&older_than=0s&agents_list=" + ",".join(ids), method="DELETE", headers=h)
+        mo(r3, timeout=30, context=ctx).read()
+        return True, "Đã xóa bản ghi agent ở manager."
+    except (OSError, ValueError, KeyError, AttributeError) as e:
+        return False, "Không xóa được bản ghi agent ở manager: %s" % type(e).__name__
+
+
 # ------------------------------------------------------------------------------------------------- bat / tat (nen) + tien do
 def doc_tien_do():
     try:
