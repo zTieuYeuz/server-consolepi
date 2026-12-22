@@ -1142,8 +1142,8 @@ def trang_thai_agent(ten, mat_khau_api, mo=urllib.request.urlopen):
         return None
 
 
-def xoa_agent_theo_ten(ten, mat_khau_api, mo=urllib.request.urlopen):
-    """Quan ly agent (go agent khoi may): xoa BAN GHI agent ten `ten` o manager (API 55000 loopback). Lich su canh bao o indexer KHONG bi dong toi. Tra (ok, thong_diep): khong co ban ghi = ok."""
+def xoa_agent_theo_ten(ten, mat_khau_api, ip="", mo=urllib.request.urlopen):
+    """Quan ly agent (go agent khoi may): xoa BAN GHI agent ten `ten` o manager (API 55000 loopback). Lich su canh bao o indexer KHONG bi dong toi. ip: neu co, CHI xoa ban ghi co IP trung (chong xoa nham agent cua may khac neu ten bi gia). Tra (ok, thong_diep): khong co ban ghi = ok."""
     try:
         import base64
         import urllib.parse
@@ -1151,8 +1151,11 @@ def xoa_agent_theo_ten(ten, mat_khau_api, mo=urllib.request.urlopen):
         r = urllib.request.Request("https://127.0.0.1:55000/security/user/authenticate?raw=true", method="POST",
                                    headers={"Authorization": "Basic " + base64.b64encode(("wazuh:" + mat_khau_api).encode()).decode()})
         h = {"Authorization": "Bearer " + mo(r, timeout=15, context=ctx).read().decode().strip()}
-        r2 = urllib.request.Request("https://127.0.0.1:55000/agents?select=id&name=" + urllib.parse.quote(ten, safe=""), headers=h)
-        ids = [str(x.get("id")) for x in json.loads(mo(r2, timeout=15, context=ctx).read().decode()).get("data", {}).get("affected_items") or []]
+        r2 = urllib.request.Request("https://127.0.0.1:55000/agents?select=id,ip&name=" + urllib.parse.quote(ten, safe=""), headers=h)
+        thay = json.loads(mo(r2, timeout=15, context=ctx).read().decode()).get("data", {}).get("affected_items") or []
+        ids = [str(x.get("id")) for x in thay if not ip or x.get("ip") == ip]
+        if thay and not ids:
+            return False, "Manager có agent tên này nhưng IP không khớp máy, nên Console không xóa: hãy kiểm tra và xóa tay trong Wazuh."
         ids = [i for i in ids if re.fullmatch(r"\d{3,8}", i) and i != "000"]           # 000 = chinh manager: khong bao gio xoa
         if not ids:
             return True, "Manager không có bản ghi agent này."

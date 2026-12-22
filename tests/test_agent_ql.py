@@ -105,3 +105,45 @@ def test_cai_wazuh_bi_chan_tren_pi(monkeypatch):
     from consolesystem.features.uem import uem_agent_ql as QL
     monkeypatch.setattr(QL, "tren_pi", lambda: True)
     assert "Raspberry Pi" in QL.loi_khong_cai_duoc("wazuh", "cai") and QL.loi_khong_cai_duoc("wazuh", "go") == "" and QL.loi_khong_cai_duoc("rustdesk", "cai") == ""
+
+
+def _mo_gia(du_lieu_agents, xoa):
+    import io
+
+    class Ph(io.BytesIO):
+        pass
+
+    def mo(r, timeout=0, context=None):
+        u, m = r.full_url, r.get_method()
+        if "authenticate" in u:
+            return Ph(b"jwt")
+        if m == "DELETE":
+            xoa.append(u)
+            return Ph(b"{}")
+        return Ph(json.dumps({"data": {"affected_items": du_lieu_agents}}).encode())
+    return mo
+
+
+def test_xoa_ban_ghi_wazuh_chi_dung_ten_da_luu_ip_khop_khong_bao_gio_000(monkeypatch):
+    import ssl
+    from consolesystem.core import wazuh as WZ
+    monkeypatch.setattr(ssl, "create_default_context", lambda **k: None)
+    xoa = []
+    ok, tb = WZ.xoa_agent_theo_ten("PC1", "mk", ip="10.0.0.5", mo=_mo_gia([{"id": "007", "ip": "10.0.0.5"}, {"id": "008", "ip": "10.9.9.9"}], xoa))
+    assert ok and len(xoa) == 1 and xoa[0].endswith("agents_list=007") and "status=all" in xoa[0]
+    xoa.clear()
+    ok, tb = WZ.xoa_agent_theo_ten("PC1", "mk", ip="10.0.0.5", mo=_mo_gia([{"id": "009", "ip": "10.7.7.7"}], xoa))
+    assert not ok and not xoa and "IP không khớp" in tb                    # ten bi gia / IP khac: khong xoa
+    ok, tb = WZ.xoa_agent_theo_ten("manager", "mk", mo=_mo_gia([{"id": "000", "ip": "127.0.0.1"}], xoa))
+    assert ok and not xoa                                                  # 000 la chinh manager
+    ok, tb = WZ.xoa_agent_theo_ten("PC1", "mk", mo=_mo_gia([], xoa))
+    assert ok and not xoa and "không có bản ghi" in tb
+
+
+def test_script_chong_thu_muc_gia_va_dau_gia():
+    from consolesystem.features.uem import uem_agent_ps as PS
+    s = PS.ps_chuan_bi("0123456789abcdef")
+    assert "S-1-5-18" in s and "ReparsePoint" in s and "throw 'Thư mục làm việc" in s and s.index("AnToan $g") < s.index("icacls.exe")
+    for sc in (PS.ps_tham_do(), PS.ps_go("wazuh", False), PS.ps_cai_msi("wazuh", "0123456789abcdef", "nang", False)):
+        assert "AnToan" in sc                                              # dau 'da quan' chi tin khi thu muc an toan
+    assert "AnToan 'C:\\ProgramData\\ConsoleSystem\\agent-ql') -and (Test-Path" in PS.ps_go("rustdesk", False)

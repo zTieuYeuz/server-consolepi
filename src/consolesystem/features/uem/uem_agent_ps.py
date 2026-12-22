@@ -11,6 +11,12 @@ SAO_LUU = "sao-luu\\"
 MA_KQ = ("OK", "OK_KHOI_DONG", "DA_CO", "DA_GO", "CO_SAN", "SAI_SHA", "SAI_CHU_KY", "MSI", "LOI")
 
 
+_AN_TOAN = ("function AnToan($p) { if (-not (Test-Path -LiteralPath $p)) { return $false }\n"
+            "  $i = Get-Item -LiteralPath $p -Force; if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }\n"
+            "  $o = (Get-Acl -LiteralPath $p).GetOwner([System.Security.Principal.SecurityIdentifier]).Value\n"
+            "  return ($o -eq 'S-1-5-18' -or $o -eq 'S-1-5-32-544') }\n")
+
+
 def _q(s):
     return "'" + str(s).replace("'", "''") + "'"
 
@@ -28,12 +34,12 @@ def ps_tham_do():
         dong.append(f"Doc {_q(ma)} @({_q(a['dich_vu'])}) {_q(a['tep_ban'])}")
     for ma, a in DM.CHI_NHAN_RA.items():
         dong.append(f"Doc {_q(ma)} @({','.join(_q(x) for x in a['dich_vu'])}) {_q(a['tep_ban'])}")
-    return ("$ErrorActionPreference = 'SilentlyContinue'\n'MAY|' + $env:COMPUTERNAME\n"
+    return ("$ErrorActionPreference = 'SilentlyContinue'\n'MAY|' + $env:COMPUTERNAME\n" + _AN_TOAN +
             "function Doc($id, $dv, $tep) {\n"
             "  $s = $null; foreach ($n in $dv) { $s = Get-Service -Name $n -ErrorAction SilentlyContinue | Select-Object -First 1; if ($s) { break } }\n"
             "  $ban = ''; if (Test-Path -LiteralPath $tep) { $ban = (Get-Item -LiteralPath $tep).VersionInfo.ProductVersion }\n"
             "  $tt = 'chua'; if ($s) { if ($s.Status -eq 'Running') { $tt = 'chay' } else { $tt = 'dung' } } elseif ($ban) { $tt = 'dung' }\n"
-            f"  $mk = [int](Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} ($id + '.ok')))\n"
+            f"  $mk = 0; if (AnToan {_q(DM.THU_MUC_MAY)}) {{ $mk = [int](Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} ($id + '.ok'))) }}\n"
             "  'AG|' + $id + '|' + $tt + '|' + $ban + '|' + $mk\n}\n" + "\n".join(dong))
 
 
@@ -49,14 +55,20 @@ def doc_tham_do(out):
     return ten, ag
 
 
-def ps_chuan_bi(rid):
-    """Tao thu muc tam rieng tren may, KHOA QUYEN (chi SYSTEM + Administrators) truoc khi chep bo cai vao: nguoi dung thuong khong thay duoc tep giua luc chep va chay."""
-    d = thu_muc_tam(rid)
-    return ("$ErrorActionPreference = 'Stop'\n"
-            f"$g = {_q(DM.THU_MUC_MAY)}\nNew-Item -ItemType Directory -Force -Path $g | Out-Null\n"
+def _khoa_goc():
+    """Dam bao thu muc goc cua Console tren may co that, chu so huu SYSTEM/Administrators, khong phai lien ket, quyen chi SYSTEM + Administrators. Sai: throw (dung)."""
+    return (f"$g = {_q(DM.THU_MUC_MAY)}\n"
+            "if (Test-Path -LiteralPath $g) { if (-not (AnToan $g)) { throw 'Thư mục làm việc của Console trên máy có chủ sở hữu lạ hoặc là liên kết, dừng.' } }\n"
+            "else { New-Item -ItemType Directory -Path $g | Out-Null }\n"
             "& icacls.exe $g /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null\n"
             "if ($LASTEXITCODE -ne 0) { throw 'Không khóa được quyền thư mục tạm (icacls).' }\n"
-            f"$d = {_q(d)}\nNew-Item -ItemType Directory -Path $d | Out-Null\n'KQ|OK|' + $d")
+            "if (-not (AnToan $g)) { throw 'Thư mục làm việc của Console không an toàn sau khi khóa quyền, dừng.' }\n")
+
+
+def ps_chuan_bi(rid):
+    """Tao thu muc tam rieng tren may, KHOA QUYEN truoc khi chep bo cai vao. Thu muc cha co san ma chu so huu la nguoi khac / la lien ket: DUNG (nguoi dung thuong
+    khong the dat chu so huu la SYSTEM). Khong dua vao dau .ok neu thu muc khong an toan."""
+    return ("$ErrorActionPreference = 'Stop'\n" + _AN_TOAN + _khoa_goc() + f"$d = {_q(thu_muc_tam(rid))}\nNew-Item -ItemType Directory -Path $d | Out-Null\n'KQ|OK|' + $d")
 
 
 def _kiem(tep, sha, hang):
@@ -79,7 +91,8 @@ def _chan_co_san(a, ma, quan, che_do):
     """Kiem lai TREN MAY ngay truoc khi lam: agent co san ma Console chua quan (khong co dau 'da quan' va may chu khong xac nhan) -> tu choi."""
     return (f"$s = Get-Service -Name {_q(a['dich_vu'])} -ErrorAction SilentlyContinue\n"
             f"$co = [bool]($s -or (Test-Path -LiteralPath {_q(a['tep_ban'])}))\n"
-            f"$mk = Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} {_q(ma + '.ok')})\n"
+            + _AN_TOAN +
+            f"$mk = (AnToan {_q(DM.THU_MUC_MAY)}) -and (Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} {_q(ma + '.ok')}))\n"
             f"$quan = {'$true' if quan else '$false'}\n"
             "if ($co -and -not $mk -and -not $quan) { 'KQ|CO_SAN|Máy đã có agent không do Console cài; Console không đụng vào.'; return }\n"
             + ("if ($co) { 'KQ|DA_CO|Đã cài sẵn.'; return }\n" if che_do == "cai" else "") +
@@ -147,7 +160,7 @@ def ps_go(ma, quan):
     don = "".join(
         f"if (Test-Path -LiteralPath {_q(p)}) {{ if ({'$true' if p == a['don_sau_go'][0] and a['loai'] == 'msi' else '$false'}) {{ if (-not (Get-ChildItem -LiteralPath {_q(p)} -Force -Recurse -File -ErrorAction SilentlyContinue)) {{ Remove-Item -LiteralPath {_q(p)} -Recurse -Force -ErrorAction SilentlyContinue }} }} "
         f"else {{ Remove-Item -LiteralPath {_q(p)} -Recurse -Force -ErrorAction SilentlyContinue }} }}\n" for p in a["don_sau_go"])
-    return ("$ErrorActionPreference = 'Stop'\n" + _chan_co_san(a, ma, quan, "go") + _dau_ma(ma) +
+    return ("$ErrorActionPreference = 'Stop'\n" + _chan_co_san(a, ma, quan, "go") + _khoa_goc() + _dau_ma(ma) +
             f"$sl = Join-Path {_q(DM.THU_MUC_MAY)} {_q(SAO_LUU + ma)}\nNew-Item -ItemType Directory -Force -Path $sl | Out-Null\n" + sl + go +
             f"if ({_ps_ok(a)} -contains $c -or $c -eq 1605) {{\n" + don + "  Remove-Item -LiteralPath $dau -Force -ErrorAction SilentlyContinue\n"
             "  if (@(3010, 1641) -contains $c) { 'KQ|OK_KHOI_DONG|' + $c } else { 'KQ|OK|' + $c }\n} else { 'KQ|MSI|' + $c }")
@@ -155,7 +168,7 @@ def ps_go(ma, quan):
 
 def ps_dau_da_quan(ma, rid):
     """Sau khi cai bang script rieng (RustDesk): ghi dau 'da quan' va don thu muc tam."""
-    return (_dau_ma(ma) + "Set-Content -LiteralPath $dau -Value (Get-Date -Format s)\n"
+    return ("$ErrorActionPreference = 'Stop'\n" + _AN_TOAN + _khoa_goc() + _dau_ma(ma) + "Set-Content -LiteralPath $dau -Value (Get-Date -Format s)\n"
             f"Remove-Item -LiteralPath {_q(thu_muc_tam(rid))} -Recurse -Force -ErrorAction SilentlyContinue\n'KQ|OK|'")
 
 

@@ -295,7 +295,9 @@ def _doi_chieu(ma, kq, ct, viec, ten_may, ban_moi=""):
 
 
 def _cap_nhat_sau(may_id, ma, viec, ten_may_ps, ban_moi):
+    """Ghi so sach sau khi lam xong. Ten agent Wazuh o manager = ten may LUC CAI (luu o may chu); khi go dung ten da luu, KHONG tin ten may tram khai luc go."""
     a = DM.lay(ma)
+    cu = (_doc()["quan"].get(may_id) or {}).get(ma) or {}
     if viec == "go":
         _sua(lambda d: (d["quan"].get(may_id) or {}).pop(ma, None))
         _sua(lambda d: ((d["tt"].get(may_id) or {}).get("ag") or {}).__setitem__(ma, {"tt": "chua", "ban": "", "da_quan": False}))
@@ -304,11 +306,15 @@ def _cap_nhat_sau(may_id, ma, viec, ten_may_ps, ban_moi):
             cfg = RD.doc_cfg()
             if cfg["may"].pop(may_id, None) is not None:
                 RD.luu_cfg(cfg)
-        if ma == "wazuh" and ten_may_ps:
+        if ma == "wazuh":
+            if not cu.get("ten_agent"):
+                return False, "Console không biết tên agent đã ghi danh ở manager, hãy xóa tay bản ghi trong Wazuh."
             from consolesystem.core import wazuh as WZ
-            return WZ.xoa_agent_theo_ten(ten_may_ps, WZ.bao_dam_bi_mat()["WAZUH_MANAGER_API_PASSWORD"])
+            ip = (DL.tim(DL.MAY.doc(), may_id) or {}).get("ip", "")
+            return WZ.xoa_agent_theo_ten(cu["ten_agent"], WZ.bao_dam_bi_mat()["WAZUH_MANAGER_API_PASSWORD"], ip=ip)
         return True, ""
-    _sua(lambda d: d["quan"].setdefault(may_id, {}).__setitem__(ma, {"ban": ban_moi or a["ban"], "luc": time.time()}))
+    ten_agent = cu.get("ten_agent") or ten_may_ps
+    _sua(lambda d: d["quan"].setdefault(may_id, {}).__setitem__(ma, {"ban": ban_moi or a["ban"], "luc": time.time(), "ten_agent": ten_agent}))
     _sua(lambda d: d["tt"].setdefault(may_id, {"ten": ten_may_ps, "luc": time.time(), "ag": {}}).setdefault("ag", {}).__setitem__(
         ma, {"tt": "chay", "ban": a["ban"], "da_quan": True}))
     return True, ""
@@ -348,10 +354,10 @@ def _lam_mot(c, m, ma, viec, nguoi):
             if not ok:
                 tb += " Lưu ý: " + canh
         return tt, tb
-    return _cai(c, m, ma, viec, quan)
+    return _cai(c, m, ma, viec, quan, ten_ps)
 
 
-def _cai(c, m, ma, viec, quan):
+def _cai(c, m, ma, viec, quan, ten_ps=""):
     a = DM.lay(ma)
     mid = m["id"]
     bo_cai, loi = bao_dam_bo_cai(ma)
@@ -379,11 +385,11 @@ def _cai(c, m, ma, viec, quan):
                 f.write(token)
             c.copy(tk_local, d_may + "\\tk.dat")
         if ma == "rustdesk":
-            return _cai_rustdesk(m, a, rid, tep_may, viec, quan)
+            return _cai_rustdesk(m, a, rid, tep_may, viec, quan, ten_ps)
         kq, ct = _ket_qua_ps(*_chay(mid, PS.ps_cai_msi(ma, rid, viec, quan)), bi_mat=mat)
         tt, tb = _doi_chieu(ma, kq, ct, viec, "", a["ban"])
         if tt == "da_lam":
-            _cap_nhat_sau(mid, ma, viec, "", a["ban"])
+            _cap_nhat_sau(mid, ma, viec, ten_ps, a["ban"])
         return tt, tb
     except RuntimeError as e:
         return "loi", sach(str(e), *mat)
@@ -396,7 +402,7 @@ def _cai(c, m, ma, viec, quan):
             _bo_qua(e)
 
 
-def _cai_rustdesk(m, a, rid, tep_may, viec, quan):
+def _cai_rustdesk(m, a, rid, tep_may, viec, quan, ten_ps=""):
     """RustDesk: dung lai integrations/rustdesk_may_chu.cai_va_ghi (may chu, khoa, mat khau) voi bo cai da gui + kiem tren may."""
     from consolesystem.integrations import rustdesk_may_chu as RD
     mid = m["id"]
@@ -413,7 +419,7 @@ def _cai_rustdesk(m, a, rid, tep_may, viec, quan):
     kq, ct = _ket_qua_ps(raw.get("out", ""), raw.get("err", ""), bi_mat)
     if ok:
         _chay(mid, PS.ps_dau_da_quan("rustdesk", rid), 120)
-        _cap_nhat_sau(mid, "rustdesk", viec, "", a["ban"])
+        _cap_nhat_sau(mid, "rustdesk", viec, ten_ps, a["ban"])
         return "da_lam", "%s RustDesk xong (bản %s)." % (TEN_VIEC[viec], a["ban"])
     if kq in ("CO_SAN", "DA_CO", "SAI_SHA", "SAI_CHU_KY"):
         return _doi_chieu("rustdesk", kq, ct, viec, "")

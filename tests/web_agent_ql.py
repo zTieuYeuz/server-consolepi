@@ -54,7 +54,7 @@ def _khoa(m):
 
 QL.XIN_KHOA["wazuh"] = _khoa
 WZ.bao_dam_bi_mat = lambda: {"WAZUH_MANAGER_API_PASSWORD": "mat-khau-api-bi-mat"}
-WZ.xoa_agent_theo_ten = lambda ten, mk: (DEM["xoa_manager"].append(ten), (True, "Đã xóa bản ghi agent ở manager."))[1]
+WZ.xoa_agent_theo_ten = lambda ten, mk, ip="": (DEM["xoa_manager"].append((ten, ip)), (True, "Đã xóa bản ghi agent ở manager."))[1]
 RD._may_chu = lambda host=None, relay=None, khoa=None: {"host": "rd.test", "khoa": "K" * 43 + "=", "ghi": "N", "hw": "Y", "rv": "rd.test:21116", "id": "rd.test", "relay": "rd.test"}
 RD.mk_chung = lambda: MK_RD
 RD.dia_chi = lambda: {"id": "rd.test:21116", "relay": "rd.test:21117", "cong_id": 21116, "cong_relay": 21117}
@@ -105,7 +105,7 @@ def xu_ly(mid, j):
             v = x.get(ma)
             d.append("AG|%s|%s|%s|%d" % (ma, "chua" if v is None else ("chay" if v["chay"] else "dung"), (v or {}).get("ban", ""), int(ma in x["marker"])))
         return "\n".join(d), ""
-    if "icacls.exe" in s:
+    if "icacls.exe" in s and re.search(r"\$d = '([^']+)'", s):
         SU_KIEN.append("prep")
         x["dirs"].add(re.search(r"\$d = '([^']+)'", s).group(1))
         return "KQ|OK|" + re.search(r"\$d = '([^']+)'", s).group(1), ""
@@ -409,7 +409,7 @@ kq["bat_lai_hoi_tinh_trang_that_khong_cai_chong"] = s["may"]["m10"]["tt"] == "da
 DEM["xoa_manager"].clear()
 dot, bo, loi = QL.bat_dau("wazuh", "go", ["m1"], "qa1")
 s = cho(dot)
-kq["go_wazuh_xoa_ban_ghi_manager"] = s["may"]["m1"]["tt"] == "da_lam" and MAQ["m1"]["wazuh"] is None and DEM["xoa_manager"] == ["M1"] and "wazuh" not in QL._doc()["quan"].get("m1", {})
+kq["go_wazuh_xoa_ban_ghi_manager"] = s["may"]["m1"]["tt"] == "da_lam" and MAQ["m1"]["wazuh"] is None and DEM["xoa_manager"] == [("M1", "10.9.9.1")] and "wazuh" not in QL._doc()["quan"].get("m1", {})
 kq["go_khong_dung_lich_su_canh_bao"] = not hasattr(WZ, "xoa_lich_su_canh_bao")
 dot, bo, loi = QL.bat_dau("rustdesk", "go", ["m6"], "qa1")
 s = cho(dot)
