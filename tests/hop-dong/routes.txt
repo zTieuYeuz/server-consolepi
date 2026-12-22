@@ -4,6 +4,7 @@
 /_auth-giamsat	GET	nginx_auth_giamsat
 /_auth-wazuh	GET	nginx_auth_wazuh
 /_auth-wazuh-doi	GET	nginx_auth_wazuh_doi
+/_auth-zabbix	GET	nginx_auth_zabbix
 /_frigate-cau-hinh	GET	frigate_cau_hinh
 /api/send-keys	POST	api_send_keys
 /api/status	GET	api_status
@@ -193,6 +194,9 @@
 /he-thong-dich-vu/wazuh/syslog-tat	POST	wazuh_syslog_tat
 /he-thong-dich-vu/wazuh/tat	POST	wazuh_tat
 /he-thong-dich-vu/wazuh/ten-phu	POST	wazuh_ten_phu
+/he-thong-dich-vu/zabbix/bat	POST	zabbix_bat
+/he-thong-dich-vu/zabbix/go	POST	zabbix_go
+/he-thong-dich-vu/zabbix/tat	POST	zabbix_tat
 /healthz	GET	healthz
 /kho-trung-tam	GET	deployos_kho
 /khoa-may	GET,POST	khoa_may_trang
@@ -492,3 +496,4 @@
 /wifi-rescan	POST	wifi_rescan
 /wifi-status	GET	wifi_status
 /wifi/api/xem-mat-khau-ap	POST	wifi_xem_mat_khau_ap
+/zabbix	GET	zabbix_vao

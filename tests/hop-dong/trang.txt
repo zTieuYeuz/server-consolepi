@@ -1,6 +1,7 @@
 /	200	text/html	~
 /_auth	200	text/html	6d644ca46c
 /_auth-frigate	401	text/html	59402c331d
+/_auth-zabbix	401	text/html	59402c331d
 /_auth-giamsat	401	text/html	59402c331d
 /_auth-wazuh	401	text/html	59402c331d
 /_auth-wazuh-doi	403	text/html	59402c331d

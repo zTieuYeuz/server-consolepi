@@ -106,7 +106,8 @@ def bat():
 def dang_xuat_sau_bat():
     """Phien vua bam bat Wazuh/Camera: viec nen xong va tot -> dang xuat kem thong bao; con chay -> None; loi -> bo dau (trang hien loi nhu cu)."""
     from consolesystem.core import frigate as FG
-    for khoa, dv, ly_do in (("wz_cho_bat", WZ, "wazuh-xong"), ("fg_cho_bat", FG, "camera-xong")):
+    from consolesystem.core import zabbix as ZB
+    for khoa, dv, ly_do in (("wz_cho_bat", WZ, "wazuh-xong"), ("fg_cho_bat", FG, "camera-xong"), ("zb_cho_bat", ZB, "zabbix-xong")):
         if not session.get(khoa):
             continue
         td = dv.doc_tien_do()

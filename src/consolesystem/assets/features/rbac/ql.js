@@ -270,6 +270,7 @@
             var q = (r.quyen || {})[cn.id] || {}, m = r.super_admin ? 'toan' : (q.muc || 'khong');
             ul.appendChild(h('li', {}, h('span', {}, tenHienThi(cn), q.nguon && !r.super_admin ? h('small', { text: 'Từ nhóm: ' + q.nguon }) : null), tag(MUC[m], m === 'toan' ? 'nhan' : (m === 'xem' ? 'xanh' : ''))));
             if (cn.id === 'camera' && m === 'toan' && !r.super_admin) ul.appendChild(h('li', {}, h('span', { text: 'Camera được xem: ' + ((r.camera || []).map(function (c) { var x = (ST.dm.camera || []).filter(function (y) { return y.id === c; })[0]; return x ? x.ten : c; }).join(', ') || 'chưa tick camera nào') })));
+            if (cn.id === 'zabbix' && m === 'toan' && !r.super_admin) ul.appendChild(h('li', {}, h('span', { text: 'Nhóm máy Zabbix được xem: ' + ((r.zabbix || []).map(function (c) { var x = (ST.dm.zabbix || []).filter(function (y) { return y.id === c; })[0]; return x ? x.ten : c; }).join(', ') || 'chưa tick nhóm máy nào') })));
             (ST.dm.tuy_chon || []).filter(function (t) { return t.thuoc === cn.id && (r.tuy_chon || {})[t.id] != null; }).forEach(function (t) { ul.appendChild(h('li', {}, h('span', {}, t.ten), tag(r.tuy_chon[t.id] || r.super_admin ? 'Có' : 'Không', r.tuy_chon[t.id] ? 'nhan' : ''))); });
           });
         });
@@ -342,7 +343,7 @@
   function trangVaiTro(root) {
     var sel = null, ban = null, dirty = false, meUid = null;
     function goc() { return ST.vt.filter(function (r) { return r.rid === sel; })[0]; }
-    function chonNhom(rid) { sel = rid; var g = goc(); ban = g ? JSON.parse(JSON.stringify({ ten: g.ten, mo_ta: g.mo_ta, quyen: g.quyen || {}, tuy_chon: g.tuy_chon || {}, camera: g.camera || [] })) : null; dirty = false; veDS(); veCT(); }
+    function chonNhom(rid) { sel = rid; var g = goc(); ban = g ? JSON.parse(JSON.stringify({ ten: g.ten, mo_ta: g.mo_ta, quyen: g.quyen || {}, tuy_chon: g.tuy_chon || {}, camera: g.camera || [], zabbix: g.zabbix || [] })) : null; dirty = false; veDS(); veCT(); }
     function veDS() {
       xoaCon(ST.ds);
       ST.vt.forEach(function (r) {
@@ -424,6 +425,17 @@
       });
       return phu;
     }
+    function oZabbix() {   /* tick NHOM MAY Zabbix duoc xem (luu theo ma); nhom da tick nhung khong con trong Zabbix van hien de bo tick */
+      var phu = h('div', { class: 'ql-cn-phu', role: 'group', 'aria-label': 'Nhóm máy Zabbix được xem', data: { conCua: 'zabbix' } }), ds = (ST.dm.zabbix || []).slice();
+      ban.zabbix.forEach(function (c) { if (!ds.some(function (x) { return x.id === c; })) ds.push({ id: c, ten: 'Nhóm đã xóa (mã ' + c + ')' }); });
+      if (!ds.length) phu.appendChild(h('span', { class: 'ql-cn-gc', text: 'Chưa có nhóm máy. Bật Zabbix ở Hệ thống dịch vụ rồi tạo nhóm máy trong mục Zabbix.' }));
+      else if (ST.dm.zabbix_doc_duoc === false) phu.appendChild(h('span', { class: 'ql-cn-gc', text: 'Zabbix đang tắt: đây là danh sách nhóm máy nhớ lần gần nhất.' }));
+      ds.forEach(function (c) {
+        var cb = h('input', { type: 'checkbox', checked: ban.zabbix.indexOf(c.id) >= 0, on: { change: function () { ban.zabbix = ban.zabbix.filter(function (x) { return x !== c.id; }); if (cb.checked) ban.zabbix.push(c.id); markDirty(); } } });
+        phu.appendChild(h('label', { class: 'ql-tuy-chon' }, cb, h('span', { text: c.ten })));
+      });
+      return phu;
+    }
     function dong(cn, con) {
       var r = h('div', { class: 'ql-cn' + (con ? ' con' : '') }, h('div', { style: 'min-width:0' }, h('span', { class: 'ql-cn-ten', text: cn.ten }), cn.ghi_chu ? h('span', { class: 'ql-cn-gc', text: cn.ghi_chu }) : null), bo3(cn));
       var tcs = (ST.dm.tuy_chon || []).filter(function (t) { return t.thuoc === cn.id; });
@@ -432,10 +444,11 @@
         var canh = h('div', { class: 'msg warn', style: 'margin:0', hidden: !ban.tuy_chon[t.id], text: t.canh_bao || '' });
         phu.appendChild(h('label', { class: 'ql-tuy-chon' }, cb, h('span', { text: t.ten }))); phu.appendChild(canh); }); r.appendChild(phu); }
       if (cn.id === 'camera') r.appendChild(oCamera());
+      if (cn.id === 'zabbix') r.appendChild(oZabbix());
       return r;
     }
     function luu() {
-      var go = function () { api('POST', QL + 'nhom-vai-tro/' + encodeURIComponent(sel) + '/luu', { ten: ban.ten, mo_ta: ban.mo_ta, quyen: ban.quyen, tuy_chon: ban.tuy_chon, camera: ban.camera }).then(function (r) { if (!r.ok) return toast(r.loi, true); toast('Đã lưu nhóm “' + ban.ten + '”.'); dirty = false; lai(sel); }); };
+      var go = function () { api('POST', QL + 'nhom-vai-tro/' + encodeURIComponent(sel) + '/luu', { ten: ban.ten, mo_ta: ban.mo_ta, quyen: ban.quyen, tuy_chon: ban.tuy_chon, camera: ban.camera, zabbix: ban.zabbix }).then(function (r) { if (!r.ok) return toast(r.loi, true); toast('Đã lưu nhóm “' + ban.ten + '”.'); dirty = false; lai(sel); }); };
       if (chuaMinh()) popup({ tieude: 'Nhóm này đang áp cho chính bạn', mota: 'Nếu hạ quyền, bạn có thể mất quyền vào chức năng đang dùng (kể cả trang này nếu không phải Super Admin). Tiếp tục lưu?', than: h('div'), nut: 'Lưu nhóm', nguy: true, huy: 'Quay lại', gui: null, xong: go });
       else go();
     }

@@ -103,6 +103,7 @@ NAV_ITEMS = [
         ("/giam-sat", "Giám sát", "📈"),
         ("/wazuh-vao", "Wazuh", "🛡️"),
         ("/camera", "Camera", "📷"),
+        ("/zabbix", "Zabbix", "📊"),
     ]),
 
     ("nhom", "Quản lý người dùng", "👥", [          # 2.0.10 : 3 tab quản lý chỉ người có quyền thấy (lọc theo quyền thật trong _nav_cho)
@@ -140,10 +141,12 @@ def _nav_cho(nc):
     wz_bat = WZ.dang_bat()
     from consolesystem.core import frigate as FG
     fg_bat = FG.dang_bat()
+    from consolesystem.core import zabbix as ZBX
+    zb_bat = ZBX.dang_bat()
     kq = []
     for m in NAV_ITEMS:
         if m[0] == "nhom":
-            con = [c for c in m[3] if (c[0] != "/giam-sat" or gs_bat) and (c[0] != "/wazuh-vao" or wz_bat) and (c[0] != "/camera" or fg_bat) and thay(c[0])]
+            con = [c for c in m[3] if (c[0] != "/giam-sat" or gs_bat) and (c[0] != "/wazuh-vao" or wz_bat) and (c[0] != "/camera" or fg_bat) and (c[0] != "/zabbix" or zb_bat) and thay(c[0])]
             if con:
                 kq.append(m[:3] + (con,))
         elif thay(m[0]):
@@ -492,7 +495,7 @@ _SVG = {
 
 # Icon cho tung muc menu (theo duong dan). Muc nao khong co thi dung "doc".
 ICON_MUC = {
-    "/": "home", "/camera": "cam", "nhom:Kết nối vào Console": "radar", "/wifi": "wifi", "/bluetooth": "bt",
+    "/": "home", "/camera": "cam", "/zabbix": "radar", "nhom:Kết nối vào Console": "radar", "/wifi": "wifi", "/bluetooth": "bt",
     "/remote": "globe", "nhom:Kết nối thiết bị": "plug", "nhom:Công cụ hệ thống": "net", "/phien": "list",
     "/console": "term", "/terminal": "kbd", "/ssh": "key", "/direct": "link", "/remote-desktop": "pc", "/phien?tab=rdp": "pc", "/deployos/trienkhai": "send", "nhom:Quản lý máy trạm": "pc", "/uem": "home", "/uem/may": "pc", "/uem/phan-mem": "box",
     "/uem/bao-mat": "key", "/uem/trien-khai": "send", "/uem/cap-nhat-windows": "refresh", "/uem/quan-ly-agent": "box", "/uem/profiles": "list", "/uem/bao-cao": "doc", "/uem/quan-tri": "set", "/kho-trung-tam": "box",

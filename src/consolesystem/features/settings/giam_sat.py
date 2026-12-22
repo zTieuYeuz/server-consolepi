@@ -18,6 +18,7 @@ def _form(hanh_dong, nut, cls="btn"):
 
 def trang(msg="", ok=True, them=""):
     from consolesystem.features.settings import camera_trang as CT
+    from consolesystem.features.settings import zabbix_trang as ZT
     from consolesystem.features.settings import wazuh_trang as WT
     t = GS.trang_thai()
     m = '<div class="msg %s">%s</div>' % ("ok" if ok else "err", _E(msg)) if msg else ""
@@ -40,7 +41,7 @@ def trang(msg="", ok=True, them=""):
         nut = _form("bat", "Bật Giám sát") if not ly else ""
         ghi = ('<div class="msg err">Chưa bật được:<ul>%s</ul></div>' % "".join("<li>%s</li>" % _E(x) for x in ly)) if ly and not td.get("dang") else ""
     return render_page(m + WT.the(them) + f"""<div class="card"><h3>Giám sát (Uptime Kuma) · chỉ Super Admin</h3>
-<p>{tt}</p>{ghi}<p>{nut}</p></div>""" + CT.the(), active="/he-thong-dich-vu", title="Tổng quan dịch vụ")
+<p>{tt}</p>{ghi}<p>{nut}</p></div>""" + CT.the() + ZT.the(), active="/he-thong-dich-vu", title="Tổng quan dịch vụ")
 
 
 def xem():

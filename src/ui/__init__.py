@@ -37,6 +37,7 @@ from consolesystem.features.settings.truy_cap_ngoai import register_truy_cap_ngo
 from consolesystem.features.settings.giam_sat import register_giam_sat   # noqa: F401,E402  (2.0.16)
 from consolesystem.features.settings.wazuh_trang import register_wazuh   # noqa: F401,E402  (2.1.0)
 from consolesystem.features.settings.camera_trang import register_camera   # noqa: F401,E402  (2.1.3)
+from consolesystem.features.settings.zabbix_trang import register_zabbix   # noqa: F401,E402  (2.1.4)
 from consolesystem.features.terminal.serial_may_khach import register_serial_may_khach   # noqa: F401,E402  (2.0.15)
 
 
@@ -79,5 +80,6 @@ def register_all(app):
     register_giam_sat(app)
     register_wazuh(app)
     register_camera(app)
+    register_zabbix(app)
     register_serial_may_khach(app)
     return app
