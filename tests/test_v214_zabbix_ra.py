@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(GOC, "src"))
 sys.path.insert(0, os.path.dirname(__file__))
 
 from consolesystem.core import zabbix as Z  # noqa: E402
-from test_v214_zabbix import HOST, ZabbixGia, _cookie, _nhom, app, kho, zb  # noqa: E402,F401
+from test_v214_zabbix import HOST, _cookie, _nhom, app, kho, zb  # noqa: E402,F401
 from test_v2011_rdp_phien import ENV  # noqa: E402,F401
 from test_v2100_wazuh_chuyen_phien import _dn_mfa  # noqa: E402
 
@@ -161,7 +161,6 @@ def test_cong_doc_cookie_do_nginx_chuyen_chu_khong_doc_cookie_goc(app, kho, zb):
 
 def test_lui_ban_thanh_cong_xoa_dump_truoc_nang_cap_khong_de_lot_vao_goi_sao_luu(tmp_path, monkeypatch):
     """data/zabbix/truoc-nang-cap.dump la ban sao CA CSDL: lui ban xong ma de lai thi moi goi sao luu sau do (chup ca data/) chep them mot ban nua."""
-    from test_v214_zabbix import dk as _dk          # noqa: F401  (fixture)
     from consolesystem.core import zabbix_quyen as ZQ
     monkeypatch.setattr(Z.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
     monkeypatch.setattr(Z.DD, "GOC", str(tmp_path))
