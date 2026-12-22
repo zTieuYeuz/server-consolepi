@@ -56,8 +56,8 @@
 .ql-ma-tran { border:1px solid var(--vien); border-radius:14px; overflow:hidden; background:var(--the); }
 .ql-nhom-cn { background:var(--hang-nen); padding:10px 16px; font-weight:700; font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:var(--chu-mo); border-top:1px solid var(--vien); }
 .ql-nhom-cn:first-child { border-top:0; }
+.ql-cn-phu[hidden] { display:none; }
 .ql-cn { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 16px; align-items:center; padding:12px 16px; border-top:1px solid var(--vien); }
-.ql-nhom-cn + .ql-cn { border-top:0; }
 .ql-cn.con { padding-left:34px; background:var(--hang-hover); }
 .ql-cn .ql-cn-ten { font-weight:600; overflow-wrap:anywhere; } .ql-cn .ql-cn-gc { grid-column:1; color:var(--chu-mo); font-size:13px; margin-top:2px; font-weight:400; display:block; }
 .ql-muc3 { display:inline-flex; border:1px solid var(--vien-ro); border-radius:10px; overflow:hidden; }
@@ -73,7 +73,8 @@
 .ql-tuy-chon input { width:20px; height:20px; margin:1px 0 0; accent-color:var(--nhan); flex:none; }
 .ql-gap { width:100%; text-align:left; background:var(--hang-nen); border:0; border-top:1px solid var(--vien); color:var(--chu); cursor:pointer; font:inherit; font-weight:700; padding:12px 16px; min-height:48px; display:flex; align-items:center; gap:10px; border-radius:0; }
 .ql-gap:hover { background:var(--the-noi); } .ql-gap .mui { transition:transform .15s; flex:none; } .ql-gap[aria-expanded=true] .mui { transform:rotate(90deg); }
-.ql-gap .ql-tag { margin-left:auto; } .ql-gap-than[hidden] { display:none; }
+.ql-gap.ql-nhom-cn { font-size:13px; color:var(--chu-mo); } .ql-gap:focus-visible { outline:2px solid var(--nhan); outline-offset:-2px; }
+.ql-gap .ql-tag { margin-left:auto; text-transform:none; letter-spacing:0; } .ql-gap-than[hidden] { display:none; }
 .ql-thanh-luu { position:sticky; bottom:12px; z-index:4; display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; padding:12px 14px; background:var(--the-noi); border:1px solid var(--vien-ro); border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
 .ql-thanh-luu .ql-dirty { color:var(--vang); font-weight:600; font-size:13.5px; } .ql-thanh-luu .sp { flex:1; }
 .ql-co-dinh { margin-top:14px; }

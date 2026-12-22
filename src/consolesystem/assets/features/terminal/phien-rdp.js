@@ -90,9 +90,8 @@
   /* ---------- danh sách ---------- */
   function taiLai(){
     trangThai();
-    if (window.CSPhienTaiLai) try { window.CSPhienTaiLai(); } catch(e){}
     return api('/phien/api/ds?loai=rdp').then(function(d){
-      DS = (d.phien || []).filter(function(p){ return p.loai === 'rdp'; });
+      DS = d.phien || [];
       NHOM = d.nhom || []; NHOM_DEM = d.nhom_dem || {}; veDs();
     }).catch(function(){ bao('Không tải được danh sách máy. Kiểm tra kết nối rồi tải lại trang.', 'err'); });
   }
@@ -331,13 +330,18 @@
   function buoc(n){ [1, 2, 3].forEach(function(i){ $('rd-csv-b' + i).hidden = i !== n; });
     $('rd-csv-ok').hidden = n !== 2; $('rd-csv-lai').hidden = n !== 2; $('rd-csv-dong').textContent = n === 3 ? 'Đóng' : 'Hủy'; }
   function loiCsv(t){ var e = $('rd-csv-loi'); e.textContent = t || ''; e.hidden = !t; }
-  function moCsv(){ FILE = null; KQ = null; $('rd-csv-file').value = ''; loiCsv(''); buoc(1); moPop($('rd-pop-csv')); $('rd-csv-file').focus(); }
+  var BEN = 'rdp';   /* hop nhap CSV dung chung cho hai tab; may chu chi nhan may cua ben dang mo */
+  function moCsvBen(ben){ BEN = ben; $('rd-csv-loai').textContent = ben === 'rdp' ? 'rdp (để trống cũng là rdp)' : 'ssh hoặc telnet (để trống = ssh)';
+    $('rd-csv-tieude').textContent = ben === 'rdp' ? 'Nhập máy Remote Desktop từ CSV' : 'Nhập máy SSH, Telnet từ CSV'; moHopCsv(); }
+  function moCsv(){ moCsvBen('rdp'); }
+  function moHopCsv(){ FILE = null; KQ = null; $('rd-csv-file').value = ''; loiCsv(''); buoc(1); moPop($('rd-pop-csv')); $('rd-csv-file').focus(); }
   $('rd-nhap').addEventListener('click', moCsv);
-  $('rd-csv-lai').addEventListener('click', moCsv);
+  $('nut-csv').addEventListener('click', function(){ moCsvBen('ssh'); });
+  $('rd-csv-lai').addEventListener('click', moHopCsv);
   $('rd-pop-csv').addEventListener('close', function(){ FILE = null; KQ = null; $('rd-csv-file').value = ''; $('rd-csv-tb').textContent = ''; });
   $('rd-csv-mau').addEventListener('click', function(e){
     e.preventDefault();
-    var a = h('a', {href:URL.createObjectURL(new Blob(['﻿ten,nhom,loai,host,port,user,domain,security,ghi_chu,mat_khau\r\n'], {type:'text/csv'})), download:'mau-remote-desktop.csv'});
+    var a = h('a', {href:URL.createObjectURL(new Blob(['﻿ten,nhom,loai,host,port,user,domain,security,ghi_chu,mat_khau\r\n'], {type:'text/csv'})), download:BEN === 'rdp' ? 'mau-remote-desktop.csv' : 'mau-terminal.csv'});
     document.body.appendChild(a); a.click(); a.remove();
   });
   function chonFile(file){
@@ -346,7 +350,7 @@
     if (!/\.csv$/i.test(file.name)) return loiCsv('Chỉ nhận file .csv.');
     if (file.size > 1048576) return loiCsv('File lớn hơn 1 MB. Chia nhỏ file rồi nhập từng phần.');
     FILE = file;
-    var fd = new FormData(); fd.append('tep', file); fd.append('che_do', 'xem'); fd.append('trung', giaTriTrung());
+    var fd = new FormData(); fd.append('tep', file); fd.append('loai', BEN); fd.append('che_do', 'xem'); fd.append('trung', giaTriTrung());
     $('rd-csv-ten').textContent = 'Đang kiểm ' + file.name + '...';
     guiForm('/phien/api/csv/nhap', fd).then(function(k){
       if (!k.ok){ FILE = null; return loiCsv(k.loi || 'Không đọc được file.'); }
@@ -401,7 +405,7 @@
   document.querySelectorAll('input[name=trung]').forEach(function(r){ r.addEventListener('change', function(){ if (KQ) veXemTruoc(); }); });
   $('rd-csv-ok').addEventListener('click', function(){
     if (!FILE) return;
-    var fd = new FormData(); fd.append('tep', FILE); fd.append('che_do', 'ghi'); fd.append('trung', giaTriTrung());
+    var fd = new FormData(); fd.append('tep', FILE); fd.append('loai', BEN); fd.append('che_do', 'ghi'); fd.append('trung', giaTriTrung());
     var b = this; b.disabled = true; b.textContent = 'Đang nhập...';
     guiForm('/phien/api/csv/nhap', fd).then(function(k){
       if (!k.ok){ b.disabled = false; doiNutNhap(); return loiCsv(k.loi || 'Không nhập được.'); }
@@ -412,7 +416,7 @@
         (bq ? '. Bỏ qua ' + bq + ' dòng (' + (dem.loi || 0) + ' lỗi, ' + (bq - (dem.loi || 0)) + ' trùng)' : '') + '.';
       if (k.nhac) $('rd-csv-nhac').textContent = k.nhac;
       $('rd-csv-nhac').hidden = !co_mk;
-      FILE = null; $('rd-csv-file').value = ''; buoc(3); $('rd-csv-dong').focus(); taiLai();
+      FILE = null; $('rd-csv-file').value = ''; buoc(3); $('rd-csv-dong').focus(); if (BEN === 'rdp') taiLai(); else window.CSPhienTaiLai();
     }).catch(function(){ b.disabled = false; doiNutNhap(); loiCsv('Không gọi được máy chủ.'); });
   });
 
@@ -421,7 +425,6 @@
     b.addEventListener('click', function(){ b.closest('dialog').close(); });
   });
 
-  window.CSRdp = {mo:function(p){ moMay(p); }, sua:function(p){ taiLai().then(function(){ suaMay(p); }); }};
   if (location.hash === '#rdp' || new URLSearchParams(location.search).get('tab') === 'rdp') chonTab($('pt-t-rdp'), false);
   window.addEventListener('hashchange', function(){ if (location.hash === '#rdp') chonTab($('pt-t-rdp'), false); });
 })();

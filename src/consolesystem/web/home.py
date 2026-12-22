@@ -657,7 +657,7 @@ def register_home(app):
           <div>
             <h2>Sức khỏe thiết bị</h2>
             {health_html}
-            <p style="margin-top:14px;"><a class="btn gray" href="/power">{svg_icon("pow")} Tắt máy / Khởi động lại</a></p>
+            <p style="margin-top:14px;"><a class="btn gray" href="/power">{svg_icon("pow")} {"Khởi động lại máy" if h["throttle"] is None else "Tắt máy / Khởi động lại"}</a></p>
           </div>
           <div class="col">
             <div id="cong-console"><h2 style="margin-top:0;">Cổng console đang cắm</h2>{ports_html}</div>

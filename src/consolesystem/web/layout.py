@@ -63,7 +63,7 @@ NAV_ITEMS = [
     ]),
 
     # Cac duong tu Pi ket noi RA thiet bi mang can lam viec
-    ("nhom", "Thiết bị mạng", "🔌", [
+    ("nhom", "Kết nối thiết bị", "🔌", [
         ("/phien", "Phiên kết nối", "🗂️"),
         ("/console", "Console Serial", "🖥️"),
         ("/phien?tab=rdp", "Remote Desktop", "🖥️"),        # chot 01/12: tab RDP trong trang Phien; /remote-desktop (ket noi nhanh, cai guacd) van giu
@@ -492,7 +492,7 @@ _SVG = {
 # Icon cho tung muc menu (theo duong dan). Muc nao khong co thi dung "doc".
 ICON_MUC = {
     "/": "home", "/camera": "cam", "nhom:Kết nối vào Console": "radar", "/wifi": "wifi", "/bluetooth": "bt",
-    "/remote": "globe", "nhom:Thiết bị mạng": "plug", "nhom:Công cụ hệ thống": "net", "/phien": "list",
+    "/remote": "globe", "nhom:Kết nối thiết bị": "plug", "nhom:Công cụ hệ thống": "net", "/phien": "list",
     "/console": "term", "/terminal": "kbd", "/ssh": "key", "/direct": "link", "/remote-desktop": "pc", "/phien?tab=rdp": "pc", "/deployos/trienkhai": "send", "nhom:Quản lý máy trạm": "pc", "/uem": "home", "/uem/may": "pc", "/uem/phan-mem": "box",
     "/uem/bao-mat": "key", "/uem/trien-khai": "send", "/uem/cap-nhat-windows": "refresh", "/uem/profiles": "list", "/uem/bao-cao": "doc", "/uem/quan-tri": "set", "/kho-trung-tam": "box",
     "/nettools": "net", "/deployos": "disk", "nhom:Kho lưu trữ": "box",

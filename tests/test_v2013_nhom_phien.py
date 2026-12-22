@@ -1,6 +1,8 @@
 """2.0.13: nhom phien SSH/Telnet/Serial va nhom Remote Desktop tach rieng; hop quan ly nhom cua tab Remote Desktop mo ngay trong tab do."""
+import io
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -81,14 +83,28 @@ def test_doi_ten_va_xoa_nhom_khong_dong_toi_ben_kia(app, tmp_path, ben, con_lai)
 
 
 # ---------------------------------------------------------------------------------- nang cap tu ban dung chung
-def test_nang_cap_chep_ten_nhom_sang_ca_hai_may_giu_nguyen_nhom(app, tmp_path):
+def test_nang_cap_tu_kho_chung_moi_nhom_ve_dung_ben(app, tmp_path):
     a, ua = dn(app, "anh.a", [vh()])
     ghi_kho_cu(tmp_path, ua, KHO_CU)
-    assert ds(a)["nhom"] == ["Chung", "Ke toan", "Trong"]
-    assert ds(a, "rdp")["nhom"] == ["Chung", "Ke toan", "Trong"]
-    assert ds(a)["nhom_dem"] == {"Chung": 1, "Ke toan": 0, "Trong": 0}
+    assert ds(a)["nhom_dem"] == {"Chung": 1, "Trong": 0}                      # "Trong" khong ro cua ben nao: giu ca hai
     assert ds(a, "rdp")["nhom_dem"] == {"Chung": 1, "Ke toan": 1, "Trong": 0}
-    assert {p["ma"]: p["nhom"] for p in ds(a, "rdp")["phien"] if p["loai"] != "local"} == {"sw1": "Chung", "pc1": "Chung", "pc2": "Ke toan"}
+    assert {p["ma"]: p["nhom"] for p in ds(a, "rdp")["phien"]} == {"pc1": "Chung", "pc2": "Ke toan"}
+    assert {p["ma"]: p["nhom"] for p in ds(a)["phien"] if p["loai"] != "local"} == {"sw1": "Chung"}
+
+
+def test_don_nhom_bi_ban_2013_chep_thua_mot_lan(app, tmp_path):
+    """2.0.13-2.1.2 da ghi moi ten nhom vao ca hai danh sach. Don ben trong; khong mat may, khong mat nhom co may, nhom tao sau do khong bi don."""
+    a, ua = dn(app, "anh.a", [vh()])
+    chep = ["Chung", "Ke toan", "Loi", "Trong"]
+    ghi_kho_cu(tmp_path, ua, {"nhom_ds": chep, "nhom_rdp_ds": chep + ["Rieng RDP"], "phien": KHO_CU["phien"] + [
+        {"ma": "sw2", "ten": "SW2", "loai": "telnet", "host": "10.0.0.6", "port": 23, "user": "", "nhom": "loi"}]})
+    assert ds(a)["nhom"] == ["Chung", "Loi", "Trong"]
+    assert ds(a, "rdp")["nhom"] == ["Chung", "Ke toan", "Rieng RDP", "Trong"]
+    tao(a, "Ke toan")                                                        # co y tao o tab Terminal, trung ten nhom RDP
+    luu_ssh(a, ten="SW9", host="10.0.0.9")
+    assert "Ke toan" in ds(a)["nhom"] and "Ke toan" in ds(a, "rdp")["nhom"]
+    p = phien_theo_ma(tmp_path, ua)
+    assert {k: p[k]["nhom"] for k in ("sw1", "pc1", "pc2", "sw2")} == {"sw1": "Chung", "pc1": "Chung", "pc2": "Ke toan", "sw2": "loi"}
 
 
 def test_nang_cap_roi_xoa_ngay_mot_ben_ben_kia_van_con(app, tmp_path):
@@ -117,18 +133,52 @@ def test_nhap_csv_nhom_vao_dung_ben(app, tmp_path):
     assert ds(b, "rdp")["nhom"] == ["Nhom may"] and ds(b)["nhom"] == ["Nhom mang"]
 
 
-# ---------------------------------------------------------------------------------- danh sach ben trai cua tab Terminal
-def test_may_rdp_o_tab_terminal_nam_duoi_tieu_de_remote_desktop(app):
+# ---------------------------------------------------------------------------------- hai tab tach han
+def test_moi_tab_chi_co_may_cua_minh(app):
     a, _ = dn(app, "anh.a", [vh()])
-    luu_rdp(a, ten="co-nhom", nhom="Ke toan")
-    luu_rdp(a, ten="khong-nhom", host="10.0.0.34")
+    luu_rdp(a, ten="PC", nhom="Ke toan")
     luu_ssh(a, nhom="Loi")
-    hien = {p["ten"]: p["nhom_hien"] for p in ds(a)["phien"]}
-    assert hien == {"co-nhom": "Remote Desktop · Ke toan", "khong-nhom": "Remote Desktop", "SW1": "Loi"}
+    pj(a, "/phien/api/nhanh", {"chuoi": "ssh admin@10.0.0.9"})
+    assert {p["loai"] for p in ds(a)["phien"]} == {"ssh"} and "Remote Desktop" not in str(ds(a))
+    assert [p["ten"] for p in ds(a, "rdp")["phien"]] == ["PC"]
+
+
+def test_csv_tung_ben(app):
+    a, _ = dn(app, "anh.a", [vh()])
+    luu_rdp(a, ten="PC")
+    luu_ssh(a)
+    xuat = lambda b: a.get("/phien/api/csv/xuat?loai=" + b, environ_overrides=ENV).get_data(as_text=True)  # noqa: E731
+    assert "SW1" in xuat("ssh") and "PC" not in xuat("ssh") and "PC" in xuat("rdp") and "SW1" not in xuat("rdp")
+    from consolesystem.features.terminal import phien as P
+    tep = (TIEU_DE + "M1,,rdp,10.0.0.40,,kt,,,,\r\nM2,,ssh,10.0.0.41,,admin,,,,\r\nM3,,,10.0.0.42,,u,,,,\r\n").encode()
+    for ben, tt in (("rdp", ["hop_le", "loi", "hop_le"]), ("ssh", ["loi", "hop_le", "hop_le"])):
+        loi, kq, _so = P.nhap_csv("kiem-thu", tep, ben=ben)
+        assert loi is None and [x["trang_thai"] for x in kq] == tt and kq[2]["loai"] == ben
+
+
+@pytest.mark.skipif(not _co_chromium(), reason="khong co playwright/chromium")
+def test_nhap_csv_o_tab_terminal(app, tmp_path):
+    f = tmp_path / "sw.csv"
+    f.write_text(TIEU_DE + "SW-CSV,Tang 5,,10.0.0.77,,admin,,,,\r\nPC-CSV,,rdp,10.0.0.78,,kt,,,,\r\n", encoding="utf-8")
+
+    def lam(pg):
+        truoc = pg.inner_text("#ds")
+        pg.click("#nut-csv")
+        pg.set_input_files("#rd-csv-file", str(f))
+        pg.wait_for_selector("#rd-csv-ok:visible")
+        xem = pg.inner_text("#rd-csv-tb")
+        pg.click("#rd-csv-ok")
+        pg.wait_for_selector("#rd-csv-b3:visible")
+        pg.wait_for_timeout(500)
+        return truoc, xem, pg.inner_text("#ds")
+    c, _, (truoc, xem, sau) = _mo_trang_phien(app, lam, f.read_bytes())
+    assert "Nhom SSH" in truoc and "RDP" not in truoc and "hãy nhập ở tab Remote Desktop" in xem
+    assert "SW-CSV" in sau and "Tang 5".lower() in sau.lower() and "PC-CSV" not in sau
+    assert "SW-CSV" not in str(ds(c, "rdp"))
 
 
 # ---------------------------------------------------------------------------------- trinh duyet that
-def _mo_trang_phien(app, hanh_dong):
+def _mo_trang_phien(app, hanh_dong, tep_csv=None):
     """Chromium that, moi yeu cau chuyen vao test client cua Flask (giu phien dang nhap)."""
     from urllib.parse import urlsplit
 
@@ -141,7 +191,13 @@ def _mo_trang_phien(app, hanh_dong):
         r = route.request
         u = urlsplit(r.url)
         h = {k: v for k, v in r.headers.items() if k.lower() in ("content-type", "x-csrf-token", "x-console-pi")}
-        k = c.open(u.path + ("?" + u.query if u.query else ""), method=r.method, headers=h, data=r.post_data_buffer, environ_overrides=ENV)
+        if u.path == "/phien/api/csv/nhap":          # playwright khong dua noi dung tep vao post_data: ghep lai tep that, giu cac truong khac cua trang
+            than = (r.post_data_buffer or b"").decode("utf-8", "replace")
+            gui = dict(re.findall(r'name="(loai|che_do|trung)"\r\n\r\n(\w+)', than), tep=(io.BytesIO(tep_csv), "ds.csv"))
+            h.pop("content-type", None)
+            k = c.post(u.path, headers=h, data=gui, environ_overrides=ENV)
+        else:
+            k = c.open(u.path + ("?" + u.query if u.query else ""), method=r.method, headers=h, data=r.post_data_buffer, environ_overrides=ENV)
         route.fulfill(status=k.status_code, headers={"content-type": k.content_type}, body=k.get_data())
     loi = []
     with sync_playwright() as p:

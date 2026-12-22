@@ -440,14 +440,15 @@ def _o_an_toan(v):
     return o_csv("" if v is None else str(v))
 
 
-def xuat_csv(chu):
+def xuat_csv(chu, ben=None):
+    """ben: "ssh" (SSH/Telnet) | "rdp" = chi may cua tab do; None = ca hai."""
     import csv
     import io
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
     w.writerow(COT_CSV)
     for p in _doc(chu)["phien"]:
-        if p.get("tam") or p.get("loai") not in ("ssh", "telnet", "rdp"):
+        if p.get("tam") or p.get("loai") not in ("ssh", "telnet", "rdp") or (ben and not _cung_ben(p, ben)):
             continue
         w.writerow([_o_an_toan(p.get(k, "")) for k in COT_CSV])
     return "﻿" + buf.getvalue()          # BOM: Excel tren Windows doc dung tieng Viet
@@ -458,8 +459,9 @@ def _bo_dau_nhay(v):
     return v[1:] if len(v) > 1 and v[0] == "'" and v[1] in "=+-@\t\r" else v
 
 
-def nhap_csv(chu, du_lieu, ghi=False, trung="bo_qua"):
+def nhap_csv(chu, du_lieu, ghi=False, trung="bo_qua", ben=None):
     """Doc CSV (bytes). Tra (loi_toan_file, ket_qua_tung_dong, so_da_ghi). ghi=False: chi xem truoc, khong dong vao kho.
+    ben: "ssh" | "rdp" = chi nhan may cua tab do, dong cua ben kia bao loi; None = nhan ca hai (cot loai trong = rdp).
     trung: 'bo_qua' | 'ghi_de' cho dong trung (loai, host, user) voi phien da luu. Mat khau (cot mat_khau, tuy chon) ma hoa NGAY khi doc dong."""
     import csv
     import io
@@ -474,12 +476,12 @@ def nhap_csv(chu, du_lieu, ghi=False, trung="bo_qua"):
     if "\x00" in txt:
         return "File không phải CSV văn bản.", [], 0
     try:
-        return _nhap_csv_doc(chu, csv.DictReader(io.StringIO(txt, newline="")), ghi, trung)
+        return _nhap_csv_doc(chu, csv.DictReader(io.StringIO(txt, newline="")), ghi, trung, ben)
     except csv.Error:
         return "File CSV hỏng (ô quá dài hoặc dấu ngoặc kép không đóng).", [], 0
 
 
-def _nhap_csv_doc(chu, doc, ghi, trung):
+def _nhap_csv_doc(chu, doc, ghi, trung, ben=None):
     cot = [c.strip().lower() for c in (doc.fieldnames or [])]
     if "host" not in cot:
         return "Thiếu dòng tiêu đề hoặc cột host (cột: %s, mat_khau tùy chọn)." % ",".join(COT_CSV), [], 0
@@ -496,11 +498,13 @@ def _nhap_csv_doc(chu, doc, ghi, trung):
         if not any(f.values()):
             continue
         mk = f.pop("mat_khau", "")
-        f["loai"] = (f.get("loai") or "rdp").lower()
+        f["loai"] = (f.get("loai") or ben or "rdp").lower()
         kq = {"dong": i, "ten": f.get("ten", "")[:60], "loai": f["loai"][:10], "host": f.get("host", "")[:80], "user": f.get("user", "")[:64],
               "co_mat_khau": bool(mk)}
         if f["loai"] not in ("ssh", "telnet", "rdp"):
             loi, p = "Loại chỉ được ssh, telnet hoặc rdp.", None
+        elif ben and not _cung_ben(f, ben):
+            loi, p = ("Máy SSH/Telnet: hãy nhập ở tab Terminal." if ben == "rdp" else "Máy RDP: hãy nhập ở tab Remote Desktop."), None
         elif f["loai"] in ("ssh", "telnet") and _mk_xuong_dong(mk):
             loi, p = _LOI_MK_XUONG_DONG, None
         elif None in dong:
@@ -667,14 +671,19 @@ def register_phien(app):
         n, chu = _nguoi()
         if not chu:
             return _loi_json("Không xác định được tài khoản.", 403)
+        loai = _ben(request.args.get("loai"))
+        d_doc = _doc(chu)
+        nhom = _nhom_ds(d_doc, loai)
+        luu_ds = [x for x in d_doc["phien"] if not x.get("tam") and _cung_ben(x, loai)]
+        luu_ds.sort(key=lambda x: ((x.get("nhom") or "~").lower(), x.get("ten", "").lower()))
+        dem = {g: sum(1 for p in luu_ds if (p.get("nhom") or "") == g) for g in nhom}
+        if loai == "rdp":
+            return jsonify({"phien": [dict(_cong_khai(p), sua=True) for p in luu_ds], "nhom": nhom, "nhom_dem": dem})
         ds = []
         if _co_serial(n):
             ds += [dict(p, nhom_hien="Cổng console (tự nhận)", **_giu_cho_ui(p["cong"], chu, n)) for p in _cong_serial()]
         if n["nc"].super_admin:
             ds.append({"ma": "local", "loai": "local", "ten": "Terminal máy này", "nhom_hien": "Máy này"})
-        d_doc = _doc(chu)
-        luu_ds = [x for x in d_doc["phien"] if not x.get("tam")]
-        luu_ds.sort(key=lambda x: ((x.get("nhom") or "~").lower(), x.get("ten", "").lower()))
         for p in luu_ds:
             if p.get("loai") == "serial" and not _co_serial(n):
                 continue
@@ -684,17 +693,11 @@ def register_phien(app):
                 # Dung chung phien cua cong (1 cong serial chi 1 chuong trinh giu)
                 d["mo_ma"] = "serial-" + p.get("cong", "")
                 d.update(_giu_cho_ui(p.get("cong", ""), chu, n))
-            if p.get("loai") == "rdp":       # nhom RDP khong tron vao tieu de nhom cua tab Terminal
-                d["nhom_hien"] = "Remote Desktop" + (" · " + p["nhom"] if p.get("nhom") else "")
-            else:
-                d["nhom_hien"] = p.get("nhom") or "Đã lưu"
+            d["nhom_hien"] = p.get("nhom") or "Đã lưu"
             ds.append(d)
         for p in d_doc["phien"]:
             if p.get("tam"):
                 ds.append(dict(_cong_khai(p), nhom_hien="Kết nối nhanh gần đây", tam=True))
-        loai = _ben(request.args.get("loai"))
-        nhom = _nhom_ds(d_doc, loai)
-        dem = {g: sum(1 for p in luu_ds if (p.get("nhom") or "") == g and _cung_ben(p, loai)) for g in nhom}
         return jsonify({"phien": ds, "nhom": nhom, "nhom_dem": dem})
 
     @app.route("/phien/api/nhom/tao", methods=["POST"])
@@ -784,8 +787,9 @@ def register_phien(app):
         if not chu:
             return _loi_json("Không xác định được tài khoản.", 403)
         _ghi_nhat_ky(n, "Phiên kết nối: xuất CSV danh sách máy", "")
-        ten = "phien-da-luu-%s.csv" % time.strftime("%Y%m%d-%H%M")
-        return Response(xuat_csv(chu), mimetype="text/csv",
+        ben = request.args.get("loai") if request.args.get("loai") in ("ssh", "rdp") else None
+        ten = "%s-%s.csv" % ({"ssh": "terminal", "rdp": "remote-desktop"}.get(ben, "phien-da-luu"), time.strftime("%Y%m%d-%H%M"))
+        return Response(xuat_csv(chu, ben), mimetype="text/csv",
                         headers={"Content-Disposition": 'attachment; filename="%s"' % ten, "X-Content-Type-Options": "nosniff"})
 
     @app.route("/phien/api/csv/nhap", methods=["POST"])
@@ -802,7 +806,8 @@ def register_phien(app):
             return _loi_json("Chưa chọn file CSV.")
         du_lieu = tep.stream.read(CSV_TOI_DA_BYTE + 1)          # doc trong RAM, KHONG luu file len dia
         ghi = request.form.get("che_do") == "ghi"
-        loi, ds, so = nhap_csv(chu, du_lieu, ghi=ghi, trung=request.form.get("trung", "bo_qua"))
+        loi, ds, so = nhap_csv(chu, du_lieu, ghi=ghi, trung=request.form.get("trung", "bo_qua"),
+                               ben=request.form.get("loai") if request.form.get("loai") in ("ssh", "rdp") else None)
         du_lieu = b""
         if loi:
             return jsonify({"ok": False, "loi": loi, "dong": [], "so_da_ghi": 0})

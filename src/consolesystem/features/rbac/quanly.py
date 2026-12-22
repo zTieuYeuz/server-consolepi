@@ -19,7 +19,7 @@ R = "/quan-ly-nguoi-dung"
 
 # Thong tin hien thi cua tung chuc nang (id lay tu core.nguoidung.CHUC_NANG - test do khi thieu): (ten, nhom hien thi, cha, ghi chu)
 HIEN_THI = {
-    "thiet-bi-mang": ("Thiết bị mạng", "Thiết bị mạng", None, "Phiên kết nối SSH/Telnet/RDP, thư viện lệnh. Toàn quyền gồm xóa."),
+    "thiet-bi-mang": ("Kết nối thiết bị", "Kết nối thiết bị", None, "Phiên kết nối SSH/Telnet/RDP, thư viện lệnh. Toàn quyền gồm xóa."),
     "may-tram": ("Quản lý máy trạm (phần chung)", "Quản lý máy trạm", None, "Toàn quyền = chạy được lệnh trên mọi máy trạm."),
     "ag-winget": ("Cài bằng WinGet", "Quản lý máy trạm", "ag", ""),
     "ag-kho": ("Cài từ kho phần mềm", "Quản lý máy trạm", "ag", ""),

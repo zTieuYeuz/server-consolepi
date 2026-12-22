@@ -26,7 +26,7 @@ def doc(chu):
                 return _tach_nhom(d)
     except (OSError, ValueError):
         pass
-    return {"phien": [], "nhom_ds": [], "nhom_rdp_ds": []}
+    return {"phien": [], "nhom_ds": [], "nhom_rdp_ds": [], "nhom_da_tach": 1}
 
 
 def khoa_nhom(loai):
@@ -35,12 +35,22 @@ def khoa_nhom(loai):
 
 
 def _tach_nhom(d):
-    """Kho tu truoc 2.0.13 (mot danh sach nhom dung chung): chep du ten nhom sang CA HAI. Lam ngay luc doc, truoc moi thao tac sua,
-    de xoa/doi ten mot ben khong lam mat ben kia; may giu nguyen nhom."""
-    if "nhom_rdp_ds" not in d:
-        chung = list(d.get("nhom_ds") or []) + [p.get("nhom") for p in d["phien"] if p.get("nhom")]
-        d["nhom_ds"], d["nhom_rdp_ds"] = list(chung), list(chung)
+    """Tach nhom chung (truoc 2.0.13) ve dung ben, MOT lan moi kho (dau `nhom_da_tach`). Ban 2.0.13-2.1.2 da chep moi ten sang ca hai ben nen kho co
+    `nhom_rdp_ds` van phai don: ten co o ca hai danh sach ma chi mot ben co may -> bo o ben trong. Trong ca hai ben: khong ro cua ai, giu ca hai."""
+    if d.get("nhom_da_tach"):
+        return d
+    chung = list(d.get("nhom_ds") or [])
+    ds = {"ssh": chung, "rdp": list(d["nhom_rdp_ds"] or []) if "nhom_rdp_ds" in d else list(chung)}
+    ten = {b: {_khop(n) for n in ds[b]} for b in ds}
+    may = {b: {_khop(p.get("nhom")) for p in d["phien"] if (p.get("loai") == "rdp") == (b == "rdp")} for b in ds}
+    for b, kia in (("ssh", "rdp"), ("rdp", "ssh")):
+        d[khoa_nhom(b)] = [n for n in ds[b] if _khop(n) in may[b] or not (_khop(n) in ten[kia] and _khop(n) in may[kia])]
+    d["nhom_da_tach"] = 1
     return d
+
+
+def _khop(ten):
+    return " ".join(str(ten or "").split()).lower()
 
 
 def ghi(chu, d):

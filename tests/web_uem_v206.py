@@ -63,7 +63,7 @@ from ui import health as HL  # noqa: E402
 _goc_snap = HL.snapshot
 HL.snapshot = lambda: dict(_goc_snap(), throttle=None)
 t = c.get("/power", headers=H).get_data(as_text=True)
-kq["l_khong_pi_an_nut"] = "Không áp dụng" in t and "/power/reboot" not in t and "/power/poweroff" not in t
+kq["l_khong_pi_chi_co_khoi_dong_lai"] = "/power/reboot" in t and "return confirm(" in t and "/power/poweroff" not in t and "Raspberry" not in t
 HL.snapshot = lambda: dict(_goc_snap(), throttle={"now": [], "past": []})
 t = c.get("/power", headers=H).get_data(as_text=True)
 kq["l_pi_van_co_nut"] = "/power/reboot" in t and "/power/poweroff" in t

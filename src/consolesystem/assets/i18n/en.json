@@ -605,7 +605,7 @@
 "Theo phiên bản Windows": "By Windows version",
 "Theo phần mềm diệt virus": "By antivirus",
 "Thiết bị": "Devices",
-"Thiết bị mạng": "Network devices",
+"Kết nối thiết bị": "Device connections",
 "Thiết bị đã ghép cặp (0)": "Paired devices (0)",
 "Thiết bị đã đăng ký với máy chủ": "Devices registered with the server",
 "Thiết lập (một lần)": "Setup (one time)",
@@ -1494,5 +1494,10 @@
 "Giờ hẹn phải ở tương lai, trong vòng 30 ngày.": "The scheduled time must be in the future, within 30 days.",
 "Chọn cài ngay hoặc hẹn giờ.": "Choose install now or schedule.",
 "Chưa rõ ngày vá gần nhất:": "Last patch date unknown:",
-"Agent trên máy chưa hỗ trợ (cần bản mới).": "The agent on this machine does not support this yet (newer agent required)."
+"Agent trên máy chưa hỗ trợ (cần bản mới).": "The agent on this machine does not support this yet (newer agent required).",
+"Khởi động lại máy": "Restart this machine",
+"Khởi động lại máy chủ": "Restart the server",
+"Nhập CSV": "Import CSV",
+"Các dịch vụ đang bật tự chạy lại sau khi máy lên. Không có nút tắt máy ở đây vì tắt rồi thì không bật lại từ xa được.": "Enabled services start again once the machine is back. There is no shutdown button here because a machine that is off cannot be turned on remotely.",
+"Đang khởi động lại. Máy chủ thường lên lại sau vài phút.": "Restarting. The server is usually back within a few minutes."
 }

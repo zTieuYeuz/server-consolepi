@@ -18,7 +18,7 @@
     <span class="gian"></span>
     <button type="button" id="rd-moi">[[i:plus]] Máy mới</button>
     <button type="button" class="gray" id="rd-nhap">[[i:doc]] Nhập CSV</button>
-    <a class="btn gray" id="rd-xuat" href="/phien/api/csv/xuat" title="Tải danh sách máy đã lưu (RDP, SSH, Telnet) về dạng CSV. File không có mật khẩu.">[[i:save]] Xuất CSV</a>
+    <a class="btn gray" id="rd-xuat" href="/phien/api/csv/xuat?loai=rdp" title="Tải danh sách máy Remote Desktop đã lưu về dạng CSV. File không có mật khẩu.">[[i:save]] Xuất CSV</a>
     <button type="button" class="gray" id="rd-nhom" title="Tạo, đổi tên hoặc xóa nhóm máy Remote Desktop">[[i:list]] Nhóm</button>
     <a class="btn gray" id="rd-cu" href="/remote-desktop" title="Kết nối nhanh 1 máy không lưu, cài / bật guacd">[[i:go]] Kết nối nhanh</a>
   </div>
@@ -136,7 +136,7 @@
     <div id="rd-csv-b1">
       <p class="mota">File UTF-8, tối đa 1 MB / 2000 dòng. Dòng đầu là tên cột:</p>
       <div class="rd-cot">ten,nhom,loai,host,port,user,domain,security,ghi_chu,mat_khau</div>
-      <p class="gy">Bắt buộc: <b>host</b>. Cột <b>loai</b>: <code>rdp</code>, <code>ssh</code> hoặc <code>telnet</code> (để trống = rdp). Cột <b>mat_khau</b> tùy chọn. File xuất từ nút "Xuất CSV" nhập lại được ngay. <a href="#" id="rd-csv-mau">Tải file mẫu</a> (chỉ có dòng tên cột).</p>
+      <p class="gy">Bắt buộc: <b>host</b>. Cột <b>loai</b>: <span id="rd-csv-loai"></span>. Cột <b>mat_khau</b> tùy chọn. File xuất từ nút "Xuất CSV" nhập lại được ngay. <a href="#" id="rd-csv-mau">Tải file mẫu</a> (chỉ có dòng tên cột).</p>
       <label class="rd-tha" id="rd-tha">
         <input type="file" id="rd-csv-file" accept=".csv,text/csv">
         [[i:doc:to]]<br><b>Chọn file CSV</b> hoặc kéo thả vào đây

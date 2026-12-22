@@ -556,10 +556,12 @@ def quyen_tu_nhom(rids, d):
 
 
 def tuy_chon_tu_nhom(rids, d):
+    """Tuy chon ("<chuc nang>.<ten>") chi tinh khi CHINH nhom do dang cap chuc nang cha; nhom de "Khong truy cap" thi tick con giu trong kho nhung vo hieu."""
     kq = {}
     for rid in dict.fromkeys(rids):
-        for k, v in (d["nhom_vai_tro"].get(rid, {}).get("tuy_chon") or {}).items():
-            if v and k in TUY_CHON:
+        g = d["nhom_vai_tro"].get(rid, {})
+        for k, v in (g.get("tuy_chon") or {}).items():
+            if v and k in TUY_CHON and (g.get("quyen") or {}).get(k.split(".")[0], "khong") != "khong":
                 kq[k] = True
     return kq
 

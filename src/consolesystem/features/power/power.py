@@ -37,10 +37,17 @@ def register_power(app):
         h = health.snapshot()
         power_msg = power_msg_html(h)
 
-        if h["throttle"] is None:               # may khong phai Raspberry Pi: khong co cam bien nguon -> khong bay nut tat/khoi dong lai o day
-            nut_nguon = ('<p style="color:#8b93a1;font-size:13px;margin-top:14px;">Trang này dành cho module Raspberry Pi. '
-                         'Máy chủ này không phải Raspberry Pi nên không có nút tắt máy / khởi động lại ở đây; '
-                         'dùng Terminal của Console System (<code>sudo reboot</code> hoặc <code>sudo poweroff</code>) khi cần.</p>')
+        la_pi = h["throttle"] is not None
+        if not la_pi:                           # may chu / may ao: chi khoi dong lai, KHONG co nut tat (o xa thi khong bat lai duoc)
+            nut_nguon = """
+        <h2>Khởi động lại máy chủ</h2>
+        <form method="POST" action="/power/reboot" style="margin-top:13px;"
+              onsubmit="return confirm('Khởi động lại máy chủ Console System ngay bây giờ?\\n\\nMọi phiên đang mở và mọi dịch vụ trên máy này sẽ gián đoạn vài phút.');">
+          <button type="submit" class="gray" data-busy="Đang khởi động lại...">🔄 Khởi động lại</button>
+        </form>
+        <p style="color:#8b93a1;font-size:13px;margin-top:10px;">
+          Các dịch vụ đang bật tự chạy lại sau khi máy lên. Không có nút tắt máy ở đây vì tắt rồi thì không bật lại từ xa được.
+        </p>"""
         else:
             nut_nguon = """
         <h2>Tắt máy / Khởi động lại (module Raspberry Pi)</h2>
@@ -59,21 +66,24 @@ def register_power(app):
           Đợi đến khi đèn xanh (ACT) trên board Pi ngừng nhấp nháy rồi mới rút điện.
         </p>"""
 
-        body = f"""
+        trang_thai = f"""
         <h2>Trạng thái nguồn</h2>
         <table>
           <tr><td style="width:190px;">Nguồn điện (Pi)</td><td>{power_msg}</td></tr>
         </table>
-
+""" if la_pi else ""
+        body = f"""{trang_thai}
         {nut_nguon}"""
         return render_page(body, active="/power", title="Nguồn điện",
-                           subtitle="Tắt máy / khởi động lại module Raspberry Pi")
+                           subtitle="Tắt máy / khởi động lại module Raspberry Pi" if la_pi else "Khởi động lại máy chủ")
 
     @app.route("/power/<what>", methods=["POST"])
     def power_route(what):
         from ui.errlog import ghi_thao_tac
         ghi_thao_tac("Nguồn điện: " + what, "gửi lệnh")
         ok, msg = health.power_action(what)
+        if ok and what == "reboot" and health.snapshot()["throttle"] is None:
+            msg = "Đang khởi động lại. Máy chủ thường lên lại sau vài phút."
         color = "ok" if ok else "err"
         # Trang tinh, khong tu chuyen huong: may sap tat/khoi dong lai nen
         # moi request tiep theo se that bai va nguoi dung tuong co loi.

@@ -55,7 +55,7 @@ Cách test: **T** = tự động (pytest / script), **W** = thao tác thật tr�
 | 3.5 | Truy cập qua Internet: lưu token Cloudflare, bật/tắt tunnel, xóa token | A/P | token lưu trong secrets/cloudflared-token; tunnel chạy; xóa thì tắt |
 | 3.6 | Tailscale: cài, authkey, bật/tắt, quên | A | trạng thái đúng; authkey trong secrets/ |
 
-## 4. Thiết bị mạng
+## 4. Kết nối thiết bị
 | 4.1 | Phiên kết nối: tạo phiên SSH/Telnet/Serial nhanh, lưu, nhóm (tạo/đổi tên/xóa), xóa phiên | W | danh sách đúng, mở terminal |
 | 4.2 | Phiên: đổi baud, dán chữ, gửi mật khẩu, xem log, ngắt | W/H | đúng |
 | 4.3 | Thư viện lệnh trong phiên | W | chèn lệnh |

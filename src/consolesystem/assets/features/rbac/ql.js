@@ -375,25 +375,35 @@
       capNhatTong();
     }
     function markDirty() { dirty = true; if (ST.thanhLuu) { ST.thanhLuu.querySelector('.ql-dirty').hidden = false; ST.thanhLuu.querySelector('[data-lu]').disabled = false; } }
-    function capNhatTong() { document.querySelectorAll('[data-tong-ag]').forEach(function (t) { var n = 0, ds = ST.dm.chuc_nang.filter(function (c) { return c.cha === 'ag'; }); ds.forEach(function (c) { if ((ban.quyen[c.id] || 'khong') !== 'khong') n++; }); t.textContent = n + '/' + ds.length + ' tab được cấp'; }); }
+    function duocCap(c) { return (ban.quyen[c.id] || 'khong') !== 'khong'; }
+    function capNhatTong() {
+      document.querySelectorAll('[data-tong-ag]').forEach(function (t) { var ds = ST.dm.chuc_nang.filter(function (c) { return c.cha === 'ag'; }); t.textContent = ds.filter(duocCap).length + '/' + ds.length + ' tab được cấp'; });
+      document.querySelectorAll('[data-tong-nhom]').forEach(function (t) { var ds = ST.dm.chuc_nang.filter(function (c) { return c.nhom === t.dataset.tongNhom; }); t.textContent = ds.filter(duocCap).length + '/' + ds.length + ' chức năng được cấp'; });
+      document.querySelectorAll('[data-con-cua]').forEach(function (p) { p.hidden = !duocCap({ id: p.dataset.conCua }); });
+    }
+    function gapNhom(khoa, lop, ten, tong, mo, than) {   /* nut thu/mo; nho trang thai khi ve lai hoac doi sang nhom quyen khac */
+      if (!ST.gap) ST.gap = {}; if (khoa in ST.gap) mo = ST.gap[khoa];
+      than.id = id('gap'); than.hidden = !mo;
+      return h('button', { type: 'button', class: 'ql-gap' + lop, 'aria-expanded': mo ? 'true' : 'false', 'aria-controls': than.id, on: { click: function (e) { mo = !mo; ST.gap[khoa] = mo; e.currentTarget.setAttribute('aria-expanded', mo ? 'true' : 'false'); than.hidden = !mo; } } }, svg(SVG_MUI), ten, tong);
+    }
     function veCT() {
       xoaCon(ST.ct); var g = goc();
       if (!g) { ST.ct.appendChild(trong('Chưa có nhóm quyền', 'Bấm “Nhóm mới” để tạo.')); return; }
       var nhom = [], map = {}; ST.dm.chuc_nang.forEach(function (cn) { if (!map[cn.nhom]) { map[cn.nhom] = []; nhom.push(cn.nhom); } map[cn.nhom].push(cn); });
       var mt = h('div', { class: 'ql-ma-tran' }), agDaVe = false;
       nhom.forEach(function (ng) {
-        mt.appendChild(h('div', { class: 'ql-nhom-cn', role: 'presentation', text: ng }));
+        var thanNg = h('div', { class: 'ql-gap-than', role: 'group', 'aria-label': ng });
+        mt.appendChild(gapNhom('nhom:' + ng, ' ql-nhom-cn', ng, h('span', { class: 'ql-tag khongcham', data: { tongNhom: ng } }), true, thanNg)); mt.appendChild(thanNg);
         map[ng].forEach(function (cn) {
           if (cn.cha === 'ag') {
             if (!agDaVe) { agDaVe = true;
-              var than = h('div', { class: 'ql-gap-than', hidden: true }), id_ = id('ag');
-              var gap = h('button', { type: 'button', class: 'ql-gap', 'aria-expanded': 'false', 'aria-controls': id_, on: { click: function () { var mo = gap.getAttribute('aria-expanded') !== 'true'; gap.setAttribute('aria-expanded', mo ? 'true' : 'false'); than.hidden = !mo; } } }, svg(SVG_MUI), 'Cài phần mềm qua agent', h('span', { class: 'ql-tag khongcham', 'data-tong-ag': '', text: '' }));
-              than.id = id_; ST.dm.chuc_nang.filter(function (c) { return c.cha === 'ag'; }).forEach(function (c) { than.appendChild(dong(c, true)); });
-              mt.appendChild(gap); mt.appendChild(than);
+              var than = h('div', { class: 'ql-gap-than' });
+              thanNg.appendChild(gapNhom('ag', '', 'Cài phần mềm qua agent', h('span', { class: 'ql-tag khongcham', 'data-tong-ag': '', text: '' }), false, than)); thanNg.appendChild(than);
+              ST.dm.chuc_nang.filter(function (c) { return c.cha === 'ag'; }).forEach(function (c) { than.appendChild(dong(c, true)); });
             }
             return;
           }
-          mt.appendChild(dong(cn, false));
+          thanNg.appendChild(dong(cn, false));
         });
       });
       ST.thanhLuu = h('div', { class: 'ql-thanh-luu' }, nutBtn('Lưu nhóm', '', function () { luu(); }, { 'data-lu': '', disabled: !dirty }), nutBtn('Hoàn tác', 'gray', function () { chonNhom(sel); toast('Đã bỏ các thay đổi chưa lưu.'); }), h('span', { class: 'ql-dirty', hidden: !dirty, role: 'status', text: 'Có thay đổi chưa lưu' }));
@@ -405,7 +415,7 @@
       capNhatTong();
     }
     function oCamera() {   /* tick camera duoc xem; camera da tick nhung khong con trong Frigate van hien de bo tick */
-      var phu = h('div', { class: 'ql-cn-phu', role: 'group', 'aria-label': 'Camera được xem' }), ds = (ST.dm.camera || []).slice();
+      var phu = h('div', { class: 'ql-cn-phu', role: 'group', 'aria-label': 'Camera được xem', data: { conCua: 'camera' } }), ds = (ST.dm.camera || []).slice();
       ban.camera.forEach(function (c) { if (!ds.some(function (x) { return x.id === c; })) ds.push({ id: c, ten: c + ' (không còn trong Frigate)' }); });
       if (!ds.length) phu.appendChild(h('span', { class: 'ql-cn-gc', text: 'Chưa có camera. Bật Camera ở Hệ thống dịch vụ rồi thêm camera trong mục Camera.' }));
       ds.forEach(function (c) {
@@ -417,7 +427,7 @@
     function dong(cn, con) {
       var r = h('div', { class: 'ql-cn' + (con ? ' con' : '') }, h('div', { style: 'min-width:0' }, h('span', { class: 'ql-cn-ten', text: cn.ten }), cn.ghi_chu ? h('span', { class: 'ql-cn-gc', text: cn.ghi_chu }) : null), bo3(cn));
       var tcs = (ST.dm.tuy_chon || []).filter(function (t) { return t.thuoc === cn.id; });
-      if (tcs.length) { var phu = h('div', { class: 'ql-cn-phu' }); tcs.forEach(function (t) {
+      if (tcs.length) { var phu = h('div', { class: 'ql-cn-phu', data: { conCua: cn.id } }); tcs.forEach(function (t) {
         var cb = h('input', { type: 'checkbox', checked: !!ban.tuy_chon[t.id], on: { change: function () { ban.tuy_chon[t.id] = cb.checked; markDirty(); canh.hidden = !cb.checked; } } });
         var canh = h('div', { class: 'msg warn', style: 'margin:0', hidden: !ban.tuy_chon[t.id], text: t.canh_bao || '' });
         phu.appendChild(h('label', { class: 'ql-tuy-chon' }, cb, h('span', { text: t.ten }))); phu.appendChild(canh); }); r.appendChild(phu); }

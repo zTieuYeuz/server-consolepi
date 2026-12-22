@@ -11,14 +11,13 @@
   }
   function tenTmux(ma){ return ma==='local' ? 'consolepi-local' :
     (ma.indexOf('serial-')===0 ? 'console-'+ma.slice(7) : 'phien-'+ma); }
-  var NHAN = {ssh:'SSH', telnet:'TEL', serial:'COM', local:'&gt;_', rdp:'RDP'};   /* 2.0.11: may RDP luu chung kho */
-  window.CSPhienTaiLai = function(){ return taiDs(); };   /* tab Remote Desktop goi sau khi luu/xoa/nhap CSV de danh sach ben trai cap nhat */
+  var NHAN = {ssh:'SSH', telnet:'TEL', serial:'COM', local:'&gt;_'};
+  window.CSPhienTaiLai = function(){ return taiDs(); };   /* phien-rdp.js goi sau khi nhap CSV o tab nay */
   function moTa(p){
     if (p.loai==='serial') return p.cong + (p.baud ? ' · '+p.baud : '');
     if (p.loai==='local') return 'Dòng lệnh của máy này';
-    return (p.user ? p.user+'@' : '') + p.host + (p.port && String(p.port)!==({ssh:'22', telnet:'23', rdp:'3389'}[p.loai]||'') ? ':'+p.port : '');
+    return (p.user ? p.user+'@' : '') + p.host + (p.port && String(p.port)!==({ssh:'22', telnet:'23'}[p.loai]||'') ? ':'+p.port : '');
   }
-  function laRdp(g){ return g === 'Remote Desktop' || g.indexOf('Remote Desktop · ') === 0 ? 1 : 0; }
   function veDs(){
     var q = ($('o-loc').value||'').toLowerCase(), h = '';
     var nhom = {};
@@ -27,7 +26,7 @@
     var HT = ['Cổng console (tự nhận)', 'Máy này'], CUOI = ['Đã lưu', 'Kết nối nhanh gần đây'];
     var thuTu = HT.filter(function(g){ return nhom[g]; })
       .concat(Object.keys(nhom).filter(function(g){ return HT.indexOf(g) < 0 && CUOI.indexOf(g) < 0; })
-        .sort(function(a, b){ return (laRdp(a) - laRdp(b)) || (a.toLowerCase() < b.toLowerCase() ? -1 : 1); }))   /* nhom may RDP xep sau nhom terminal */
+        .sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }))
       .concat(CUOI.filter(function(g){ return nhom[g]; }));
     thuTu.forEach(function(g){
       var cac = nhom[g].filter(function(p){ return !q || (p.ten+' '+moTa(p)+' '+(p.nhom||'')+' '+(p.ghi_chu||'')).toLowerCase().indexOf(q)>=0; });
@@ -258,11 +257,9 @@
     if (xt){ e.stopPropagation(); var mt = xt.dataset.xoaTam;
       api('/phien/api/xoa', {ma:mt}).then(function(){ dongTab(mt); taiDs(); }); return; }
     var s = e.target.closest('[data-sua]'); if (s){ e.stopPropagation(); var ps = DS.filter(function(p){return p.ma===s.dataset.sua;})[0];
-      if (ps && ps.loai==='rdp' && window.CSRdp){ CSRdp.sua(ps); return; }   /* RDP: form rieng co Domain / Bao mat */
       moForm(ps); return; }
     var m = e.target.closest('[data-ma]'); if (!m) return;
     var p = DS.filter(function(x){ return x.ma===m.dataset.ma; })[0];
-    if (p && p.loai==='rdp'){ if (window.CSRdp) CSRdp.mo(p); return; }   /* RDP mo o tab trinh duyet moi qua /remote-desktop/phien/<ma>/mo, khong mo tab terminal */
     if (p) moTab(p, true);
   });
   $('tabs').addEventListener('click', function(e){

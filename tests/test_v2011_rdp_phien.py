@@ -286,7 +286,7 @@ def test_trang_phien_co_tab_rdp_va_khong_lo_mat_khau(app):
     a, _ = dn(app, "anh.a", [vh()])
     luu_rdp(a)
     t = a.get("/phien", environ_overrides=ENV).get_data(as_text=True)
-    assert 'id="pt-term"' in t and 'id="pt-rdp"' in t and "CSRdp" in t and "@@PT_TERM@@" not in t
+    assert 'id="pt-term"' in t and 'id="pt-rdp"' in t and "@@PT_TERM@@" not in t
     assert t.index('id="pt-t-term"') < t.index('id="pt-term"') < t.index('id="pt-rdp"')
     assert MK_RDP not in t
 
@@ -321,7 +321,7 @@ def test_trang_phien_trinh_duyet_that(app):
         pg.goto("http://pi.test/phien")
         pg.wait_for_timeout(800)
         trai = pg.inner_text("body")
-        assert "PC Ke toan" in trai and "undefined" not in trai
+        assert "SW1" in trai and "PC Ke toan" not in trai and "undefined" not in trai    # 2.1.3: tab Terminal khong con may RDP
         pg.click("#pt-t-rdp")
         pg.wait_for_timeout(500)
         assert pg.is_visible("#pt-rdp") and not pg.is_visible("#pt-term")
