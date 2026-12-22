@@ -144,8 +144,10 @@ def xu_ly(mid, j):
             return "", "chua toi ket qua"
         code = x["msi"].pop(0) if len(x["msi"]) > 1 else x["msi"][0]
         if code in (0, 3010, 1641):
-            x["wazuh"] = {"chay": True, "ban": "5.0.0"}
+            x["wazuh"] = {"chay": not x.get("dv_hong"), "ban": "5.0.0"}
             x["marker"].add("wazuh")
+            if x.get("dv_hong"):
+                return "KQ|DV_HONG|Đã cài nhưng dịch vụ không tự chạy được.", ""
             return "KQ|%s|%d" % ("OK_KHOI_DONG" if code != 0 else "OK", code), ""
         return "KQ|MSI|%d" % code, ""
     if "Get-FileHash" in s and "msiexec" not in s:
@@ -376,8 +378,36 @@ dot_c = [k for k, d in UT.DOT_TK.doc().items() if d["ten_goi"] == "Cập nhật 
 s = cho(dot_c)
 kq["con_lai_chi_may_chua_thu"] = list(s["may"]) == ["m5"] and s["may"]["m5"]["tt"] == "da_lam" and MAQ["m5"]["wazuh"]["ban"] == "5.0.0" and MAQ["m2"]["wazuh"]["ban"] == "4.9.0"
 kq["bam_lan_hai_bi_tu_choi"] = QL.nang_con_lai("wazuh", "qa1")[0] is None
+# may loi trong dot con lai: dang chay thi khoa, chay xong ma may van ban cu thi cap nhat lai duoc (khong khoa vinh vien)
+MAQ["m5"]["wazuh"] = {"chay": True, "ban": "4.14.1"}
+QL.tham_do("m5")
+UT.DOT_TK.sua(lambda ds: ds[dot_c]["may"]["m5"].update(tt="thu_lai", tiep=time.time() + 999))
+kq["dot_con_lai_dang_chay_thi_khoa"] = QL.tinh_trang_cd("wazuh")["buoc"] == "da_chay_con_lai" and QL.nang_con_lai("wazuh", "qa1")[0] is None
 UT.DOT_TK.sua(lambda ds: ds[dot_c]["may"]["m5"].__setitem__("tt", "loi"))
+dot_l, _loi = QL.nang_con_lai("wazuh", "qa1")
+s = cho(dot_l) if dot_l else {"may": {}}
+kq["may_loi_cap_nhat_lai_duoc"] = list(s["may"]) == ["m5"] and s["may"]["m5"]["tt"] == "da_lam" and MAQ["m5"]["wazuh"]["ban"] == "5.0.0"
 kq["chay_lai_o_ag_dot_khong_di_vong"] = UT.chay_lai_loi(dot_c) == 0
+
+# ------------------------------------------------------------------ cai xong nhung dich vu khong chay: van la agent Console quan, go duoc
+tao_may("mdv")
+MAQ["mdv"]["dv_hong"] = True
+DL.MAY.sua(lambda ds: ds.append({"id": "mdv", "ip": "10.9.9.120", "ten": "MDV", "giam_sat": True, "agent": {"serie": "s-mdv", "luc_cuoi": 1}}))
+UA._NHIP["mdv"] = {"luc": time.time(), "ban": "2.4.2", "may": "mdv", "ip": "x", "luu_luc": time.time()}
+dot_h, _bo, _loi = QL.bat_dau("wazuh", "cai", ["mdv"], "qa1")
+het_h = time.time() + 15
+while time.time() < het_h and not UT.DOT_TK.doc()[dot_h]["may"]["mdv"].get("lan"):
+    time.sleep(0.05)
+x10 = UT.DOT_TK.doc()[dot_h]["may"]["mdv"]
+kq["dich_vu_hong_bao_loi_va_nho_ten_agent"] = x10["tt"] in ("loi", "thu_lai") and "dịch vụ" in x10["tb"] and QL._doc()["quan"]["mdv"]["wazuh"]["ten_agent"] == "MDV"
+UT.DOT_TK.sua(lambda ds: ds[dot_h]["may"]["mdv"].update(tiep=0) if ds[dot_h]["may"]["mdv"]["tt"] == "thu_lai" else None)
+UT._quet()
+het_h = time.time() + 15
+while time.time() < het_h and UT.DOT_TK.doc()[dot_h]["may"]["mdv"].get("lan", 0) < 2:
+    time.sleep(0.05)
+x10 = UT.DOT_TK.doc()[dot_h]["may"]["mdv"]
+kq["dich_vu_hong_lan_sau_khong_bao_dat"] = x10["tt"] != "da_dat" and "đang dừng" in x10["tb"] and MAQ["mdv"]["cai"] == 1
+UT.huy_cho(dot_h, ca_agent=True)
 
 # ------------------------------------------------------------------ 10. 1618 thu lai; mat lien lac giua chung
 tao_may("m9")

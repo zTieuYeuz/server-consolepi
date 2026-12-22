@@ -45,7 +45,7 @@ def test_kiem_tep_kiem_ca_chuoi_thu_muc_cha_va_khong_lien_ket(monkeypatch):
 def test_chuan_bi_kiem_thu_muc_cha():
     PS = _ps()
     s = PS.ps_chuan_bi("0123456789abcdef")
-    assert "Split-Path -LiteralPath $g -Parent" in s and s.index("Split-Path -LiteralPath $g -Parent") < s.index("New-Item")
+    assert "Split-Path -LiteralPath $g)" in s and s.index("Split-Path -LiteralPath $g)") < s.index("New-Item")
 
 
 def test_rustdesk_chay_tai_cho_khong_chep_sang_temp(monkeypatch):
@@ -89,3 +89,12 @@ def test_ghi_may_giu_dau_gan_tay_va_khong_ha_cap_may_da_quan(monkeypatch):
     cfg["may"]["b"] = {"id": "999888777", "mk": "x"}  # Console da cai
     RD.ghi_may("b", "999888777", tay=True)            # gan tay de len: khong ha cap
     assert not cfg["may"]["b"].get("tay")
+
+
+def test_split_path_dung_cu_phap_powershell_5_1():
+    """-LiteralPath va -Parent khac nhom tham so: PowerShell 5.1 bao loi, moi lan cai deu dung."""
+    PS = _ps()
+    rid = "0123456789abcdef"
+    for s in (PS.ps_tham_do(), PS.ps_chuan_bi(rid), PS.ps_cai_msi("wazuh", rid, "cai", False), PS.ps_go("wazuh", True), PS.ps_dau_da_quan("rustdesk", rid)):
+        assert "Split-Path" in s
+        assert not [d for d in s.splitlines() if "Split-Path -LiteralPath" in d and "-Parent" in d]

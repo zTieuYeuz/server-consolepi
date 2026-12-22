@@ -9,19 +9,20 @@ from consolesystem.features.uem import uem_agent_dm as DM
 _RE_DIR = re.compile(r"[0-9a-f]{16}")
 _MA_BIET = set(DM.DANH_MUC) | set(DM.CHI_NHAN_RA)
 SAO_LUU = "sao-luu\\"
-MA_KQ = ("OK", "OK_KHOI_DONG", "DA_CO", "DA_GO", "CO_SAN", "SAI_SHA", "SAI_CHU_KY", "MSI", "LOI")
+MA_KQ = ("OK", "OK_KHOI_DONG", "DA_CO", "DA_GO", "CO_SAN", "SAI_SHA", "SAI_CHU_KY", "MSI", "DV_HONG", "LOI")
 
 
 _AN_TOAN = ("function AnToan($p) { if (-not (Test-Path -LiteralPath $p)) { return $false }\n"
             "  $i = Get-Item -LiteralPath $p -Force; if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }\n"
             "  $o = (Get-Acl -LiteralPath $p).GetOwner([System.Security.Principal.SecurityIdentifier]).Value\n"
             "  return ($o -eq 'S-1-5-18' -or $o -eq 'S-1-5-32-544') }\n"
+            # Split-Path -LiteralPath mac dinh tra thu muc cha; PowerShell 5.1 KHONG cho kem -Parent (khac nhom tham so -> loi)
             # tep an toan = chinh tep khong phai lien ket + 3 thu muc tren no (thu muc tam, agent-ql, ConsoleSystem) deu do SYSTEM/Administrators, khong lien ket:
             # nguoi dung thuong khong doi ten / thay the duoc thu muc nao giua luc kiem va luc chay
             "function AnToanTep($f) { if (-not (Test-Path -LiteralPath $f)) { return $false }\n"
             "  if ((Get-Item -LiteralPath $f -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }\n"
-            "  $d = Split-Path -LiteralPath $f -Parent\n"
-            "  for ($i = 0; $i -lt 3; $i++) { if (-not $d -or -not (AnToan $d)) { return $false }; $d = Split-Path -LiteralPath $d -Parent }\n"
+            "  $d = Split-Path -LiteralPath $f\n"
+            "  for ($i = 0; $i -lt 3; $i++) { if (-not $d -or -not (AnToan $d)) { return $false }; $d = Split-Path -LiteralPath $d }\n"
             "  return $true }\n")
 
 
@@ -47,7 +48,7 @@ def ps_tham_do():
             "  $s = $null; foreach ($n in $dv) { $s = Get-Service -Name $n -ErrorAction SilentlyContinue | Select-Object -First 1; if ($s) { break } }\n"
             "  $ban = ''; if (Test-Path -LiteralPath $tep) { $ban = (Get-Item -LiteralPath $tep).VersionInfo.ProductVersion }\n"
             "  $tt = 'chua'; if ($s) { if ($s.Status -eq 'Running') { $tt = 'chay' } else { $tt = 'dung' } } elseif ($ban) { $tt = 'dung' }\n"
-            f"  $mk = 0; if ((AnToan (Split-Path -LiteralPath {_q(DM.THU_MUC_MAY)} -Parent)) -and (AnToan {_q(DM.THU_MUC_MAY)})) {{ $mk = [int](Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} ($id + '.ok'))) }}\n"
+            f"  $mk = 0; if ((AnToan (Split-Path -LiteralPath {_q(DM.THU_MUC_MAY)})) -and (AnToan {_q(DM.THU_MUC_MAY)})) {{ $mk = [int](Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} ($id + '.ok'))) }}\n"
             "  'AG|' + $id + '|' + $tt + '|' + $ban + '|' + $mk\n}\n" + "\n".join(dong))
 
 
@@ -66,7 +67,7 @@ def doc_tham_do(out):
 def _khoa_goc():
     """Dam bao thu muc goc cua Console tren may co that, chu so huu SYSTEM/Administrators, khong phai lien ket, quyen chi SYSTEM + Administrators. Sai: throw (dung)."""
     return (f"$g = {_q(DM.THU_MUC_MAY)}\n"
-            "if (-not (AnToan (Split-Path -LiteralPath $g -Parent))) { throw 'Thư mục dữ liệu của agent Console có chủ sở hữu lạ, là liên kết hoặc chưa có, dừng.' }\n"
+            "if (-not (AnToan (Split-Path -LiteralPath $g))) { throw 'Thư mục dữ liệu của agent Console có chủ sở hữu lạ, là liên kết hoặc chưa có, dừng.' }\n"
             "if (Test-Path -LiteralPath $g) { if (-not (AnToan $g)) { throw 'Thư mục làm việc của Console trên máy có chủ sở hữu lạ hoặc là liên kết, dừng.' } }\n"
             "else { New-Item -ItemType Directory -Path $g | Out-Null }\n"
             "& icacls.exe $g /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null\n"
@@ -104,7 +105,7 @@ def _chan_co_san(a, ma, quan, che_do):
     return (f"$s = Get-Service -Name {_q(a['dich_vu'])} -ErrorAction SilentlyContinue\n"
             f"$co = [bool]($s -or (Test-Path -LiteralPath {_q(a['tep_ban'])}))\n"
             + _AN_TOAN +
-            f"$mk = (AnToan (Split-Path -LiteralPath {_q(DM.THU_MUC_MAY)} -Parent)) -and (AnToan {_q(DM.THU_MUC_MAY)}) -and (Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} {_q(ma + '.ok')}))\n"
+            f"$mk = (AnToan (Split-Path -LiteralPath {_q(DM.THU_MUC_MAY)})) -and (AnToan {_q(DM.THU_MUC_MAY)}) -and (Test-Path -LiteralPath (Join-Path {_q(DM.THU_MUC_MAY)} {_q(ma + '.ok')}))\n"
             f"$quan = {'$true' if quan else '$false'}\n"
             "if ($co -and -not $mk -and -not $quan) { 'KQ|CO_SAN|Máy đã có agent không do Console cài; Console không đụng vào.'; return }\n"
             + ("if ($co) { 'KQ|DA_CO|Đã cài sẵn.'; return }\n" if che_do == "cai" else "") +
@@ -142,7 +143,7 @@ def ps_cai_msi(ma, rid, che_do, quan):
             f"try {{\n{_kiem(tep, a['sha256'], a['hang_ky'])}$arg = {_q(arg)}\n" + khoa +
             "$p = Start-Process -FilePath msiexec.exe -ArgumentList $arg -Wait -PassThru -WindowStyle Hidden\n$t = $null; $arg = $null\n$c = $p.ExitCode\n"
             f"if ({_ps_ok(a)} -contains $c) {{\n" + _dau_ma(ma) + "  Set-Content -LiteralPath $dau -Value (Get-Date -Format s)\n" + _CHO_DV.format(dv=_q(a["dich_vu"])) +
-            "  if (-not $ok) { 'KQ|LOI|Đã cài nhưng dịch vụ không tự chạy được.'; return }\n"
+            "  if (-not $ok) { 'KQ|DV_HONG|Đã cài nhưng dịch vụ không tự chạy được.'; return }\n"
             "  if (@(3010, 1641) -contains $c) { 'KQ|OK_KHOI_DONG|' + $c } else { 'KQ|OK|' + $c }\n"
             "} else { 'KQ|MSI|' + $c }\n"
             f"}} finally {{ Remove-Item -LiteralPath {_q(d)} -Recurse -Force -ErrorAction SilentlyContinue }}")

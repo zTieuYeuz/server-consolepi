@@ -344,6 +344,8 @@ def _lam_mot(c, m, ma, viec, nguoi):
         return "loi", "Máy đã có %s không do Console cài: Console không cài đè, cập nhật hay gỡ." % a["ten"]
     if viec == "cai" and x["tt"] != "chua":
         _cap_nhat_sau(mid, ma, "cai", "", x["ban"])                      # chi 'nhan' agent da co: ten may do MAY khai khong thanh ten_agent (dung de xoa ban ghi manager)
+        if x["tt"] == "dung":
+            return "loi", "%s đã cài nhưng dịch vụ đang dừng. Hãy khởi động dịch vụ trên máy, hoặc gỡ rồi cài lại." % a["ten"]
         return "da_dat", "%s đã cài sẵn (bản %s)." % (a["ten"], x["ban"] or "?")
     if viec == "go" and x["tt"] == "chua":
         ok, canh = _cap_nhat_sau(mid, ma, "go", ten_ps, "")
@@ -398,7 +400,7 @@ def _cai(c, m, ma, viec, quan, ten_ps=""):
             return _cai_rustdesk(m, a, rid, tep_may, viec, quan, ten_ps)
         kq, ct = _ket_qua_ps(*_chay(mid, PS.ps_cai_msi(ma, rid, viec, quan)), bi_mat=mat)
         tt, tb = _doi_chieu(ma, kq, ct, viec, "", a["ban"])
-        if tt == "da_lam":
+        if tt == "da_lam" or kq == "DV_HONG":                  # dich vu hong thi agent van da cai + ghi danh: ghi so de con go duoc (ca ban ghi o manager)
             _cap_nhat_sau(mid, ma, viec, ten_ps, a["ban"])
         return tt, tb
     except RuntimeError as e:
@@ -541,6 +543,11 @@ def _tt_dot_may(dot_id, may_id):
     return (x["tt"], x.get("tb", "")) if x else ("", "")
 
 
+def _dot_dang_chay(dot_id):
+    from ui import uem_trienkhai as UT
+    return any(x["tt"] in DANG_LAM for x in ((UT.DOT_TK.doc().get(dot_id) or {}).get("may") or {}).values())
+
+
 def tinh_trang_cd(ma):
     """Trang thai cap nhat cua 1 agent, TINH LAI tu dot da luu dia (khong tin gi tu trinh duyet).
     {co_ban_moi, ban, so_may, may, buoc: 'chua_thu'|'dang_thu'|'thu_loi'|'thu_dat'|'da_chay_con_lai', thu_may, ly_do, con_lai}"""
@@ -552,7 +559,8 @@ def tinh_trang_cd(ma):
         return r
     r["thu_may"] = cd["thu_may"]
     tt, tb = _tt_dot_may(cd["dot_thu"], cd["thu_may"])
-    r["buoc"] = ("da_chay_con_lai" if cd.get("dot_con_lai") else "thu_dat" if tt == "da_lam" else "dang_thu" if tt in DANG_LAM
+    # dot con lai da xong ma van con may ban cu (may loi / may moi them): mo lai nut, ban nay da qua may thu roi
+    r["buoc"] = ("da_chay_con_lai" if _dot_dang_chay(cd.get("dot_con_lai")) else "thu_dat" if tt == "da_lam" else "dang_thu" if tt in DANG_LAM
                  else "thu_loi" if tt in ("loi", "het_han", "huy", "da_dat") else "chua_thu")
     if r["buoc"] == "thu_loi":
         r["ly_do"] = tb or ("Máy thử đã ở bản mới sẵn, chưa chứng minh được gì." if tt == "da_dat" else "Máy thử không chạy được.")
@@ -587,7 +595,7 @@ def nang_con_lai(ma, nguoi):
         return None, "Agent không có trong danh mục."
     r = tinh_trang_cd(ma)
     if r["buoc"] == "da_chay_con_lai":
-        return None, "Đã chạy cho các máy còn lại rồi: xem trạng thái đợt."
+        return None, "Đang cập nhật các máy còn lại: xem trạng thái đợt."
     if r["buoc"] != "thu_dat":
         return None, {"chua_thu": "Chưa chạy thử trên máy nào.", "dang_thu": "Máy thử đang chạy, chờ kết quả.",
                       "thu_loi": "Máy thử lỗi, không cập nhật các máy còn lại: " + r["ly_do"]}.get(r["buoc"], "Chưa đủ điều kiện.")
