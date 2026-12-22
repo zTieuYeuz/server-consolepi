@@ -46,14 +46,17 @@ def _tai(url, dich):
 QL._tai = _tai
 
 
-def _khoa(m):
+def _khoa(ip_pi, mk, han="24h"):
     DEM["token"] += 1
     SU_KIEN.append("token")
     return TOKEN, ""
 
 
-QL.XIN_KHOA["wazuh"] = _khoa
+WZ.tao_token_agent = _khoa
+import ui.tk_dongco as _DC  # noqa: E402
+_DC.ip_pi_toi = lambda ip: "10.9.9.1"
 WZ.dang_bat = lambda: True
+WZ.trang_thai_agent = lambda ten, mk: None
 WZ.bao_dam_bi_mat = lambda: {"WAZUH_MANAGER_API_PASSWORD": "mat-khau-api-bi-mat"}
 WZ.xoa_agent_theo_ten = lambda ten, mk, ip="": (DEM["xoa_manager"].append((ten, ip)), (True, "Đã xóa bản ghi agent ở manager."))[1]
 RD._may_chu = lambda host=None, relay=None, khoa=None: {"host": "rd.test", "khoa": "K" * 43 + "=", "ghi": "N", "hw": "Y", "rv": "rd.test:21116", "id": "rd.test", "relay": "rd.test"}
@@ -433,6 +436,19 @@ QL.tham_do("msot")
 kq["khong_co_va_khong_quan_thi_bo_qua_go"] = QL.bat_dau("wazuh", "go", ["msot"], "qa1")[0] is None
 s = cho(QL.bat_dau("rustdesk", "go", ["msot"], "qa1")[0])
 kq["go_do_dang_don_dau_da_quan"] = s["may"]["msot"]["tt"] == "da_lam" and not MAQ["msot"]["marker"]
+
+# ------------------------------------------------------------------ manager con ban ghi trung ten: cua Console thi don, cua nguoi khac thi dung va bao
+tao_may("mtrung")
+DL.MAY.sua(lambda ds: ds.append({"id": "mtrung", "ip": "10.9.9.122", "ten": "MTRUNG", "giam_sat": True, "agent": {"serie": "s-mtrung", "luc_cuoi": 1}}))
+UA._NHIP["mtrung"] = {"luc": time.time(), "ban": "2.4.2", "may": "mtrung", "ip": "x", "luu_luc": time.time()}
+WZ.trang_thai_agent = lambda ten, mk: "disconnected"
+_nt, _nx = DEM["token"], len(DEM["xoa_manager"])
+s = cho(QL.bat_dau("wazuh", "cai", ["mtrung"], "qa1")[0])
+kq["trung_ten_la_thi_dung_khong_xoa"] = s["may"]["mtrung"]["tt"] in ("loi", "thu_lai") and "MTRUNG" in s["may"]["mtrung"]["tb"] and DEM["token"] == _nt and len(DEM["xoa_manager"]) == _nx and not MAQ["mtrung"]["wazuh"]
+QL._sua(lambda d: d["cho"].setdefault("mtrung", {}).__setitem__("wazuh", "MTRUNG"))
+s = cho(QL.bat_dau("wazuh", "cai", ["mtrung"], "qa1")[0])
+kq["trung_ten_cua_console_thi_don_roi_cai"] = s["may"]["mtrung"]["tt"] == "da_lam" and DEM["xoa_manager"][_nx:] == [("MTRUNG", "10.9.9.122")] and DEM["token"] == _nt + 1
+WZ.trang_thai_agent = lambda ten, mk: None
 
 # ------------------------------------------------------------------ 10. 1618 thu lai; mat lien lac giua chung
 tao_may("m9")

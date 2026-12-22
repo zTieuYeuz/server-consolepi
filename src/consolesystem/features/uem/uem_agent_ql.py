@@ -254,14 +254,23 @@ def tinh_o(m, ma):
 
 
 # ----------------------------------------------------------------------------------------------- thuc hien tren 1 may
-def _xin_khoa_wazuh(m):
+def _xin_khoa_wazuh(m, ten):
     """(token, loi). Token Wazuh dung 1 lan, han 1 gio: xin NGAY truoc khi cai."""
     from consolesystem.core import wazuh as WZ
     from ui import tk_dongco as DC
     ip_pi = DC.ip_pi_toi(m["ip"])
     if not ip_pi:
         return None, "Không xác định được địa chỉ Console mà máy sẽ ghi danh về."
-    return WZ.tao_token_agent(ip_pi, WZ.bao_dam_bi_mat()["WAZUH_MANAGER_API_PASSWORD"], han="1h")
+    mk = WZ.bao_dam_bi_mat()["WAZUH_MANAGER_API_PASSWORD"]
+    # manager tu choi ghi danh trung ten (thu that 22/12/2026): cai xong ma agent khong bao ve duoc
+    if WZ.trang_thai_agent(ten, mk):
+        d = _doc()
+        if ten not in (((d["quan"].get(m["id"]) or {}).get("wazuh") or {}).get("ten_agent"), (d["cho"].get(m["id"]) or {}).get("wazuh")):
+            return None, "Manager Wazuh đã có agent tên %s không do Console ghi danh. Hãy xóa bản ghi cũ đó trong Wazuh rồi cài lại." % ten
+        ok, tb = WZ.xoa_agent_theo_ten(ten, mk, ip=m["ip"])
+        if not ok:
+            return None, tb
+    return WZ.tao_token_agent(ip_pi, mk, han="1h")
 
 
 XIN_KHOA = {"wazuh": _xin_khoa_wazuh}               # agent can khoa rieng tung may: them 1 ham o day
@@ -402,7 +411,7 @@ def _cai(c, m, ma, viec, quan, ten_ps=""):
             kq, ct = _ket_qua_ps(*_chay(mid, PS.ps_kiem_tep(tep_may, a["sha256"], a["hang_ky"]), 600))     # kiem TRUOC khi xin token (bo cai hong thi khong dot token)
             if kq != "OK":
                 return _doi_chieu(ma, kq, ct, viec, "")
-            token, loi = XIN_KHOA[ma](m)
+            token, loi = XIN_KHOA[ma](m, ten_ps)
             if not token:
                 return "loi", sach(loi)
             mat = (token,)
