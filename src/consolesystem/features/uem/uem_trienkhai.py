@@ -35,7 +35,8 @@ _KHOA = threading.RLock()
 _DANG = set()                       # may_id dang chay 1 viec trien khai (RAM)
 _DANH_THUC = threading.Event()
 _BAT_DAU = False
-TEN_HANH_DONG = {"cai": "Cài đặt", "go": "Gỡ cài đặt", "nang": "Nâng cấp", "kho": "Cài từ kho", "ungdung": "Cài ứng dụng nhiều file"}
+TEN_HANH_DONG = {"cai": "Cài đặt", "go": "Gỡ cài đặt", "nang": "Nâng cấp", "kho": "Cài từ kho", "ungdung": "Cài ứng dụng nhiều file",
+                  "agent": "Quản lý agent"}      # 'agent' CHI vao duoc qua bat_dau(noi_bo=True) tu uem_agent_ql (quyen rieng + cap nhat 2 buoc); form /uem/trien-khai/chay khong tao duoc
 TEN_TT = {"cho": "Đang xếp hàng", "cho_online": "Chờ máy bật", "dang_chay": "Đang chạy", "thu_lai": "Chờ thử lại",
           "da_lam": "Hoàn tất", "da_dat": "Đã đúng sẵn", "loi": "Lỗi", "het_han": "Hết hạn", "huy": "Đã hủy"}
 CUOI = ("da_lam", "da_dat", "loi", "het_han", "huy")      # trang thai ket thuc
@@ -83,6 +84,9 @@ def _ghi_ket_qua(d, may_id, tt, tb):
 
 
 def _lam(d, m, c):
+    if d["hanh_dong"] == "agent":
+        from consolesystem.features.uem import uem_agent_ql as QL
+        return QL.thuc_hien(c, m, d)
     if d["hanh_dong"] == "kho":
         ok, tb = DC.cai_tu_kho(c, m["ip"], d["goi_id"], m)
         return ("da_lam" if ok else "loi"), tb
@@ -117,7 +121,7 @@ def _chay_may(dot_id, may_id):
             _dat(dot_id, may_id, tt="cho_online", tb="Máy mất liên lạc khi đang chạy, sẽ chạy lại khi máy bật.")
             return
         lan = d["may"][may_id].get("lan", 0) + 1
-        if tt == "loi" and co_ag and lan <= d.get("thu_lai", 0):
+        if tt == "loi" and co_ag and lan <= d.get("thu_lai", 0) and not (d["hanh_dong"] == "agent" and _khong_thu_lai(tb)):
             _dat(dot_id, may_id, tt="thu_lai", tb=f"Lần {lan} lỗi: {tb}"[:300], lan=lan, tiep=time.time() + 300 * lan)
             return
         d = _dat(dot_id, may_id, tt=tt, tb=tb[:300], lan=lan)
@@ -132,6 +136,11 @@ def _chay_may(dot_id, may_id):
             _DANG.discard(may_id)
             DC.MAY_BAN_NGOAI.discard(may_id)
         _DANH_THUC.set()                       # may nay ranh: xem con viec khac cho no khong
+
+
+def _khong_thu_lai(tb):
+    from consolesystem.features.uem import uem_agent_ql as QL
+    return QL.khong_thu_lai(tb)
 
 
 def _co_agent(m):
@@ -212,17 +221,21 @@ def khoi_dong_bo_lap():
     threading.Thread(target=vong, daemon=True, name="uem-trien-khai").start()
 
 
-def bat_dau(hanh_dong, goi_id, ten_goi, may_ids, thu_lai=2, het_han_ngay=7, wol=False):
-    """(dot_id, loi)"""
+def bat_dau(hanh_dong, goi_id, ten_goi, may_ids, thu_lai=2, het_han_ngay=7, wol=False, boi="", noi_bo=False):
+    """(dot_id, loi). noi_bo + boi: chi uem_agent_ql (hanh_dong 'agent'); boi = nguoi ra lenh (ghi vao dot de nhat ky)."""
     if hanh_dong not in TEN_HANH_DONG:
         return None, "Hành động không hợp lệ."
+    if hanh_dong == "agent":
+        from consolesystem.features.uem import uem_agent_ql as QL
+        if not noi_bo or not QL.hop_le(goi_id):
+            return None, "Hành động không hợp lệ."
     if hanh_dong == "kho":
         if goi_id not in [a["ten"] for a in DC.danh_sach_kho()]:
             return None, "Không có phần mềm này trong kho."
     elif hanh_dong == "ungdung":
         if goi_id not in [u["id"] for u in DC.danh_sach_ungdung()]:
             return None, "Không có ứng dụng nhiều file này trong kho."
-    elif goi_id != "*" and not re.fullmatch(r"[A-Za-z0-9._+-]{2,100}", goi_id or ""):
+    elif hanh_dong != "agent" and goi_id != "*" and not re.fullmatch(r"[A-Za-z0-9._+-]{2,100}", goi_id or ""):
         return None, "Mã gói WinGet không hợp lệ."
     ds_may = DL.MAY.doc()
     ids = [i for i in dict.fromkeys(may_ids) if DL.tim(ds_may, i)]
@@ -234,7 +247,7 @@ def bat_dau(hanh_dong, goi_id, ten_goi, may_ids, thu_lai=2, het_han_ngay=7, wol=
     now = time.time()
     dot_id = UD.moi_id()
     d = {"hanh_dong": hanh_dong, "goi_id": goi_id, "ten_goi": ten_goi or goi_id, "bat_dau": now, "het_han": now + het_han_ngay * 86400,
-         "thu_lai": thu_lai, "wol": bool(wol), "may": {}}
+         "thu_lai": thu_lai, "wol": bool(wol), "may": {}, "boi": str(boi)[:64]}
     can_danh_thuc = []
     for i in ids:
         m = DL.tim(ds_may, i)
@@ -297,7 +310,7 @@ def huy_cho(dot_id):
 def chay_lai_loi(dot_id):
     """May loi / het han / da huy -> cho chay lai (gia han them 7 ngay neu dot da qua han)."""
     d = DOT_TK.doc().get(dot_id)
-    if not d:
+    if not d or d["hanh_dong"] == "agent":      # dot agent: chay lai = ra lenh moi qua trang Agent (quyen rieng), khong qua duong ag-dot
         return 0
     ids = [k for k, x in d["may"].items() if x["tt"] in ("loi", "het_han", "huy")]
     if ids and time.time() > d.get("het_han", 0) - 86400:
