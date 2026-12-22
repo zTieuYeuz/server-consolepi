@@ -37,8 +37,11 @@ done
 # the may co dung cho viec khac). Khong lam viec nay thi nginx van chay va
 # proxy toi mot backend Flask GIO DA BI XOA, hien loi 502 kho hieu thay vi
 # don gian la khong con Console Pi nua.
-# Camera (2.1.3): dung container, go luat tuong lua + nginx (KHONG xoa du lieu)
-[[ -f "$(dirname "$(readlink -f "$0")")/tools/go-frigate.sh" ]] && bash "$(dirname "$(readlink -f "$0")")/tools/go-frigate.sh" || true
+# Camera (2.1.3): dung container, go nginx + luat tuong lua (KHONG xoa du lieu)
+command -v docker >/dev/null 2>&1 && docker rm -f console-frigate-frigate-1 >/dev/null 2>&1 || true
+rm -f /var/lib/console-system/data/frigate.bat /var/lib/console-system/data/frigate.san-sang /etc/nginx/console-pi-wazuh/frigate-nguon.http
+if [[ -n "$(docker ps -q --filter 'name=^console-frigate-frigate-1$' 2>/dev/null)" ]]; then echo "    CANH BAO: container Camera con chay -> GIU luat tuong lua console_frigate"
+else nft delete table inet console_frigate 2>/dev/null || true; systemctl stop csfrigate.slice 2>/dev/null || true; rm -f /etc/systemd/system/csfrigate.slice; fi
 if [[ -f /etc/nginx/sites-enabled/console-pi.conf || -f /etc/nginx/sites-available/console-pi.conf ]]; then
     rm -f /etc/nginx/sites-enabled/console-pi.conf /etc/nginx/sites-available/console-pi.conf
     rm -f /etc/nginx/conf.d/console-pi-giamsat.conf /etc/nginx/console-pi-giamsat/giamsat.conf; rmdir /etc/nginx/console-pi-giamsat 2>/dev/null || true   # Giam sat (2.0.16)

@@ -37,6 +37,8 @@ def the():
         ly = t["dieu_kien"]
         than = '<div class="msg err">Chưa bật được:<ul>%s</ul></div>' % "".join("<li>%s</li>" % _E(x) for x in ly) if ly else ""
         nut = "" if ly else _form("bat", "Bật Camera")
+    if t["thieu_ram"]:
+        than += '<p>Máy đang chạy cả Wazuh và có dưới 12 GB RAM: Camera vẫn chạy nhưng có thể chậm, nhất là lúc thêm camera.</p>'
     return '%s<div class="card"><h3>Camera (Frigate) · chỉ Super Admin</h3><p>%s</p>%s<p>%s</p></div>' % (loi, tt, than, nut)
 
 

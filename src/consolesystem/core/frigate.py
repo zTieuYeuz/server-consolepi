@@ -251,6 +251,8 @@ def cau_hinh_da_loc(cams):
         v.pop("ffmpeg_cmds", None)
         if isinstance(v.get("ffmpeg"), dict):
             v["ffmpeg"]["inputs"] = []
+        if isinstance(v.get("onvif"), dict):
+            v["onvif"].update({k: "" for k, x in v["onvif"].items() if isinstance(x, str)})          # dia chi, tai khoan dieu khien camera
     luong = set().union(*(_luong_cua(k, v) for k, v in c["cameras"].items())) if c["cameras"] else set()
     g = c.get("go2rtc") or {}
     c["go2rtc"] = {"streams": {k: [] for k in (g.get("streams") or {}) if k in luong}}
@@ -294,8 +296,11 @@ def sau_khi_doi_nguoi_dung(truoc, sau):
 def cat_ket_noi(ip=None):
     """Cat ngay hinh dang mo (nginx chi hoi quyen luc mo ket noi): dong moi ket noi toi cong CONG_WEB (hoac chi cua mot dia chi). Trinh duyet tu noi lai sau ~1 giay va bi hoi quyen lai."""
     loc = "sport = :%d" % CONG_WEB + (" and dst %s" % ipaddress.ip_address(ip) if ip else "")
-    r = subprocess.run(["ss", "-K", "-Htn", loc], capture_output=True, text=True, timeout=10)
-    return r.returncode == 0 and not r.stderr.strip()
+    chay = lambda *a: subprocess.run(["ss", *a, "-Htn", loc], capture_output=True, text=True, timeout=10)          # noqa: E731
+    con = lambda r: {tuple(d.split()[-2:]) for d in r.stdout.splitlines()}          # noqa: E731 - (dia chi:cong nay, dia chi:cong kia)
+    truoc = con(chay("state", "established"))
+    r = chay("-K")
+    return r.returncode == 0 and not (truoc & con(chay("state", "established")))          # ss -K IM LANG bo qua cai khong dong duoc: phai do lai
 
 
 def thu_quyen():
@@ -464,15 +469,17 @@ def _dang_chay():
     return r.returncode == 0 and r.stdout.strip() == "true"
 
 
-def _ghi_compose():
-    """Tra True neu noi dung doi (ban Console moi doi phien ban Frigate)."""
-    f = os.path.join(dir_du_lieu(), "docker-compose.yml")
-    moi = compose()
-    with contextlib.suppress(OSError), open(f, encoding="utf-8") as fh:
-        if fh.read() == moi:
-            return False
-    ghi_nguyen_tu(f, moi.encode(), 0o600)
-    return True
+def _tep_compose():
+    return os.path.join(dir_du_lieu(), "docker-compose.yml")
+
+
+def _compose_doi():
+    """Tep compose tren dia khac ban Console nay sinh ra (Console moi doi phien ban Frigate, hoac vua khoi phuc sao luu)."""
+    try:
+        with open(_tep_compose(), encoding="utf-8") as f:
+            return f.read() != compose()
+    except OSError:
+        return True
 
 
 def _an_toan():
@@ -494,14 +501,19 @@ def _cho_an_toan(han=HAN_KHOE):
 
 
 def _len():
-    """Dua Frigate len: chua chay thi dat lai khoa an toan roi 'up -d'. Tra (ok, loi)."""
-    doi = _ghi_compose()
-    if doi or not _dang_chay():
+    """Dua Frigate len: chua chay (hoac ban moi) thi dat lai khoa an toan roi 'up -d'. Tra (ok, loi)."""
+    if not shutil.which("docker"):
+        return False, "Máy chưa có Docker: tắt Camera rồi bật lại để cài."
+    if _compose_doi() or not _dang_chay():
+        ok, tb = _keo_anh()          # TRUOC khi dung ban dang chay: nang phien ban hoac khoi phuc sang may moi phai tai anh rat lau
+        if not ok:
+            return False, "Không tải được Frigate: " + tb
         _dat_san_sang(False)
-        W._chay(_lenh_compose(["down"]), timeout=120)
+        W._chay(["docker", "rm", "-f", CONTAINER], timeout=120)
         ok, tb = ep_cau_hinh()
         if not ok:
             return False, "Không ghi được cấu hình Frigate: " + tb
+        ghi_nguyen_tu(_tep_compose(), compose().encode(), 0o600)
         r = W._chay(_lenh_compose(["up", "-d"]), timeout=1800)
         if r.returncode != 0:
             return False, (r.stderr or r.stdout)[-300:]
@@ -704,7 +716,6 @@ def _tao_thu_muc():
         os.chmod(p, 0o700)          # co mat khau camera
     for con in ("db", "media"):
         os.makedirs(os.path.join(dir_du_lieu_lon(), con), mode=0o700, exist_ok=True)
-    _ghi_compose()
     return True, ""
 
 
@@ -753,7 +764,7 @@ def bat():
     ly = dieu_kien()
     if ly:
         return False, " ".join(ly)
-    if W._KHOA_JOB.locked():
+    if W._KHOA_JOB.locked() or _tam_dung():
         return False, "Đang có việc khác chạy (bật hoặc cập nhật dịch vụ): đợi xong rồi thử lại."
     _ghi_tien_do("Bắt đầu", 0)
     threading.Thread(target=bat_nen, daemon=True).start()
@@ -791,11 +802,19 @@ def tat():
 
 
 def trang_thai():
-    return {"bat": dang_bat(), "san_sang": san_sang(), "nginx_ok": os.path.isfile(FILE_NGINX), "dieu_kien": [] if dang_bat() else dieu_kien(), "tien_do": doc_tien_do(), "phien_ban": PHIEN_BAN}
+    return {"bat": dang_bat(), "san_sang": san_sang(), "nginx_ok": os.path.isfile(FILE_NGINX), "dieu_kien": [] if dang_bat() else dieu_kien(), "thieu_ram": W.dang_bat() and _ram_kb() < 11_500_000, "tien_do": doc_tien_do(), "phien_ban": PHIEN_BAN}
 
 
 # ------------------------------------------------------------------------------------------------- chay nen
 _CANH = threading.Event()
+FILE_TAM_DUNG = "/run/console-system-camera.tam-dung"          # dang khoi phuc sao luu (tep, vi scripts/saoluu.py chay o tien trinh khac); het hieu luc sau 1 gio
+
+
+def _tam_dung():
+    try:
+        return time.time() - os.stat(FILE_TAM_DUNG).st_mtime < 3600
+    except OSError:
+        return False
 
 
 def _canh():
@@ -810,10 +829,10 @@ def _vong_canh():
     try:
         while dang_bat():
             time.sleep(cho)
-            if not dang_bat() or not W._KHOA_JOB.acquire(blocking=False):
+            if _tam_dung() or not dang_bat() or not W._KHOA_JOB.acquire(blocking=False):
                 continue
             try:
-                if dang_bat() and not (_dang_chay() and san_sang()):
+                if not _tam_dung() and dang_bat() and not (_dang_chay() and san_sang()):
                     ok, tb = _len()
                     cho = 10 if ok else min(cho * 2, 600)          # hong lien tuc: gian dan toi 10 phut, khong quay vong
                     if not ok:
@@ -843,7 +862,7 @@ def khoi_dong():
                 _bo_qua(RuntimeError(tb), "frigate.khoi_dong")
                 if f is not _ghi_nginx:
                     return          # khong co slice/luat nft thi khong chay container
-        if _ghi_compose() or not _dang_chay():
+        if _compose_doi() or not _dang_chay():
             _dat_san_sang(False)
         _canh()
     except Exception as e:        # noqa: BLE001
@@ -851,9 +870,12 @@ def khoi_dong():
 
 
 def truoc_khoi_phuc():
-    """Dung Frigate truoc khi thay data/ (dang mo tep cau hinh)."""
+    """Dung Frigate truoc khi thay data/; vong canh dung theo (khong thi no bat lai Frigate giua luc dang thay tep). Luon di kem sau_khoi_phuc()."""
     try:
         if os.geteuid() == 0 and dang_bat():
+            ghi_nguyen_tu(FILE_TAM_DUNG, b"1", 0o600)
+            if W._KHOA_JOB.acquire(timeout=HAN_KHOE + 60):          # vong canh dang do dang: cho xong
+                W._KHOA_JOB.release()
             _dat_san_sang(False)
             W._chay(["docker", "rm", "-f", CONTAINER], timeout=120)
     except (OSError, subprocess.SubprocessError) as e:
@@ -864,8 +886,13 @@ def sau_khoi_phuc():
     """Ma bi mat/cau hinh trong goi co the khac: ghi lai nginx; vong canh dat lai khoa an toan roi bat container."""
     try:
         if os.geteuid() == 0:
+            if shutil.which("docker"):
+                W._chay(["docker", "rm", "-f", CONTAINER], timeout=120)
             khoi_dong()
             return ["Camera: đang khởi động lại với cấu hình vừa khôi phục"] if dang_bat() else []
     except (OSError, subprocess.SubprocessError) as e:
         return ["Camera: lỗi khi khởi động lại: %s" % e]
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(FILE_TAM_DUNG)
     return []

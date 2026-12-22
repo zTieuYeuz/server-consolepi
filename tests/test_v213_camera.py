@@ -33,7 +33,7 @@ class FrigateGia:
         if self.chet:
             raise OSError("chet")
         if duong == "/api/config":
-            return {"cameras": {k: {"friendly_name": "Camera " + k, "live": {"streams": {x: x for x in v}}, "ffmpeg": {"inputs": [{"path": "rtsp://10.0.0.9/" + k}]}, "ffmpeg_cmds": ["x"]} for k, v in self.cam.items()},
+            return {"cameras": {k: {"friendly_name": "Camera " + k, "live": {"streams": {x: x for x in v}}, "ffmpeg": {"inputs": [{"path": "rtsp://10.0.0.9/" + k}]}, "ffmpeg_cmds": ["x"], "onvif": {"host": "10.0.0.7", "user": "onvif-u", "password": "onvif-p", "port": 80}} for k, v in self.cam.items()},
                     "go2rtc": {"streams": {x: ["rtsp://10.0.0.9/" + x] for v in self.cam.values() for x in v}}, "auth": {"roles": self.vai}, "proxy": {"auth_secret": "bi-mat"},
                     "camera_groups": {"chung": {"cameras": ["cong", "sep"]}, "rieng": {"cameras": ["sep"]}}, "mqtt": {"host": "10.0.0.8"}, "ui": {"x": 1}}
         if duong == "/api/config/set":
@@ -160,7 +160,7 @@ def test_cau_hinh_khong_lo_camera_khac(app, kho, fg):
     r = c.get("/_frigate-cau-hinh", headers={"Host": HOST}, environ_overrides=ENV)
     t = r.get_data(as_text=True)
     assert r.status_code == 200 and list(r.json["cameras"]) == ["cong"] and list(r.json["go2rtc"]["streams"]) == ["cong_phu"] and r.json["camera_groups"] == {"chung": {"cameras": ["cong"]}}
-    assert "sep" not in t and "kho" not in t and "10.0.0." not in t and "bi-mat" not in t and r.json["ui"] == {"x": 1}
+    assert "sep" not in t and "kho" not in t and "10.0.0." not in t and "bi-mat" not in t and "onvif-" not in t and r.json["ui"] == {"x": 1}
 
 
 # ------------------------------------------------------------------------------------------------- thu quyen
@@ -186,18 +186,57 @@ def test_header_sai_ten_thi_khong_bao_san_sang(fg, monkeypatch):
 
 
 def test_thu_quyen_cat_ket_noi_khong_duoc_thi_khoi_dong_lai(monkeypatch):
-    lenh, rc = [], [0]
+    lenh, song, chet = [], ["0 0 192.168.1.5:8447 192.168.1.9:5001"], [True]
+
+    def ss(a, **k):
+        lenh.append(a)
+        if "-K" in a and chet[0]:
+            song[:] = ["0 0 192.168.1.5:8447 192.168.1.9:6002"]          # trinh duyet noi lai ngay bang cong khac
+        return subprocess.CompletedProcess(a, 0, "\n".join(song), "")
     monkeypatch.setattr(F, "dang_bat", lambda: True)
-    monkeypatch.setattr(F.subprocess, "run", lambda a, **k: lenh.append(a) or subprocess.CompletedProcess(a, rc[0], "", ""))
+    monkeypatch.setattr(F.subprocess, "run", ss)
     monkeypatch.setattr(F.subprocess, "Popen", lambda a, **k: lenh.append(a))
     F.thu_quyen()
-    assert lenh == [["ss", "-K", "-Htn", "sport = :8447"]]
-    F.khi_dang_xuat("192.168.1.9")
+    assert ["ss", "-K", "-Htn", "sport = :8447"] in lenh and lenh[-1][0] == "ss"
+    lenh.clear()
     F.khi_dang_xuat("x; rm")                                                # dia chi la: bo qua, khong chay lenh
-    assert lenh[1:] == [["ss", "-K", "-Htn", "sport = :8447 and dst 192.168.1.9"]]
-    rc[0] = 1
+    assert not lenh
+    F.khi_dang_xuat("192.168.1.9")
+    assert all(x[-1] == "sport = :8447 and dst 192.168.1.9" for x in lenh)
+    chet[0] = False                                                         # ss -K im lang khong dong duoc gi (ma 0): phai khoi dong lai Frigate
     F.thu_quyen()
     assert lenh[-1][:2] == ["docker", "restart"]
+
+
+def test_tai_anh_truoc_khi_dung_ban_dang_chay(fg, monkeypatch):
+    viec = []
+    kq = [(False, "mat mang")]
+    monkeypatch.setattr(F.shutil, "which", lambda x: "/usr/bin/" + x)
+    monkeypatch.setattr(F, "_dang_chay", lambda: True)
+    monkeypatch.setattr(F, "_keo_anh", lambda: viec.append("keo") or kq[0])
+    monkeypatch.setattr(F, "ep_cau_hinh", lambda: viec.append("ep") or (True, ""))
+    monkeypatch.setattr(F, "_cho_an_toan", lambda: viec.append("cho") or (True, ""))
+    monkeypatch.setattr(F.W, "_chay", lambda a, **k: viec.append(a[1]) or subprocess.CompletedProcess(a, 0, "", ""))
+    os.makedirs(F.dir_du_lieu())
+    assert F._compose_doi() and not F._len()[0] and viec == ["keo"]                    # khong tai duoc: ban dang chay khong bi dung, van con "doi" de lan sau thu lai
+    viec.clear()
+    kq[0] = (True, "")
+    assert F._compose_doi() and F._len()[0] and viec[:3] == ["keo", "rm", "ep"] and viec[-1] == "cho" and not F._compose_doi()
+    viec.clear()
+    assert F._len()[0] and viec == ["cho"]
+
+
+def test_khoi_phuc_dung_vong_canh_roi_bat_lai(fg, tmp_path, monkeypatch):
+    viec = []
+    monkeypatch.setattr(F, "FILE_TAM_DUNG", str(tmp_path / "td"))
+    monkeypatch.setattr(F.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(F.shutil, "which", lambda x: "/usr/bin/" + x)
+    monkeypatch.setattr(F.W, "_chay", lambda a, **k: viec.append(a[:3]) or subprocess.CompletedProcess(a, 0, "", ""))
+    monkeypatch.setattr(F, "khoi_dong", lambda: viec.append("khoi_dong"))
+    F.truoc_khoi_phuc()
+    assert F._tam_dung() and viec == [["docker", "rm", "-f"]] and "Đang có việc khác" in (monkeypatch.setattr(F, "dieu_kien", lambda: []) or F.bat()[1])
+    F.sau_khoi_phuc()
+    assert not F._tam_dung() and viec[1:] == [["docker", "rm", "-f"], "khoi_dong"]
 
 
 def test_dang_xuat_cat_hinh_cua_may_do(app, kho, fg, monkeypatch):
@@ -251,3 +290,10 @@ def test_nft_va_compose():
     c = F.compose()
     assert "docker.sock" not in c and "privileged: true" not in c and 'restart: "no"' in c and "cap_drop: [ALL]" in c and "@sha256:" in F.ANH
     assert re.search(r"5070/api/version", c)
+
+
+def test_ban_phat_hanh_mang_theo_script_go(tmp_path):
+    """2.1.0-2.1.2: go-wazuh.sh khong bao gio toi may vi phathanh chi chep cai-*.sh."""
+    from consolesystem.core import phathanh as PH
+    PH.dung_cay(GOC, str(tmp_path / "r"))
+    assert {"go-wazuh.sh", "go-frigate.sh", "cai-winrm.sh"} <= set(os.listdir(tmp_path / "r" / "tools"))

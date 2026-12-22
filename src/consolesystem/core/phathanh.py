@@ -83,7 +83,7 @@ def dung_cay(src, dich, mang_theo=None):
             _chep(os.path.join(src, f), os.path.join(dich, f))
     os.makedirs(os.path.join(dich, "tools"), exist_ok=True)
     for f in sorted(os.listdir(os.path.join(src, "tools"))) if os.path.isdir(os.path.join(src, "tools")) else []:
-        if f.startswith("cai-") and f.endswith(".sh"):
+        if f.startswith(("cai-", "go-")) and f.endswith(".sh"):
             _chep(os.path.join(src, "tools", f), os.path.join(dich, "tools", f))
     if os.path.isdir(os.path.join(src, "tools", "kuma-ban-va")):      # cai-uptime-kuma.sh doc ban va tu day (cung thu muc voi script)
         _chep(os.path.join(src, "tools", "kuma-ban-va"), os.path.join(dich, "tools", "kuma-ban-va"))
