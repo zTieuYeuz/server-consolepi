@@ -95,7 +95,28 @@ def _hanh_dong(fn):
 
 
 def bat():
-    return _hanh_dong(WZ.bat)
+    def f():
+        ok, tb = WZ.bat()
+        if ok:
+            session["wz_cho_bat"] = 1
+        return ok, tb + (" Khi cài xong, Console sẽ tự đăng xuất và nhắc đăng nhập lại." if ok else "")
+    return _hanh_dong(f)
+
+
+def dang_xuat_sau_bat():
+    """Phien vua bam 'Bat Wazuh': viec nen xong va tot -> dang xuat kem thong bao; con chay -> None; loi -> bo dau (trang hien loi nhu cu)."""
+    if not session.get("wz_cho_bat"):
+        return None
+    td = WZ.doc_tien_do()
+    if not td.get("xong", True):
+        return None
+    if not (td.get("ok", True) and WZ.dang_bat()):
+        session.pop("wz_cho_bat", None)
+        return None
+    if request.headers.get("X-CS-Nav"):          # chuyen trang bang fetch: tra loi de trinh duyet tai ca trang, neu khong thong bao bi mat
+        return make_response("", 409)
+    from consolesystem.web import auth as _auth
+    return _auth.ket_thuc_phien("wazuh-xong")
 
 
 def tat():
@@ -176,6 +197,8 @@ def vao():
     """Muc menu Wazuh: trang Console co khung tro NGUON RIENG cua Wazuh. Quyen kiem boi bang quyen; nginx cua Wazuh kiem lai o MOI request."""
     from consolesystem.web import auth as _auth
     n = _auth.nguoi_hien_tai()
+    if (r := dang_xuat_sau_bat()) is not None:
+        return r
     tb = lambda tt, nd: render_page('<div class="card"><h3>%s</h3><p>%s</p></div>' % (tt, nd), active="/wazuh-vao", title="Wazuh")      # noqa: E731
     if n is not None and n.get("cuc_bo"):
         return tb("Wazuh", "Màn hình gắn trên thiết bị không mở được Wazuh (cần đăng nhập). Hãy mở Console bằng trình duyệt trên máy khác.")

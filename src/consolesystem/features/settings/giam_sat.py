@@ -42,6 +42,12 @@ def trang(msg="", ok=True, them=""):
 <p>{tt}</p>{ghi}<p>{nut}</p></div>""", active="/he-thong-dich-vu", title="Tổng quan dịch vụ")
 
 
+def xem():
+    from consolesystem.features.settings import wazuh_trang as WT
+    r = WT.dang_xuat_sau_bat()
+    return trang() if r is None else r
+
+
 def bat():
     if not CSRF.hop_le():
         return CSRF.tu_choi()
@@ -88,7 +94,7 @@ def vao():
 
 
 def register_giam_sat(app):
-    app.add_url_rule("/he-thong-dich-vu", "giam_sat_trang", trang)
+    app.add_url_rule("/he-thong-dich-vu", "giam_sat_trang", xem)
     app.add_url_rule("/he-thong-dich-vu/giam-sat/bat", "giam_sat_bat", bat, methods=["POST"])
     app.add_url_rule("/he-thong-dich-vu/giam-sat/tat", "giam_sat_tat", tat, methods=["POST"])
     # duong cu (kuma-1..7): GET chuyen huong, POST van chay (nut/cong cu cu); van SUPER trong phan_quyen

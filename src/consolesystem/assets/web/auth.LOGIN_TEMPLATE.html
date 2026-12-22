@@ -24,6 +24,8 @@ button { width:100%; margin-top:20px; padding:14px; background:linear-gradient(1
 button:active { transform:scale(.98); }
 .err { background:rgba(248,113,113,.12); border-left:4px solid #F87171; padding:11px 14px;
        border-radius:6px; margin-top:15px; font-size:14px; }
+.ok { background:rgba(74,222,128,.12); border-left:4px solid #4ADE80; padding:11px 14px;
+       border-radius:6px; margin-top:15px; font-size:14px; }
 .hint { margin-top:18px; color:#5D6879; font-size:12px; line-height:1.6; }
 .ban-quyen { margin-top:18px; color:#5D6879; font-size:12px; text-align:center; }
 .ban-quyen b span { color:#22D3EE; }
@@ -41,6 +43,7 @@ button:active { transform:scale(.98); }
     <button type="submit">Đăng nhập</button>
   </form>
   {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  {% if thong_bao %}<div class="ok" role="status">{{ thong_bao }}</div>{% endif %}
   <div class="hint">Dùng chính tài khoản đăng nhập của máy (ví dụ <code>administrator</code>).
   Giao diện không có tài khoản riêng và không lưu mật khẩu.</div>
 </div>

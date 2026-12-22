@@ -296,3 +296,40 @@ def test_nginx_chuyen_chi_nhan_dung_ten_phu_va_chuyen_host_cho_console(phien):
     assert 'map $http_host $cs_wz_la_phu' in t and '"~*^wazuh\\.example\\.com(:[0-9]+)?$" 1;' in t and "if ($cs_wz_la_phu = 0) { return 403; }" in t
     assert t.count("proxy_set_header        X-CS-Wz-Host $http_host;") == 2 and "Domain=" not in t         # cookie host-only (khong Domain), Console nhan Host that
     assert "/_cs/chuyen" not in W.nginx_conf(ssl) and "cs_wz_la_phu" in W.nginx_conf(ssl)
+
+
+def _csrf(c):
+    c.get("/tai-khoan", headers={"Host": "192.168.1.5"}, environ_overrides=ENV)
+    with c.session_transaction(base_url="http://192.168.1.5") as s:
+        return s["csrf"]
+
+
+# ------------------------------------------------------------------------------------------------- dang xuat co thong bao sau khi bat xong
+@pytest.mark.parametrize("trang", ["/he-thong-dich-vu", "/wazuh-vao"])
+def test_bat_xong_thi_dang_xuat_kem_thong_bao_chi_phien_da_bam_bat(app, kho, phien, monkeypatch, trang):
+    td = {"buoc": "x", "pct": 5, "xong": False, "ok": True, "tb": ""}
+    monkeypatch.setattr(W, "bat", lambda: (True, "Đang bật."))
+    monkeypatch.setattr(W, "doc_tien_do", lambda: dict(td))
+    goi = lambda c, **h: c.get(trang, headers={"Host": "192.168.1.5", **h}, environ_overrides=ENV)      # noqa: E731
+    c, _ = _dn(app, "sa.bat", [], "192.168.1.5", super_admin=True)
+    khac, _ = _dn(app, "sa.khac", [], "192.168.1.5", super_admin=True)
+    r = c.post("/he-thong-dich-vu/wazuh/bat", data={"csrf": _csrf(c)}, headers={"Host": "192.168.1.5"}, environ_overrides=ENV)
+    assert "tự đăng xuất" in r.get_data(as_text=True)
+    assert goi(c).status_code == 200                                    # con dang cai: chua dang xuat
+    td.update(xong=True)
+    assert goi(khac).status_code == 200                                 # doi chung: nguoi khac khong bi dang xuat
+    assert goi(c, **{"X-CS-Nav": "1"}).status_code == 409               # chuyen trang bang fetch: chua dang xuat, buoc tai ca trang
+    r = goi(c)
+    assert r.status_code == 302 and r.headers["Location"].endswith("/login?tb=wazuh-xong")
+    t = c.get(r.headers["Location"], headers={"Host": "192.168.1.5"}, environ_overrides=ENV).get_data(as_text=True)
+    assert "Wazuh đã cài đặt xong" in t and goi(c).headers["Location"].endswith("/login")
+    assert "class=\"ok\"" not in c.get("/login?tb=<b>la", headers={"Host": "192.168.1.5"}, environ_overrides=ENV).get_data(as_text=True)
+
+
+def test_bat_loi_thi_khong_dang_xuat(app, kho, phien, monkeypatch):
+    monkeypatch.setattr(W, "bat", lambda: (True, "Đang bật."))
+    monkeypatch.setattr(W, "doc_tien_do", lambda: {"buoc": "x", "pct": 5, "xong": True, "ok": False, "tb": "hong"})
+    c, _ = _dn(app, "sa.loi", [], "192.168.1.5", super_admin=True)
+    c.post("/he-thong-dich-vu/wazuh/bat", data={"csrf": _csrf(c)}, headers={"Host": "192.168.1.5"}, environ_overrides=ENV)
+    r = c.get("/he-thong-dich-vu", headers={"Host": "192.168.1.5"}, environ_overrides=ENV)
+    assert r.status_code == 200 and "hong" in r.get_data(as_text=True)

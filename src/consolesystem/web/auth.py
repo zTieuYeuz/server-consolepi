@@ -214,6 +214,18 @@ def _tinh_nguoi_hien_tai():
     return _nguoi_tu_phien(ten, session.get("uid"), session.get("ver"), session.get("mfa_ok"))
 
 
+THONG_BAO_LOGIN = {"wazuh-xong": "Wazuh đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Wazuh trong menu."}
+
+
+def ket_thuc_phien(ly_do):
+    """Dang xuat phien nay (thu hoi ca cookie Wazuh), sang trang dang nhap kem thong bao CO SAN (khoa trong THONG_BAO_LOGIN)."""
+    from ui.errlog import ghi_thao_tac
+    ghi_thao_tac("Đăng xuất", ly_do)
+    _thu_hoi_phien_wazuh()
+    session.clear()
+    return redirect("/login?tb=" + ly_do)
+
+
 def _thu_hoi_phien_wazuh():
     """Dang xuat/doi phien Console: cookie Wazuh (ten phu) gan phien nay vo hieu NGAY. Loi kho khong chan dang xuat nhung duoc ghi nhat ky."""
     sid = session.get("wz_sid")
@@ -732,7 +744,7 @@ def register_auth(app):
                 ghi_thao_tac("Đăng nhập THẤT BẠI", f"tên thử: {username[:40]}", nguoi="-")
                 error = msg
         from ui.gioithieu import dau_an_an
-        return render_template_string(LOGIN_TEMPLATE, error=error, username=username, dau_an=dau_an_an())
+        return render_template_string(LOGIN_TEMPLATE, error=error, thong_bao=THONG_BAO_LOGIN.get(request.args.get("tb"), ""), username=username, dau_an=dau_an_an())
 
     @app.route("/login/mfa", methods=["GET", "POST"])
     def login_mfa():
