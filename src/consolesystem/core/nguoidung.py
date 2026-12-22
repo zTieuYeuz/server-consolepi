@@ -300,6 +300,15 @@ def sua_nhom_vai_tro(rid, ten=None, mo_ta=None, quyen=None, tuy_chon=None, camer
     _sua(f)
 
 
+def quen_nhom_zabbix():
+    """CSDL Zabbix tao MOI: ma nhom may danh so lai tu dau, tick cu se tro nham sang nhom khac -> bo het tick."""
+    if any(g.get("zabbix") for g in doc()["nhom_vai_tro"].values()):
+        def f(d):
+            for g in d["nhom_vai_tro"].values():
+                g["zabbix"] = []
+        _sua(f)
+
+
 def xoa_nhom_vai_tro(rid):
     def f(d):
         g = d["nhom_vai_tro"].get(rid)

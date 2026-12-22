@@ -787,3 +787,37 @@ def test_khoi_phuc_khi_zabbix_dang_chay_luu_truoc_roi_moi_dung_va_hong_thi_bat_l
     with pytest.raises(OSError, match="dia day"):
         SL.khoi_phuc(tep, goc)
     assert goi == [False]          # hong giua chung: Zabbix duoc bat lai voi du lieu cu, khong nam im
+
+
+def test_web_tra_loi_nhung_may_chu_chet_thi_khong_coi_la_len(zb, monkeypatch):
+    """Thu that: zabbix_server thoat ngay ma API van tra loi => tung bao nang cap thanh cong va xoa ban sao luu."""
+    mo = []
+    monkeypatch.setattr(Z, "_dat_san_sang", mo.append)
+    monkeypatch.setattr(ZQ.time, "sleep", lambda s: None)
+    monkeypatch.setattr(Z, "may_chu_nghe", lambda: False)
+    ok, tb = ZQ.cho_va_dong_bo(0.3)
+    assert not ok and "10051" in tb and mo == []
+    monkeypatch.setattr(Z, "may_chu_nghe", lambda: True)
+    monkeypatch.setattr(Z, "phan_tich_db", lambda: zb.goi.append("ANALYZE"))
+    zb.hosts.clear()
+    zb.goi.clear()
+    assert ZQ.cho_va_dong_bo(5)[0] and mo == [True]
+    assert zb.goi.count("ANALYZE") == 1 and zb.goi.index("ANALYZE") < zb.goi.index("host.create")          # chua co thong ke thi tao may mat vai phut va tu khoa nhau
+
+
+def test_csdl_moi_thi_bo_tick_nhom_may_cu_con_du_lieu_thi_giu(dk, monkeypatch):
+    """Ma nhom may danh so lai khi cai lai Zabbix: tick cu ma con thi nguoi cu tu thay nhom moi khong lien quan."""
+    d = {"nhom_vai_tro": {"r": {"zabbix": ["23"]}}}
+    monkeypatch.setattr(ND, "doc", lambda: d)
+    monkeypatch.setattr(ND, "_sua", lambda f: f(d))
+    assert Z._quen_tick_neu_moi()[0] and d["nhom_vai_tro"]["r"]["zabbix"] == ["23"]          # con du lieu: giu
+    shutil.rmtree(dk.pg)
+    os.remove(Z._tep_compose())
+    dk.dang_chay = False
+    assert Z._len()[0] and d["nhom_vai_tro"]["r"]["zabbix"] == []
+    d["nhom_vai_tro"]["r"]["zabbix"] = ["23"]
+
+    def hong(f):
+        raise ND.LoiNguoiDung("kho hong")
+    monkeypatch.setattr(ND, "_sua", hong)
+    assert not Z._quen_tick_neu_moi()[0]

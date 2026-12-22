@@ -34,6 +34,7 @@ _KHOA = threading.RLock()
 TTL_DONG_BO = 60
 TTL_NHOM = 15
 HAN_LOI_CAU_HINH = 60
+HAN_GAN_MAU = 180          # gan mau vao may: may yeu can hon 15 giay; bo cuoc som roi goi lai thi cac lenh khoa nhau trong CSDL (thu that)
 
 
 class LoiZabbix(Exception):
@@ -96,15 +97,15 @@ def _token():
         return tk
 
 
-def _api(method, params=None):
+def _api(method, params=None, han=15):
     """Goi voi token dich vu; token het han -> dang nhap lai 1 lan."""
     try:
-        return _rpc(method, params, _token())
+        return _rpc(method, params, _token(), han)
     except LoiZabbix as e:
         if "session terminated" in str(e).lower() or "not authorised" in str(e).lower() or "not authorized" in str(e).lower():
             with _KHOA:
                 _NHO["tk"] = None
-            return _rpc(method, params, _token())
+            return _rpc(method, params, _token(), han)
         raise
 
 
@@ -173,13 +174,13 @@ def bao_dam_may_console():
     gid = g[0]["groupid"] if g else _api("hostgroup.create", {"name": NHOM_CONSOLE})["groupids"][0]
     ten = ZB._ten_may()
     if not _api("host.get", {"output": ["hostid"], "filter": {"host": [ten]}}):
-        tpl = _api("template.get", {"output": ["templateid"], "filter": {"host": ["Linux by Zabbix agent active"]}})
-        _api("host.create", {"host": ten, "groups": [{"groupid": gid}], "templates": [{"templateid": tpl[0]["templateid"]}] if tpl else []})
         # may mau "Zabbix server" cua Zabbix hoi agent o cong 10050 (khong co): bao dong gia mai. Bo mau do, giu mau tu theo doi may chu Zabbix
         mau = _api("host.get", {"output": ["hostid"], "filter": {"host": ["Zabbix server"]}, "selectParentTemplates": ["templateid", "host"]})
         bo = [t["templateid"] for h in mau for t in h.get("parentTemplates") or [] if t["host"] == "Linux by Zabbix agent"]
         if bo:
-            _api("host.update", {"hostid": mau[0]["hostid"], "templates_clear": [{"templateid": t} for t in bo]})
+            _api("host.update", {"hostid": mau[0]["hostid"], "templates_clear": [{"templateid": t} for t in bo]}, HAN_GAN_MAU)
+        tpl = _api("template.get", {"output": ["templateid"], "filter": {"host": ["Linux by Zabbix agent active"]}})
+        _api("host.create", {"host": ten, "groups": [{"groupid": gid}], "templates": [{"templateid": tpl[0]["templateid"]}] if tpl else []}, HAN_GAN_MAU)
     return gid
 
 
@@ -196,10 +197,15 @@ def cho_va_dong_bo(han):
     """Cho Zabbix tra loi API (server nhap CSDL ~30 giay lan dau), dua co so ve dung, roi MO CUA (san sang). Tra (ok, loi)."""
     het = time.monotonic() + han
     xoa_nho()
-    loi, hong_tu = "Zabbix chưa trả lời", None
+    loi, hong_tu, da_do = "Zabbix chưa trả lời", None, False
     while time.monotonic() < het:
         try:
             _rpc("apiinfo.version")
+            if not ZB.may_chu_nghe():
+                raise LoiZabbix("Máy chủ Zabbix không trả lời ở cổng %d" % ZB.CONG_AGENT)
+            if not da_do:
+                da_do = True
+                ZB.phan_tich_db()
             bao_dam_co_so()
             ZB._dat_san_sang(True)
             return True, ""

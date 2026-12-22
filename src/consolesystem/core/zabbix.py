@@ -11,6 +11,7 @@ import platform
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import threading
 import time
@@ -322,6 +323,15 @@ def _dang_chay(kieu="web"):
     return r.returncode == 0 and r.stdout.strip() == "true"
 
 
+def may_chu_nghe():
+    """Tien trinh zabbix_server da len han (nang CSDL xong moi mo cong). Web/API tra loi duoc ca khi may chu chet, nen phai hoi rieng."""
+    try:
+        with socket.create_connection(("127.0.0.1", CONG_AGENT), timeout=3):
+            return True
+    except OSError:
+        return False
+
+
 def _tat_ca_chay():
     return all(_dang_chay(k) for k in HAU_TO)
 
@@ -356,6 +366,18 @@ def _co_du_lieu():
     return os.path.isdir(os.path.join(dir_du_lieu_lon(), "pg")) and bool(os.listdir(os.path.join(dir_du_lieu_lon(), "pg")))
 
 
+def _quen_tick_neu_moi():
+    """Sap tao CSDL moi (chua co du lieu): bo tick nhom may cu trong Role Management. Loi -> khong len (thua hon mo nham quyen)."""
+    from consolesystem.core import nguoidung as ND
+    if _co_du_lieu():
+        return True, ""
+    try:
+        ND.quen_nhom_zabbix()
+        return True, ""
+    except (OSError, ND.LoiNguoiDung) as e:
+        return False, "Không bỏ được quyền xem nhóm máy cũ: %s" % e
+
+
 def _len():
     """Dua Zabbix len: chua chay -> viet tep + 'up -d'; doi ban (anh moi) khi da co du lieu -> NANG CAP co sao luu va lui ban; roi dong bo co so (API, quyen). Tra (ok, loi)."""
     from consolesystem.core import zabbix_quyen as ZQ
@@ -370,7 +392,9 @@ def _len():
             return _khoi_phuc_csdl()
         if _co_du_lieu() and os.path.exists(_tep_compose()) and _compose_doi():
             return _nang_cap()
-        ok, tb = _ghi_tep_web()
+        ok, tb = _quen_tick_neu_moi()
+        if ok:
+            ok, tb = _ghi_tep_web()
         if not ok:
             return False, tb
         ghi_nguyen_tu(_tep_compose(), compose().encode(), 0o600)
@@ -471,7 +495,9 @@ def _khoi_phuc_csdl():
     if not os.path.isfile(tep):
         with contextlib.suppress(OSError):
             os.remove(FILE_KHOI_PHUC)
-        ok, tb = _ghi_tep_web()          # goi cu khong co CSDL: giu du lieu dang co, chi dung lai tep cau hinh
+        ok, tb = _quen_tick_neu_moi()
+        if ok:
+            ok, tb = _ghi_tep_web()          # goi cu khong co CSDL: giu du lieu dang co, chi dung lai tep cau hinh
         if ok:
             ghi_nguyen_tu(_tep_compose(), compose().encode(), 0o600)
             r = _compose_chay("up", "-d")
@@ -729,6 +755,14 @@ def canh_bao_o(free=None):
 def _pg(chuong_trinh, *tham_so):
     """Lenh chay trong container PostgreSQL qua socket noi bo (khong mat khau tren dong lenh)."""
     return ["docker", "exec", "-i", container("db"), chuong_trinh, "-p", str(CONG_PG), "-U", "zabbix", *tham_so]
+
+
+def phan_tich_db():
+    """CSDL vua nap (lan dau, khoi phuc) chua co thong ke: PostgreSQL chon cach chay sai, mot truy van mat vai phut (thu that). Loi thi bo qua: chi cham hon."""
+    try:
+        W._chay(_pg("psql", "-d", "zabbix", "-qc", "ANALYZE"), timeout=300)
+    except (OSError, subprocess.SubprocessError) as e:
+        _bo_qua(e, "zabbix.phan_tich_db")
 
 
 def dung_luong_db():
