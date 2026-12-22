@@ -22,7 +22,7 @@ def test_kich_ban_tan_cong_web(tmp_path):
     goc = str(tmp_path / "cs")
     DM.tao_bo_cuc_moi(goc)
     r = subprocess.run([sys.executable, os.path.join(GOC, "tests", "web_agent_ql_ra.py")], capture_output=True, text=True,
-                       env=dict(os.environ, CONSOLE_PI_DATA=goc, TMPDIR=str(tmp_path)), timeout=400)      # TMPDIR rieng: muc kiem "tep token da xoa" khong thay tep cua test chay song song
+                       env=dict(os.environ, CONSOLE_PI_DATA=goc), timeout=400)
     dong = [x for x in r.stdout.splitlines() if x.startswith("KETQUA ")]
     assert dong, r.stdout[-1500:] + r.stderr[-1500:]
     kq = json.loads(dong[0][7:])

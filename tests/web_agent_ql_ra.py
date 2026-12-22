@@ -10,6 +10,8 @@ _src = open(_AQ, encoding="utf-8").read().split("# -----------------------------
 _src = _src.replace("os.path.dirname(os.path.abspath(__file__))", repr(os.path.dirname(os.path.abspath(__file__))))
 exec(compile(_src, _AQ, "exec"))                         # noqa: S102 - tai su dung harness cua tac gia
 from consolesystem.core import phan_quyen as PQ  # noqa: E402
+import tempfile  # noqa: E402
+tempfile.tempdir = os.environ["CONSOLE_PI_DATA"]        # rieng tung lan chay: Console dat chung /var/tmp nen thay ca tep cua test chay song song
 
 R = {}
 
@@ -192,6 +194,6 @@ R["token_khong_vao_nhat_ky"] = (TOKEN not in nk) or "LO-O-NHAT-KY"
 R["token_khong_vao_trang"] = (TOKEN not in tran) or "LO-O-TRANG"
 R["mat_khau_rustdesk_khong_lo"] = (MK_RD not in kho and MK_RD not in nk and MK_RD not in tran) or "LO-MK"
 R["token_xin_dung_so_lan"] = DEM["token"] >= 2
-R["tep_token_local_da_xoa"] = not [f for f in os.listdir(__import__("tempfile").gettempdir()) if f.startswith("cs-tk-")] or "CON-TEP-TOKEN"
+R["tep_token_local_da_xoa"] = not [f for f in os.listdir(tempfile.gettempdir()) if f.startswith("cs-tk-")] or "CON-TEP-TOKEN"
 print("KETQUA " + json.dumps(R, ensure_ascii=False, default=str), flush=True)
 os._exit(0)
