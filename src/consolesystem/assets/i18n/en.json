@@ -1512,7 +1512,7 @@
 "Đã ra lệnh cho các máy còn lại. Xem mục Đợt gần đây.": "The remaining machines have been ordered. See Recent batches.",
 "Máy thử LỖI": "Test machine FAILED",
 "Cập nhật các máy còn lại?": "Update all the remaining machines?",
-"Chỉ Console tự cài, cập nhật, gỡ các agent này. Máy đã có sẵn agent không do Console cài hiện \"Có sẵn, chưa quản\": Console không đụng vào. Cập nhật không tự chạy: phải chạy thử một máy trước. CHƯA kiểm trên Windows thật.": "Only Console installs, updates and removes these agents. A machine that already has an agent not installed by Console shows \"Present, not managed\": Console does not touch it. Updates never run by themselves: test one machine first. NOT yet verified on real Windows.",
+"Chỉ Console tự cài, cập nhật, gỡ các agent này. Máy đã có sẵn agent không do Console cài hiện \"Có sẵn, chưa quản\": Console không đụng vào. Cập nhật không tự chạy: phải chạy thử một máy trước.": "Only Console installs, updates and removes these agents. A machine that already has an agent not installed by Console shows \"Present, not managed\": Console does not touch it. Updates never run by themselves: test one machine first.",
 "Chưa chọn máy nào.": "No machine selected.",
 "Cài lên các máy đã chọn:": "Install on the selected machines:",
 "GỠ khỏi các máy đã chọn:": "REMOVE from the selected machines:",

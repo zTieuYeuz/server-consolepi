@@ -107,7 +107,7 @@ def trang_chinh():
     khoi = "".join(_khoi_cap_nhat(ma) for ma in DM.DANH_MUC)
     opts = "".join(f'<option value="{ma}">{_esc(a["ten"])} {_esc(a["ban"])}</option>' for ma, a in DM.DANH_MUC.items())
     body = (_CSS + khoi + f"""<div class="card qa-the"><form method="POST" action="{GOC}/cai">
-      <p class="tk-ghi" style="margin-top:0">Chỉ Console tự cài, cập nhật, gỡ các agent này. Máy đã có sẵn agent không do Console cài hiện "Có sẵn, chưa quản": Console không đụng vào. Cập nhật không tự chạy: phải chạy thử một máy trước. CHƯA kiểm trên Windows thật.</p>{pi}
+      <p class="tk-ghi" style="margin-top:0">Chỉ Console tự cài, cập nhật, gỡ các agent này. Máy đã có sẵn agent không do Console cài hiện "Có sẵn, chưa quản": Console không đụng vào. Cập nhật không tự chạy: phải chạy thử một máy trước.</p>{pi}
       <span hidden id="qa-hoi-chua-chon">Chưa chọn máy nào.</span><span hidden id="qa-hoi-cai">Cài lên các máy đã chọn:</span><span hidden id="qa-hoi-go">GỠ khỏi các máy đã chọn:</span>
       <span hidden id="qa-hoi-con-lai">Cập nhật tất cả các máy còn lại?</span>
       {bang}
