@@ -7,7 +7,7 @@ import re
 import shutil
 import time
 
-from flask import Response, abort, jsonify, request, send_file
+from flask import Response, abort, jsonify, request, send_file, session
 
 from ui import uem_agent as UA
 from ui import uem_agent_goi as UG
@@ -47,7 +47,6 @@ def lenh_cai(m, ma):
 
 
 def _lenh_tu_phien(m):
-    from flask import session
     v = session.pop("uem_ma_cai", None)
     if not v or v.get("may_id") != m["id"]:
         return ""
@@ -95,7 +94,7 @@ def tab_agent(m):
         <form method="POST" action="{ma}/cai" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Đang cài, chờ khoảng 1 phút...';"><button class="tk-nut chinh" type="submit"{"" if (co_tk and san_sang) else " disabled"}>{"Cài lại / cập nhật agent qua WinRM" if tt != "chua_cai" else "Cài agent qua WinRM"}</button></form>
         <form method="POST" action="{ma}/ma"><button class="tk-nut" type="submit"{"" if san_sang else " disabled"}>Tạo lệnh cài (máy chưa bật WinRM)</button></form>
         <form method="POST" action="{ma}/chungchi" onsubmit="return confirm('Cấp chứng chỉ mới cho agent này? Chứng chỉ cũ dùng tiếp đến khi agent đổi xong.');"><button class="tk-nut" type="submit"{"" if tt == "online" else " disabled"}>Cấp lại chứng chỉ</button></form>
-        <form method="POST" action="{ma}/go" onsubmit="return confirm('Gỡ agent khỏi máy này?');"><button class="tk-nut do" type="submit">Gỡ agent</button></form>
+        <form method="POST" action="{ma}/go" onsubmit="return confirm('Gỡ agent khỏi máy này?');"><label style="display:block;margin-bottom:6px;"><input type="checkbox" name="go_khac" value="1"> Gỡ luôn các agent khác do Console quản (Wazuh, RustDesk). Mặc định để nguyên.</label><button class="tk-nut do" type="submit">Gỡ agent</button></form>
         <form method="POST" action="/uem/may/{m['id']}/xoa" onsubmit="return confirm('Xóa máy này khỏi danh sách quản lý? Agent vẫn cài trên máy; khi máy được bật và agent kết nối lại, máy sẽ tự xuất hiện lại.');"><button class="tk-nut do" type="submit">Xóa máy khỏi quản lý</button></form></div>
       {"" if co_tk else '<p class="tk-ghi">Cài qua WinRM cần gán tài khoản quản trị ở tab Quản lý.</p>'}</div>{lenh}""")
 
@@ -430,5 +429,14 @@ def register_agent(app):
     @app.route("/uem/may/<mid>/agent/go", methods=["POST"])
     def uem_ag_go(mid):
         may_theo_id(mid)
+        if request.form.get("go_khac"):                    # hoi luc go: go luon agent khac (mac dinh KHONG). Can quyen Quan ly agent, kiem o may chu
+            from consolesystem.core import phan_quyen as PQ
+            from consolesystem.features.uem import uem_agent_ql as QL
+            from consolesystem.web.auth import nguoi_cho_menu
+            nc = nguoi_cho_menu()
+            if nc is None or not PQ.quyet_dinh(nc, "POST", "/uem/quan-ly-agent/go")[0]:
+                return chuyen(f"/uem/may/{mid}/agent", "Bạn không có quyền Quản lý agent nên không gỡ được các agent khác. Agent Console chưa bị gỡ.", False)
+            dot, loi = QL.bat_dau_go_het(mid, session.get("user") or "-")
+            return chuyen(f"/uem/may/{mid}/agent", loi or "Đã ra lệnh gỡ các agent do Console quản rồi gỡ agent Console. Máy đang tắt sẽ làm khi bật lại.", bool(dot))
         ok, tb = UA.go_agent(mid)
         return chuyen(f"/uem/may/{mid}/agent", tb, ok)

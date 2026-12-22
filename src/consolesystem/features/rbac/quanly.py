@@ -47,6 +47,8 @@ HIEN_THI_TUY_CHON = {"thiet-bi-mang.serial": ("Gồm cổng console (serial)", "
                                                    "File đi hai chiều giữa máy người dùng và máy remote: có thể mang mã độc. Mọi file được ghi nhật ký (tên, cỡ, SHA-256)."),
                      "thiet-bi-mang.serial-may-khach": ("Console máy khách (cắm dây vào máy người dùng)", "thiet-bi-mang",
                                                         "Gõ lệnh vào thiết bị mạng qua dây console cắm ở máy của chính người dùng. Bắt buộc xác thực 2 lớp, nhập lại mã sau 30 phút. Chữ thiết bị trả về được ghi nhật ký trên Console, chỉ Super Admin xem.")}
+HIEN_THI_TUY_CHON["may-tram.quan-ly-agent"] = ("Quản lý agent (cài, cập nhật, gỡ Wazuh, RustDesk trên máy trạm)", "may-tram",
+                                                "Cài, cập nhật, gỡ phần mềm trên MỌI máy trạm có agent Console: ngang quyền quản trị máy trạm. Mặc định tắt, kể cả nhóm tạo sẵn. Chỉ có tác dụng khi nhóm có quyền Quản lý máy trạm; không cho chạy lệnh tự do.")
 CO_DINH_SUPER_ADMIN = ["Cập nhật", "Sao lưu / khôi phục", "Nguồn điện", "Terminal máy này", "Quản lý người dùng"]
 
 

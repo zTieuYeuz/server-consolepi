@@ -13,6 +13,7 @@ SUPER = "super"           # co dinh, khong giao duoc
 DANG_NHAP = "dang-nhap"   # moi user da dang nhap, khong can quyen chuc nang
 SERIAL = "thiet-bi-mang.serial"    # tuy_chon trong nhom vai tro (mac dinh TAT)
 SERIAL_MAY_KHACH = "thiet-bi-mang.serial-may-khach"    # 2.0.15: cam day console vao MAY NGUOI DUNG, go lenh tren web (Web Serial). Mac dinh TAT; Super Admin luon co
+QL_AGENT = "may-tram.quan-ly-agent"    # Quan ly agent may tram (cai/cap nhat/go Wazuh, RustDesk): tuy chon, mac dinh TAT ke ca nhom tao san; moi route /uem/quan-ly-agent/* can no
 REMOTE_FILE = "thiet-bi-mang.remote-file"    # 2.0.11: truyen file qua Remote Desktop (mac dinh TAT; Super Admin luon co). Kiem o features/network/rdp_tep.py
 
 # tien to -> chuc nang | SUPER | DANG_NHAP. Tien to DAI NHAT thang (cung quy tac RB._khop: khop nguyen doan hoac dau '-').
@@ -38,7 +39,7 @@ TIEN_TO = {
     # Quan ly may tram
     "/uem": "may-tram", "/uem/trien-khai": "ag-winget", "/uem/trien-khai/kho": "ag-kho", "/uem/trien-khai/kich-ban": "ag-kichban", "/uem/trien-khai/dot": "ag-dot",
     "/uem/trien-khai/tt": "ag-dot", "/uem/trien-khai/lich-su": "ag-lichsu", "/rustdesk": "ho-tro-tu-xa", "/uem-vnc-ws": "ho-tro-tu-xa", "/uem/profiles": "cau-hinh-profile",
-    "/uem/quan-tri": "uem-quan-tri", "/uem/cap-nhat-windows": "ag-capnhatwin",
+    "/uem/quan-tri": "uem-quan-tri", "/uem/quan-ly-agent": "may-tram", "/uem/cap-nhat-windows": "ag-capnhatwin",
     # Cong cu he thong
     "/nettools": "cong-cu-mang", "/deployos": "cai-windows", "/api/tiendo/data": "cai-windows",
     "/deployos/trienkhai": "cai-phan-mem-lan", "/deployos/kho": "cai-phan-mem-lan", "/deployos/ungdung": "cai-phan-mem-lan", "/deployos/font": "cai-phan-mem-lan",
@@ -162,11 +163,15 @@ def phan_loai(method, path, tham_so=None):
         cn = {"cai": "ag-winget", "go": "ag-winget", "nang": "ag-winget", "kho": "ag-kho", "ungdung": "ag-kho"}.get(hd)
         if cn is None:
             return "super", None, None, None                         # hanh_dong la -> tu choi (chi Super Admin), khong doan
+    elif path == "/uem/quan-ly-agent" or path.startswith("/uem/quan-ly-agent/"):
+        tc = QL_AGENT                                                # CHI tuy chon nay (khong can Toan quyen 'may-tram' => nguoi chi co quyen nay khong chay duoc lenh tu do cua /uem/may/...)
     elif cn == "ag-winget" and path == "/uem/trien-khai/goi":
         cn = "ag-kho" if (tham_so and (tham_so("kho") or tham_so("ud"))) else "ag-winget"
     so_muc = ND.CHUC_NANG[cn]
     nhay = method in ("GET", "HEAD", "OPTIONS") and any(r.match(path) for r in _GET_NC_RE)
     can = "xem" if (method in ("GET", "HEAD", "OPTIONS") and so_muc == 3 and not nhay) else "toan"
+    if tc == QL_AGENT:
+        can = "xem"
     return "chuc-nang", cn, can, tc
 
 

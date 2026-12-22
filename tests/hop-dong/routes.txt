@@ -439,6 +439,13 @@
 /uem/profiles/<pid>/task/luu	POST	uem_pf_task_luu
 /uem/profiles/<pid>/xoa	POST	uem_pf_xoa
 /uem/profiles/tao	POST	uem_pf_tao
+/uem/quan-ly-agent	GET	uem_ql_agent
+/uem/quan-ly-agent/cai	POST	uem_ql_agent_cai
+/uem/quan-ly-agent/dot/<dot>/huy	POST	uem_ql_agent_huy
+/uem/quan-ly-agent/go	POST	uem_ql_agent_go
+/uem/quan-ly-agent/kiem-tra	POST	uem_ql_agent_kiem_tra
+/uem/quan-ly-agent/nang/con-lai	POST	uem_ql_agent_nang_con_lai
+/uem/quan-ly-agent/nang/thu	POST	uem_ql_agent_nang_thu
 /uem/quan-tri	GET	uem_qt
 /uem/quan-tri/<muc>	GET	uem_qt_muc
 /uem/quan-tri/<muc>/luu	POST	uem_qt_luu

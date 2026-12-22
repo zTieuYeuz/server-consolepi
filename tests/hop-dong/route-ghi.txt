@@ -199,6 +199,12 @@ may-tram	POST	/uem/may/<mid>/sua-loi/chay
 may-tram	POST	/uem/may/<mid>/tien-trinh/api
 may-tram	POST	/uem/may/<mid>/xoa
 may-tram	POST	/uem/may/hang-loat
+may-tram	POST	/uem/quan-ly-agent/cai
+may-tram	POST	/uem/quan-ly-agent/dot/<dot>/huy
+may-tram	POST	/uem/quan-ly-agent/go
+may-tram	POST	/uem/quan-ly-agent/kiem-tra
+may-tram	POST	/uem/quan-ly-agent/nang/con-lai
+may-tram	POST	/uem/quan-ly-agent/nang/thu
 thiet-bi-mang	POST	/commands/add
 thiet-bi-mang	POST	/commands/delete
 thiet-bi-mang	POST	/phien/api/<ma>/baud

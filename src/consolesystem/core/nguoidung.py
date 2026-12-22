@@ -36,7 +36,7 @@ CHUC_NANG = {
 }
 # Chuc nang KHONG vao nhom tao san ("Van hanh") ke ca Quan tri: phai duoc Super Admin tick tung nhom (Giam sat = Uptime Kuma, vao la toan quyen, giu ca khoa gui canh bao)
 KHONG_MAC_DINH = ("ag-capnhatwin", "giam-sat", "wazuh", "camera")
-TUY_CHON = ("thiet-bi-mang.serial", "thiet-bi-mang.remote-file", "thiet-bi-mang.serial-may-khach")       # o tick trong nhom vai tro (mac dinh TAT): "Gom cong console (serial)"
+TUY_CHON = ("thiet-bi-mang.serial", "thiet-bi-mang.remote-file", "thiet-bi-mang.serial-may-khach", "may-tram.quan-ly-agent")       # o tick trong nhom vai tro (mac dinh TAT): "Gom cong console (serial)"
 LOAI = ("local", "linux", "azure")
 MAU_TEN = re.compile(r"[a-z0-9._@-]{3,64}")                      # tai khoan local (do Console tao)
 MAU_TEN_LINUX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.@-]{0,63}")   # ten tai khoan he dieu hanh (PAM): giu nguyen hoa/thuong, 1-64 ky tu (vd "pi")
