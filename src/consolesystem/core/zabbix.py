@@ -387,8 +387,9 @@ def nginx_conf(ssl_dong, ma_bi_mat=None):
 # Chan dang nhap bang mat khau cua Zabbix (form, GET co name/password/enter, API) va moi duong khac vao thang Zabbix
 map "$request_method:$uri:$args" $cs_zb_chan {{
     default 0;
-    "~^POST:/index\\.php:" 1;
-    "~^[A-Z]+:/index\\.php:(.*&)?(name|password|enter|autologin|request)=" 1;
+    "~^(?!GET:|HEAD:)[A-Z]+:/index\\.php:" 1;
+    "~*^[A-Z]+:/index\\.php:(.*&)?(name|password|enter|autologin)=" 1;
+    "~*^[A-Z]+:/index\\.php:(.*&)?[^=&]*%" 1;          # khoa tham so co ma hoa (%6eame=...): khong co khoa hop le nao can; cung la lop thu hai, lop chinh la mat khau cac tai khoan Zabbix deu ngau nhien va khong ai biet
     "~^[A-Z]+:/api_jsonrpc\\.php" 1;
     "~^[A-Z]+:/(setup|conf/)" 1;
 }}

@@ -282,13 +282,14 @@ def test_nginx_chan_dang_nhap_mat_khau_api_va_xoa_header_gia():
     assert "listen 8448 ssl" in c and "auth_request /_cs_zb_auth" in c
     assert 'proxy_set_header X-Remote-User $cs_zb_user' in c and "X-Gate-Secret " + "a" * 64 in c
     assert 'proxy_set_header Authorization ""' in c and "proxy_set_header Cookie $cs_zb_cookie" in c
-    assert "POST:/index" in c and "api_jsonrpc" in c and "if ($cs_zb_chan) { return 403; }" in c
+    assert "(?!GET:|HEAD:)" in c and "api_jsonrpc" in c and "if ($cs_zb_chan) { return 403; }" in c
     # mau chan khop dung cac duong dang nhap
     for chuoi, chan in (("POST:/index.php:", True), ("GET:/index.php:name=a&password=b&enter=Sign+in", True), ("GET:/index.php:enter=Sign+in", True), ("POST:/api_jsonrpc.php:", True),
-                        ("GET:/index.php:", False), ("GET:/zabbix.php:action=dashboard.view", False), ("GET:/index.php:request=zabbix.php", True)):
-        mau = [m for m in re.findall(r'"(~[^"]+)" 1;', c)]
-        mau = [m.replace("\\\\", "\\")[1:] for m in mau]
-        assert any(re.search(m, chuoi) for m in mau) == chan, chuoi
+                        ("GET:/index.php:", False), ("GET:/zabbix.php:action=dashboard.view", False), ("GET:/index.php:request=zabbix.php%3Faction%3Dx", False),
+                        ("GET:/index.php:%6eame=a&%70assword=b&%65nter=1", True), ("GET:/index.php:NAME=a&Password=b&ENTER=1", True), ("PUT:/index.php:", True), ("GET:/index.php:a=1&Ent%65r=1", True)):
+        mau = re.findall(r'"~(\*?)(\^[^"]+)" 1;', c)
+        mau = [(re.I if i else 0, m.replace("\\\\", "\\")) for i, m in mau]
+        assert any(re.search(m, chuoi, f) for f, m in mau) == chan, chuoi
     with pytest.raises(ValueError):
         Z.nginx_conf(["ssl_certificate x; return 200;"], "a" * 64)
     with pytest.raises(ValueError):
