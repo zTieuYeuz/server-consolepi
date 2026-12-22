@@ -200,7 +200,7 @@ def compose():
     security_opt: ["no-new-privileges:true"]
     logging: {driver: json-file, options: {max-size: "20m", max-file: "3"}}
 ''' % SLICE
-    db_env = f"POSTGRES_USER: zabbix\n      POSTGRES_DB: zabbix\n      PGPORT: \"{CONG_PG}\""
+    db_env = f"POSTGRES_USER: zabbix\n      POSTGRES_DB: zabbix\n      PGPORT: \"{CONG_PG}\"\n      POSTGRES_INITDB_ARGS: \"--auth-host=scram-sha-256 --auth-local=trust\""          # initdb mac dinh: 127.0.0.1 = trust; host network thi loopback la cua CA MAY. Chi ap cho CSDL tao moi
     zbx_db = f"POSTGRES_USER: zabbix\n      POSTGRES_DB: zabbix\n      DB_SERVER_HOST: 127.0.0.1\n      DB_SERVER_PORT: \"{CONG_PG}\""
     return f"""# Console System - Zabbix {PHIEN_BAN}. Tao tu dong boi core/zabbix.py, KHONG sua tay. Bi mat nam trong zabbix.env (0600), khong o day.
 name: {DU_AN}
@@ -390,6 +390,8 @@ def _len():
         _dat_san_sang(False)
         if os.path.exists(FILE_KHOI_PHUC):
             return _khoi_phuc_csdl()
+        if os.path.isdir(os.path.join(dir_du_lieu_lon(), "pg.cu")):          # dut dien giua khoi phuc/nang cap: pg.cu la ban GOC; lan sau se xoa nham pg dang song
+            return False, "Còn thư mục %s/pg.cu từ một lần khôi phục hoặc nâng cấp bị gián đoạn. Kiểm tra dữ liệu rồi đổi tên hoặc xóa tay một trong hai thư mục pg và pg.cu." % dir_du_lieu_lon()
         if _co_du_lieu() and os.path.exists(_tep_compose()) and _compose_doi():
             return _nang_cap()
         ok, tb = _quen_tick_neu_moi()
@@ -526,7 +528,7 @@ def _khoi_phuc_csdl():
 def _nang_cap():
     """Doi anh: SAO LUU truoc, doi anh (may chu/web truoc, agent sau), kiem. Loi -> tra ban va du lieu cu. Tra (ok, loi)."""
     from consolesystem.core import zabbix_quyen as ZQ
-    dump = os.path.join(dir_du_lieu(), "truoc-nang-cap.dump")
+    dump = os.path.join(dir_du_lieu_lon(), "truoc-nang-cap.dump")          # ngoai data/: khong lot vao goi sao luu
     if not _dang_chay("db"):          # Console len ban moi luc Zabbix dang tat, hoac may vua khoi dong: len CSDL bang cau hinh CU (tep tren dia) de sao luu
         _compose_chay("up", "-d", "db")
     ok, tb = _dump(dump) if _cho_db() else (False, "CSDL Zabbix không chạy để sao lưu trước khi nâng cấp.")

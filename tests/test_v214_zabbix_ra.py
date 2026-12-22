@@ -182,4 +182,23 @@ def test_lui_ban_thanh_cong_xoa_dump_truoc_nang_cap_khong_de_lot_vao_goi_sao_luu
     monkeypatch.setattr(ZQ, "cho_va_dong_bo", lambda han: next(kq))
     ok, tb = Z._nang_cap()
     assert not ok and "trả lại bản cũ" in tb
-    assert not os.path.exists(os.path.join(Z.dir_du_lieu(), "truoc-nang-cap.dump"))
+    assert not os.path.exists(os.path.join(Z.dir_du_lieu_lon(), "truoc-nang-cap.dump"))
+
+
+def test_postgres_doi_mat_khau_ca_tren_loopback_vi_host_network(monkeypatch):
+    """initdb mac dinh de 127.0.0.1 = trust; host network thi moi nguoi dung cua may vao duoc CSDL neu nft mat."""
+    assert "--auth-host=scram-sha-256" in Z.compose()
+
+
+def test_pg_cu_con_sot_thi_khong_tu_len_de_khong_xoa_nham_du_lieu_song(tmp_path, monkeypatch):
+    monkeypatch.setattr(Z.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
+    monkeypatch.setattr(Z.DD, "GOC", str(tmp_path))
+    os.makedirs(tmp_path / "data" / "zabbix")
+    os.makedirs(tmp_path / "zabbix-du-lieu" / "pg.cu")
+    monkeypatch.setattr(Z.shutil, "which", lambda x: "/usr/bin/" + x)
+    monkeypatch.setattr(Z, "_keo_anh", lambda: (True, ""))
+    monkeypatch.setattr(Z, "_dat_san_sang", lambda c: None)
+    monkeypatch.setattr(Z, "_tat_ca_chay", lambda: False)
+    monkeypatch.setattr(Z, "_compose_chay", lambda *a, han=1800: pytest.fail("khong duoc chay compose"))
+    ok, tb = Z._len()
+    assert not ok and "pg.cu" in tb

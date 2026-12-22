@@ -535,7 +535,7 @@ def test_nang_cap_thanh_cong_sao_luu_truoc_may_chu_truoc_agent_sau(dk):
     assert l[0] == "DUMP" and l.index("up -d db server web") < l.index("up -d agent")          # sao luu truoc; may chu/web truoc, agent sau
     assert l.index("DONGBO") < l.index("up -d agent")
     assert open(Z._tep_compose()).read() == Z.compose()
-    assert not os.path.exists(os.path.join(Z.dir_du_lieu(), "truoc-nang-cap.dump")) and (dk.pg / "DU-LIEU").read_text() == "hien-tai"
+    assert not os.path.exists(os.path.join(Z.dir_du_lieu_lon(), "truoc-nang-cap.dump")) and (dk.pg / "DU-LIEU").read_text() == "hien-tai"
 
 
 def test_nang_cap_loi_thi_tra_ban_cu_va_du_lieu_cu(dk):
