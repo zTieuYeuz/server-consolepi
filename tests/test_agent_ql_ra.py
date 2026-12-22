@@ -75,3 +75,17 @@ def test_tham_do_khong_nhan_ma_la_tu_may_tram():
     PS = _ps()
     ten, ag = PS.doc_tham_do("MAY|x\nAG|wazuh|chay|1|1\nAG|<b>|chay|1|1\nAG|console|chay|1|1\nAG|zabbix|chua||0")
     assert set(ag) == {"wazuh", "zabbix"}
+
+
+def test_ghi_may_giu_dau_gan_tay_va_khong_ha_cap_may_da_quan(monkeypatch):
+    from consolesystem.integrations import rustdesk_may_chu as RD
+    cfg = {"may": {}}
+    monkeypatch.setattr(RD, "doc_cfg", lambda: cfg)
+    monkeypatch.setattr(RD, "luu_cfg", lambda c: None)
+    monkeypatch.setattr(RD, "mk_chung", lambda: "")
+    RD.ghi_may("a", "111222333", tay=True)
+    RD.ghi_may("a", "111222333")                      # ghi lai khong tay: van la gan tay
+    assert cfg["may"]["a"].get("tay")
+    cfg["may"]["b"] = {"id": "999888777", "mk": "x"}  # Console da cai
+    RD.ghi_may("b", "999888777", tay=True)            # gan tay de len: khong ha cap
+    assert not cfg["may"]["b"].get("tay")

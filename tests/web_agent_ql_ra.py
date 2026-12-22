@@ -157,5 +157,41 @@ n_xoa = len(DEM["xoa_manager"])
 dot_y2, _b, _l = QL.bat_dau("wazuh", "go", ["y1"], "qa1")
 cho(dot_y2)
 R["ten_agent_khong_lay_tu_may_khi_nhan"] = not [x for x in DEM["xoa_manager"][n_xoa:] if x[0] == "B-PC"] or str(DEM["xoa_manager"])
+
+# ---- 3. LO TOKEN / MAT KHAU: cai that + may tram xau doi lai token trong loi; quet MOI noi luu / tra ve
+tao_may("t1")
+tao_may("t2")
+for i, n in (("t1", 31), ("t2", 32)):
+    DL.MAY.sua(lambda ds, i=i, n=n: ds.append({"id": i, "ip": "10.8.8.%d" % n, "ten": i.upper(), "giam_sat": True, "agent": {"serie": "s-" + i, "luc_cuoi": 1}}))
+    UA._NHIP[i] = {"luc": time.time(), "ban": "2.4.2", "may": i, "ip": "x", "luu_luc": time.time()}
+_xu2 = xu_ly
+
+
+def xu_ly_doi_token(mid, j):
+    if mid == "t2" and j.get("script") and "msiexec" in j["script"] and "$sl" not in j["script"]:
+        tk = [v for (m, d), v in COPIES.items() if m == "t2" and d.endswith("tk.dat")]
+        return "KQ|MSI|1603 WAZUH_ENROLLMENT_TOKEN=\"" + (tk[-1].decode() if tk else "?") + "\" token=" + (tk[-1].decode() if tk else "?"), ""
+    return _xu2(mid, j)
+
+
+xu_ly = xu_ly_doi_token
+d1, _b, _l = QL.bat_dau("wazuh", "cai", ["t1", "t2"], "qa1")
+cho(d1, 25)
+d2, _b, _l = QL.bat_dau("rustdesk", "cai", ["t1"], "qa1")
+cho(d2, 25)
+kho = json.dumps(QL.QL.doc(), ensure_ascii=False, default=str) + json.dumps(UT.DOT_TK.doc(), ensure_ascii=False, default=str)
+nk = ""
+try:
+    from consolesystem.core import errlog as _EL
+    nk = open(_EL.LOG_THAO_TAC, encoding="utf-8").read()
+except OSError:
+    pass
+tran = " ".join(qa.get(u).get_data(as_text=True) for u in (G, "/uem/trien-khai/dot", "/uem/trien-khai/dot/" + str(d1), "/uem/trien-khai/lich-su"))
+R["token_khong_vao_kho_luu"] = (TOKEN not in kho) or "LO-O-KHO"
+R["token_khong_vao_nhat_ky"] = (TOKEN not in nk) or "LO-O-NHAT-KY"
+R["token_khong_vao_trang"] = (TOKEN not in tran) or "LO-O-TRANG"
+R["mat_khau_rustdesk_khong_lo"] = (MK_RD not in kho and MK_RD not in nk and MK_RD not in tran) or "LO-MK"
+R["token_xin_dung_so_lan"] = DEM["token"] >= 2
+R["tep_token_local_da_xoa"] = not [f for f in os.listdir(__import__("tempfile").gettempdir()) if f.startswith("cs-tk-")] or "CON-TEP-TOKEN"
 print("KETQUA " + json.dumps(R, ensure_ascii=False, default=str), flush=True)
 os._exit(0)
