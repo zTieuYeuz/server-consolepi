@@ -286,10 +286,13 @@ def test_nginx_chan_dang_nhap_mat_khau_api_va_xoa_header_gia():
     # mau chan khop dung cac duong dang nhap
     for chuoi, chan in (("POST:/index.php:", True), ("GET:/index.php:name=a&password=b&enter=Sign+in", True), ("GET:/index.php:enter=Sign+in", True), ("POST:/api_jsonrpc.php:", True),
                         ("GET:/index.php:", False), ("GET:/zabbix.php:action=dashboard.view", False), ("GET:/index.php:request=zabbix.php%3Faction%3Dx", False),
-                        ("GET:/index.php:%6eame=a&%70assword=b&%65nter=1", True), ("GET:/index.php:NAME=a&Password=b&ENTER=1", True), ("PUT:/index.php:", True), ("GET:/index.php:a=1&Ent%65r=1", True)):
-        mau = re.findall(r'"~(\*?)(\^[^"]+)" 1;', c)
-        mau = [(re.I if i else 0, m.replace("\\\\", "\\")) for i, m in mau]
-        assert any(re.search(m, chuoi, f) for f, m in mau) == chan, chuoi
+                        ("GET:/index.php:%6eame=a&%70assword=b&%65nter=1", True), ("GET:/index.php:NAME=a&Password=b&ENTER=1", True), ("PUT:/index.php:", True), ("GET:/index.php:a=1&Ent%65r=1", True), ("GET:/index.php:na+me=a", True), ("GET:/index.php:a%2Bb=1", True),
+                        ("GET:/index.php:request=x&enter=1", True), ("GET:/index.php:request=x;enter=1", True), ("GET:/index.php:reconnect=1", False), ("GET:/index.php:foo=1", True),
+                        ("GET:/index.php:request=a%26enter%3D1", False)):
+        # nginx map: dung o luat KHOP DAU TIEN; 0 = cho qua, 1 = chan
+        luat = re.findall(r'"~(\*?)(\^[^"]+)" ([01]);', c)
+        kq = next((v == "1" for i, m, v in luat if re.search(m.replace("\\\\", "\\"), chuoi, re.I if i else 0)), False)
+        assert kq == chan, chuoi
     with pytest.raises(ValueError):
         Z.nginx_conf(["ssl_certificate x; return 200;"], "a" * 64)
     with pytest.raises(ValueError):

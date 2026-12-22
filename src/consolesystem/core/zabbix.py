@@ -388,8 +388,8 @@ def nginx_conf(ssl_dong, ma_bi_mat=None):
 map "$request_method:$uri:$args" $cs_zb_chan {{
     default 0;
     "~^(?!GET:|HEAD:)[A-Z]+:/index\\.php:" 1;
-    "~*^[A-Z]+:/index\\.php:(.*&)?(name|password|enter|autologin)=" 1;
-    "~*^[A-Z]+:/index\\.php:(.*&)?[^=&]*%" 1;          # khoa tham so co ma hoa (%6eame=...): khong co khoa hop le nao can; cung la lop thu hai, lop chinh la mat khau cac tai khoan Zabbix deu ngau nhien va khong ai biet
+    "~*^(GET|HEAD):/index\\.php:(((request|reconnect)=[^&;]*)(&|$))*$" 0;          # DANH SACH CHO PHEP: chi 2 tham so hop le khi da co phien (request = trang quay lai; reconnect)
+    "~*^[A-Z]+:/index\\.php:" 1;          # moi thu khac vao trang dang nhap (name/password/enter ma hoa kieu gi cung bi chan). Lop chinh la mat khau cac tai khoan Zabbix deu ngau nhien va khong ai biet
     "~^[A-Z]+:/api_jsonrpc\\.php" 1;
     "~^[A-Z]+:/(setup|conf/)" 1;
 }}
