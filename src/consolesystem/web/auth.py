@@ -25,7 +25,7 @@ from ui.gioithieu import DUONG_CONG_KHAI as _LOGO
 from ui import duongdan as _DD
 from consolesystem.core import token_tai as _TT
 # Logo/favicon cong khai: trang dang nhap phai hien duoc logo truoc khi dang nhap
-PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat", "/_auth-wazuh", "/_auth-wazuh-doi", "/_auth-frigate", "/_frigate-cau-hinh"} | _LOGO
+PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat", "/_auth-wazuh", "/_auth-wazuh-doi", "/_auth-frigate", "/_frigate-cau-hinh", "/_auth-zabbix"} | _LOGO
 
 SECRET_FILE = _DD.FILE_FLASK_SECRET
 
@@ -215,7 +215,8 @@ def _tinh_nguoi_hien_tai():
 
 
 THONG_BAO_LOGIN = {"wazuh-xong": "Wazuh đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Wazuh trong menu.",
-                   "camera-xong": "Camera đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Camera trong menu."}
+                   "camera-xong": "Camera đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Camera trong menu.",
+                   "zabbix-xong": "Zabbix đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Zabbix trong menu."}
 
 
 def ket_thuc_phien(ly_do):
@@ -240,6 +241,8 @@ def _thu_hoi_phien_wazuh():
         from consolesystem.core import chongdoan as _cd
         from consolesystem.core import frigate as _fg
         _fg.khi_dang_xuat(_cd.ip_khach(request.remote_addr, request.headers))
+        from consolesystem.core import zabbix_quyen as _zq
+        _zq.khi_dang_xuat(_cd.ip_khach(request.remote_addr, request.headers))
 
 
 def _nguoi_tu_phien(ten, uid, ver, mfa_ok):
@@ -904,6 +907,19 @@ def register_auth(app):
             print("[camera] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
             return "", 403
         return "", ma, ({"X-CS-Fg-User": ten, "X-CS-Fg-Role": vai} if ma == 200 else {})
+
+    @app.route("/_auth-zabbix")
+    def nginx_auth_zabbix():
+        """nginx (nguon Zabbix, cong 8448) hoi truoc MOI request: 200 + X-CS-Zb-User (cs-<ten>) + X-CS-Zb-Khop (1 = cookie Zabbix con lai la cua dung nguoi nay), 401, 403, 503. Loi bat ky -> 403 (fail-closed)."""
+        from consolesystem.core import zabbix_quyen as _zq
+        if session.get("user") and _qua_han_nhan_roi():
+            return "", 401
+        try:
+            ma, ten, khop = _zq.quyet_dinh_cong(nguoi_hien_tai(), request.cookies.get("zbx_session", ""))
+        except Exception as e:        # noqa: BLE001 - kho nguoi dung hong: khong bao gio mo cong
+            print("[zabbix] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
+            return "", 403
+        return "", ma, ({"X-CS-Zb-User": ten, "X-CS-Zb-Khop": khop} if ma == 200 else {})
 
     @app.route("/_frigate-cau-hinh")
     def frigate_cau_hinh():

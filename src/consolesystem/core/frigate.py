@@ -293,9 +293,9 @@ def sau_khi_doi_nguoi_dung(truoc, sau):
         thu_quyen()
 
 
-def cat_ket_noi(ip=None):
-    """Cat ngay hinh dang mo (nginx chi hoi quyen luc mo ket noi): dong moi ket noi toi cong CONG_WEB (hoac chi cua mot dia chi). Trinh duyet tu noi lai sau ~1 giay va bi hoi quyen lai."""
-    loc = "sport = :%d" % CONG_WEB + (" and dst %s" % ipaddress.ip_address(ip) if ip else "")
+def cat_ket_noi(ip=None, cong=CONG_WEB):
+    """Cat ngay hinh dang mo (nginx chi hoi quyen luc mo ket noi): dong moi ket noi toi cong `cong` (mac dinh CONG_WEB; Zabbix dung chung) (hoac chi cua mot dia chi). Trinh duyet tu noi lai sau ~1 giay va bi hoi quyen lai."""
+    loc = "sport = :%d" % cong + (" and dst %s" % ipaddress.ip_address(ip) if ip else "")
     chay = lambda *a: subprocess.run(["ss", *a, "-Htn", loc], capture_output=True, text=True, timeout=10)          # noqa: E731
     con = lambda r: {tuple(d.split()[-2:]) for d in r.stdout.splitlines()}          # noqa: E731 - (dia chi:cong nay, dia chi:cong kia)
     truoc = con(chay("state", "established"))

@@ -1,0 +1,465 @@
+"""2.1.4 Zabbix GD1: loi (dieu kien bat, compose, nft, nginx), co so qua API, tai khoan tung nguoi, quyen theo nhom may, cong fail-closed.
+Zabbix gia o day (ZabbixGia) cu xu nhu API that o cac phuong thuc Console dung; Docker that: xem BAO-CAO (khong chay duoc trong test)."""
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(GOC, "src"))
+sys.path.insert(0, os.path.dirname(__file__))
+
+from consolesystem.core import nguoidung as ND  # noqa: E402
+from consolesystem.core import zabbix as Z  # noqa: E402
+from consolesystem.core import zabbix_quyen as ZQ  # noqa: E402
+from test_v2011_rdp_phien import ENV, app, kho  # noqa: E402,F401
+from test_v2100_wazuh_chuyen_phien import _dn, _dn_mfa  # noqa: E402
+
+HOST = "192.168.1.5"
+MEM_DU = "MemTotal: 8000000 kB\nMemAvailable: 3000000 kB\n"
+
+
+class ZabbixGia:
+    """Chi cac phuong thuc Console dung. Luu trang thai de test nhin duoc 'Zabbix that' dang co gi."""
+
+    def __init__(self):
+        self.admin_pw = "zabbix"
+        self.nhom = {"11": "Nhom-A", "12": "Nhom-B", "13": "Nhom-C"}
+        self.users = {}
+        self.ugs = {}
+        self.roles = {}
+        self.hosts = {}
+        self.hk = {"hk_history_mode": "1", "hk_history_global": "0", "hk_history": "31d", "hk_trends_mode": "1", "hk_trends_global": "0", "hk_trends": "365d"}
+        self.auth = {}
+        self.phien = {}          # sessionid -> username
+        self.chet = False
+        self.goi = []
+        self._id = 100
+
+    def nid(self):
+        self._id += 1
+        return str(self._id)
+
+    def __call__(self, body, token=None, han=15):
+        if self.chet:
+            raise OSError("chet")
+        m, p = body["method"], body["params"]
+        self.goi.append(m)
+        if m in ("apiinfo.version", "user.checkAuthentication"):
+            pass
+        elif m == "user.login":
+            ok = p["username"] == "Admin" and p["password"] == self.admin_pw
+            return {"result": "tok-%s" % self.admin_pw} if ok else {"error": {"message": "Incorrect user name or password", "data": ""}}
+        elif token != "tok-%s" % self.admin_pw:
+            return {"error": {"message": "Session terminated, re-login, please.", "data": ""}}
+        try:
+            return {"result": getattr(self, "m_" + m.replace(".", "_"))(p)}
+        except KeyError as e:
+            return {"error": {"message": "Session terminated, re-login, please.", "data": str(e)}}
+
+    def m_apiinfo_version(self, p):
+        return "8.0.0"
+
+    def m_user_checkAuthentication(self, p):
+        if p["sessionid"] not in self.phien:
+            raise KeyError(p["sessionid"])          # Zabbix that: loi 'Session terminated'
+        return {"username": self.phien[p["sessionid"]]}
+
+    def m_user_update(self, p):
+        if p.get("userid") == "1":
+            assert p["current_passwd"] == self.admin_pw
+            self.admin_pw = p["passwd"]
+            return {"userids": ["1"]}
+        u = next(x for x in self.users.values() if x["userid"] == p["userid"])
+        u["roleid"] = p["roleid"]
+        u["usrgrps"] = p["usrgrps"]
+        return {"userids": [p["userid"]]}
+
+    def m_authentication_update(self, p):
+        self.auth.update(p)
+        return True
+
+    def m_housekeeping_get(self, p):
+        return dict(self.hk)
+
+    def m_housekeeping_update(self, p):
+        self.hk.update(p)
+        return ["x"]
+
+    def m_role_get(self, p):
+        if "type" in p.get("filter", {}):
+            return [{"roleid": "3"}]
+        return [dict(r, roleid=i) for i, r in self.roles.items() if r["name"] in p["filter"]["name"]]
+
+    def m_role_create(self, p):
+        i = self.nid()
+        self.roles[i] = p
+        return {"roleids": [i]}
+
+    def m_role_update(self, p):
+        self.roles[p["roleid"]]["rules"] = p["rules"]
+        return {"roleids": [p["roleid"]]}
+
+    def m_hostgroup_get(self, p):
+        f = p.get("filter", {}).get("name")
+        return [{"groupid": i, "name": n} for i, n in self.nhom.items() if f is None or n in f]
+
+    def m_hostgroup_create(self, p):
+        i = self.nid()
+        self.nhom[i] = p["name"]
+        return {"groupids": [i]}
+
+    def m_host_get(self, p):
+        return [{"hostid": "1"}] if p["filter"]["host"][0] in self.hosts else []
+
+    def m_template_get(self, p):
+        return [{"templateid": "9"}]
+
+    def m_host_create(self, p):
+        self.hosts[p["host"]] = p
+        return {"hostids": ["1"]}
+
+    def m_usergroup_get(self, p):
+        n = p["filter"]["name"][0]
+        return [dict(g, usrgrpid=i) for i, g in self.ugs.items() if g["name"] == n]
+
+    def m_usergroup_create(self, p):
+        i = self.nid()
+        self.ugs[i] = {"name": p["name"], "hostgroup_rights": [dict(x, id=x["id"]) for x in p["hostgroup_rights"]]}
+        return {"usrgrpids": [i]}
+
+    def m_usergroup_update(self, p):
+        self.ugs[p["usrgrpid"]]["hostgroup_rights"] = p["hostgroup_rights"]
+        return {}
+
+    def m_usergroup_delete(self, p):
+        for i in p:
+            self.ugs.pop(i, None)
+        return {}
+
+    def m_user_get(self, p):
+        ten = p["filter"]["username"][0]
+        return [u for u in self.users.values() if u["username"] == ten]
+
+    def m_user_create(self, p):
+        i = self.nid()
+        assert p["passwd"] and p["username"].startswith("cs-")
+        self.users[i] = {"userid": i, "username": p["username"], "roleid": p["roleid"], "usrgrps": p["usrgrps"], "passwd_len": len(p["passwd"])}
+        return {"userids": [i]}
+
+    def m_user_delete(self, p):
+        for k in [k for k, u in self.users.items() if u["userid"] in p]:
+            del self.users[k]
+        return {}
+
+
+@pytest.fixture
+def zb(tmp_path, monkeypatch):
+    z = ZabbixGia()
+    monkeypatch.setattr(Z.DD, "THU_MUC_DU_LIEU", str(tmp_path / "zb"))
+    monkeypatch.setattr(Z.DD, "GOC", str(tmp_path / "goc"))
+    monkeypatch.setattr(Z.DD, "BO_CUC_MOI", True)
+    os.makedirs(tmp_path / "zb")
+    monkeypatch.setattr(ZQ, "_post", z)
+    monkeypatch.setattr(Z, "dang_bat", lambda: True)
+    monkeypatch.setattr(Z, "san_sang", lambda: True)
+    monkeypatch.setattr(ZQ, "dang_bat", lambda: True)
+    monkeypatch.setattr(Z, "_ten_may", lambda: "may-console")
+    monkeypatch.setattr(ZQ, "cat_ket_noi", lambda ip=None: z.goi.append("cat"))
+    monkeypatch.setattr(ZQ, "_chay_nen", lambda f, *a: f(*a))
+    ZQ.xoa_nho()
+    ZQ.bao_dam_co_so()
+    yield z
+    ZQ.xoa_nho()
+
+
+_STT = iter(range(10**6))
+
+
+def _nhom(ids, muc="toan"):
+    return ND.tao_nhom_vai_tro("Zb %d" % next(_STT), quyen={"zabbix": muc}, zabbix=ids)
+
+
+def _hoi(c, cookie=None):
+    if cookie:
+        c.set_cookie("zbx_session", cookie, domain=HOST)
+    else:
+        c.delete_cookie("zbx_session", domain=HOST)
+    r = c.get("/_auth-zabbix", headers={"Host": HOST}, environ_overrides=ENV)
+    return r.status_code, r.headers.get("X-CS-Zb-User", ""), r.headers.get("X-CS-Zb-Khop", "")
+
+
+def _cookie(sid):
+    return base64.b64encode(json.dumps({"sessionid": sid, "sign": "x"}).encode()).decode()
+
+
+# ------------------------------------------------------------------------------------------------- 3. dieu kien bat (chan o may chu)
+def test_pi_arm64_khong_bat_duoc_va_may_chu_chan(monkeypatch):
+    for may in ("aarch64", "armv7l", "arm64"):
+        assert "Raspberry Pi" in Z.dieu_kien(may=may)[0]
+    monkeypatch.setattr(Z, "dieu_kien", lambda *a, **k: ["Zabbix không cài được trên Raspberry Pi"])
+    monkeypatch.setattr(Z.os, "geteuid", lambda: 0)
+    ok, tb = Z.bat()
+    assert not ok and "Raspberry" in tb          # bat() tu chan, khong dua vao viec an nut
+
+
+def test_thieu_ram_trong_thieu_o_cong_ban_deu_chan(monkeypatch):
+    monkeypatch.setattr(Z.W, "ssl_cua_console", lambda: ["ssl_certificate a;"])
+    monkeypatch.setattr(Z, "dang_bat", lambda: False)
+    ok = dict(may="x86_64", meminfo=MEM_DU, o_trong=50 * 1024 ** 3, cong_ban=lambda c: False)
+    with open("/dev/null"):
+        pass
+    monkeypatch.setattr(Z.W, "FILE_NGINX_CHINH", __file__)
+    nhieu = lambda **k: [x for x in Z.dieu_kien(**dict(ok, **k)) if "nginx" not in x]          # noqa: E731 - bo qua kiem tep nginx cua may chay test
+    assert nhieu() == []
+    assert any("RAM còn trống" in x for x in nhieu(meminfo="MemTotal: 8000000 kB\nMemAvailable: 400000 kB\n"))
+    assert any("4 GB RAM" in x for x in nhieu(meminfo="MemTotal: 2000000 kB\nMemAvailable: 1900000 kB\n"))
+    assert any("Ổ đĩa" in x for x in nhieu(o_trong=3 * 1024 ** 3))
+    assert any("8448" in x for x in nhieu(cong_ban=lambda c: c == 8448))
+
+
+def test_canh_bao_som_khi_o_sap_day():
+    assert Z.canh_bao_o(free=100 * 1024 ** 3) is None
+    assert "còn 5.0 GB" in Z.canh_bao_o(free=5 * 1024 ** 3).replace("chỉ ", "")
+
+
+# ------------------------------------------------------------------------------------------------- 2. docker: ghim, quyen toi thieu, bi mat
+def test_compose_ghim_digest_cat_quyen_gioi_han_ram_khong_mo_cong_khong_bi_mat(tmp_path, monkeypatch):
+    monkeypatch.setattr(Z.DD, "GOC", str(tmp_path))
+    c = Z.compose()
+    assert len(re.findall(r"@sha256:[0-9a-f]{64}", c)) == 4
+    assert c.count("cap_drop: [ALL]") == 4 and c.count("no-new-privileges:true") == 4
+    assert c.count("mem_limit:") == 4 and c.count("memswap_limit:") == 4
+    assert "ports:" not in c and c.count("network_mode: host") == 4 and "privileged" not in c
+    assert "ZBX_ENABLEGLOBALSCRIPTS: \"0\"" in c                         # tat chay lenh o cau hinh server (lop 2)
+    assert "PASSWORD" not in c.replace("env_file", "") and "zabbix.env" in c
+    for mau in ("sha256:e7642ac3", "sha256:27a82a0d", "sha256:ed54de93", "sha256:e345c79a"):
+        assert mau in c                                                  # dung digest da chay o lan thu
+    assert "cap_add: [CHOWN, SETUID, SETGID, FOWNER, DAC_OVERRIDE]" in c      # chi PostgreSQL them quyen
+    assert c.count("cap_add") == 1
+
+
+def test_bi_mat_ngau_nhien_0600_va_khong_o_dong_lenh(tmp_path, monkeypatch):
+    monkeypatch.setattr(Z.DD, "GOC", str(tmp_path))
+    monkeypatch.setattr(Z.DD, "BO_CUC_MOI", True)
+    monkeypatch.setattr(Z.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
+    os.makedirs(tmp_path / "data")
+    a, b, c = Z.bi_mat_cong(), Z.mat_khau_pg(), Z.mat_khau_admin()
+    assert len({a, b, c}) == 3 and Z.bi_mat_cong() == a
+    for t in ("cong", "pg", "admin"):
+        assert oct(os.stat(tmp_path / "secrets" / ("zabbix-" + t)).st_mode & 0o777) == "0o600"
+    monkeypatch.setattr(Z.os, "chown", lambda *a: None)
+    Z._ghi_tep_web()
+    assert oct(os.stat(tmp_path / "data" / "zabbix" / "zabbix.env").st_mode & 0o777) == "0o600"
+    assert oct(os.stat(tmp_path / "data" / "zabbix" / "web" / "gate-secret.conf").st_mode & 0o777) == "0o600"
+    assert b not in Z.compose() and a not in Z.compose()
+    assert a in Z.nginx_conf(["ssl_certificate x;"]) and Z.nginx_conf(["ssl_certificate x;"]) is not None
+
+
+# ------------------------------------------------------------------------------------------------- 7. tuong lua
+def test_nft_bang_rieng_chi_mang_noi_bo_va_cu_phap_dung():
+    nft = Z.nft_luat("33", resolvers=["127.0.0.53"])
+    assert nft.startswith("add table inet console_zabbix\ndelete table inet console_zabbix\n")
+    assert "8448, 10051" in nft and "192.168.0.0/16" in nft and "fc00::/7" in nft and "priority -150" in nft
+    assert re.findall(r"table inet (\w+)", nft) == ["console_zabbix"] * 3          # khong bang nao khac
+    assert "console_wazuh" not in nft and "console_frigate" not in nft and "flush ruleset" not in nft
+    with pytest.raises(ValueError):
+        Z.nft_luat("khong-phai-so")
+    if shutil.which("nft"):
+        r = subprocess.run(["nft", "-c", "-f", "-"], input=nft, capture_output=True, text=True)
+        if "Operation not permitted" not in r.stderr:
+            assert r.returncode == 0, r.stderr
+
+
+# ------------------------------------------------------------------------------------------------- 4. nginx cong
+def test_nginx_chan_dang_nhap_mat_khau_api_va_xoa_header_gia():
+    c = Z.nginx_conf(["ssl_certificate /x.pem;", "ssl_certificate_key /x.key;"], "a" * 64)
+    assert "listen 8448 ssl" in c and "auth_request /_cs_zb_auth" in c
+    assert 'proxy_set_header X-Remote-User $cs_zb_user' in c and "X-Gate-Secret " + "a" * 64 in c
+    assert 'proxy_set_header Authorization ""' in c and "proxy_set_header Cookie $cs_zb_cookie" in c
+    assert "POST:/index" in c and "api_jsonrpc" in c and "if ($cs_zb_chan) { return 403; }" in c
+    # mau chan khop dung cac duong dang nhap
+    for chuoi, chan in (("POST:/index.php:", True), ("GET:/index.php:name=a&password=b&enter=Sign+in", True), ("GET:/index.php:enter=Sign+in", True), ("POST:/api_jsonrpc.php:", True),
+                        ("GET:/index.php:", False), ("GET:/zabbix.php:action=dashboard.view", False), ("GET:/index.php:request=zabbix.php", True)):
+        mau = [m for m in re.findall(r'"(~[^"]+)" 1;', c)]
+        mau = [m.replace("\\\\", "\\")[1:] for m in mau]
+        assert any(re.search(m, chuoi) for m in mau) == chan, chuoi
+    with pytest.raises(ValueError):
+        Z.nginx_conf(["ssl_certificate x; return 200;"], "a" * 64)
+    with pytest.raises(ValueError):
+        Z.nginx_conf(["ssl_certificate x;"], "ma-sai")
+
+
+def test_web_goc_chi_nghe_loopback_va_doi_bi_mat():
+    w = Z.web_nginx_goc()
+    assert "listen 127.0.0.1:18080;" in w and "return 403" in w and "gate-secret.conf" in w
+    assert "REMOTE_USER        $http_x_remote_user" in Z._FASTCGI and "HTTPS              on" in Z._FASTCGI
+
+
+# ------------------------------------------------------------------------------------------------- 5/8. co so qua API
+def test_dua_co_so_ve_dung_doi_mat_khau_admin_giu_so_lieu_vai_tro_xem(zb):
+    assert zb.admin_pw != "zabbix" and zb.admin_pw == Z.mat_khau_admin()          # tai khoan Admin mac dinh khong con dung duoc
+    assert zb.auth["http_auth_enabled"] == "1" and zb.auth["http_case_sensitive"] == "1"
+    assert zb.hk["hk_history_global"] == "1" and zb.hk["hk_history"] == "90d" and zb.hk["hk_trends_global"] == "1"          # ep o muc toan cuc
+    vai = next(r for r in zb.roles.values() if r["name"] == ZQ.VAI_XEM)
+    r = vai["rules"]
+    assert vai["type"] == 1 and r["api.access"] == "0" and r["ui.default_access"] == "0" and r["actions.default_access"] == "0"
+    tat = {a["name"] for a in r["actions"] if a["status"] == "0"}
+    assert {"execute_scripts", "acknowledge_problems", "edit_dashboards", "manage_api_tokens"} <= tat
+    assert "may-console" in zb.hosts and any(n == ZQ.NHOM_CONSOLE for n in zb.nhom.values())
+
+
+def test_co_so_chay_lai_khong_nhan_doi_va_keo_lai_vai_bi_sua(zb):
+    n = len(zb.roles)
+    ZQ.bao_bao = None
+    ZQ.bao_dam_co_so()
+    assert len(zb.roles) == n and len(zb.hosts) == 1
+    zb.roles[ZQ._NHO["vai_xem"]]["rules"]["api.access"] = "1"          # ai do bat API cho vai chi xem trong Zabbix
+    zb.hk.update(hk_history="7d")
+    ZQ.bao_dam_co_so()
+    assert zb.roles[ZQ._NHO["vai_xem"]]["rules"]["api.access"] == "0" and zb.hk["hk_history"] == "90d"
+    zb.hk.update(hk_history="180d")
+    ZQ.ep_luu_so_lieu()
+    assert zb.hk["hk_history"] == "180d"                             # chi nang len, khong ha cua quan tri
+
+
+def test_mat_khau_admin_mac_dinh_da_doi_nen_dang_nhap_zabbix_lai_khong_duoc(zb):
+    assert ZQ._dang_nhap("zabbix") is None and ZQ._dang_nhap(Z.mat_khau_admin())
+    zb.admin_pw = "ai-do-da-doi"
+    ZQ.xoa_nho()
+    with pytest.raises(ZQ.LoiZabbix):
+        ZQ._token()
+
+
+# ------------------------------------------------------------------------------------------------- 5. moi nguoi mot tai khoan
+def test_tai_khoan_theo_nguoi_quyen_theo_ma_nhom_mat_khau_khong_luu(zb):
+    ZQ.dong_bo_nguoi("nv.a", {"11", "99"})          # 99 = nhom da xoa: bo
+    u = next(x for x in zb.users.values() if x["username"] == "cs-nv.a")
+    assert u["roleid"] == ZQ._NHO["vai_xem"] and u["passwd_len"] >= 30
+    ug = next(g for g in zb.ugs.values() if g["name"] == "cs-ug-nv.a")
+    assert [(x["id"], x["permission"]) for x in ug["hostgroup_rights"]] == [("11", "2")]          # chi doc
+    ZQ.dong_bo_nguoi("nv.a", {"11", "12"})
+    assert sorted(x["id"] for x in next(g for g in zb.ugs.values() if g["name"] == "cs-ug-nv.a")["hostgroup_rights"]) == ["11", "12"]
+    assert len([u for u in zb.users.values() if u["username"] == "cs-nv.a"]) == 1
+    ZQ.dong_bo_nguoi("sep", None)
+    assert next(x for x in zb.users.values() if x["username"] == "cs-sep")["roleid"] == "3"          # Super Admin = vai tro Super admin cua Zabbix
+    assert not any(u["username"] in ("Admin", "admin", "Guest") for u in zb.users.values())          # tien to cs-: khong bao gio trung tai khoan co san
+    with pytest.raises(ZQ.LoiZabbix):
+        ZQ.dong_bo_nguoi("ten sai/../", {"11"})
+
+
+def test_nhom_xoa_roi_tao_lai_cung_ten_quyen_khong_tu_quay_ve(zb):
+    ZQ.dong_bo_nguoi("nv.a", {"11"})
+    del zb.nhom["11"]
+    zb.nhom["14"] = "Nhom-A"                                           # tao lai cung ten, ma moi
+    ZQ.nhom_may(moi=True)
+    ZQ.dong_bo_nguoi("nv.a", {"11"})
+    assert next(g for g in zb.ugs.values() if g["name"] == "cs-ug-nv.a")["hostgroup_rights"] == []
+
+
+# ------------------------------------------------------------------------------------------------- 6. Role Management
+def test_nhom_tao_san_khong_tu_co_zabbix_va_tick_nhom_giong_camera(kho):
+    kho_ = ND.khoi_tao_mac_dinh()
+    d = ND.doc()
+    for rid in kho_.values():
+        assert "zabbix" not in {k for k, v in d["nhom_vai_tro"][rid]["quyen"].items() if v != "khong"}
+    assert ND.CHUC_NANG["zabbix"] == 2 and "zabbix" in ND.KHONG_MAC_DINH
+    rid = _nhom(["12", "11", "11"])
+    assert ND.doc()["nhom_vai_tro"][rid]["zabbix"] == ["11", "12"]
+    for xau in (["a"], ["1;2"], "11", [11], ["1"] * 1000, ["-1"]):
+        with pytest.raises(ND.LoiNguoiDung):
+            ND.sua_nhom_vai_tro(rid, zabbix=xau)
+
+
+def test_hop_nhieu_vai_tro_cong_gop_va_chi_tinh_nhom_bat_chuc_nang(app, kho, zb):
+    c, uid = _dn_mfa(app, "nv.a", [_nhom(["11"]), _nhom(["12"]), _nhom(["13"], "khong")], HOST)
+    assert ND.zabbix_hieu_luc(uid) == {"11", "12"}
+    assert _hoi(c)[:2] == (200, "cs-nv.a")
+    ug = next(g for g in zb.ugs.values() if g["name"] == "cs-ug-nv.a")
+    assert sorted(x["id"] for x in ug["hostgroup_rights"]) == ["11", "12"]
+
+
+# ------------------------------------------------------------------------------------------------- 4. cong: ai duoc vao, fail-closed
+def test_chua_dang_nhap_chua_2_lop_khong_quyen_chua_tick_deu_khong_vao(app, kho, zb):
+    assert _hoi(app.test_client())[0] == 401
+    c, _ = _dn(app, "nv.a", [_nhom(["11"])], HOST)
+    assert _hoi(c)[0] == 403                                            # chua bat 2 lop
+    c, _ = _dn_mfa(app, "nv.b", [ND.tao_nhom_vai_tro("Khac", quyen={"wazuh": "xem"})], HOST)
+    assert _hoi(c)[0] == 403
+    c, _ = _dn_mfa(app, "nv.c", [_nhom([])], HOST)
+    assert _hoi(c)[0] == 403 and not [u for u in zb.users.values() if u["username"] == "cs-nv.c"]          # chua tick: khong tao gi
+    c, _ = _dn_mfa(app, "nv.d", [_nhom(["99"])], HOST)
+    assert _hoi(c)[0] == 403                                            # chi tick nhom da xoa
+
+
+def test_super_admin_vao_va_zabbix_chet_hoac_khong_dong_bo_duoc_thi_chan(app, kho, zb):
+    s, _ = _dn(app, "sep.a", [], HOST, super_admin=True)
+    assert _hoi(s)[:2] == (200, "cs-sep.a")
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["11"])], HOST)
+    assert _hoi(c)[0] == 200
+    zb.chet = True
+    ZQ.xoa_dong_bo()
+    ZQ.xoa_nho()
+    assert _hoi(c)[0] == 503 and _hoi(s)[0] == 503                       # khong cho vao bang quyen cu
+    zb.chet = False
+    assert _hoi(c)[0] == 200
+
+
+def test_zabbix_tu_choi_dong_bo_quyen_thi_503_khong_vao_bang_quyen_cu(app, kho, zb, monkeypatch):
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["11"])], HOST)
+    assert _hoi(c)[0] == 200
+    monkeypatch.setattr(ZQ, "TTL_DONG_BO", 0)
+    ND.sua_nhom_vai_tro(next(iter(ND.doc()["nhom_vai_tro"])), zabbix=None)
+
+    def hong(*a, **k):
+        raise ZQ.LoiZabbix("usergroup.update: loi")
+    monkeypatch.setattr(ZQ, "dong_bo_nguoi", hong)
+    assert _hoi(c)[0] == 503
+
+
+def test_cookie_cua_nguoi_truoc_bi_nhan_ra_va_xoa(app, kho, zb):
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["11"])], HOST)
+    s1, s2, s3 = "a" * 32, "b" * 32, "c" * 32
+    zb.phien[s1], zb.phien[s2] = "cs-nv.a", "cs-nv.khac"
+    assert _hoi(c, _cookie(s1)) == (200, "cs-nv.a", "1")                 # cookie dung nguoi: giu
+    assert _hoi(c, _cookie(s2)) == (200, "cs-nv.a", "0")                 # cookie nguoi truoc: nginx bo, Zabbix dang nhap lai dung nguoi
+    assert _hoi(c, _cookie(s3)) == (200, "cs-nv.a", "0")                 # cookie khong ai nhan ra
+    assert _hoi(c, "khong-phai-base64!!")[2] == "0" and _hoi(c)[2] == "1"          # rac: bo; khong co cookie: khong co gi de bo
+
+
+# ------------------------------------------------------------------------------------------------- 6. doi quyen: mat ngay
+def test_doi_tick_doi_vai_tro_khoa_xoa_deu_mat_quyen_ngay_ca_trang_dang_mo(app, kho, zb):
+    rid = _nhom(["11", "12"])
+    c, uid = _dn_mfa(app, "nv.a", [rid], HOST)
+    assert _hoi(c)[0] == 200
+    zb.goi.clear()
+    ND.sua_nhom_vai_tro(rid, zabbix=["11"])                              # bo tick nhom 12
+    assert "cat" in zb.goi                                              # cat ket noi dang mo
+    assert sorted(x["id"] for x in next(g for g in zb.ugs.values() if g["name"] == "cs-ug-nv.a")["hostgroup_rights"]) == ["11"]
+    assert _hoi(c)[0] == 200                                            # nhom 11 con
+    ND.sua_nhom_vai_tro(rid, zabbix=[])                                  # bo het
+    assert _hoi(c)[0] == 403
+    ND.sua_nhom_vai_tro(rid, zabbix=["12"])
+    assert _hoi(c)[0] == 200
+    ND.sua_nhom_vai_tro(rid, quyen={"zabbix": "khong"})                  # rut quyen chuc nang
+    assert _hoi(c)[0] == 403
+    ND.sua_nhom_vai_tro(rid, quyen={"zabbix": "toan"})
+    assert _hoi(c)[0] == 200
+    ND.xoa_nguoi(uid) if hasattr(ND, "xoa_nguoi") else None
+    if hasattr(ND, "xoa_nguoi"):
+        assert not any(u["username"] == "cs-nv.a" for u in zb.users.values())
+        assert not any(g["name"] == "cs-ug-nv.a" for g in zb.ugs.values())
+        assert _hoi(c)[0] in (401, 403)
+
+
+def test_dang_xuat_cat_ket_noi_cua_may_do(app, kho, zb, monkeypatch):
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["11"])], HOST)
+    got = []
+    monkeypatch.setattr(ZQ, "cat_ket_noi", lambda ip=None: got.append(ip))
+    c.get("/logout", headers={"Host": HOST}, environ_overrides=ENV)
+    assert got and got[0]
