@@ -461,8 +461,8 @@ def hau_khoi_phuc(goc=None):
         da_dung, _KUMA["dung"] = _KUMA["dung"], False
         tb += GS.sau_khoi_phuc(da_dung)
         wz_dung, _KUMA["wz"] = _KUMA.get("wz", False), False
+        tb += FG.sau_khoi_phuc()          # truoc Wazuh: Wazuh cho manager len, co the vai phut
         tb += WZ.sau_khoi_phuc(wz_dung)
-        tb += FG.sau_khoi_phuc()
     try:                                                      # may moi: dat lai lien ket WiFi da luu... tu ban sao luu
         from consolesystem.core import gomdulieu as GOM
         tb += ["Gom dữ liệu: " + x for x in GOM.gom(goc)]
