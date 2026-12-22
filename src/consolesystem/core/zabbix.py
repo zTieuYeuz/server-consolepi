@@ -343,8 +343,16 @@ def _keo_anh():
     return True, ""
 
 
+def _compose_chay(*args, han=1800):
+    return W._chay(_lenh_compose(list(args)), timeout=han, env=dict(os.environ, CS_ZBX_TEN_MAY=_ten_may()))
+
+
+def _co_du_lieu():
+    return os.path.isdir(os.path.join(dir_du_lieu_lon(), "pg")) and bool(os.listdir(os.path.join(dir_du_lieu_lon(), "pg")))
+
+
 def _len():
-    """Dua Zabbix len: chua chay hoac doi ban -> viet tep + 'up -d', cho khoe, roi dong bo co so (API, quyen). Tra (ok, loi)."""
+    """Dua Zabbix len: chua chay -> viet tep + 'up -d'; doi ban (anh moi) khi da co du lieu -> NANG CAP co sao luu va lui ban; roi dong bo co so (API, quyen). Tra (ok, loi)."""
     from consolesystem.core import zabbix_quyen as ZQ
     if not shutil.which("docker"):
         return False, "Máy chưa có Docker: tắt Zabbix rồi bật lại để cài."
@@ -353,14 +361,194 @@ def _len():
         if not ok:
             return False, "Không tải được ảnh Zabbix: " + tb
         _dat_san_sang(False)
+        if os.path.exists(FILE_KHOI_PHUC):
+            return _khoi_phuc_csdl()
+        if _co_du_lieu() and os.path.exists(_tep_compose()) and _compose_doi():
+            return _nang_cap()
         ok, tb = _ghi_tep_web()
         if not ok:
             return False, tb
         ghi_nguyen_tu(_tep_compose(), compose().encode(), 0o600)
-        r = W._chay(_lenh_compose(["up", "-d"]), timeout=1800, env=dict(os.environ, CS_ZBX_TEN_MAY=_ten_may()))
+        r = _compose_chay("up", "-d")
         if r.returncode != 0:
             return False, (r.stderr or r.stdout)[-300:]
     return ZQ.cho_va_dong_bo(HAN_KHOE)
+
+
+# ------------------------------------------------------------------------------------------------- sao luu / khoi phuc / nang cap
+FILE_KHOI_PHUC = "/run/console-system-zabbix.khoi-phuc"          # dat luc khoi phuc sao luu: lan len ke tiep nap lai CSDL tu data/zabbix/zabbix.dump
+TEN_DUMP = "zabbix.dump"
+
+
+def _dump(ra):
+    """pg_dump -Fc (dang chay, khong dung dich vu) ra tep `ra` (0600). Tra (ok, loi)."""
+    tam = ra + ".tmp"
+    try:
+        fd = os.open(tam, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            r = subprocess.run(_pg("pg_dump", "-Fc", "zabbix"), stdout=f, stderr=subprocess.PIPE, timeout=1800)
+        if r.returncode != 0:
+            raise OSError(r.stderr.decode("utf-8", "replace")[-200:])
+        os.replace(tam, ra)
+        return True, ""
+    except (OSError, subprocess.SubprocessError) as e:
+        with contextlib.suppress(OSError):
+            os.remove(tam)
+        return False, "Không sao lưu được CSDL Zabbix: %s" % e
+
+
+def chup_cho_sao_luu(ra):
+    """Cho goi sao luu cua Console: tra True neu da ghi `ra` (chi khi Zabbix dang chay)."""
+    try:
+        return dang_bat() and san_sang() and _dump(ra)[0]
+    except Exception as e:        # noqa: BLE001 - khong lam hong ca goi sao luu
+        _bo_qua(e, "zabbix.chup_cho_sao_luu")
+        return False
+
+
+def _nap_dump(tep):
+    """Nap tep dump vao CSDL TRONG (db da len). Tra (ok, loi)."""
+    with open(tep, "rb") as f:
+        r = subprocess.run(_pg("pg_restore", "--no-owner", "--exit-on-error", "-d", "zabbix"), stdin=f, capture_output=True, timeout=1800)
+    return r.returncode == 0, r.stderr.decode("utf-8", "replace")[-300:]
+
+
+def _cho_db(han=120):
+    het = time.monotonic() + han
+    while time.monotonic() < het:
+        if W._chay(_pg("pg_isready")).returncode == 0:
+            return True
+        time.sleep(2)
+    return False
+
+
+def _doi_thu_muc_pg(huong):
+    """huong='cat': pg -> pg.cu, tao pg moi (rong). huong='tra': xoa pg, pg.cu -> pg. huong='bo': xoa pg.cu."""
+    pg, cu = os.path.join(dir_du_lieu_lon(), "pg"), os.path.join(dir_du_lieu_lon(), "pg.cu")
+    if huong == "cat":
+        shutil.rmtree(cu, ignore_errors=True)
+        os.replace(pg, cu)
+        os.makedirs(pg, mode=0o700)
+    elif huong == "tra":
+        shutil.rmtree(pg, ignore_errors=True)
+        if os.path.isdir(cu):
+            os.replace(cu, pg)
+    else:
+        shutil.rmtree(cu, ignore_errors=True)
+
+
+def _dung_va_nap(compose_ban, tep_dump):
+    """Dung het, dua CSDL ve rong, len db, nap dump, len het. Tra (ok, loi). Dung cho khoi phuc va lui ban."""
+    from consolesystem.core import zabbix_quyen as ZQ
+    _dung_container()
+    _doi_thu_muc_pg("cat")
+    ghi_nguyen_tu(_tep_compose(), compose_ban.encode(), 0o600)
+    r = _compose_chay("up", "-d", "db")
+    if r.returncode != 0 or not _cho_db():
+        return False, "PostgreSQL không lên: " + (r.stderr or r.stdout)[-200:]
+    ok, tb = _nap_dump(tep_dump)
+    if not ok:
+        return False, "Không nạp được dữ liệu Zabbix: " + tb
+    r = _compose_chay("up", "-d")
+    if r.returncode != 0:
+        return False, (r.stderr or r.stdout)[-300:]
+    return ZQ.cho_va_dong_bo(HAN_KHOE)
+
+
+def _khoi_phuc_csdl():
+    """Sau khoi phuc sao luu Console: nap CSDL tu goi. Loi -> tra du lieu cu (pg.cu), khong de may khong co gi."""
+    tep = os.path.join(dir_du_lieu(), TEN_DUMP)
+    if not os.path.isfile(tep):
+        with contextlib.suppress(OSError):
+            os.remove(FILE_KHOI_PHUC)
+        ok, tb = _ghi_tep_web()          # goi cu khong co CSDL: giu du lieu dang co, chi dung lai tep cau hinh
+        if ok:
+            ghi_nguyen_tu(_tep_compose(), compose().encode(), 0o600)
+            r = _compose_chay("up", "-d")
+            ok, tb = r.returncode == 0, (r.stderr or r.stdout)[-300:]
+        from consolesystem.core import zabbix_quyen as ZQ
+        return (ZQ.cho_va_dong_bo(HAN_KHOE) if ok else (False, tb))
+    ok, tb = _ghi_tep_web()
+    if ok:
+        ok, tb = _dung_va_nap(compose(), tep)
+    if ok:
+        _doi_thu_muc_pg("bo")
+        for f in (FILE_KHOI_PHUC, tep):          # xoa dump: lan sau khong the nap de len du lieu dang song
+            with contextlib.suppress(OSError):
+                os.remove(f)
+        return True, ""
+    _dung_container()
+    _doi_thu_muc_pg("tra")
+    with contextlib.suppress(OSError):
+        os.remove(FILE_KHOI_PHUC)
+    return False, "Khôi phục Zabbix lỗi, đã giữ dữ liệu cũ: " + tb
+
+
+def _nang_cap():
+    """Doi anh: SAO LUU truoc, doi anh (may chu/web truoc, agent sau), kiem. Loi -> tra ban va du lieu cu. Tra (ok, loi)."""
+    from consolesystem.core import zabbix_quyen as ZQ
+    dump = os.path.join(dir_du_lieu(), "truoc-nang-cap.dump")
+    ok, tb = _dump(dump) if _tat_ca_chay() or _dang_chay("db") else (False, "CSDL Zabbix không chạy để sao lưu trước khi nâng cấp.")
+    if not ok:
+        return False, "Không nâng cấp: " + tb          # khong sao luu duoc thi KHONG dong vao ban dang chay
+    try:
+        with open(_tep_compose(), encoding="utf-8") as f:
+            compose_cu = f.read()
+    except OSError:
+        return False, "Không đọc được cấu hình cũ."
+    ok, tb = _ghi_tep_web()
+    if ok:
+        ghi_nguyen_tu(_tep_compose(), compose().encode(), 0o600)
+        r = _compose_chay("up", "-d", "db", "server", "web")
+        ok, tb = r.returncode == 0, (r.stderr or r.stdout)[-300:]
+    if ok:
+        ok, tb = ZQ.cho_va_dong_bo(HAN_KHOE)
+    if ok:
+        r = _compose_chay("up", "-d", "agent")          # agent sau cung: may chu luon nang truoc
+        ok, tb = r.returncode == 0, (r.stderr or r.stdout)[-300:]
+    if ok:
+        with contextlib.suppress(OSError):
+            os.remove(dump)
+        return True, ""
+    ok2, tb2 = _dung_va_nap(compose_cu, dump)          # LUI BAN: anh cu + du lieu truoc nang cap
+    if ok2:
+        _doi_thu_muc_pg("bo")
+        return False, "Nâng cấp Zabbix lỗi (%s). Đã trả lại bản cũ và dữ liệu cũ." % tb[:200]
+    _dung_container()
+    _doi_thu_muc_pg("tra")
+    return False, "Nâng cấp Zabbix lỗi (%s) và lùi bản cũng lỗi (%s). Dữ liệu cũ còn nguyên; bản sao lưu: %s" % (tb[:150], tb2[:150], dump)
+
+
+def sau_khoi_phuc(nap_lai=True):
+    """Console vua khoi phuc sao luu: nap lai CSDL Zabbix o lan len ke tiep (nap_lai=False khi khoi phuc THAT BAI va du lieu cu con nguyen), tai tao nginx/nft. Tra danh sach thong bao."""
+    try:
+        if os.geteuid() != 0:
+            return []
+        with contextlib.suppress(OSError):
+            os.remove(FILE_TAM_DUNG)
+        if dang_bat():
+            if nap_lai:
+                ghi_nguyen_tu(FILE_KHOI_PHUC, b"1", 0o600)
+            from consolesystem.core import zabbix_quyen as ZQ
+            ZQ.xoa_nho()
+            khoi_dong()
+            return ["Zabbix: đang nạp lại dữ liệu từ bản sao lưu" if nap_lai else "Zabbix: khởi động lại với dữ liệu cũ"]
+    except (OSError, subprocess.SubprocessError) as e:
+        return ["Zabbix: lỗi khi khởi động lại: %s" % e]
+    return []
+
+
+def truoc_khoi_phuc():
+    """Dung Zabbix truoc khi thay data/ (vong canh dung theo)."""
+    try:
+        if os.geteuid() == 0 and dang_bat():
+            ghi_nguyen_tu(FILE_TAM_DUNG, b"1", 0o600)
+            if W._KHOA_JOB.acquire(timeout=HAN_KHOE + 60):
+                W._KHOA_JOB.release()
+            _dat_san_sang(False)
+            _dung_container()
+    except (OSError, subprocess.SubprocessError) as e:
+        _bo_qua(e, "zabbix.truoc_khoi_phuc")
 
 
 def _ten_may():
@@ -523,10 +711,15 @@ def canh_bao_o(free=None):
     return None
 
 
+def _pg(chuong_trinh, *tham_so):
+    """Lenh chay trong container PostgreSQL qua socket noi bo (khong mat khau tren dong lenh)."""
+    return ["docker", "exec", "-i", container("db"), chuong_trinh, "-p", str(CONG_PG), "-U", "zabbix", *tham_so]
+
+
 def dung_luong_db():
     """Byte CSDL Zabbix dang dung (pg_database_size), hoac None khi khong do duoc."""
     try:
-        r = W._chay(["docker", "exec", container("db"), "psql", "-h", "127.0.0.1", "-p", str(CONG_PG), "-U", "zabbix", "-d", "zabbix", "-Atc", "select pg_database_size('zabbix')"], timeout=20)
+        r = W._chay(_pg("psql", "-d", "zabbix", "-Atc", "select pg_database_size('zabbix')"), timeout=20)
         return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else None
     except (OSError, subprocess.SubprocessError):
         return None

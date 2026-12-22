@@ -467,3 +467,183 @@ def test_dang_xuat_cat_ket_noi_cua_may_do(app, kho, zb, monkeypatch):
     monkeypatch.setattr(ZQ, "cat_ket_noi", lambda ip=None: got.append(ip))
     c.get("/logout", headers={"Host": HOST}, environ_overrides=ENV)
     assert got and got[0]
+
+
+# ------------------------------------------------------------------------------------------------- 9. sao luu / khoi phuc / nang cap (Docker gia: ghi lai thu tu lenh)
+@pytest.fixture
+def dk(tmp_path, monkeypatch):
+    """Docker gia. 'pg' = thu muc du lieu PostgreSQL that tren dia (co tep danh dau de biet du lieu nao con)."""
+    class D:
+        lenh = []
+        dump_ok = True
+        nap_ok = True
+        len_ok = [True, True, True, True]          # ket qua cho_va_dong_bo lan 1, 2...
+        dang_chay = True
+    d = D()
+    d.lenh = []
+    monkeypatch.setattr(Z.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
+    monkeypatch.setattr(Z.DD, "GOC", str(tmp_path))
+    monkeypatch.setattr(Z.DD, "BO_CUC_MOI", True)
+    os.makedirs(tmp_path / "data" / "zabbix" / "web")
+    pg = tmp_path / "zabbix-du-lieu" / "pg"
+    os.makedirs(pg)
+    (pg / "DU-LIEU").write_text("hien-tai")
+    monkeypatch.setattr(Z.os, "chown", lambda *a: None)
+    monkeypatch.setattr(Z.shutil, "which", lambda x: "/usr/bin/" + x)
+    monkeypatch.setattr(Z, "_keo_anh", lambda: (True, ""))
+    monkeypatch.setattr(Z, "_dat_san_sang", lambda c: None)
+    monkeypatch.setattr(Z, "_cho_db", lambda han=120: True)
+    monkeypatch.setattr(Z, "_dung_container", lambda: d.lenh.append("DUNG"))
+    monkeypatch.setattr(Z, "_dang_chay", lambda k="web": d.dang_chay)
+
+    def dump(ra):
+        d.lenh.append("DUMP")
+        if d.dump_ok:
+            open(ra, "w").write("dump-cu")
+        return d.dump_ok, "" if d.dump_ok else "pg_dump loi"
+    monkeypatch.setattr(Z, "_dump", dump)
+
+    def nap(tep):
+        d.lenh.append("NAP " + open(tep).read())
+        (pg / "DU-LIEU").write_text("tu-dump")
+        return d.nap_ok, "" if d.nap_ok else "pg_restore loi"
+    monkeypatch.setattr(Z, "_nap_dump", nap)
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+    monkeypatch.setattr(Z, "_compose_chay", lambda *a, han=1800: d.lenh.append(" ".join(a)) or R)
+
+    def dongbo(han):
+        d.lenh.append("DONGBO")
+        ok = d.len_ok.pop(0)
+        return ok, "" if ok else "Zabbix khong len"
+    monkeypatch.setattr(ZQ, "cho_va_dong_bo", dongbo)
+    ghi = Z.ghi_nguyen_tu
+    d.compose_cu = "compose-ban-cu\n"
+    ghi(str(tmp_path / "data" / "zabbix" / "docker-compose.yml"), d.compose_cu.encode(), 0o600)
+    d.pg = pg
+    d.tmp = tmp_path
+    return d
+
+
+def test_nang_cap_thanh_cong_sao_luu_truoc_may_chu_truoc_agent_sau(dk):
+    ok, tb = Z._len()
+    assert ok, tb
+    l = dk.lenh
+    assert l[0] == "DUMP" and l.index("up -d db server web") < l.index("up -d agent")          # sao luu truoc; may chu/web truoc, agent sau
+    assert l.index("DONGBO") < l.index("up -d agent")
+    assert open(Z._tep_compose()).read() == Z.compose()
+    assert not os.path.exists(os.path.join(Z.dir_du_lieu(), "truoc-nang-cap.dump")) and (dk.pg / "DU-LIEU").read_text() == "hien-tai"
+
+
+def test_nang_cap_loi_thi_tra_ban_cu_va_du_lieu_cu(dk):
+    dk.len_ok = [False, True]          # ban moi khong len; ban cu len lai duoc
+    ok, tb = Z._len()
+    assert not ok and "trả lại bản cũ" in tb
+    assert open(Z._tep_compose()).read() == dk.compose_cu                          # cau hinh (anh) cu duoc tra
+    assert any(x.startswith("NAP dump-cu") for x in dk.lenh)                        # du lieu = dump lay TRUOC khi nang cap
+    assert (dk.pg / "DU-LIEU").read_text() == "tu-dump" and not (dk.tmp / "zabbix-du-lieu" / "pg.cu").exists()
+    assert "up -d agent" not in dk.lenh[:dk.lenh.index("NAP dump-cu")]
+
+
+def test_khong_sao_luu_duoc_thi_khong_dong_vao_ban_dang_chay(dk):
+    dk.dump_ok = False
+    ok, tb = Z._len()
+    assert not ok and "Không nâng cấp" in tb
+    assert dk.lenh == ["DUMP"] and open(Z._tep_compose()).read() == dk.compose_cu and (dk.pg / "DU-LIEU").read_text() == "hien-tai"
+
+
+def test_nang_cap_va_lui_ban_deu_loi_thi_giu_du_lieu_cu_con_nguyen(dk):
+    dk.len_ok = [False]
+    dk.nap_ok = False
+    ok, tb = Z._len()
+    assert not ok and "lùi bản cũng lỗi" in tb and (dk.pg / "DU-LIEU").read_text() == "hien-tai"          # thu muc cu duoc tra lai
+
+
+def test_khoi_phuc_nap_dump_xoa_dump_va_co_loi_thi_giu_du_lieu_cu(dk, monkeypatch):
+    dump = os.path.join(Z.dir_du_lieu(), Z.TEN_DUMP)
+    open(dump, "w").write("dump-sao-luu")
+    monkeypatch.setattr(Z, "FILE_KHOI_PHUC", str(dk.tmp / "khoi-phuc"))
+    open(Z.FILE_KHOI_PHUC, "w").write("1")
+    ok, tb = Z._len()
+    assert ok and "NAP dump-sao-luu" in dk.lenh and not os.path.exists(dump) and not os.path.exists(Z.FILE_KHOI_PHUC)          # dump xoa: khong the nap de len du lieu song
+    # loi: giu du lieu cu
+    (dk.pg / "DU-LIEU").write_text("song")
+    open(dump, "w").write("dump-hong")
+    open(Z.FILE_KHOI_PHUC, "w").write("1")
+    dk.nap_ok = False
+    dk.dang_chay = False
+    ok, tb = Z._len()
+    assert not ok and "giữ dữ liệu cũ" in tb and (dk.pg / "DU-LIEU").read_text() == "song" and not os.path.exists(Z.FILE_KHOI_PHUC)
+
+
+def test_goi_khong_co_dump_thi_khong_xoa_du_lieu_dang_co(dk, monkeypatch):
+    monkeypatch.setattr(Z, "FILE_KHOI_PHUC", str(dk.tmp / "khoi-phuc"))
+    open(Z.FILE_KHOI_PHUC, "w").write("1")
+    ok, tb = Z._len()
+    assert ok and not any(x.startswith("NAP") for x in dk.lenh) and (dk.pg / "DU-LIEU").read_text() == "hien-tai"
+
+
+def test_sao_luu_console_gom_dump_khi_dang_chay_khong_khi_tat(tmp_path, monkeypatch):
+    from consolesystem.features.backup import saoluu as SL
+    monkeypatch.setattr(SL.DD, "GOC", str(tmp_path))
+    for p in ("data/zabbix/web", "secrets"):
+        os.makedirs(tmp_path / p)
+    (tmp_path / "data/zabbix/zabbix.env").write_text("x")
+    (tmp_path / "secrets/zabbix-pg").write_text("x")
+    monkeypatch.setattr(SL.ZB, "chup_cho_sao_luu", lambda ra: open(ra, "w").write("dump") and True)
+    import io
+    import tarfile
+    ten = []
+    for bat in (True, False):
+        monkeypatch.setattr(SL.ZB, "dang_bat", lambda b=bat: b)
+        f = io.BytesIO()
+        SL._ghi_tar(str(tmp_path), "cauhinh", f)
+        f.seek(0)
+        ten.append(tarfile.open(fileobj=f).getnames())
+    assert "data/zabbix/zabbix.dump" in ten[0] and "secrets/zabbix-pg" in ten[0] and "data/zabbix/zabbix.env" in ten[0]
+    assert "data/zabbix/zabbix.dump" not in ten[1]
+
+
+# ------------------------------------------------------------------------------------------------- 1. bat/tat/go + 10. canh
+def test_bat_loi_giua_chung_don_sach_va_bat_lai_duoc(dk, monkeypatch):
+    don = []
+    monkeypatch.setattr(Z, "_buoc_bat", lambda: [("buoc 1", lambda: (True, "")), ("buoc 2", lambda: (False, "hong giua chung"))])
+    monkeypatch.setattr(Z, "_don", lambda: don.append(1) or (True, ""))
+    monkeypatch.setattr(Z, "_canh", lambda: None)
+    assert Z.bat_nen() is False
+    td = Z.doc_tien_do()
+    assert don and td["xong"] and not td["ok"] and "hong giua chung" in td["tb"] and td["buoc"] == "buoc 2"
+    assert not os.path.exists(Z._f("zabbix.bat"))
+    monkeypatch.setattr(Z, "_buoc_bat", lambda: [("buoc 1", lambda: (True, ""))])
+    assert Z.bat_nen() is True and os.path.exists(Z._f("zabbix.bat"))                    # bat lai duoc, khong ket
+
+
+def test_tat_giu_du_lieu_go_han_chi_xoa_dung_phan_zabbix(dk, monkeypatch):
+    monkeypatch.setattr(Z.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(Z, "_don", lambda: (True, ""))
+    monkeypatch.setattr(Z.W, "_chay", lambda *a, **k: type("R", (), {"returncode": 0, "stdout": "", "stderr": ""}))
+    khac = [dk.tmp / "wazuh-du-lieu" / "x", dk.tmp / "frigate-du-lieu" / "x", dk.tmp / "data" / "wazuh" / "x", dk.tmp / "data" / "uptime-kuma" / "x", dk.tmp / "secrets" / "wazuh"]
+    for k in khac:
+        os.makedirs(k.parent, exist_ok=True)
+        k.write_text("giu")
+    (dk.tmp / "secrets").mkdir(exist_ok=True)
+    (dk.tmp / "secrets" / "zabbix-pg").write_text("x")
+    ok, _ = Z.tat()
+    assert ok and (dk.pg / "DU-LIEU").exists()                                           # tat: du lieu con
+    ok, tb = Z.go_han()
+    assert ok and not (dk.tmp / "zabbix-du-lieu").exists() and not (dk.tmp / "data" / "zabbix").exists() and not (dk.tmp / "secrets" / "zabbix-pg").exists()
+    assert all(k.read_text() == "giu" for k in khac)                                     # khong dung toi dich vu khac
+
+
+def test_canh_tu_dung_lai_co_gioi_han_so_lan(dk, monkeypatch):
+    goi = []
+    monkeypatch.setattr(Z, "dang_bat", lambda: True)
+    monkeypatch.setattr(Z, "_tam_dung", lambda: False)
+    monkeypatch.setattr(Z, "_tat_ca_chay", lambda: False)
+    monkeypatch.setattr(Z, "san_sang", lambda: False)
+    monkeypatch.setattr(Z, "_len", lambda: goi.append(1) or (False, "hong"))
+    monkeypatch.setattr(Z.time, "sleep", lambda s: None)
+    Z._CANH.set()
+    Z._vong_canh()
+    assert len(goi) == Z.LAN_TOI_DA and not Z.doc_tien_do()["ok"]                        # dung sau gioi han, nguoi dung thay thong bao

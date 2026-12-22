@@ -33,6 +33,7 @@ from ui import duongdan as DD
 from consolesystem.core import giamsat as GS
 from consolesystem.core import wazuh as WZ
 from consolesystem.core import frigate as FG
+from consolesystem.core import zabbix as ZB
 from consolesystem.core import sqlite as SQ
 
 DINH_DANG = 1
@@ -138,6 +139,10 @@ def _ghi_tar(goc, che_do, fileobj, mode="w:gz"):
                 tam_db = tam_db or tempfile.mkdtemp(prefix=".sao-luu-db-", dir=goc)
                 SQ.snapshot(db, os.path.join(tam_db, ten_tam))
                 files[arc] = os.path.join(tam_db, ten_tam)
+        if goc == DD.GOC and ZB.dang_bat():          # CSDL Zabbix: pg_dump dang chay (goi luu CO khoa cac may, nen cung cap bao mat nhu secrets/)
+            tam_db = tam_db or tempfile.mkdtemp(prefix=".sao-luu-db-", dir=goc)
+            if ZB.chup_cho_sao_luu(os.path.join(tam_db, "zabbix.dump")):
+                files["data/zabbix/" + ZB.TEN_DUMP] = os.path.join(tam_db, "zabbix.dump")
         return _ghi_tar_ds(goc, che_do, fileobj, mode, files, dirs)
     finally:
         if tam_db:
@@ -329,6 +334,7 @@ def khoi_phuc(duong, goc=None):
     _KUMA["wz"] = wz_dung
     if goc == DD.GOC:
         FG.truoc_khoi_phuc()
+        ZB.truoc_khoi_phuc()
     with DM._khoa(goc):
         try:
             _cho_trong(goc, tong * 2)
@@ -342,6 +348,7 @@ def khoi_phuc(duong, goc=None):
                 WZ.sau_khoi_phuc(True)
             if goc == DD.GOC:
                 FG.sau_khoi_phuc()
+                ZB.sau_khoi_phuc(False)
             raise
         ben_canh = os.path.join(goc, ".truoc-khoiphuc-%d" % os.getpid())
         da_doi = []
@@ -461,6 +468,7 @@ def hau_khoi_phuc(goc=None):
         da_dung, _KUMA["dung"] = _KUMA["dung"], False
         tb += GS.sau_khoi_phuc(da_dung)
         wz_dung, _KUMA["wz"] = _KUMA.get("wz", False), False
+        tb += ZB.sau_khoi_phuc()
         tb += FG.sau_khoi_phuc()          # truoc Wazuh: Wazuh cho manager len, co the vai phut
         tb += WZ.sau_khoi_phuc(wz_dung)
     try:                                                      # may moi: dat lai lien ket WiFi da luu... tu ban sao luu
