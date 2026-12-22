@@ -157,3 +157,30 @@ def test_cong_doc_cookie_do_nginx_chuyen_chu_khong_doc_cookie_goc(app, kho, zb):
     assert hoi("zbx_session=" + _cookie(s1)) == "1" and hoi("zbx_session=" + _cookie(s2)) == "0"
     assert hoi("zbx_session=" + _cookie(s2), cookie_goc=_cookie(s1)) == "0"          # Cookie goc hop le cung khong cuu duoc cookie nginx chuyen
     assert hoi("") == "1" and hoi(None) == "1"
+
+
+def test_lui_ban_thanh_cong_xoa_dump_truoc_nang_cap_khong_de_lot_vao_goi_sao_luu(tmp_path, monkeypatch):
+    """data/zabbix/truoc-nang-cap.dump la ban sao CA CSDL: lui ban xong ma de lai thi moi goi sao luu sau do (chup ca data/) chep them mot ban nua."""
+    from test_v214_zabbix import dk as _dk          # noqa: F401  (fixture)
+    from consolesystem.core import zabbix_quyen as ZQ
+    monkeypatch.setattr(Z.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
+    monkeypatch.setattr(Z.DD, "GOC", str(tmp_path))
+    os.makedirs(tmp_path / "data" / "zabbix" / "web")
+    os.makedirs(tmp_path / "zabbix-du-lieu" / "pg")
+    (tmp_path / "zabbix-du-lieu" / "pg" / "x").write_text("1")
+    for ten in ("_keo_anh", "_ghi_tep_web"):
+        monkeypatch.setattr(Z, ten, lambda: (True, ""))
+    monkeypatch.setattr(Z.shutil, "which", lambda x: "/usr/bin/" + x)
+    monkeypatch.setattr(Z, "_dang_chay", lambda k="web": True)
+    monkeypatch.setattr(Z, "_cho_db", lambda han=120: True)
+    monkeypatch.setattr(Z, "_dung_container", lambda: None)
+    monkeypatch.setattr(Z, "_dat_san_sang", lambda c: None)
+    monkeypatch.setattr(Z, "_dump", lambda ra: (open(ra, "w").write("CSDL") and False) or (True, ""))
+    monkeypatch.setattr(Z, "_nap_dump", lambda tep: (True, ""))
+    monkeypatch.setattr(Z, "_compose_chay", lambda *a, han=1800: type("R", (), {"returncode": 0, "stdout": "", "stderr": ""}))
+    Z.ghi_nguyen_tu(Z._tep_compose(), b"compose-cu\n", 0o600)
+    kq = iter([(False, "moi khong len"), (True, "")])
+    monkeypatch.setattr(ZQ, "cho_va_dong_bo", lambda han: next(kq))
+    ok, tb = Z._nang_cap()
+    assert not ok and "trả lại bản cũ" in tb
+    assert not os.path.exists(os.path.join(Z.dir_du_lieu(), "truoc-nang-cap.dump"))

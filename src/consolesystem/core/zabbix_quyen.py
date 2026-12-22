@@ -229,7 +229,7 @@ def nhom_may(moi=False):
     with _KHOA:
         _NHO.update(nhom=kq, luc_nhom=time.monotonic())
     with contextlib.suppress(OSError):
-        ghi_nguyen_tu(ZB._f("zabbix-nhom.json"), json.dumps(kq).encode(), 0o644)
+        ghi_nguyen_tu(ZB._f("zabbix-nhom.json"), json.dumps(kq).encode(), 0o600)          # ten nhom may (co the la ten khach hang): chi root doc
     return kq
 
 

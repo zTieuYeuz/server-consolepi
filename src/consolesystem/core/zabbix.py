@@ -554,6 +554,8 @@ def _nang_cap():
     ok2, tb2 = _dung_va_nap(compose_cu, dump)          # LUI BAN: anh cu + du lieu truoc nang cap
     if ok2:
         _doi_thu_muc_pg("bo")
+        with contextlib.suppress(OSError):
+            os.remove(dump)          # du lieu da ve dung ban nay; de lai thi moi goi sao luu (chup ca data/) chep them mot ban CSDL day du
         return False, "Nâng cấp Zabbix lỗi (%s). Đã trả lại bản cũ và dữ liệu cũ." % tb[:200]
     _dung_container()
     _doi_thu_muc_pg("tra")
