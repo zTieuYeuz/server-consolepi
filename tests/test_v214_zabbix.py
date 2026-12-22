@@ -647,3 +647,68 @@ def test_canh_tu_dung_lai_co_gioi_han_so_lan(dk, monkeypatch):
     Z._CANH.set()
     Z._vong_canh()
     assert len(goi) == Z.LAN_TOI_DA and not Z.doc_tien_do()["ok"]                        # dung sau gioi han, nguoi dung thay thong bao
+
+
+# ------------------------------------------------------------------------------------------------- nginx that + trang
+def test_nginx_that_nap_duoc_cau_hinh_cong_zabbix(tmp_path):
+    if not shutil.which("nginx"):
+        pytest.skip("khong co nginx")
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(tmp_path / "k.pem"), "-out", str(tmp_path / "c.pem"), "-days", "1", "-subj", "/CN=x"], check=True, capture_output=True)
+    t = Z.nginx_conf(["ssl_certificate %s/c.pem;" % tmp_path, "ssl_certificate_key %s/k.pem;" % tmp_path], "ab" * 32)
+    (tmp_path / "n.conf").write_text("pid %s/p; error_log %s/e;\nevents {}\nhttp {\naccess_log off;\nmap $http_upgrade $connection_upgrade { default upgrade; '' close; }\nmap $http_origin $cs_origin_host { default ''; }\n%s\n}"
+                                     % (tmp_path, tmp_path, t))
+    r = subprocess.run(["nginx", "-t", "-c", str(tmp_path / "n.conf")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+def test_ban_phat_hanh_mang_theo_script_go_zabbix(tmp_path):
+    from consolesystem.core import phathanh as PH
+    PH.dung_cay(GOC, str(tmp_path / "r"))
+    assert "go-zabbix.sh" in set(os.listdir(tmp_path / "r" / "tools"))
+
+
+def _trang(c, duong="/he-thong-dich-vu"):
+    return c.get(duong, headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)
+
+
+def test_the_zabbix_pi_an_nut_bat_may_du_hien_nut_dang_bat_hien_dung_luong(app, kho, monkeypatch):
+    from consolesystem.features.settings import zabbix_trang as ZT
+    s, _ = _dn(app, "sep.a", [], HOST, super_admin=True)
+    td = {"buoc": "", "pct": 0, "xong": True, "ok": True, "tb": ""}
+    co = dict(bat=False, san_sang=False, nginx_ok=False, dieu_kien=[], tien_do=td, phien_ban="8.0.0", pi=False, canh_bao_o=None, db_byte=None)
+    for k, v in (("trang_thai", lambda: dict(co, pi=True, dieu_kien=["Zabbix không cài được trên Raspberry Pi (máy arm64): chỉ chạy trên máy x86-64."])),):
+        monkeypatch.setattr(ZT.ZB, k, v)
+    t = _trang(s)
+    assert "Zabbix không chạy trên Raspberry Pi" in t and "/he-thong-dich-vu/zabbix/bat" not in t
+    monkeypatch.setattr(ZT.ZB, "trang_thai", lambda: dict(co, dieu_kien=["RAM còn trống chỉ 400 MB, cần ít nhất 1464 MB"]))
+    t = _trang(s)
+    assert "RAM còn trống chỉ 400 MB" in t and "/he-thong-dich-vu/zabbix/bat" not in t          # thieu RAM: khong co nut Bat
+    monkeypatch.setattr(ZT.ZB, "trang_thai", lambda: dict(co))
+    assert "/he-thong-dich-vu/zabbix/bat" in _trang(s)
+    monkeypatch.setattr(ZT.ZB, "trang_thai", lambda: dict(co, bat=True, san_sang=True, nginx_ok=True, db_byte=3 * 1024 ** 3, canh_bao_o="Ổ đĩa chứa dữ liệu Zabbix chỉ còn 5.0 GB"))
+    t = _trang(s)
+    assert "3.0 GB" in t and "chỉ còn 5.0 GB" in t and "/he-thong-dich-vu/zabbix/tat" in t and "/he-thong-dich-vu/zabbix/go" in t and "data-hoi=" in t          # go han hoi xac nhan
+    monkeypatch.setattr(ZT.ZB, "trang_thai", lambda: dict(co, bat=True, tien_do=dict(td, xong=False, buoc="Tải ảnh", pct=40)))
+    assert "<progress" in _trang(s) and "Tải ảnh" in _trang(s)                                   # thanh tien do
+
+
+def test_chi_super_admin_bat_tat_go(app, kho, zb):
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["11"])], HOST)
+    for h in ("bat", "tat", "go"):
+        assert c.post("/he-thong-dich-vu/zabbix/" + h, headers={"Host": HOST}, environ_overrides=ENV).status_code in (302, 403)
+    assert not os.path.exists(Z._f("zabbix.bat"))
+
+
+def test_trang_zabbix_theo_nguoi(app, kho, zb, monkeypatch):
+    from consolesystem.features.settings import zabbix_trang as ZT
+    monkeypatch.setattr(ZT.ZB, "dang_bat", lambda: True)
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["11"])], HOST)
+    r = c.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV)
+    t = r.get_data(as_text=True)
+    assert 'src="https://192.168.1.5:8448/"' in t and r.headers["Content-Security-Policy"].startswith("frame-src https://192.168.1.5:8448;")
+    assert "iframe" not in c.get("/zabbix", headers={"Host": HOST, "Cf-Ray": "1"}, environ_overrides=ENV).get_data(as_text=True)
+    c2, _ = _dn_mfa(app, "nv.b", [_nhom([])], HOST)
+    assert "Chưa được cấp nhóm máy nào" in c2.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)
+    zb.chet = True
+    ZQ.xoa_nho()
+    assert "không cho vào" in c.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)          # Zabbix hong: bao ro, khong mo
