@@ -821,3 +821,14 @@ def test_csdl_moi_thi_bo_tick_nhom_may_cu_con_du_lieu_thi_giu(dk, monkeypatch):
         raise ND.LoiNguoiDung("kho hong")
     monkeypatch.setattr(ND, "_sua", hong)
     assert not Z._quen_tick_neu_moi()[0]
+
+
+def test_mat_dien_giua_luc_lui_ban_thi_tu_tra_ban_goc(dk):
+    """pg.cu con sot = ban goc, pg = ban do. Khong bat nguoi dung vao xoa tay, khong len tren ban do."""
+    cu = dk.pg.parent / "pg.cu"
+    shutil.copytree(dk.pg, cu)
+    (cu / "DU-LIEU").write_text("ban-goc")
+    (dk.pg / "DU-LIEU").write_text("nap-do")
+    dk.dang_chay = False
+    assert Z._len()[0] and (dk.pg / "DU-LIEU").read_text() == "ban-goc" and not cu.exists()
+    assert not Z.FILE_KHOI_PHUC.startswith("/run/") and "ZBX_LISTENIP: 127.0.0.1" in Z.compose()          # dau khoi phuc song qua mat dien; 10051 chua mo ra LAN

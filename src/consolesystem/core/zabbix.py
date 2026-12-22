@@ -34,7 +34,7 @@ ANH = {
 BANG_NFT = "console_zabbix"
 SLICE = "cszabbix.slice"      # khong dau "-" (xem core/wazuh.SLICE)
 CONG_WEB = 8448               # nginx HTTPS cua Console, mo ra mang noi bo
-CONG_AGENT = 10051            # server nhan so lieu tu agent: mo ra mang noi bo
+CONG_AGENT = 10051            # server nhan so lieu tu agent: giai doan 1 chi loopback (ZBX_LISTENIP)
 CONG_GOC = 18080              # web Zabbix goc (chi loopback, kem ma bi mat cong)
 CONG_PG = 15432               # PostgreSQL (chi loopback)
 CONG_LOC = (CONG_GOC, CONG_PG)
@@ -226,6 +226,7 @@ services:
       {zbx_db}
       ZBX_ENABLEGLOBALSCRIPTS: "0"          # khong chay duoc lenh (ping, traceroute...) tren may chu Zabbix: lop thu hai ben canh vai tro
       ZBX_CACHESIZE: 32M
+      ZBX_LISTENIP: 127.0.0.1          # shortcut: chi agent cuc bo gui so lieu, mo ra LAN o giai doan 2 cung khoa PSK tung may
       ZBX_ALLOWSOFTWAREUPDATECHECK: "0"     # nang ban la viec cua Console; khong goi ra Internet
     stop_grace_period: 30s
     volumes:
@@ -390,8 +391,9 @@ def _len():
         _dat_san_sang(False)
         if os.path.exists(FILE_KHOI_PHUC):
             return _khoi_phuc_csdl()
-        if os.path.isdir(os.path.join(dir_du_lieu_lon(), "pg.cu")):          # dut dien giua khoi phuc/nang cap: pg.cu la ban GOC; lan sau se xoa nham pg dang song
-            return False, "Còn thư mục %s/pg.cu từ một lần khôi phục hoặc nâng cấp bị gián đoạn. Kiểm tra dữ liệu rồi đổi tên hoặc xóa tay một trong hai thư mục pg và pg.cu." % dir_du_lieu_lon()
+        if os.path.isdir(os.path.join(dir_du_lieu_lon(), "pg.cu")):          # mat dien giua luc lui ban: pg.cu la ban GOC (xoa ngay khi ban moi da chay tot), pg la ban do => tra ban goc truoc khi len
+            _dung_container()
+            _doi_thu_muc_pg("tra")
         if _co_du_lieu() and os.path.exists(_tep_compose()) and _compose_doi():
             return _nang_cap()
         ok, tb = _quen_tick_neu_moi()
@@ -407,7 +409,7 @@ def _len():
 
 
 # ------------------------------------------------------------------------------------------------- sao luu / khoi phuc / nang cap
-FILE_KHOI_PHUC = "/run/console-system-zabbix.khoi-phuc"          # dat luc khoi phuc sao luu: lan len ke tiep nap lai CSDL tu data/zabbix/zabbix.dump
+FILE_KHOI_PHUC = os.path.join(DD.GOC, "zabbix-du-lieu", "khoi-phuc")          # tren dia, khong o /run: mat dien giua chung thi lan sau nap TIEP. Dat luc khoi phuc sao luu: lan len ke tiep nap lai CSDL tu data/zabbix/zabbix.dump
 TEN_DUMP = "zabbix.dump"
 
 
