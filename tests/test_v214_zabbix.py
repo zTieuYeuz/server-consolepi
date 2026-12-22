@@ -98,6 +98,7 @@ class ZabbixGia:
 
     def m_role_create(self, p):
         i = self.nid()
+        p["rules"]["ui"] = p["rules"]["ui"] + [{"name": "apm.traces", "status": "1"}, {"name": "services.services", "status": "1"}]          # nhu 8.0.0 that: muc khong duoc nhac ten van mo
         self.roles[i] = p
         return {"roleids": [i]}
 
@@ -271,7 +272,7 @@ def test_nft_bang_rieng_chi_mang_noi_bo_va_cu_phap_dung():
     with pytest.raises(ValueError):
         Z.nft_luat("khong-phai-so")
     if shutil.which("nft"):
-        r = subprocess.run(["nft", "-c", "-f", "-"], input=nft, capture_output=True, text=True)
+        r = subprocess.run(["nft", "-c", "-f", "-"], input=nft.replace(Z.SLICE, "system.slice"), capture_output=True, text=True)          # slice cua Zabbix chi co khi da bat
         if "Operation not permitted" not in r.stderr:
             assert r.returncode == 0, r.stderr
 
@@ -315,6 +316,7 @@ def test_dua_co_so_ve_dung_doi_mat_khau_admin_giu_so_lieu_vai_tro_xem(zb):
     assert vai["type"] == 1 and r["api.access"] == "0" and r["ui.default_access"] == "0" and r["actions.default_access"] == "0"
     tat = {a["name"] for a in r["actions"] if a["status"] == "0"}
     assert {"execute_scripts", "acknowledge_problems", "edit_dashboards", "manage_api_tokens"} <= tat
+    assert {x["name"] for x in r["ui"] if x["status"] == "1"} == set(ZQ.DAY_DU_UI) and r["services.read.mode"] == "0"          # APM, Services phai bi tat ro rang
     assert "may-console" in zb.hosts and any(n == ZQ.NHOM_CONSOLE for n in zb.nhom.values())
 
 
@@ -735,3 +737,53 @@ def test_tep_tien_do_hong_khong_bao_xong_tot(tmp_path, monkeypatch):
     assert Z.doc_tien_do()["ok"]
     (tmp_path / "zabbix-tien-do.json").write_text("{hong")
     assert not Z.doc_tien_do()["ok"]
+
+
+def test_khoi_dong_lai_giua_luc_dang_bat_thi_don_va_cho_bat_lai(dk, monkeypatch):
+    monkeypatch.setattr(Z.os, "geteuid", lambda: 0)
+    monkeypatch.delenv("CONSOLE_PI_DATA", raising=False)
+    monkeypatch.setattr(Z, "dang_bat", lambda: False)
+    monkeypatch.setattr(Z, "_go_nginx", lambda: True)
+    don = []
+    monkeypatch.setattr(Z, "_don", lambda *a, **k: don.append(1))
+    Z._ghi_tien_do("Khởi động", 80, False, False, "")
+    Z.khoi_dong()
+    td = Z.doc_tien_do()
+    assert don == [1] and td["xong"] and not td["ok"] and "gián đoạn" in td["tb"]
+    Z.khoi_dong()
+    assert don == [1]                    # da ket thuc thi khong don lai
+
+
+def test_dang_tat_ma_co_ban_moi_thi_dung_csdl_ban_cu_truoc_khi_sao_luu(dk):
+    dk.dang_chay = False
+    ok, _ = Z._len()
+    assert ok and dk.lenh.index("up -d db") < dk.lenh.index("DUMP")
+
+
+def test_khoi_phuc_khi_zabbix_dang_chay_luu_truoc_roi_moi_dung_va_hong_thi_bat_lai(tmp_path, monkeypatch):
+    """Thu that: tung dung Zabbix truoc khi chup goi 'truoc khoi phuc' => moi lan khoi phuc deu loi."""
+    from consolesystem.features.backup import saoluu as SL
+    goc = str(tmp_path / "g")
+    monkeypatch.setattr(SL.DD, "GOC", goc)
+    os.makedirs(goc + "/data/zabbix")
+    os.makedirs(goc + "/secrets")
+    os.makedirs(os.path.dirname(os.path.join(goc, SL.DM.DAU_BO_CUC_MOI)), exist_ok=True)
+    open(os.path.join(goc, SL.DM.DAU_BO_CUC_MOI), "w").write("1")
+    open(goc + "/data/x.json", "w").write("{}")
+    chay, goi = [True], []
+    for m in (SL.GS, SL.WZ, SL.FG):
+        monkeypatch.setattr(m, "truoc_khoi_phuc", lambda *a: False)
+        monkeypatch.setattr(m, "sau_khoi_phuc", lambda *a: [])
+    monkeypatch.setattr(SL.ZB, "dang_bat", lambda: True)
+    monkeypatch.setattr(SL.ZB, "san_sang", lambda: chay[0])
+    monkeypatch.setattr(SL.ZB, "_dump", lambda ra: (open(ra, "w").write("dump") > 0, ""))
+    monkeypatch.setattr(SL.ZB, "truoc_khoi_phuc", lambda: chay.__setitem__(0, False))
+    monkeypatch.setattr(SL.ZB, "sau_khoi_phuc", lambda nap=True: goi.append(nap) or [])
+    tep = str(tmp_path / "goi.tar.gz")
+    SL.tao_goi(goc, "cauhinh", tep)
+    assert os.path.isfile(SL.khoi_phuc(tep, goc)["goi_truoc"]) and chay == [False] and goi == []
+    chay[0] = True
+    monkeypatch.setattr(SL, "_giai_ra", lambda *a: (_ for _ in ()).throw(OSError("dia day")))
+    with pytest.raises(OSError, match="dia day"):
+        SL.khoi_phuc(tep, goc)
+    assert goi == [False]          # hong giua chung: Zabbix duoc bat lai voi du lieu cu, khong nam im

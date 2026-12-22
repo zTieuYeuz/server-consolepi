@@ -338,12 +338,13 @@ def khoi_phuc(duong, goc=None):
     _KUMA["wz"] = wz_dung
     if goc == DD.GOC:
         FG.truoc_khoi_phuc()
-        ZB.truoc_khoi_phuc()
     with DM._khoa(goc):
         try:
             _cho_trong(goc, tong * 2)
             truoc = os.path.join(goc, "backups", "truoc-khoiphuc-%s.tar.gz" % time.strftime("%Y%m%d-%H%M%S"))
             tao_goi(goc, "cauhinh", truoc)
+            if goc == DD.GOC:
+                ZB.truoc_khoi_phuc()          # SAU tao_goi: goi luu truoc khoi phuc can pg_dump tu Zabbix dang chay
             tam = tempfile.mkdtemp(prefix=".khoiphuc-", dir=goc)
         except BaseException:
             if kuma_dung:
@@ -413,6 +414,7 @@ def khoi_phuc(duong, goc=None):
                 WZ.sau_khoi_phuc(True)
             if goc == DD.GOC:
                 FG.sau_khoi_phuc()
+                ZB.sau_khoi_phuc(False)
             raise
         finally:
             shutil.rmtree(tam, ignore_errors=True)

@@ -33,6 +33,7 @@ _NHO = {"tk": None, "luc_tk": 0.0, "nhom": None, "luc_nhom": 0.0, "dong_bo": {},
 _KHOA = threading.RLock()
 TTL_DONG_BO = 60
 TTL_NHOM = 15
+HAN_LOI_CAU_HINH = 60
 
 
 class LoiZabbix(Exception):
@@ -108,10 +109,14 @@ def _api(method, params=None):
 
 
 # ------------------------------------------------------------------------------------------------- co so (bat)
-def _vai_tro_xem():
-    ui = [{"name": n, "status": "1"} for n in DAY_DU_UI]
+def _vai_tro_xem(hien=None):
+    """Luat vai tro chi xem. hien = luat Zabbix dang giu: `default_access=0` KHONG tat muc co san khong duoc nhac ten (thu that 8.0.0: APM, Services van mo),
+    nen phai ghi ro '0' cho MOI muc Zabbix liet ke ngoai danh sach cho phep."""
+    co = lambda k: {x["name"] for x in (hien or {}).get(k) or [] if x.get("name")}          # noqa: E731
+    ui = [{"name": n, "status": "1" if n in DAY_DU_UI else "0"} for n in sorted(co("ui") | set(DAY_DU_UI))]
     return {"ui.default_access": "0", "ui": ui, "modules.default_access": "0", "api.access": "0", "api.mode": "0", "actions.default_access": "0",
-            "actions": [{"name": n, "status": "0"} for n in HANH_DONG_TAT]}
+            "services.read.mode": "0", "services.write.mode": "0",
+            "actions": [{"name": n, "status": "0"} for n in sorted(co("actions") | set(HANH_DONG_TAT))]}
 
 
 def _chuan_rule(r):
@@ -121,11 +126,14 @@ def _chuan_rule(r):
 
 def bao_dam_vai_tro():
     """Vai tro 'chi xem' (API tat, chay lenh tat, xac nhan su co tat, sua bang dieu khien tat): tao hoac DUA VE dung luat. Tra roleid."""
-    luat = _vai_tro_xem()
-    cu = _api("role.get", {"output": ["roleid", "name"], "filter": {"name": [VAI_XEM]}, "selectRules": "extend"})
+    doc = lambda: _api("role.get", {"output": ["roleid", "name"], "filter": {"name": [VAI_XEM]}, "selectRules": "extend"})          # noqa: E731
+    cu = doc()
     if not cu:
-        return _api("role.create", {"name": VAI_XEM, "type": 1, "rules": luat})["roleids"][0]
-    if _chuan_rule(cu[0].get("rules") or {}) != _chuan_rule(luat):
+        _api("role.create", {"name": VAI_XEM, "type": 1, "rules": _vai_tro_xem()})
+        cu = doc()
+    hien = cu[0].get("rules") or {}
+    luat = _vai_tro_xem(hien)
+    if _chuan_rule(hien) != _chuan_rule(luat):
         _api("role.update", {"roleid": cu[0]["roleid"], "rules": luat})
     return cu[0]["roleid"]
 
@@ -167,6 +175,11 @@ def bao_dam_may_console():
     if not _api("host.get", {"output": ["hostid"], "filter": {"host": [ten]}}):
         tpl = _api("template.get", {"output": ["templateid"], "filter": {"host": ["Linux by Zabbix agent active"]}})
         _api("host.create", {"host": ten, "groups": [{"groupid": gid}], "templates": [{"templateid": tpl[0]["templateid"]}] if tpl else []})
+        # may mau "Zabbix server" cua Zabbix hoi agent o cong 10050 (khong co): bao dong gia mai. Bo mau do, giu mau tu theo doi may chu Zabbix
+        mau = _api("host.get", {"output": ["hostid"], "filter": {"host": ["Zabbix server"]}, "selectParentTemplates": ["templateid", "host"]})
+        bo = [t["templateid"] for h in mau for t in h.get("parentTemplates") or [] if t["host"] == "Linux by Zabbix agent"]
+        if bo:
+            _api("host.update", {"hostid": mau[0]["hostid"], "templates_clear": [{"templateid": t} for t in bo]})
     return gid
 
 
@@ -183,7 +196,7 @@ def cho_va_dong_bo(han):
     """Cho Zabbix tra loi API (server nhap CSDL ~30 giay lan dau), dua co so ve dung, roi MO CUA (san sang). Tra (ok, loi)."""
     het = time.monotonic() + han
     xoa_nho()
-    loi = "Zabbix chưa trả lời"
+    loi, hong_tu = "Zabbix chưa trả lời", None
     while time.monotonic() < het:
         try:
             _rpc("apiinfo.version")
@@ -192,7 +205,9 @@ def cho_va_dong_bo(han):
             return True, ""
         except LoiZabbix as e:
             loi = str(e)
-            if "không trả lời" not in loi:
+            # dang nhap CSDL lan dau: web da tra loi nhung bao thieu bang (thu that 22/12/2026). Chi coi la hong khi loi keo dai
+            hong_tu = None if "không trả lời" in loi or "dbversion" in loi else hong_tu or time.monotonic()
+            if hong_tu and time.monotonic() - hong_tu > HAN_LOI_CAU_HINH:
                 return False, "Zabbix lên nhưng Console không đưa được cấu hình về đúng: %s (xem: docker logs %s)." % (loi[:200], ZB.container("server"))
         time.sleep(3)
     return False, "Zabbix không lên sau %d phút (%s). Xem: docker logs %s." % (han // 60, loi, ZB.container("server"))

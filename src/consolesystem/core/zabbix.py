@@ -200,7 +200,7 @@ def compose():
     logging: {driver: json-file, options: {max-size: "20m", max-file: "3"}}
 ''' % SLICE
     db_env = f"POSTGRES_USER: zabbix\n      POSTGRES_DB: zabbix\n      PGPORT: \"{CONG_PG}\""
-    zbx_db = f"DB_SERVER_HOST: 127.0.0.1\n      DB_SERVER_PORT: \"{CONG_PG}\""
+    zbx_db = f"POSTGRES_USER: zabbix\n      POSTGRES_DB: zabbix\n      DB_SERVER_HOST: 127.0.0.1\n      DB_SERVER_PORT: \"{CONG_PG}\""
     return f"""# Console System - Zabbix {PHIEN_BAN}. Tao tu dong boi core/zabbix.py, KHONG sua tay. Bi mat nam trong zabbix.env (0600), khong o day.
 name: {DU_AN}
 services:
@@ -225,6 +225,7 @@ services:
       {zbx_db}
       ZBX_ENABLEGLOBALSCRIPTS: "0"          # khong chay duoc lenh (ping, traceroute...) tren may chu Zabbix: lop thu hai ben canh vai tro
       ZBX_CACHESIZE: 32M
+      ZBX_ALLOWSOFTWAREUPDATECHECK: "0"     # nang ban la viec cua Console; khong goi ra Internet
     stop_grace_period: 30s
     volumes:
       - /etc/localtime:/etc/localtime:ro
@@ -237,6 +238,7 @@ services:
       ZBX_SERVER_HOST: 127.0.0.1
       ZBX_SERVER_PORT: "{CONG_AGENT}"
       PHP_TZ: ${{CS_ZBX_TZ:-Asia/Ho_Chi_Minh}}
+    healthcheck: {{disable: true}}          # phep kiem trong anh hoi cong 8080 (khong dung): luon bao unhealthy. Vong canh cua Console lo viec nay
     volumes:
       - {d}/web/nginx.conf:/etc/zabbix/nginx.conf:ro
       - {d}/web/fastcgi_params:/etc/nginx/fastcgi_params:ro
@@ -248,7 +250,8 @@ services:
     cap_drop: [ALL]
     {_gioi_han(160)}    environment:
       ZBX_HOSTNAME: ${{CS_ZBX_TEN_MAY:-console-may-chu}}
-      ZBX_ACTIVESERVERS: 127.0.0.1:{CONG_AGENT}
+      ZBX_SERVER_HOST: 127.0.0.1          # mac dinh cua anh la "zabbix-server" (khong co that)
+      ZBX_SERVER_PORT: "{CONG_AGENT}"
       ZBX_PASSIVE_ALLOW: "false"
     volumes:
       - /:/hostfs:ro
@@ -404,7 +407,7 @@ def chup_cho_sao_luu(ra):
     if not dang_bat():
         return False
     if not san_sang():
-        raise OSError("Zabbix đang khởi động, chưa sao lưu được CSDL: đợi vài phút rồi sao lưu lại.")
+        raise OSError("Zabbix đang khởi động, chưa sao lưu được CSDL: đợi vài phút rồi làm lại, hoặc tắt Zabbix trước.")
     ok, tb = _dump(ra)
     if not ok:
         raise OSError(tb)
@@ -498,7 +501,9 @@ def _nang_cap():
     """Doi anh: SAO LUU truoc, doi anh (may chu/web truoc, agent sau), kiem. Loi -> tra ban va du lieu cu. Tra (ok, loi)."""
     from consolesystem.core import zabbix_quyen as ZQ
     dump = os.path.join(dir_du_lieu(), "truoc-nang-cap.dump")
-    ok, tb = _dump(dump) if _tat_ca_chay() or _dang_chay("db") else (False, "CSDL Zabbix không chạy để sao lưu trước khi nâng cấp.")
+    if not _dang_chay("db"):          # Console len ban moi luc Zabbix dang tat, hoac may vua khoi dong: len CSDL bang cau hinh CU (tep tren dia) de sao luu
+        _compose_chay("up", "-d", "db")
+    ok, tb = _dump(dump) if _cho_db() else (False, "CSDL Zabbix không chạy để sao lưu trước khi nâng cấp.")
     if not ok:
         return False, "Không nâng cấp: " + tb          # khong sao luu duoc thi KHONG dong vao ban dang chay
     try:
@@ -932,6 +937,10 @@ def khoi_dong():
         if not dang_bat():
             if not _go_nginx():
                 _bo_qua(OSError("khong xoa duoc " + FILE_NGINX), "zabbix.khoi_dong")
+            td = doc_tien_do()
+            if not td.get("xong", True):          # Console/may khoi dong lai giua luc dang bat: don, khong de the ket mai o "dang xu ly"
+                _don()
+                _ghi_tien_do(td.get("buoc", ""), td.get("pct", 0), True, False, "Việc bật Zabbix bị gián đoạn (Console hoặc máy khởi động lại giữa chừng). Bấm Bật Zabbix để làm lại.")
             return
         for f in (_chuan_bi_slice, nap_tuong_lua, _ghi_nginx):
             ok, tb = f()
