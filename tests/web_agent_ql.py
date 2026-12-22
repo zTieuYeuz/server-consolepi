@@ -459,6 +459,7 @@ time.sleep(0.3)
 UT._quet()
 s = cho(dot)
 kq["bat_lai_hoi_tinh_trang_that_khong_cai_chong"] = s["may"]["m10"]["tt"] == "da_dat" and MAQ["m10"]["cai"] == 1
+kq["mat_mang_van_nho_ten_ghi_danh"] = QL._doc()["quan"]["m10"]["wazuh"]["ten_agent"] == "M10" and "wazuh" not in QL._doc()["cho"]["m10"]
 
 # ------------------------------------------------------------------ 9. go: xoa ban ghi manager, don RustDesk
 DEM["xoa_manager"].clear()

@@ -20,7 +20,7 @@ from consolesystem.features.uem import uem_agent_ps as PS
 from ui import tk_dulieu as DL
 from ui import uem_agent as UA
 
-QL = DL.KhoLon("uem_agent_ql", {})       # {"quan": {may: {ma: {ban, luc}}}, "tt": {may: {ten, luc, ag}}, "kq": {may: {ma: {tt, tb, luc, viec}}}, "cd": {id: {...}}}
+QL = DL.KhoLon("uem_agent_ql", {})       # {"quan": {may: {ma: {ban, luc}}}, "tt": {may: {ten, luc, ag}}, "kq": {may: {ma: {tt, tb, luc, viec}}}, "cd": {id: {...}}, "cho": {may: {ma: ten da xin khoa ghi danh, chua biet ket qua}}}
 TEN_VIEC = {"cai": "Cài", "nang": "Cập nhật", "go": "Gỡ"}
 DANG_LAM = ("cho", "dang_chay", "thu_lai", "cho_online")
 _KHOA = threading.RLock()
@@ -34,14 +34,14 @@ _RE_KHOA_LO = re.compile(r"(--password\s+')[^']*'|(WAZUH_ENROLLMENT_TOKEN=\\?\"?
 # ----------------------------------------------------------------------------------------------- tien ich
 def _doc():
     d = QL.doc()
-    for k in ("quan", "tt", "kq", "cd"):
+    for k in ("quan", "tt", "kq", "cd", "cho"):
         d.setdefault(k, {})
     return d
 
 
 def _sua(f):
     def g(d):
-        for k in ("quan", "tt", "kq", "cd"):
+        for k in ("quan", "tt", "kq", "cd", "cho"):
             d.setdefault(k, {})
         f(d)
     with _KHOA:
@@ -309,10 +309,11 @@ def _cap_nhat_sau(may_id, ma, viec, ten_may_ps, ban_moi):
     """Ghi so sach sau khi lam xong. Ten agent Wazuh o manager = ten may LUC CAI (luu o may chu); khi go dung ten da luu, KHONG tin ten may tram khai luc go."""
     a = DM.lay(ma)
     cu = (_doc()["quan"].get(may_id) or {}).get(ma) or {}
+    canh = ""
     if viec == "go":
-        if ma == "wazuh":  # xoa ban ghi o manager TRUOC; loi thi giu `ten_agent` de thu lai, khong coi la xong
-            if not cu.get("ten_agent"):
-                return False, "Console không biết tên agent đã ghi danh ở manager, hãy xóa tay bản ghi trong Wazuh."
+        if ma == "wazuh" and not cu.get("ten_agent"):       # thu lai cung khong biet them: coi la xong, nhac nguoi quan ly
+            canh = "Console không biết tên agent đã ghi danh ở manager, hãy xóa tay bản ghi trong Wazuh nếu còn."
+        elif ma == "wazuh":  # xoa ban ghi o manager TRUOC; loi thi giu `ten_agent` de thu lai, khong coi la xong
             ip = (DL.tim(DL.MAY.doc(), may_id) or {}).get("ip", "")
             if not ip:
                 return False, "Không có địa chỉ IP của máy để đối chiếu, nên chưa xóa bản ghi ở manager Wazuh (hãy xóa tay)."
@@ -323,15 +324,16 @@ def _cap_nhat_sau(may_id, ma, viec, ten_may_ps, ban_moi):
                 ok, tb = False, "Không xóa được bản ghi ở manager Wazuh (%s)." % type(e).__name__
             if not ok:
                 return False, tb
-        _sua(lambda d: (d["quan"].get(may_id) or {}).pop(ma, None))
+        _sua(lambda d: [(d[k].get(may_id) or {}).pop(ma, None) for k in ("quan", "cho")])
         _sua(lambda d: ((d["tt"].get(may_id) or {}).get("ag") or {}).__setitem__(ma, {"tt": "chua", "ban": "", "da_quan": False}))
         if ma == "rustdesk":
             from consolesystem.integrations import rustdesk_may_chu as RD
             cfg = RD.doc_cfg()
             if cfg["may"].pop(may_id, None) is not None:
                 RD.luu_cfg(cfg)
-        return True, ""
-    ten_agent = cu.get("ten_agent") or ten_may_ps
+        return True, canh
+    ten_agent = (ten_may_ps if viec == "cai" else "") or cu.get("ten_agent") or ""       # chi lan CAI moi dat ten (ghi danh moi); cap nhat khong nhan ten do may khai
+    _sua(lambda d: (d["cho"].get(may_id) or {}).pop(ma, None))
     _sua(lambda d: d["quan"].setdefault(may_id, {}).__setitem__(ma, {"ban": ban_moi or a["ban"], "luc": time.time(), "ten_agent": ten_agent}))
     _sua(lambda d: d["tt"].setdefault(may_id, {"ten": ten_may_ps, "luc": time.time(), "ag": {}}).setdefault("ag", {}).__setitem__(
         ma, {"tt": "chay", "ban": a["ban"], "da_quan": True}))
@@ -353,7 +355,8 @@ def _lam_mot(c, m, ma, viec, nguoi):
     if x["tt"] != "chua" and not quan:
         return "loi", "Máy đã có %s không do Console cài: Console không cài đè, cập nhật hay gỡ." % a["ten"]
     if viec == "cai" and x["tt"] != "chua":
-        _cap_nhat_sau(mid, ma, "cai", "", x["ban"])                      # chi 'nhan' agent da co: ten may do MAY khai khong thanh ten_agent (dung de xoa ban ghi manager)
+        ten_cho = (_doc()["cho"].get(mid) or {}).get(ma, "")            # mat mang giua luc cai: ten da ghi danh luc Console xin khoa
+        _cap_nhat_sau(mid, ma, "cai", ten_cho, x["ban"])                      # chi 'nhan' agent da co: ten may do MAY khai khong thanh ten_agent (dung de xoa ban ghi manager)
         if x["tt"] == "dung":
             return "loi", "%s đã cài nhưng dịch vụ đang dừng. Hãy khởi động dịch vụ trên máy, hoặc gỡ rồi cài lại." % a["ten"]
         return "da_dat", "%s đã cài sẵn (bản %s)." % (a["ten"], x["ban"] or "?")
@@ -361,7 +364,7 @@ def _lam_mot(c, m, ma, viec, nguoi):
         ok, canh = _cap_nhat_sau(mid, ma, "go", ten_ps, "")
         if not ok:
             return "loi", "Máy không có %s nhưng bản ghi ở manager chưa xóa được. %s" % (a["ten"], canh)
-        return "da_dat", "Máy không có %s." % a["ten"]
+        return "da_dat", ("Máy không có %s. %s" % (a["ten"], canh)).strip()
     if viec == "nang":
         if x["tt"] == "chua":
             return "loi", "Máy chưa cài %s, không cập nhật được." % a["ten"]
@@ -375,6 +378,7 @@ def _lam_mot(c, m, ma, viec, nguoi):
             ok, canh = _cap_nhat_sau(mid, ma, "go", ten_ps, "")
             if not ok:  # agent da go khoi may nhung ban ghi manager con: bao loi de nguoi dung biet, bam Go lai se xoa tiep
                 return "loi", tb + " Nhưng " + canh[:1].lower() + canh[1:] + " Bấm Gỡ lần nữa để thử xóa tiếp."
+            tb = (tb + " " + canh).strip()
         return tt, tb
     return _cai(c, m, ma, viec, quan, ten_ps)
 
@@ -402,6 +406,7 @@ def _cai(c, m, ma, viec, quan, ten_ps=""):
             if not token:
                 return "loi", sach(loi)
             mat = (token,)
+            _sua(lambda d: d["cho"].setdefault(mid, {}).__setitem__(ma, ten_ps))
             fd, tk_local = tempfile.mkstemp(prefix="cs-tk-")
             with os.fdopen(fd, "w") as f:
                 f.write(token)
