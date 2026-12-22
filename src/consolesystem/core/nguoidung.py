@@ -128,8 +128,7 @@ def _sua(fn):
         try:
             truoc_fg = FG.nguoi_vao_duoc(d) if FG.dang_bat() else None
         except Exception:
-            truoc_fg = None
-            FG.thu_quyen()
+            truoc_fg = False                                             # khong biet: cat het SAU khi ghi
         kq = fn(d)
         if not _hop_le(d):
             raise LoiNguoiDung("Dữ liệu người dùng không hợp lệ.")
@@ -140,7 +139,9 @@ def _sua(fn):
                 WZ.sau_khi_doi_nguoi_dung(truoc_wz, WZ.nguoi_vao_duoc(d))
             except Exception:
                 WZ.thu_quyen()
-        if truoc_fg is not None:
+        if truoc_fg is False:
+            FG.thu_quyen()
+        elif truoc_fg is not None:
             try:
                 FG.sau_khi_doi_nguoi_dung(truoc_fg, FG.nguoi_vao_duoc(d))
             except Exception:

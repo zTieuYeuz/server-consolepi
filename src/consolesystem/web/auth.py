@@ -228,7 +228,7 @@ def ket_thuc_phien(ly_do):
 
 
 def _thu_hoi_phien_wazuh():
-    """Dang xuat/doi phien Console: cookie Wazuh (ten phu) gan phien nay vo hieu NGAY. Loi kho khong chan dang xuat nhung duoc ghi nhat ky."""
+    """Dang xuat/doi phien Console: cookie Wazuh (ten phu) gan phien nay vo hieu NGAY; hinh camera dang mo tu may do bi cat. Loi kho khong chan dang xuat nhung duoc ghi nhat ky."""
     sid = session.get("wz_sid")
     if sid:
         try:
@@ -236,6 +236,10 @@ def _thu_hoi_phien_wazuh():
             _wp.thu_hoi_sid(sid)
         except Exception as e:        # noqa: BLE001
             _bo_qua(e, "wazuh.thu_hoi_phien")
+    if session.get("user"):
+        from consolesystem.core import chongdoan as _cd
+        from consolesystem.core import frigate as _fg
+        _fg.khi_dang_xuat(_cd.ip_khach(request.remote_addr, request.headers))
 
 
 def _nguoi_tu_phien(ten, uid, ver, mfa_ok):

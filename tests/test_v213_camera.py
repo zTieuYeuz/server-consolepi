@@ -177,6 +177,38 @@ def test_chi_cat_khi_co_nguoi_mat_camera(app, kho, fg):
     assert len(fg.cat) == 2
 
 
+def test_header_sai_ten_thi_khong_bao_san_sang(fg, monkeypatch):
+    monkeypatch.setattr(F, "_goi", lambda d, vai="admin", **k: fg.goi(d, "x"))          # Frigate khong nhan duoc vai nao (loi that da gap: ten header khong nam trong danh sach Frigate chuyen)
+    assert not F._an_toan()
+    t = F.nginx_conf(["ssl_certificate a;"], "ab" * 32)
+    m = F.khoa_cau_hinh()["dat"]["proxy"]["header_map"]
+    assert m == {"user": "remote-user", "role": "remote-groups"} and "proxy_set_header Remote-User $cs_fg_user;" in t and "proxy_set_header Remote-Groups $cs_fg_vai;" in t
+
+
+def test_thu_quyen_cat_ket_noi_khong_duoc_thi_khoi_dong_lai(monkeypatch):
+    lenh, rc = [], [0]
+    monkeypatch.setattr(F, "dang_bat", lambda: True)
+    monkeypatch.setattr(F.subprocess, "run", lambda a, **k: lenh.append(a) or subprocess.CompletedProcess(a, rc[0], "", ""))
+    monkeypatch.setattr(F.subprocess, "Popen", lambda a, **k: lenh.append(a))
+    F.thu_quyen()
+    assert lenh == [["ss", "-K", "-Htn", "sport = :8447"]]
+    F.khi_dang_xuat("192.168.1.9")
+    F.khi_dang_xuat("x; rm")                                                # dia chi la: bo qua, khong chay lenh
+    assert lenh[1:] == [["ss", "-K", "-Htn", "sport = :8447 and dst 192.168.1.9"]]
+    rc[0] = 1
+    F.thu_quyen()
+    assert lenh[-1][:2] == ["docker", "restart"]
+
+
+def test_dang_xuat_cat_hinh_cua_may_do(app, kho, fg, monkeypatch):
+    ip = []
+    monkeypatch.setattr(F, "khi_dang_xuat", ip.append)
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["cong"])], HOST)
+    c.get("/logout", headers={"Host": HOST}, environ_overrides=ENV)
+    c.get("/logout", headers={"Host": HOST}, environ_overrides=ENV)          # da dang xuat: khong cat nua
+    assert ip == [ENV["REMOTE_ADDR"]]
+
+
 def test_ma_camera_khong_hop_le(kho, fg):
     for x in (["a b"], ["../x"], [1], "cong", ["x" * 65], ["a"] * 201):
         with pytest.raises(ND.LoiNguoiDung):
@@ -199,7 +231,7 @@ def test_trang_camera(app, kho, fg, monkeypatch):
 def test_nginx_conf_nap_duoc_va_khoa_header(tmp_path):
     ssl = ["ssl_certificate %s/c.pem;" % tmp_path, "ssl_certificate_key %s/k.pem;" % tmp_path]
     t = F.nginx_conf(ssl, "ab" * 32)
-    for x in ('proxy_set_header Cookie "";', 'proxy_set_header Authorization "";', "proxy_set_header X-CS-Role $cs_fg_vai;", "auth_request /_cs_fg_auth;"):
+    for x in ('proxy_set_header Cookie "";', 'proxy_set_header Authorization "";', "proxy_set_header Remote-Groups $cs_fg_vai;", "auth_request /_cs_fg_auth;"):
         assert t.count(x) == (3 if "auth_request" in x else 2), x
     with pytest.raises(ValueError):
         F.nginx_conf(["ssl_x a; } server {"], "ab" * 32)

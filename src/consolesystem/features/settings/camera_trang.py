@@ -27,10 +27,10 @@ def the():
     loi = '<div class="msg err">Camera: lần gần nhất lỗi ở bước “%s”: %s</div>' % (_E(str(td.get("buoc", ""))), _E(str(td.get("tb", "")))) if not td.get("ok", True) else ""
     if t["bat"]:
         tt = "Đang bật, <b>%s</b>. Frigate %s." % ("chạy bình thường" if t["san_sang"] and t["nginx_ok"] else "đang khởi động hoặc lỗi (xem: docker logs %s)" % FG.CONTAINER, _E(t["phien_ban"]))
-        than = ('<p>Thêm camera: mở mục <b>Camera</b>, vào Settings, phần quản lý camera. Cấp cho người xem: <b>Role Management</b>, chức năng Camera, tick từng camera.</p>'
-                '<details><summary>Địa chỉ RTSP của Hikvision và EZVIZ</summary><ul>'
-                '<li>Hikvision, luồng phụ (nên dùng, nhẹ máy): <code>rtsp://TÊN:MẬT_KHẨU@IP:554/Streaming/Channels/102</code>. Luồng chính: <code>/101</code>. Đầu ghi: số đầu là kênh, ví dụ kênh 3 là <code>302</code>.</li>'
-                '<li>EZVIZ: tên là <code>admin</code>, mật khẩu là mã xác nhận trên tem camera; bật RTSP trong ứng dụng EZVIZ nếu máy có mục này. Địa chỉ thường là <code>rtsp://admin:MÃ@IP:554/h264/ch1/sub/av_stream</code>.</li></ul></details>')
+        than = ('<p>Thêm camera: mở mục <b>Camera</b>, vào Settings (bánh răng), <b>Camera management</b>, bấm <b>Add New Camera</b>. Cấp cho người xem: <b>Role Management</b>, chức năng Camera, tick từng camera.</p>'
+                '<details><summary>Cách điền cho Hikvision và EZVIZ</summary><ul>'
+                '<li><b>Hikvision</b>: chọn Manual selection, hãng Hikvision, điền IP và tài khoản camera. Muốn nhẹ máy, dùng luồng phụ: chọn hãng Other rồi điền <code>rtsp://TÊN:MẬT_KHẨU@IP:554/Streaming/Channels/102</code> (đầu ghi: số đầu là kênh, ví dụ kênh 3 là <code>302</code>).</li>'
+                '<li><b>EZVIZ</b>: chọn Manual selection, hãng Other. Tên thường là <code>admin</code>, mật khẩu là mã xác nhận trên tem camera; bật RTSP trong ứng dụng EZVIZ nếu máy có mục này. Địa chỉ thường là <code>rtsp://admin:MÃ@IP:554/h264/ch1/sub/av_stream</code>.</li></ul></details>')
         nut = _form("tat", "Tắt Camera (giữ cấu hình)", "btn gray")
     else:
         tt = "Đang tắt (mặc định). Xem camera trực tiếp ngay trong Console, mỗi người chỉ thấy camera được cấp."

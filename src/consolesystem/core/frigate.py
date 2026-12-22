@@ -105,10 +105,11 @@ def bi_mat():
 
 
 # ------------------------------------------------------------------------------------------------- goi Frigate (loopback)
+# Frigate chi chuyen mot so ten header co dinh toi cho kiem vai (proxy_trusted_headers.conf trong anh): phai dung Remote-User / Remote-Groups
 def _goi(duong, vai=VAI_QT, method="GET", du_lieu=None, han=5):
     """Goi API Frigate qua cong co kiem vai. Tra JSON; loi -> nem OSError/ValueError."""
     r = urllib.request.Request("http://127.0.0.1:%d%s" % (CONG_UI, duong), method=method, data=json.dumps(du_lieu).encode() if du_lieu is not None else None,
-                               headers={"X-Proxy-Secret": bi_mat(), "X-CS-User": "console", "X-CS-Role": vai, "Content-Type": "application/json", "X-CSRF-TOKEN": "1"})
+                               headers={"X-Proxy-Secret": bi_mat(), "Remote-User": "console", "Remote-Groups": vai, "Content-Type": "application/json", "X-CSRF-TOKEN": "1"})
     with urllib.request.urlopen(r, timeout=han) as x:          # noqa: S310 - dia chi loopback co dinh
         return json.loads(x.read())
 
@@ -290,14 +291,31 @@ def sau_khi_doi_nguoi_dung(truoc, sau):
         thu_quyen()
 
 
+def cat_ket_noi(ip=None):
+    """Cat ngay hinh dang mo (nginx chi hoi quyen luc mo ket noi): dong moi ket noi toi cong CONG_WEB (hoac chi cua mot dia chi). Trinh duyet tu noi lai sau ~1 giay va bi hoi quyen lai."""
+    loc = "sport = :%d" % CONG_WEB + (" and dst %s" % ipaddress.ip_address(ip) if ip else "")
+    r = subprocess.run(["ss", "-K", "-Htn", loc], capture_output=True, text=True, timeout=10)
+    return r.returncode == 0 and not r.stderr.strip()
+
+
 def thu_quyen():
-    """Cat hinh dang mo (nginx chi hoi quyen luc mo ket noi): khoi dong lai Frigate, ~20 giay. Vong canh se dua no len lai neu can."""
+    """Co nguoi mat quyen: cat het. Nhan khong ho tro cat ket noi -> khoi dong lai Frigate (~20 giay)."""
     try:
-        if dang_bat():
-            subprocess.Popen(["docker", "restart", "-t", "5", CONTAINER], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if dang_bat() and not cat_ket_noi():
+            raise OSError("ss -K khong chay")
     except (OSError, subprocess.SubprocessError) as e:
         _bo_qua(e, "frigate.thu_quyen")
+        with contextlib.suppress(OSError):
+            subprocess.Popen(["docker", "restart", "-t", "5", CONTAINER], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+
+def khi_dang_xuat(ip):
+    """Nguoi dung bam Dang xuat: tab camera con mo tren may do cung phai dung."""
+    try:
+        if dang_bat():
+            cat_ket_noi(ip)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        _bo_qua(e, "frigate.khi_dang_xuat")
 
 # ------------------------------------------------------------------------------------------------- tuong lua
 def nft_luat(uid_nginx, resolvers=None):
@@ -425,7 +443,7 @@ def khoa_cau_hinh():
             "xoa": ["proxy", "tls", "networking"],
             "dat": {"networking": {"listen": {"internal": lo % 5070, "external": lo % CONG_UI}}, "tls": {"enabled": False}, "database": {"path": "/db/frigate.db"},
                     "auth": {"enabled": False, "roles": {VAI_KHONG: ["khong-co-camera"]}},
-                    "proxy": {"auth_secret": bi_mat(), "default_role": VAI_KHONG, "header_map": {"user": "x-cs-user", "role": "x-cs-role"}},
+                    "proxy": {"auth_secret": bi_mat(), "default_role": VAI_KHONG, "header_map": {"user": "remote-user", "role": "remote-groups"}},
                     "go2rtc": {"api": {"listen": lo % 1984}, "rtsp": {"listen": lo % 8554}, "webrtc": {"listen": lo % 8555}}}}
 
 
@@ -458,9 +476,9 @@ def _ghi_compose():
 
 
 def _an_toan():
-    """Frigate da len VA dong voi vai la: chi khi do moi mo cua."""
+    """Frigate da len, DONG voi vai la va nhan dung vai admin: chi khi do moi mo cua."""
     p = _goi("/api/profile", "vai-la-kiem-tra")
-    return p.get("role") == VAI_KHONG and not p.get("allowed_cameras")
+    return p.get("role") == VAI_KHONG and not p.get("allowed_cameras") and _goi("/api/profile").get("role") == VAI_QT
 
 
 def _cho_an_toan(han=HAN_KHOE):
@@ -520,8 +538,8 @@ def nginx_conf(ssl_dong, ma_bi_mat):
         proxy_set_header Authorization "";
         proxy_set_header Cookie "";
         proxy_set_header X-Ingress-Path "";
-        proxy_set_header X-CS-User $cs_fg_user;
-        proxy_set_header X-CS-Role $cs_fg_vai;
+        proxy_set_header Remote-User $cs_fg_user;
+        proxy_set_header Remote-Groups $cs_fg_vai;
         proxy_set_header X-Proxy-Secret {ma_bi_mat};
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -540,7 +558,7 @@ def nginx_conf(ssl_dong, ma_bi_mat):
 # Nguoi chi xem: an cac muc Xem lai / Tim kiem / Xuat (Console da chan duong; day chi de giao dien gon)
 map $cs_fg_vai $cs_fg_css {{
     default "";
-    "~^cs_" "<style>a[href='/review'],a[href='/explore'],a[href='/export']{{display:none!important}}</style>";
+    "~^cs_" "<style>a[href='/review'],a[href='/explore'],a[href='/export'],a[href^='/system']{{display:none!important}}</style>";
 }}
 server {{
     listen {CONG_WEB} ssl;
