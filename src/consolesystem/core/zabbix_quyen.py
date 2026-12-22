@@ -55,7 +55,7 @@ def _post(body, token=None, han=15):
     if token:
         h["Authorization"] = "Bearer " + token
     r = urllib.request.Request("http://127.0.0.1:%d/api_jsonrpc.php" % ZB.CONG_GOC, data=json.dumps(body).encode(), headers=h, method="POST")
-    with urllib.request.urlopen(r, timeout=han) as x:          # noqa: S310 - dia chi loopback co dinh
+    with urllib.request.urlopen(r, timeout=han) as x:          # noqa: S310  # nosec B310 - dia chi loopback co dinh (http://127.0.0.1), khong nhan tu nguoi dung
         return json.loads(x.read())
 
 
