@@ -187,11 +187,11 @@ def _nhom(ids, muc="toan"):
 
 
 def _hoi(c, cookie=None):
+    """Hoi cong nhu nginx: cookie zbx_session (neu co) di kem trong X-CS-Zb-Cookie (nginx tu trich, khong chuyen Cookie goc)."""
+    h = {"Host": HOST}
     if cookie:
-        c.set_cookie("zbx_session", cookie, domain=HOST)
-    else:
-        c.delete_cookie("zbx_session", domain=HOST)
-    r = c.get("/_auth-zabbix", headers={"Host": HOST}, environ_overrides=ENV)
+        h["X-CS-Zb-Cookie"] = "zbx_session=" + cookie
+    r = c.get("/_auth-zabbix", headers=h, environ_overrides=ENV)
     return r.status_code, r.headers.get("X-CS-Zb-User", ""), r.headers.get("X-CS-Zb-Khop", "")
 
 

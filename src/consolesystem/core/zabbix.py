@@ -616,14 +616,20 @@ def nginx_conf(ssl_dong, ma_bi_mat=None):
 # Chan dang nhap bang mat khau cua Zabbix (form, GET co name/password/enter, API) va moi duong khac vao thang Zabbix
 map "$request_method:$uri:$args" $cs_zb_chan {{
     default 0;
-    "~^(?!GET:|HEAD:)[A-Z]+:/index\\.php:" 1;
-    "~*^(GET|HEAD):/index\\.php:(((request|reconnect)=[^&;]*)(&|$))*$" 0;          # DANH SACH CHO PHEP: chi 2 tham so hop le khi da co phien (request = trang quay lai; reconnect)
-    "~*^[A-Z]+:/index\\.php" 1;          # moi thu khac vao trang dang nhap (name/password/enter ma hoa kieu gi cung bi chan). Lop chinh la mat khau cac tai khoan Zabbix deu ngau nhien va khong ai biet
-    "~^[A-Z]+:/api_jsonrpc\\.php" 1;
-    "~^[A-Z]+:/(setup|conf/)" 1;
+    # "/" cung la trang dang nhap: nginx trong anh Zabbix tu doi "/" thanh /index.php, nen "/?name=..&password=.." hay POST "/" di vong qua chan neu chi chan /index.php (RA bao mat)
+    "~^(?!GET:|HEAD:)[A-Z]+:(/index\\.php|/):" 1;
+    "~*^(GET|HEAD):(/index\\.php|/):(((request|reconnect)=[^&;]*)(&|$))*$" 0;          # DANH SACH CHO PHEP: chi 2 tham so hop le khi da co phien (request = trang quay lai; reconnect)
+    "~*^[A-Z]+:(/index\\.php|/:)" 1;          # moi thu khac vao trang dang nhap (name/password/enter ma hoa kieu gi cung bi chan). Lop chinh la mat khau cac tai khoan Zabbix deu ngau nhien va khong ai biet
+    "~*^[A-Z]+:/api_jsonrpc\\.php" 1;
+    "~*^[A-Z]+:/(setup|conf/)" 1;
+}}
+# CHI cookie zbx_session DAU TIEN di tiep (khong chuyen cookie phien Console, khong chuyen hai zbx_session: PHP lay cai CUOI, Console kiem cai DAU). Console kiem dung chuoi nay (X-CS-Zb-Cookie)
+map $http_cookie $cs_zb_ck {{
+    default "";
+    "~(?:^|;)\\s*zbx_session=(?<cs_zs>[^;\\s]*)" "zbx_session=$cs_zs";
 }}
 map $cs_zb_khop $cs_zb_cookie {{
-    "1" $http_cookie;
+    "1" $cs_zb_ck;
     default "";          # cookie phien Zabbix cua NGUOI TRUOC: khong chuyen sang Zabbix, Zabbix dang nhap lai dung nguoi hien tai
 }}
 server {{
@@ -648,6 +654,7 @@ server {{
         proxy_set_header        X-ConsolePi-Local "";
         proxy_set_header        X-CS-Uri $request_uri;
         proxy_set_header        X-CS-Method $request_method;
+        proxy_set_header        X-CS-Zb-Cookie $cs_zb_ck;
     }}
 {trang("cs_zb_dn", 401, "text/html", dn)}{trang("cs_zb_cam", 403, "text/plain", "Tài khoản này không được mở Zabbix (chưa được cấp quyền, chưa được cấp nhóm máy, hoặc chưa bật xác thực hai lớp).")}{trang("cs_zb_loi", 503, "text/plain", "Zabbix đang khởi động hoặc không đồng bộ được quyền. Tải lại sau khoảng 30 giây; nếu vẫn lỗi hãy báo quản trị viên.")}    location / {{
         auth_request /_cs_zb_auth;

@@ -915,7 +915,7 @@ def register_auth(app):
         if session.get("user") and _qua_han_nhan_roi():
             return "", 401
         try:
-            ma, ten, khop = _zq.quyet_dinh_cong(nguoi_hien_tai(), request.cookies.get("zbx_session", ""))
+            ma, ten, khop = _zq.quyet_dinh_cong(nguoi_hien_tai(), request.headers.get("X-CS-Zb-Cookie", "").partition("=")[2])          # dung cookie ma nginx se chuyen (khong doc Cookie goc)
         except Exception as e:        # noqa: BLE001 - kho nguoi dung hong: khong bao gio mo cong
             print("[zabbix] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
             return "", 403
