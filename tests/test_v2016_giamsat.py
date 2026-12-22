@@ -216,7 +216,8 @@ def test_5_trang_bat_tat_chi_super_admin(app, kho, gs, monkeypatch):
     assert r0.status_code == 302 and r0.headers["Location"].endswith("/he-thong-dich-vu")
     assert "Giám sát (Uptime Kuma)" not in sa.get("/settings", environ_overrides=ENV).get_data(as_text=True)   # khong con the o Cai dat
     r = sa.get("/he-thong-dich-vu", environ_overrides=ENV)
-    assert r.status_code == 200 and "khóa" in r.get_data(as_text=True) and "/giam-sat/app/api/push" in r.get_data(as_text=True) and "8444" not in r.get_data(as_text=True)
+    h = r.get_data(as_text=True)
+    assert r.status_code == 200 and "Giám sát (Uptime Kuma)" in h and "Cần biết trước khi bật" not in h and "8444" not in h      # anh chot 21/12: bo khoi ghi chu
 
 
 def test_5_bat_tat_can_csrf(app, kho, gs, monkeypatch):

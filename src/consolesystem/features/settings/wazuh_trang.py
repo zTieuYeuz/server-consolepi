@@ -50,7 +50,7 @@ def the(lenh=""):
         sl = (canh + '<p>Nhận syslog (514 UDP/TCP): <b>%s</b>%s. %s %s<br><small>Cách làm (Wazuh 5.0 không nhận syslog trực tiếp): rsyslog chính thức trong container nhận từ switch, ghi ra tệp; agent Wazuh cục bộ đọc tệp gửi về manager. '
               'Không đụng rsyslog/journald của máy. Sự kiện thấy trong Wazuh Dashboard (agent “console-syslog”, IP switch nằm trong dòng log).</small></p>'
               % ("BẬT từ " + _E(dai) if sys_bat else "tắt", (" · rsyslog: %s · agent: %s" % ("chạy" if sy["rsyslog"] else "<b>KHÔNG chạy</b>", "chạy" if sy["agent"] else "<b>KHÔNG chạy</b>")) if sys_bat else "",
-                 _form("syslog-bat", "Bật syslog", "btn", '<input name="dai" placeholder="IP hoặc dải, vd 192.168.1.0/24" required maxlength="50"> '),
+                 _form("syslog-bat", "Lưu danh sách IP" if sys_bat else "Bật syslog", "btn", '<input name="dai" value="%s" placeholder="vd 192.168.1.0/24, 10.0.5.2" title="Nhiều IP hoặc dải: cách nhau bằng dấu phẩy" size="44" required maxlength="1000"> ' % _E(dai or "")),
                  _form("syslog-tat", "Tắt syslog", "btn gray") if sys_bat else ""))
         nut = (_form("tat", "Tắt Wazuh (giữ dữ liệu)", "btn gray") + " " + _form("cap-nhat", "Kiểm tra và cập nhật Wazuh") + " " +
                _form("lenh-agent", "Tạo lệnh cài agent", "btn", '<input name="ip" value="%s" maxlength="45" size="16"> ' % _E(_ip_may())))

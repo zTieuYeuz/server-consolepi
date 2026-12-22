@@ -39,18 +39,7 @@ def trang(msg="", ok=True, them=""):
         nut = _form("bat", "Bật Giám sát") if not ly else ""
         ghi = ('<div class="msg err">Chưa bật được:<ul>%s</ul></div>' % "".join("<li>%s</li>" % _E(x) for x in ly)) if ly and not td.get("dang") else ""
     return render_page(m + WT.the(them) + f"""<div class="card"><h3>Giám sát (Uptime Kuma) · chỉ Super Admin</h3>
-<p>{tt}</p>{ghi}<p>{nut}</p></div>
-<div class="card"><h3>Cần biết trước khi bật</h3><ul>
-<li>Uptime Kuma <b>nằm trong Console</b> (cùng địa chỉ, cùng đăng nhập): bấm mục <b>Giám sát</b> trong menu. Không có cổng hay tên miền riêng; mở được qua cổng nào của Console thì Giám sát mở được qua cổng đó.</li>
-<li>Uptime Kuma không có phân quyền: <b>ai vào được là toàn quyền</b> (thêm, xóa giám sát, xem khóa gửi cảnh báo, và vì cùng địa chỉ với Console nên coi như ngang quyền quản trị máy). Chỉ Super Admin và người được tick quyền
-<b>“Giám sát”</b> trong Role Management mới vào được (nhóm Quản trị tạo sẵn <b>không</b> có quyền này); người không phải Super Admin <b>phải bật xác thực 2 lớp</b>. Phiên đăng nhập hết sau 8 giờ không thao tác.</li>
-<li>Trang Uptime Kuma <b>đang mở vẫn chạy</b> sau khi đăng xuất Console hoặc quá 8 giờ cho tới khi tải lại (chỉ kiểm quyền lúc mở kết nối; tải lại trang sẽ bị đưa về đăng nhập). Khi thu quyền, khóa hoặc xóa người dùng,
-Console khởi động lại Uptime Kuma để cắt ngay (riêng việc gỡ khỏi nhóm sudo/root của hệ điều hành thì chưa phát hiện).</li>
-<li>Duy nhất <code>/giam-sat/app/api/push/&lt;mã&gt;</code> không cần đăng nhập (để máy khác tự báo còn sống). Trang trạng thái công khai và huy hiệu <b>không</b> mở ra ngoài: cần đăng nhập Console. Kuma chạy dưới đường dẫn con nên: ô “Primary Base URL” trong Cài đặt Kuma nên là địa chỉ Console (ví dụ <code>https://may-chu</code>); đường dẫn <code>/giam-sat/app</code> tự được thêm khi tạo liên kết.</li>
-<li>Lần bật đầu tiên Console tự cài Uptime Kuma (cần Internet, vài phút; cài thêm Node.js bằng apt nếu thiếu). Giao diện Kuma bị CSP chặt (không script nội tuyến/eval); vì vậy Kuma bản gốc không dùng được ở đây — dùng bản đã vá do <code>tools/cai-uptime-kuma.sh</code> dựng. Tính năng <b>Analytics</b> của trang trạng thái bị tắt.</li>
-<li>Dữ liệu ở <code style="overflow-wrap:anywhere">{_E(t["du_lieu"])}</code>, nằm trong sao lưu của Console. <b>Gói sao lưu này chứa khóa/mã gửi cảnh báo của Uptime Kuma</b> (Telegram, email, webhook...): cất như mật khẩu.</li>
-<li>Kiểu giám sát cần trình duyệt Chromium hoặc Docker không có sẵn. Uptime Kuma gọi được mọi địa chỉ mà máy này gọi được (trừ các cổng nội bộ của Console).</li>
-</ul></div>""", active="/he-thong-dich-vu", title="Tổng quan dịch vụ")
+<p>{tt}</p>{ghi}<p>{nut}</p></div>""", active="/he-thong-dich-vu", title="Tổng quan dịch vụ")
 
 
 def bat():

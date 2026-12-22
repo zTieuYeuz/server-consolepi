@@ -256,6 +256,9 @@ def thu_het_token_api():
 
 
 # ------------------------------------------------------------------------------------------------- syslog + tuong lua
+SYSLOG_TOI_DA = 32
+
+
 def dai_syslog_hop_le(xau):
     """Mot IP hoac dai CIDR cu the (IPv4 tu /8, IPv6 tu /32: 'nua Internet' nhu 0.0.0.0/1 khong duoc). Moi xau la bi cam: gia tri nay di vao luat nft."""
     if not isinstance(xau, str) or len(xau) > 50 or xau.strip() != xau or not all(c in "0123456789abcdefABCDEF.:/" for c in xau):
@@ -265,6 +268,12 @@ def dai_syslog_hop_le(xau):
         return mang.prefixlen >= (8 if mang.version == 4 else 32)
     except ValueError:
         return False
+
+
+def chuan_ds_syslog(xau):
+    """O nhap nhieu IP/dai (cach nhau boi phay, cham phay, dau cach hoac xuong dong) -> 'a, b, c' da bo trung, None neu rong/qua SYSLOG_TOI_DA/co bat ky phan nao sai (khong lang le bo phan sai)."""
+    ds = list(dict.fromkeys(x for x in re.split(r"[,;\s]+", xau) if x)) if isinstance(xau, str) else []
+    return ", ".join(ds) if 0 < len(ds) <= SYSLOG_TOI_DA and all(map(dai_syslog_hop_le, ds)) else None
 
 
 def resolver_cuc_bo(duong="/etc/resolv.conf"):
@@ -292,14 +301,15 @@ def nft_luat(uid_nginx, syslog=False, dai_ip=None, resolvers=None):
     uid = int(str(uid_nginx)) if str(uid_nginx).isdigit() else None
     if uid is None:
         raise ValueError("uid nginx khong hop le")
-    if syslog and not dai_syslog_hop_le(dai_ip):
+    dai_ip = chuan_ds_syslog(dai_ip) if syslog else None
+    if syslog and not dai_ip:
         raise ValueError("dai IP syslog khong hop le")
     ds = lambda ps: ", ".join(str(p) for p in ps)      # noqa: E731
     chan_vao = ds(CONG_LOOPBACK + CONG_NOI_BO_KHAC + (CONG_AUTHD,))
     chi_root = ds((9200, 55000) + CONG_NOI_BO_KHAC + (CONG_AUTHD,))      # Indexer, API, transport, cum, authd: root + container; Dashboard (5601) them nginx
     cho_phep = ds(CONG_CONTAINER_CHO_PHEP)
     if syslog:
-        syslog_in = (f"    {'ip6' if ':' in dai_ip else 'ip'} saddr {dai_ip} meta l4proto {{ udp, tcp }} th dport 514 accept\n"
+        syslog_in = ("".join(f"    {'ip6' if ':' in d else 'ip'} saddr {d} meta l4proto {{ udp, tcp }} th dport 514 accept\n" for d in dai_ip.split(", ")) +
                      "    meta l4proto { udp, tcp } th dport 514 drop\n")
     else:
         syslog_in = "    meta l4proto { udp, tcp } th dport 514 drop\n"
@@ -353,11 +363,12 @@ def ghi_tu_tat(ly_do):
 
 
 def doc_syslog():
-    """(bat, dai_ip) da luu; mac dinh TAT. Dai hong/la -> TAT (an toan)."""
+    """(bat, 'dai, dai...') da luu; mac dinh TAT. Dai hong/la -> TAT (an toan)."""
     try:
         with open(_file_syslog(), encoding="utf-8") as f:
             d = json.load(f)
-        return (True, d["dai_ip"]) if d.get("bat") and dai_syslog_hop_le(d.get("dai_ip")) else (False, None)
+        ds = chuan_ds_syslog(d.get("dai_ip")) if d.get("bat") else None
+        return (True, ds) if ds else (False, None)
     except (OSError, ValueError, KeyError, AttributeError):
         return False, None
 
@@ -365,8 +376,9 @@ def doc_syslog():
 def dat_syslog(bat, dai_ip=None):
     """Bat/tat nhan syslog: 514 udp/tcp tu dai IP + bo nhan (rsyslog + agent cuc bo, chay nen). Nap nft truoc, ghi trang thai sau (nap loi -> khong ghi). Tra (ok, tb).
     Bo nhan chay o nen (tai anh, xin token, cho ket noi): that bai -> TU THU HOI (tat cong 514, tat bo nhan) va ghi loi vao tien do."""
-    if bat and not dai_syslog_hop_le(dai_ip):
-        return False, "Dải IP không hợp lệ: nhập một IP hoặc dải CIDR cụ thể (IPv4 từ /8, IPv6 từ /32; không cho cả mạng hay nửa Internet)."
+    dai_ip = chuan_ds_syslog(dai_ip) if bat else None
+    if bat and not dai_ip:
+        return False, "Danh sách IP không hợp lệ: nhập IP hoặc dải CIDR cụ thể, cách nhau bằng dấu phẩy, tối đa %d mục (IPv4 từ /8, IPv6 từ /32; không cho cả mạng hay nửa Internet)." % SYSLOG_TOI_DA
     if bat:
         from consolesystem.core import wazuh_syslog as SL
         if SL.dung_luong_loi():

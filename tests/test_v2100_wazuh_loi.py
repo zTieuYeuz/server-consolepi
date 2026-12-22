@@ -89,6 +89,21 @@ def test_nft_bat_syslog_chi_mo_dung_dai():
         W.nft_luat("33; flush ruleset")
 
 
+@pytest.mark.parametrize("xau,kq", [("10.1.2.0/24, 192.168.1.5;fd00::/48\n10.1.2.0/24", "10.1.2.0/24, 192.168.1.5, fd00::/48"), ("10.1.2.3", "10.1.2.3"),
+                                    ("10.1.2.0/24, 0.0.0.0/0", None), ("10.1.2.0/24, x", None), (" , ", None), ("", None), (None, None),
+                                    (",".join("10.0.0.%d" % i for i in range(1, 34)), None)])
+def test_ds_syslog_nhieu_dai(xau, kq):
+    assert W.chuan_ds_syslog(xau) == kq
+
+
+def test_nft_syslog_nhieu_dai_moi_dai_mot_luat_roi_moi_drop():
+    ds = [d.strip() for d in W.nft_luat(33, syslog=True, dai_ip="10.1.2.0/24, 192.168.1.5, fd00::/48").splitlines() if "dport 514" in d]
+    assert [d.split(" meta")[0] for d in ds[:3]] == ["ip saddr 10.1.2.0/24", "ip saddr 192.168.1.5", "ip6 saddr fd00::/48"]
+    assert all(d.endswith("accept") for d in ds[:3]) and ds[3].endswith("drop") and len(ds) == 4
+    with pytest.raises(ValueError):
+        W.nft_luat(33, syslog=True, dai_ip="10.1.2.0/24, x }")
+
+
 def test_compose_khong_lo_cong_va_dung_heap_va_cgroup():
     c = W.compose("5.0.0", heap="1g")
     assert "network_mode: host" in c and "cgroup_parent: cswazuh.slice" in c
