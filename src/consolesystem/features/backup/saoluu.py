@@ -141,7 +141,11 @@ def _ghi_tar(goc, che_do, fileobj, mode="w:gz"):
                 files[arc] = os.path.join(tam_db, ten_tam)
         if goc == DD.GOC and ZB.dang_bat():          # CSDL Zabbix: pg_dump dang chay (goi luu CO khoa cac may, nen cung cap bao mat nhu secrets/)
             tam_db = tam_db or tempfile.mkdtemp(prefix=".sao-luu-db-", dir=goc)
-            if ZB.chup_cho_sao_luu(os.path.join(tam_db, "zabbix.dump")):
+            try:
+                chup = ZB.chup_cho_sao_luu(os.path.join(tam_db, "zabbix.dump"))
+            except OSError as e:
+                raise LoiSaoLuu("Không sao lưu được CSDL Zabbix (gói sẽ thiếu dữ liệu giám sát): %s" % e) from e
+            if chup:
                 files["data/zabbix/" + ZB.TEN_DUMP] = os.path.join(tam_db, "zabbix.dump")
         return _ghi_tar_ds(goc, che_do, fileobj, mode, files, dirs)
     finally:

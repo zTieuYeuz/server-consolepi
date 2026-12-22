@@ -287,7 +287,7 @@ def test_nginx_chan_dang_nhap_mat_khau_api_va_xoa_header_gia():
     for chuoi, chan in (("POST:/index.php:", True), ("GET:/index.php:name=a&password=b&enter=Sign+in", True), ("GET:/index.php:enter=Sign+in", True), ("POST:/api_jsonrpc.php:", True),
                         ("GET:/index.php:", False), ("GET:/zabbix.php:action=dashboard.view", False), ("GET:/index.php:request=zabbix.php%3Faction%3Dx", False),
                         ("GET:/index.php:%6eame=a&%70assword=b&%65nter=1", True), ("GET:/index.php:NAME=a&Password=b&ENTER=1", True), ("PUT:/index.php:", True), ("GET:/index.php:a=1&Ent%65r=1", True), ("GET:/index.php:na+me=a", True), ("GET:/index.php:a%2Bb=1", True),
-                        ("GET:/index.php:request=x&enter=1", True), ("GET:/index.php:request=x;enter=1", True), ("GET:/index.php:reconnect=1", False), ("GET:/index.php:foo=1", True),
+                        ("GET:/index.php:request=x&enter=1", True), ("GET:/index.php:request=x;enter=1", True), ("GET:/index.php:reconnect=1", False), ("GET:/index.php:foo=1", True), ("GET:/index.php/x.php:enter=1", True), ("GET:/index.php%2fx.php:", True),
                         ("GET:/index.php:request=a%26enter%3D1", False)):
         # nginx map: dung o luat KHOP DAU TIEN; 0 = cho qua, 1 = chan
         luat = re.findall(r'"~(\*?)(\^[^"]+)" ([01]);', c)
@@ -592,6 +592,7 @@ def test_sao_luu_console_gom_dump_khi_dang_chay_khong_khi_tat(tmp_path, monkeypa
     (tmp_path / "data/zabbix/zabbix.env").write_text("x")
     (tmp_path / "secrets/zabbix-pg").write_text("x")
     monkeypatch.setattr(SL.ZB, "chup_cho_sao_luu", lambda ra: open(ra, "w").write("dump") and True)
+    monkeypatch.setattr(SL.ZB, "san_sang", lambda: True)
     import io
     import tarfile
     ten = []
@@ -712,3 +713,25 @@ def test_trang_zabbix_theo_nguoi(app, kho, zb, monkeypatch):
     zb.chet = True
     ZQ.xoa_nho()
     assert "không cho vào" in c.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)          # Zabbix hong: bao ro, khong mo
+
+
+def test_dump_loi_thi_goi_sao_luu_loi_khong_im_lang(tmp_path, monkeypatch):
+    from consolesystem.features.backup import saoluu as SL
+    monkeypatch.setattr(SL.DD, "GOC", str(tmp_path))
+    os.makedirs(tmp_path / "data")
+    monkeypatch.setattr(SL.ZB, "dang_bat", lambda: True)
+    monkeypatch.setattr(SL.ZB, "san_sang", lambda: True)
+    monkeypatch.setattr(SL.ZB, "_dump", lambda ra: (False, "pg_dump loi"))
+    import io
+    with pytest.raises(SL.LoiSaoLuu, match="pg_dump loi"):
+        SL._ghi_tar(str(tmp_path), "cauhinh", io.BytesIO())
+    monkeypatch.setattr(SL.ZB, "san_sang", lambda: False)
+    with pytest.raises(SL.LoiSaoLuu, match="khởi động"):
+        SL._ghi_tar(str(tmp_path), "cauhinh", io.BytesIO())
+
+
+def test_tep_tien_do_hong_khong_bao_xong_tot(tmp_path, monkeypatch):
+    monkeypatch.setattr(Z.DD, "THU_MUC_DU_LIEU", str(tmp_path))
+    assert Z.doc_tien_do()["ok"]
+    (tmp_path / "zabbix-tien-do.json").write_text("{hong")
+    assert not Z.doc_tien_do()["ok"]

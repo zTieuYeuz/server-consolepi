@@ -93,8 +93,10 @@ def doc_tien_do():
     try:
         with open(_f("zabbix-tien-do.json"), encoding="utf-8") as f:
             return json.load(f)
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {"buoc": "", "pct": 0, "xong": True, "ok": True, "tb": ""}
+    except (OSError, ValueError):
+        return {"buoc": "Đọc tiến độ", "pct": 0, "xong": True, "ok": False, "tb": "Tệp tiến độ Zabbix bị hỏng: tắt rồi bật lại."}
 
 
 def _ghi_tien_do(buoc, pct, xong=False, ok=True, tb=""):
@@ -398,12 +400,15 @@ def _dump(ra):
 
 
 def chup_cho_sao_luu(ra):
-    """Cho goi sao luu cua Console: tra True neu da ghi `ra` (chi khi Zabbix dang chay)."""
-    try:
-        return dang_bat() and san_sang() and _dump(ra)[0]
-    except Exception as e:        # noqa: BLE001 - khong lam hong ca goi sao luu
-        _bo_qua(e, "zabbix.chup_cho_sao_luu")
+    """Cho goi sao luu cua Console: True = da ghi `ra`; False = Zabbix dang tat (khong co gi de chup). Dang bat ma chup loi/chua san sang -> OSError (goi sao luu PHAI loi, khong duoc im lang thieu CSDL)."""
+    if not dang_bat():
         return False
+    if not san_sang():
+        raise OSError("Zabbix đang khởi động, chưa sao lưu được CSDL: đợi vài phút rồi sao lưu lại.")
+    ok, tb = _dump(ra)
+    if not ok:
+        raise OSError(tb)
+    return True
 
 
 def _nap_dump(tep):
@@ -426,9 +431,11 @@ def _doi_thu_muc_pg(huong):
     """huong='cat': pg -> pg.cu, tao pg moi (rong). huong='tra': xoa pg, pg.cu -> pg. huong='bo': xoa pg.cu."""
     pg, cu = os.path.join(dir_du_lieu_lon(), "pg"), os.path.join(dir_du_lieu_lon(), "pg.cu")
     if huong == "cat":
-        shutil.rmtree(cu, ignore_errors=True)
-        os.replace(pg, cu)
-        os.makedirs(pg, mode=0o700)
+        if os.path.isdir(cu):          # con sot tu lan lam do (Console chet giua chung): pg.cu la ban GOC, giu; pg hien tai la ban do
+            shutil.rmtree(pg, ignore_errors=True)
+        else:
+            os.replace(pg, cu)
+        os.makedirs(pg, mode=0o700, exist_ok=True)
     elif huong == "tra":
         shutil.rmtree(pg, ignore_errors=True)
         if os.path.isdir(cu):
@@ -473,9 +480,12 @@ def _khoi_phuc_csdl():
         ok, tb = _dung_va_nap(compose(), tep)
     if ok:
         _doi_thu_muc_pg("bo")
-        for f in (FILE_KHOI_PHUC, tep):          # xoa dump: lan sau khong the nap de len du lieu dang song
-            with contextlib.suppress(OSError):
-                os.remove(f)
+        try:
+            os.remove(tep)          # xoa dump: lan sau khong the nap de len du lieu dang song
+        except OSError as e:
+            return False, "Khôi phục xong nhưng không xóa được %s (%s): xóa tay trước khi khởi động lại Console." % (tep, e)
+        with contextlib.suppress(OSError):
+            os.remove(FILE_KHOI_PHUC)
         return True, ""
     _dung_container()
     _doi_thu_muc_pg("tra")
@@ -577,7 +587,7 @@ map "$request_method:$uri:$args" $cs_zb_chan {{
     default 0;
     "~^(?!GET:|HEAD:)[A-Z]+:/index\\.php:" 1;
     "~*^(GET|HEAD):/index\\.php:(((request|reconnect)=[^&;]*)(&|$))*$" 0;          # DANH SACH CHO PHEP: chi 2 tham so hop le khi da co phien (request = trang quay lai; reconnect)
-    "~*^[A-Z]+:/index\\.php:" 1;          # moi thu khac vao trang dang nhap (name/password/enter ma hoa kieu gi cung bi chan). Lop chinh la mat khau cac tai khoan Zabbix deu ngau nhien va khong ai biet
+    "~*^[A-Z]+:/index\\.php" 1;          # moi thu khac vao trang dang nhap (name/password/enter ma hoa kieu gi cung bi chan). Lop chinh la mat khau cac tai khoan Zabbix deu ngau nhien va khong ai biet
     "~^[A-Z]+:/api_jsonrpc\\.php" 1;
     "~^[A-Z]+:/(setup|conf/)" 1;
 }}
@@ -920,7 +930,8 @@ def khoi_dong():
         if os.geteuid() != 0 or os.environ.get("CONSOLE_PI_DATA"):
             return
         if not dang_bat():
-            _go_nginx()
+            if not _go_nginx():
+                _bo_qua(OSError("khong xoa duoc " + FILE_NGINX), "zabbix.khoi_dong")
             return
         for f in (_chuan_bi_slice, nap_tuong_lua, _ghi_nginx):
             ok, tb = f()
