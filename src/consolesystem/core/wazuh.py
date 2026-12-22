@@ -1160,7 +1160,9 @@ def xoa_agent_theo_ten(ten, mat_khau_api, ip="", mo=urllib.request.urlopen):
         if not ids:
             return True, "Manager không có bản ghi agent này."
         r3 = urllib.request.Request("https://127.0.0.1:55000/agents?status=all&older_than=0s&agents_list=" + ",".join(ids), method="DELETE", headers=h)
-        mo(r3, timeout=30, context=ctx).read()
+        kq = json.loads(mo(r3, timeout=30, context=ctx).read().decode() or "{}")
+        if (kq.get("data") or {}).get("failed_items"):
+            return False, "Manager từ chối xóa bản ghi agent: hãy xóa tay trong Wazuh."
         return True, "Đã xóa bản ghi agent ở manager."
     except (OSError, ValueError, KeyError, AttributeError) as e:
         return False, "Không xóa được bản ghi agent ở manager: %s" % type(e).__name__

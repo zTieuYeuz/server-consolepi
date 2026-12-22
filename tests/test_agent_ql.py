@@ -147,3 +147,18 @@ def test_script_chong_thu_muc_gia_va_dau_gia():
     for sc in (PS.ps_tham_do(), PS.ps_go("wazuh", False), PS.ps_cai_msi("wazuh", "0123456789abcdef", "nang", False)):
         assert "AnToan" in sc                                              # dau 'da quan' chi tin khi thu muc an toan
     assert "AnToan 'C:\\ProgramData\\ConsoleSystem\\agent-ql') -and (Test-Path" in PS.ps_go("rustdesk", False)
+
+
+def test_go_wazuh_loi_xoa_manager_thi_giu_ten_agent(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONSOLE_PI_DATA", str(tmp_path))
+    from consolesystem.core import wazuh as WZ
+    from consolesystem.features.uem import uem_agent_ql as QL
+    from ui import tk_dulieu as DL
+    DL.MAY.sua(lambda ds: ds.append({"id": "mx", "ip": "10.0.0.5", "ten": "MX"}))
+    QL._sua(lambda d: d["quan"].setdefault("mx", {}).__setitem__("wazuh", {"ban": "5.0.0", "luc": 1, "ten_agent": "MX"}))
+    monkeypatch.setattr(WZ, "bao_dam_bi_mat", lambda: {"WAZUH_MANAGER_API_PASSWORD": "x"})
+    monkeypatch.setattr(WZ, "xoa_agent_theo_ten", lambda *a, **k: (False, "loi gia"))
+    ok, tb = QL._cap_nhat_sau("mx", "wazuh", "go", "MX", "")
+    assert not ok and QL._doc()["quan"]["mx"]["wazuh"]["ten_agent"] == "MX"     # con ten de thu lai
+    monkeypatch.setattr(WZ, "xoa_agent_theo_ten", lambda *a, **k: (True, ""))
+    assert QL._cap_nhat_sau("mx", "wazuh", "go", "MX", "")[0] and "wazuh" not in QL._doc()["quan"]["mx"]

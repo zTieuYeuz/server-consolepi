@@ -433,8 +433,9 @@ ND.tao_user("gc1", "linux", mfa_bat_buoc=False, nhom_vai_tro=[g_gc])
 ND.tao_user("gk1", "linux", mfa_bat_buoc=False, nhom_vai_tro=[g_gk])
 for i in ("m11", "m12", "m13"):
     tao_may(i, wazuh={"chay": True, "ban": "5.0.0"}, rustdesk={"chay": True, "ban": "1.5.0"}, marker=("wazuh", "rustdesk"))
-    DL.MAY.sua(lambda ds, i=i: ds.append({"id": i, "ip": "10.9.8.%d" % int(i[1:]), "ten": i.upper(), "giam_sat": True, "agent": {"serie": "s-" + i, "luc_cuoi": 1}}))
+    DL.MAY.sua(lambda ds, i=i: ([m.update(ip="10.9.8.%d" % int(i[1:])) for m in ds if m["id"] == i] or ds.append({"id": i, "ip": "10.9.8.%d" % int(i[1:]), "ten": i.upper(), "giam_sat": True, "agent": {"serie": "s-" + i, "luc_cuoi": 1}})))
     UA._NHIP[i] = {"luc": time.time(), "ban": "2.4.2", "may": i, "ip": "x", "luu_luc": time.time()}
+    QL._sua(lambda d, i=i: d["quan"].setdefault(i, {}).__setitem__("wazuh", {"ban": "5.0.0", "luc": time.time(), "ten_agent": i.upper()}))
 kq["go_console_form_co_hoi_go_luon_mac_dinh_khong_tick"] = 'name="go_khac" value="1">' in khach("gc1").get("/uem/may/m11/agent").get_data(as_text=True) and "checked" not in khach("gc1").get("/uem/may/m11/agent").get_data(as_text=True).split('name="go_khac"')[1][:80]
 r = khach("gk1").post("/uem/may/m11/agent/go", data={"go_khac": "1"})
 kq["go_luon_agent_khac_can_quyen_quan_ly_agent"] = MAQ["m11"]["wazuh"] is not None and DL.tim(DL.MAY.doc(), "m11").get("agent") and not [k for k, d in UT.DOT_TK.doc().items() if d["goi_id"] == "console|go-het"]

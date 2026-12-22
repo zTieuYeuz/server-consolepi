@@ -299,6 +299,19 @@ def _cap_nhat_sau(may_id, ma, viec, ten_may_ps, ban_moi):
     a = DM.lay(ma)
     cu = (_doc()["quan"].get(may_id) or {}).get(ma) or {}
     if viec == "go":
+        if ma == "wazuh":  # xoa ban ghi o manager TRUOC; loi thi giu `ten_agent` de thu lai, khong coi la xong
+            if not cu.get("ten_agent"):
+                return False, "Console không biết tên agent đã ghi danh ở manager, hãy xóa tay bản ghi trong Wazuh."
+            ip = (DL.tim(DL.MAY.doc(), may_id) or {}).get("ip", "")
+            if not ip:
+                return False, "Không có địa chỉ IP của máy để đối chiếu, nên chưa xóa bản ghi ở manager Wazuh (hãy xóa tay)."
+            from consolesystem.core import wazuh as WZ
+            try:
+                ok, tb = WZ.xoa_agent_theo_ten(cu["ten_agent"], WZ.bao_dam_bi_mat()["WAZUH_MANAGER_API_PASSWORD"], ip=ip)
+            except Exception as e:
+                ok, tb = False, "Không xóa được bản ghi ở manager Wazuh (%s)." % type(e).__name__
+            if not ok:
+                return False, tb
         _sua(lambda d: (d["quan"].get(may_id) or {}).pop(ma, None))
         _sua(lambda d: ((d["tt"].get(may_id) or {}).get("ag") or {}).__setitem__(ma, {"tt": "chua", "ban": "", "da_quan": False}))
         if ma == "rustdesk":
@@ -306,12 +319,6 @@ def _cap_nhat_sau(may_id, ma, viec, ten_may_ps, ban_moi):
             cfg = RD.doc_cfg()
             if cfg["may"].pop(may_id, None) is not None:
                 RD.luu_cfg(cfg)
-        if ma == "wazuh":
-            if not cu.get("ten_agent"):
-                return False, "Console không biết tên agent đã ghi danh ở manager, hãy xóa tay bản ghi trong Wazuh."
-            from consolesystem.core import wazuh as WZ
-            ip = (DL.tim(DL.MAY.doc(), may_id) or {}).get("ip", "")
-            return WZ.xoa_agent_theo_ten(cu["ten_agent"], WZ.bao_dam_bi_mat()["WAZUH_MANAGER_API_PASSWORD"], ip=ip)
         return True, ""
     ten_agent = cu.get("ten_agent") or ten_may_ps
     _sua(lambda d: d["quan"].setdefault(may_id, {}).__setitem__(ma, {"ban": ban_moi or a["ban"], "luc": time.time(), "ten_agent": ten_agent}))
@@ -338,7 +345,9 @@ def _lam_mot(c, m, ma, viec, nguoi):
         _cap_nhat_sau(mid, ma, "cai", ten_ps, x["ban"])
         return "da_dat", "%s đã cài sẵn (bản %s)." % (a["ten"], x["ban"] or "?")
     if viec == "go" and x["tt"] == "chua":
-        _cap_nhat_sau(mid, ma, "go", ten_ps, "")
+        ok, canh = _cap_nhat_sau(mid, ma, "go", ten_ps, "")
+        if not ok:
+            return "loi", "Máy không có %s nhưng bản ghi ở manager chưa xóa được. %s" % (a["ten"], canh)
         return "da_dat", "Máy không có %s." % a["ten"]
     if viec == "nang":
         if x["tt"] == "chua":
@@ -351,8 +360,8 @@ def _lam_mot(c, m, ma, viec, nguoi):
         tt, tb = _doi_chieu(ma, kq, ct, "go", ten_ps)
         if tt in ("da_lam", "da_dat"):
             ok, canh = _cap_nhat_sau(mid, ma, "go", ten_ps, "")
-            if not ok:
-                tb += " Lưu ý: " + canh
+            if not ok:  # agent da go khoi may nhung ban ghi manager con: bao loi de nguoi dung biet, bam Go lai se xoa tiep
+                return "loi", tb + " Nhưng " + canh[:1].lower() + canh[1:] + " Bấm Gỡ lần nữa để thử xóa tiếp."
         return tt, tb
     return _cai(c, m, ma, viec, quan, ten_ps)
 

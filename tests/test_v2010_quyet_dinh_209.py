@@ -17,6 +17,7 @@ def _sinh(ra):
 MOI_2_0_10 = ("/tai-khoan", "/login/mfa", "/quan-ly-nguoi-dung", "/phien/api/dang-mo", "/phien/api/",
               "/remote-desktop/phien",                                     # 2.0.11: phien RDP da luu (cung chuc nang thiet-bi-mang)
               "/uem/cap-nhat-windows",                                     # 2.0.13: Cap nhat Windows (quyen rieng ag-capnhatwin, 2.0.9 khong co)
+              "/uem/quan-ly-agent",                                        # Quan ly agent (GD1): tuy chon rieng, 2.0.9 khong co
               "/cai-ca", "/serial-may-khach", "/truy-cap-ngoai",
               "/settings/giam-sat", "/he-thong-dich-vu", "/giam-sat", "/_auth-giamsat",
               "/_auth-wazuh", "/wazuh-vao", "/he-thong-dich-vu/wazuh/", "/_auth-frigate", "/_frigate-cau-hinh", "/camera")   # 2.0.15: tai CA HTTPS, Console may khach, Truy cap ngoai; 2.0.16: Giam sat (Uptime Kuma)
