@@ -15,8 +15,9 @@ CACH LAM:
 
 BAO MAT:
   - Dia chi nhan va khoa gui KHONG nam trong ma nguon: doc tu tep cau hinh
-    ngoai kho ma `gopy-dich.json` ({"url": ..., "khoa": ...}) trong thu muc du
-    lieu cua may. Chua co tep thi tinh nang Gop y TAT gon gang (bao "chua cau
+    ngoai kho ma `gopy-dich.json` ({"url": ..., "khoa": ...}): trong thu muc du
+    lieu cua may (uu tien), hoac di kem ban cai (tools/phat-hanh-2.0.sh va
+    iso/dung-cay-build.sh chep tu /root/gopy-dich.json luc dong goi; ai co ban cai cung doc duoc nen dau nhan tu gioi han). Chua co tep thi tinh nang Gop y TAT gon gang (bao "chua cau
     hinh", khong loi). Dia chi va khoa khong hien tren giao dien, tai lieu,
     thong bao loi hay nhat ky. Lop bao ve that la may chu nhan chi nhan gop y,
     moi thu khac can dang nhap/token.
@@ -40,6 +41,7 @@ from ui.duongdan import THU_MUC_DU_LIEU
 from ui import duongdan as _DD
 
 THU_MUC = os.path.join(THU_MUC_DU_LIEU, "gopy")
+KEM_BAN_CAI = os.path.join(_DD.THU_MUC_MA_NGUON, "gopy-dich.json")
 
 LOAI = [("gopy", "Góp ý"), ("loi", "Báo lỗi"), ("tinhnang", "Đề xuất tính năng"),
         ("khac", "Khác")]
@@ -57,14 +59,15 @@ _su_kien = threading.Event()
 
 
 def _dich():
-    """(url, khoa) tu gopy-dich.json ngoai kho ma, hoac None neu chua cau hinh (tinh nang Gop y tat)."""
-    try:
-        with open(os.path.join(THU_MUC_DU_LIEU, "gopy-dich.json"), encoding="utf-8") as f:
-            d = json.load(f)
-        if isinstance(d, dict) and isinstance(d.get("url"), str) and isinstance(d.get("khoa"), str) and d["url"] and d["khoa"]:
-            return d["url"], d["khoa"]
-    except (OSError, ValueError):
-        pass
+    """(url, khoa) tu gopy-dich.json cua may, khong co thi cua ban cai; None neu chua cau hinh (tinh nang Gop y tat)."""
+    for tep in (os.path.join(THU_MUC_DU_LIEU, "gopy-dich.json"), KEM_BAN_CAI):
+        try:
+            with open(tep, encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, dict) and isinstance(d.get("url"), str) and isinstance(d.get("khoa"), str) and d["url"] and d["khoa"]:
+                return d["url"], d["khoa"]
+        except (OSError, ValueError):
+            pass
     return None
 
 
@@ -193,7 +196,7 @@ def _cf_access():
 
 
 def _gui_1(d):
-    """Gui 1 gop y. Tra (ok, loi_de_ghi_log). KHONG dua dia chi vao loi."""
+    """Gui 1 gop y. Tra (ok, loi_de_ghi_log); ok=None: kho tu choi han (400/413), gui lai cung vo ich. KHONG dua dia chi vao loi."""
     import requests
     dich = _dich()
     if dich is None:
@@ -217,7 +220,7 @@ def _gui_1(d):
             loi = (r.json() or {}).get("loi") or f"HTTP {r.status_code}"
         except ValueError:
             loi = f"HTTP {r.status_code}"
-        return False, loi
+        return (None if r.status_code in (400, 413) else False), loi
     except Exception as e:          # mang, DNS, het gio... - thu lai sau
         return False, type(e).__name__
     finally:
@@ -231,7 +234,7 @@ def gui_cac_gop_y_cho():
         return                          # chua cau hinh: khong thu gui, khong ghi loi
     with _khoa_gui:
         for d in danh_sach(gioi_han=1000):
-            if d.get("trang_thai") == "da_gui":
+            if d.get("trang_thai") in ("da_gui", "tu_choi"):
                 continue
             ok, loi = _gui_1(d)
             d["lan_thu"] = d.get("lan_thu", 0) + 1
@@ -247,7 +250,9 @@ def gui_cac_gop_y_cho():
                     except OSError:
                         pass
             else:
-                d["loi"] = loi
+                d["loi"] = str(loi)[:200]
+                if ok is None:
+                    d["trang_thai"] = "tu_choi"
             _ghi(d["ma_gui"], d)
 
 
@@ -290,6 +295,9 @@ def register_gopy(app):
             luc = time.strftime("%d/%m/%Y %H:%M", time.localtime(d.get("tao_luc", 0)))
             if d.get("trang_thai") == "da_gui":
                 tt = '<span style="color:#4ADE80;">&#10003; Đã gửi</span>'
+            elif d.get("trang_thai") == "tu_choi":
+                tt = ('<span style="color:#F87171;">Bị từ chối</span><br><small class="hint">'
+                      + _esc(d.get("loi", "")) + '</small>')
             else:
                 tt = ('<span style="color:#FBBF24;">Chờ gửi</span><br><small class="hint">'
                       'tự gửi khi có mạng</small>')
@@ -377,7 +385,7 @@ def register_gopy(app):
         # Doi toi da ~10 giay xem chinh gop y nay da len kho chua (mang tot
         # thi bao "da gui" ngay; khong thi bao ro la se tu gui sau).
         p = os.path.join(THU_MUC, kq, "gopy.json")
-        da_gui = False
+        da_gui, tu_choi = False, ""
         for _ in range(20):
             time.sleep(0.5)
             try:
@@ -388,8 +396,12 @@ def register_gopy(app):
             if d.get("trang_thai") == "da_gui":
                 da_gui = True
                 break
+            if d.get("trang_thai") == "tu_choi":
+                tu_choi = d.get("loi") or "không rõ lý do"
             if d.get("lan_thu"):
                 break           # da thu 1 lan va that bai -> khong doi them
+        if tu_choi:
+            return _trang("Góp ý bị từ chối: " + tu_choi, False)
         flash("Cảm ơn anh/chị! Góp ý đã được gửi tới nhà phát triển." if da_gui else
               "Đã lưu góp ý. Máy chưa gửi được lúc này - sẽ tự gửi khi có mạng.")
         return redirect("/gopy")

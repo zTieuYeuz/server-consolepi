@@ -56,6 +56,8 @@ dung_cay() {   # $1 = amd64 | i386
     local ND; ND="ConsoleSystem|$(tr -d ' \r\n' < "$REPO/VERSION")|$ARCH|$(date -u +%Y-%m-%dT%H:%MZ)|zTieuYeuz"
     local CK; CK="$(printf '%s' "$ND" | openssl dgst -sha256 -hmac "$(cat "$KHOA_DA")" -r | cut -d' ' -f1)"
     printf '{"noi_dung": "%s", "chu_ky": "%s"}\n' "$ND" "$CK" > "$STAGE/.dau-an"
+    # Dia chi + khoa CHI GUI cua tab Gop y: ngoai git, thieu thi van dung ISO (Gop y tat)
+    if [ -s /root/gopy-dich.json ]; then install -m 600 /root/gopy-dich.json "$STAGE/gopy-dich.json"; else echo "!!! Khong co /root/gopy-dich.json: Gop y se TAT trong ISO nay"; fi
     # Cloudflare Access Service Token (tuy chon) cho kho trung tam: chi co khi
     # chu kho dat file rieng tren may build - khong bao gio nam trong repo.
     if [ -s /root/.config/zt/cf-access.json ]; then

@@ -22,6 +22,8 @@ PY
 TAM="$(mktemp -d /var/tmp/ph20.XXXXXX)"; trap 'rm -rf "$TAM"' EXIT
 mkdir -p "$TAM/nguon" "$RA"; chmod 700 "$RA"
 tar --exclude=.git --exclude=__pycache__ --exclude='*.pyc' --exclude=.ruff_cache --exclude=iso -cf - . | tar -xf - -C "$TAM/nguon"
+# Dia chi + khoa CHI GUI cua tab Gop y: ngoai git, thieu thi van dong goi (Gop y tat tren may cai ban nay)
+if [ -s /root/gopy-dich.json ]; then install -m 600 /root/gopy-dich.json "$TAM/nguon/gopy-dich.json"; else echo "!!! Khong co /root/gopy-dich.json: Gop y se TAT trong ban nay"; fi
 echo "$PB" > "$TAM/nguon/VERSION"; echo "$SO" > "$TAM/nguon/SO_PHAT_HANH"
 python3 - "$TAM" <<'PY'
 import sys; sys.path.insert(0, "src")

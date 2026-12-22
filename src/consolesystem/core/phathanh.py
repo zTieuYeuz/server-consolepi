@@ -26,7 +26,7 @@ import time
 GOC_OPT = "/opt/console-system"
 TEN_CU = "/opt/console-pi"
 MUC_MA = ("app.py", "ui", "nettools", "consolesystem", "scripts", "static", "branding", "pxe-boot")
-MUC_MANG_THEO = (".dau-an", "COPYRIGHT", "driver-san")      # do ISO/Pi them, khong co trong cay nguon
+MUC_MANG_THEO = (".dau-an", "COPYRIGHT", "driver-san", "gopy-dich.json")      # do ISO/Pi them, khong co trong cay nguon
 GIU_BAN = 3
 TEN_RELEASE = "RELEASE.json"
 
@@ -78,7 +78,7 @@ def dung_cay(src, dich, mang_theo=None):
         if os.path.exists(os.path.join(src, "src", m)):
             _chep(os.path.join(src, "src", m), os.path.join(dich, m))
     _chep(os.path.join(src, "VERSION"), os.path.join(dich, "VERSION"))
-    for f in ("uninstall.sh",):
+    for f in ("uninstall.sh", "gopy-dich.json"):          # gopy-dich.json: khong co trong git, tools/phat-hanh-2.0.sh dat vao cay nguon tam luc dong goi
         if os.path.exists(os.path.join(src, f)):
             _chep(os.path.join(src, f), os.path.join(dich, f))
     os.makedirs(os.path.join(dich, "tools"), exist_ok=True)

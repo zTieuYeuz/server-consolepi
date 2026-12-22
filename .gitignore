@@ -9,6 +9,7 @@ command-library.json
 port-names.json
 screen-rotation
 flask-secret.key
+gopy-dich.json
 force-ap.flag
 ifthen-rules.json
 captures/
