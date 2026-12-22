@@ -22,7 +22,7 @@ def bang_quyen_ghi(nc):
     for r, cn in PQ.QUY_TAC_REGEX:
         kq.append([r.pattern, 1 if _ghi_duoc(nc, cn) else 0, "r"])
     for t, cn in PQ.TIEN_TO.items():
-        kq.append([t, 1 if _ghi_duoc(nc, cn) else 0, "p"])
+        kq.append([t, 1 if (bool(nc.tuy_chon.get(PQ.TIEN_TO_TUY_CHON[t])) if t in PQ.TIEN_TO_TUY_CHON else _ghi_duoc(nc, cn)) else 0, "p"])
     for p in sorted(PQ.SUPER_GHI):
         kq.append([p, 0, "e"])
     for t in RB.CONG_KHAI:
@@ -40,6 +40,8 @@ def _ghi_duoc(nc, cn):
 
 def muc_trang(nc, path):
     """'xem' khi trang thuoc chuc nang 3 muc ma nguoi nay chi co Chi xem; '' cac truong hop khac."""
+    if any(path == t or path.startswith(t + "/") for t in PQ.TIEN_TO_TUY_CHON):
+        return ""                                    # trang do tuy chon (khong do muc Xem/Toan): backend da chan neu thieu tuy chon
     cn = PQ.chuc_nang_cua(path)
     if cn in (None, PQ.SUPER, PQ.DANG_NHAP) or cn not in ND.CHUC_NANG:
         return ""

@@ -14,6 +14,7 @@ DANG_NHAP = "dang-nhap"   # moi user da dang nhap, khong can quyen chuc nang
 SERIAL = "thiet-bi-mang.serial"    # tuy_chon trong nhom vai tro (mac dinh TAT)
 SERIAL_MAY_KHACH = "thiet-bi-mang.serial-may-khach"    # 2.0.15: cam day console vao MAY NGUOI DUNG, go lenh tren web (Web Serial). Mac dinh TAT; Super Admin luon co
 QL_AGENT = "may-tram.quan-ly-agent"    # Quan ly agent may tram (cai/cap nhat/go Wazuh, RustDesk): tuy chon, mac dinh TAT ke ca nhom tao san; moi route /uem/quan-ly-agent/* can no
+TIEN_TO_TUY_CHON = {"/uem/quan-ly-agent": QL_AGENT}     # tien to ma QUYEN GHI chi do tuy chon quyet dinh (khong do muc Xem/Toan cua chuc nang): lop giao dien Chi xem dung bang nay
 REMOTE_FILE = "thiet-bi-mang.remote-file"    # 2.0.11: truyen file qua Remote Desktop (mac dinh TAT; Super Admin luon co). Kiem o features/network/rdp_tep.py
 
 # tien to -> chuc nang | SUPER | DANG_NHAP. Tien to DAI NHAT thang (cung quy tac RB._khop: khop nguyen doan hoac dau '-').

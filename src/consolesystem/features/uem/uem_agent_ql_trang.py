@@ -15,13 +15,14 @@ GOC = "/uem/quan-ly-agent"
 _MAU = {"xanh": "xanh", "vang": "vang", "do": "do", "": ""}
 _CSS = """<style>.qa-ct th:first-child,.qa-ct td:first-child{width:34px}.qa-nhom{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .qa-nhom select{height:42px;max-width:260px;margin:0}.qa-ghi{display:block;font-size:12px;opacity:.8;margin-top:2px}.qa-the{margin-bottom:14px}</style>"""
-_JS = """<script>(function(){var t=document.getElementById('qa-tat');if(t)t.addEventListener('change',function(){
+_JS = """<script>(function(){function chay(){var t=document.getElementById('qa-tat');if(t)t.addEventListener('change',function(){
  [].slice.call(document.querySelectorAll('input[name=may].qa-chon:not(:disabled)')).forEach(function(i){i.checked=t.checked;});});
  [].slice.call(document.querySelectorAll('button[data-hoi]')).forEach(function(b){b.addEventListener('click',function(ev){
   var f=b.form,n=f.querySelectorAll('input[name=may].qa-chon:checked').length,k=b.dataset.can;
   if(k==='may'&&!n){alert(document.getElementById('qa-hoi-chua-chon').textContent);ev.preventDefault();return;}
   var ag=f.querySelector('select[name=agent]'),ten=ag?ag.options[ag.selectedIndex].text:'';
-  if(!confirm(document.getElementById(b.dataset.hoi).textContent+(k==='may'?' '+ten+' ('+n+')':'')))ev.preventDefault();});});})();</script>"""
+  if(!confirm(document.getElementById(b.dataset.hoi).textContent+(k==='may'?' '+ten+' ('+n+')':'')))ev.preventDefault();});});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',chay);else chay();})();</script>"""
 
 
 def _chan():
@@ -100,7 +101,7 @@ def trang_chinh():
         chon = any(x["chon_duoc"] for x in (xw, xr))
         hang += (f'<tr><td><input type="checkbox" class="qa-chon" name="may" value="{_esc(m["id"])}" aria-label="{_esc(ten_may(m))}"{"" if chon else " disabled"}></td>'
                  f'<td>{_esc(ten_may(m))}</td><td>{_o_console(m)}</td><td>{o_w}</td><td>{o_r}</td><td>{o_z}</td></tr>')
-    bang = (f'<table class="tk-bang qa-ct"><tr><th><input type="checkbox" id="qa-tat" aria-label="Chọn tất cả"></th><th>Máy</th><th>Console</th><th>Wazuh</th><th>RustDesk</th><th>Zabbix</th></tr>{hang}</table>'
+    bang = (f'<div style="overflow-x:auto"><table class="tk-bang qa-ct"><tr><th><input type="checkbox" id="qa-tat" aria-label="Chọn tất cả"></th><th>Máy</th><th>Console</th><th>Wazuh</th><th>RustDesk</th><th>Zabbix</th></tr>{hang}</table></div>'
             if hang else '<p class="tk-ghi">Chưa có máy nào cài agent Console.</p>')
     pi = (f'<p class="tk-ghi" role="note">{_esc(DM.DANH_MUC["wazuh"]["khong_tren_pi"])}</p>' if QL.tren_pi() else "")
     khoi = "".join(_khoi_cap_nhat(ma) for ma in DM.DANH_MUC)

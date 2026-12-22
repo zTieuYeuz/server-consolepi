@@ -531,7 +531,7 @@ def tinh_trang_cd(ma):
     a = DM.lay(ma)
     ds = may_can_nang(ma)
     cd = _doc()["cd"].get(_cd_id(ma, a["ban"]))
-    r = {"con_lai_du_kien": max(len(ds) - 1, 0), "co_ban_moi": bool(ds) or bool(cd), "ban": a["ban"], "so_may": len(ds), "may": ds, "buoc": "chua_thu", "thu_may": "", "ly_do": "", "con_lai": []}
+    r = {"con_lai_du_kien": max(len(ds) - 1, 0), "co_ban_moi": bool(ds), "ban": a["ban"], "so_may": len(ds), "may": ds, "buoc": "chua_thu", "thu_may": "", "ly_do": "", "con_lai": []}
     if not cd:
         return r
     r["thu_may"] = cd["thu_may"]
