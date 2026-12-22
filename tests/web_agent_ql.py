@@ -53,6 +53,7 @@ def _khoa(m):
 
 
 QL.XIN_KHOA["wazuh"] = _khoa
+WZ.dang_bat = lambda: True
 WZ.bao_dam_bi_mat = lambda: {"WAZUH_MANAGER_API_PASSWORD": "mat-khau-api-bi-mat"}
 WZ.xoa_agent_theo_ten = lambda ten, mk, ip="": (DEM["xoa_manager"].append((ten, ip)), (True, "Đã xóa bản ghi agent ở manager."))[1]
 RD._may_chu = lambda host=None, relay=None, khoa=None: {"host": "rd.test", "khoa": "K" * 43 + "=", "ghi": "N", "hw": "Y", "rv": "rd.test:21116", "id": "rd.test", "relay": "rd.test"}
@@ -80,7 +81,7 @@ def _chan_co_san(x, ma, script, che_do):
         return "KQ|CO_SAN|co san"
     if che_do == "cai" and co:
         return "KQ|DA_CO|co san"
-    if che_do == "go" and not co:
+    if che_do == "go" and not co and ma not in x["marker"]:
         return "KQ|DA_GO|khong co"
     if che_do == "nang" and not co:
         return "KQ|LOI|chua cai"
@@ -344,6 +345,21 @@ kq["rustdesk_khong_tai_tu_internet"] = all("Invoke-WebRequest" not in x for x in
 QL.tham_do("m7")
 kq["rustdesk_cu_tinh_la_dang_quan"] = QL.tinh_o(DL.tim(DL.MAY.doc(), "m7"), "rustdesk")["nhan"].startswith("Có bản mới") or QL.tinh_o(DL.tim(DL.MAY.doc(), "m7"), "rustdesk")["nhan"].startswith("Đang chạy")
 
+# may chu chua san sang: bao ngay, khong tao dot
+nd0 = len(UT.DOT_TK.doc())
+WZ.dang_bat = lambda: False
+kq["wazuh_chua_bat_bao_ngay"] = "chưa bật" in QL.bat_dau("wazuh", "cai", ["m1"], "qa1")[2] and "chưa bật" not in QL.loi_khong_cai_duoc("wazuh", "go")
+WZ.dang_bat = lambda: True
+
+
+def _rd_hong(*a, **k):
+    raise RuntimeError("Máy chủ RustDesk chưa sẵn sàng")
+
+
+_rd_tot, RD._may_chu = RD._may_chu, _rd_hong
+kq["rustdesk_chua_co_may_chu_bao_ngay"] = "chưa sẵn sàng" in QL.bat_dau("rustdesk", "cai", ["m6"], "qa1")[2] and "chưa sẵn sàng" in QL.bat_dau_thu("rustdesk", "m7", "qa1")[1] and len(UT.DOT_TK.doc()) == nd0
+RD._may_chu = _rd_tot
+
 # ------------------------------------------------------------------ 6. cap nhat 2 buoc (m4, m5 la Console quan, ban cu)
 QL.tham_do("m4")
 QL.tham_do("m5")
@@ -408,6 +424,15 @@ while time.time() < het_h and UT.DOT_TK.doc()[dot_h]["may"]["mdv"].get("lan", 0)
 x10 = UT.DOT_TK.doc()[dot_h]["may"]["mdv"]
 kq["dich_vu_hong_lan_sau_khong_bao_dat"] = x10["tt"] != "da_dat" and "đang dừng" in x10["tb"] and MAQ["mdv"]["cai"] == 1
 UT.huy_cho(dot_h, ca_agent=True)
+
+# ------------------------------------------------------------------ agent da mat nhung con dau 'da quan' (go do dang): Go lan nua phai don dau
+tao_may("msot", marker=("rustdesk",))
+DL.MAY.sua(lambda ds: ds.append({"id": "msot", "ip": "10.9.9.121", "ten": "MSOT", "giam_sat": True, "agent": {"serie": "s-msot", "luc_cuoi": 1}}))
+UA._NHIP["msot"] = {"luc": time.time(), "ban": "2.4.2", "may": "msot", "ip": "x", "luu_luc": time.time()}
+QL.tham_do("msot")
+kq["khong_co_va_khong_quan_thi_bo_qua_go"] = QL.bat_dau("wazuh", "go", ["msot"], "qa1")[0] is None
+s = cho(QL.bat_dau("rustdesk", "go", ["msot"], "qa1")[0])
+kq["go_do_dang_don_dau_da_quan"] = s["may"]["msot"]["tt"] == "da_lam" and not MAQ["msot"]["marker"]
 
 # ------------------------------------------------------------------ 10. 1618 thu lai; mat lien lac giua chung
 tao_may("m9")

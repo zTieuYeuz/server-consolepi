@@ -77,6 +77,16 @@ def loi_khong_cai_duoc(ma, viec):
         return "Agent không có trong danh mục."
     if viec == "cai" and a["khong_tren_pi"] and tren_pi():
         return a["khong_tren_pi"]
+    if ma == "wazuh" and viec == "cai":
+        from consolesystem.core import wazuh as WZ
+        if not WZ.dang_bat():
+            return "Wazuh trên Console chưa bật. Hãy bật ở Hệ thống dịch vụ trước."
+    if ma == "rustdesk" and viec in ("cai", "nang"):
+        from consolesystem.integrations import rustdesk_may_chu as RD
+        try:
+            RD._may_chu()
+        except RuntimeError as e:
+            return str(e)
     return ""
 
 
@@ -347,7 +357,7 @@ def _lam_mot(c, m, ma, viec, nguoi):
         if x["tt"] == "dung":
             return "loi", "%s đã cài nhưng dịch vụ đang dừng. Hãy khởi động dịch vụ trên máy, hoặc gỡ rồi cài lại." % a["ten"]
         return "da_dat", "%s đã cài sẵn (bản %s)." % (a["ten"], x["ban"] or "?")
-    if viec == "go" and x["tt"] == "chua":
+    if viec == "go" and x["tt"] == "chua" and not x["da_quan"]:      # con dau 'da quan' tren may: van chay ps_go de don dau + thu muc sot
         ok, canh = _cap_nhat_sau(mid, ma, "go", ten_ps, "")
         if not ok:
             return "loi", "Máy không có %s nhưng bản ghi ở manager chưa xóa được. %s" % (a["ten"], canh)
@@ -502,7 +512,7 @@ def bat_dau(ma, viec, may_ids, nguoi):
             bo.append({"ten": ten, "ly_do": "Có sẵn, chưa quản: Console không đụng vào."})
         elif viec == "cai" and c and c["tt"] != "chua":
             bo.append({"ten": ten, "ly_do": "Đã cài rồi."})
-        elif viec == "go" and c and c["tt"] == "chua":
+        elif viec == "go" and c and c["tt"] == "chua" and not da_quan(mid, ma, c):       # con trong so / con dau: go do dang, cho go tiep de don
             bo.append({"ten": ten, "ly_do": "Máy không có agent này."})
         else:
             ids.append(mid)
@@ -574,6 +584,9 @@ def bat_dau_thu(ma, may_id, nguoi):
     a = DM.lay(ma)
     if not a:
         return None, "Agent không có trong danh mục."
+    loi = loi_khong_cai_duoc(ma, "nang")
+    if loi:
+        return None, loi
     r = tinh_trang_cd(ma)
     if may_id not in r["may"]:
         return None, "Máy này không có bản mới cần cập nhật (chưa quản, đã mới, hoặc chưa kiểm tra tình trạng)."

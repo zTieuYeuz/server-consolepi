@@ -103,7 +103,9 @@ def test_script_rustdesk_dung_tep_da_kiem_khong_tai_tu_mang(monkeypatch):
 
 def test_cai_wazuh_bi_chan_tren_pi(monkeypatch):
     from consolesystem.features.uem import uem_agent_ql as QL
+    from consolesystem.integrations import rustdesk_may_chu as RD
     monkeypatch.setattr(QL, "tren_pi", lambda: True)
+    monkeypatch.setattr(RD, "_may_chu", lambda *a: {})
     assert "Raspberry Pi" in QL.loi_khong_cai_duoc("wazuh", "cai") and QL.loi_khong_cai_duoc("wazuh", "go") == "" and QL.loi_khong_cai_duoc("rustdesk", "cai") == ""
 
 
@@ -162,3 +164,12 @@ def test_go_wazuh_loi_xoa_manager_thi_giu_ten_agent(tmp_path, monkeypatch):
     assert not ok and QL._doc()["quan"]["mx"]["wazuh"]["ten_agent"] == "MX"     # con ten de thu lai
     monkeypatch.setattr(WZ, "xoa_agent_theo_ten", lambda *a, **k: (True, ""))
     assert QL._cap_nhat_sau("mx", "wazuh", "go", "MX", "")[0] and "wazuh" not in QL._doc()["quan"]["mx"]
+
+
+def test_go_rustdesk_xet_ket_qua_tren_may_khong_tin_ma_thoat():
+    """Thu that 22/12/2026: bo go RustDesk 1.5.0 tra ma 1 du da go sach."""
+    from consolesystem.features.uem import uem_agent_ps as PS
+    s = PS.ps_go("rustdesk", True)
+    assert s.index("--uninstall") < s.index("if ($con)") < s.index("$c = 0\n}") and "vẫn còn trên máy" in s
+    assert "-not $co -and -not $mk" in s and "if ($co) {" in s
+    assert s.count("{") == s.count("}")

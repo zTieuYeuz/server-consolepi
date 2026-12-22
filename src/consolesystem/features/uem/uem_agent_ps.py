@@ -60,7 +60,7 @@ def doc_tham_do(out):
         if p[0] == "MAY" and len(p) >= 2:
             ten = p[1][:64]
         elif p[0] == "AG" and len(p) >= 5 and p[2] in ("chay", "dung", "chua") and p[1] in _MA_BIET:       # may tram la ke xau: khong nhan ma la / vo han muc
-            ag[p[1]] = {"tt": p[2], "ban": p[3][:32], "da_quan": p[4] == "1"}
+            ag[p[1]] = {"tt": p[2], "ban": p[3].strip().lstrip("vV")[:32], "da_quan": p[4] == "1"}
     return ten, ag
 
 
@@ -109,7 +109,7 @@ def _chan_co_san(a, ma, quan, che_do):
             f"$quan = {'$true' if quan else '$false'}\n"
             "if ($co -and -not $mk -and -not $quan) { 'KQ|CO_SAN|Máy đã có agent không do Console cài; Console không đụng vào.'; return }\n"
             + ("if ($co) { 'KQ|DA_CO|Đã cài sẵn.'; return }\n" if che_do == "cai" else "") +
-            ("if (-not $co) { 'KQ|DA_GO|Máy không có agent này.'; return }\n" if che_do == "go" else "") +
+            ("if (-not $co -and -not $mk) { 'KQ|DA_GO|Máy không có agent này.'; return }\n" if che_do == "go" else "") +
             ("if (-not $co) { 'KQ|LOI|Máy chưa cài agent này, không cập nhật được.'; return }\n" if che_do == "nang" else ""))
 
 
@@ -167,13 +167,15 @@ def ps_go(ma, quan):
               f"  Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object {{ $x = Get-ItemProperty $_.PSPath; if ($x.DisplayName -like {_q(a['ten_go'])}) {{ $u = $x.UninstallString }} }} }}\n"
               f"$exe = {_q(a['tep_ban'])}\nif (-not (Test-Path -LiteralPath $exe)) {{ if ($u) {{ $exe = ($u -replace '\"', '') -replace ' --uninstall.*$', '' }} }}\n"
               f"$p = Start-Process -FilePath $exe -ArgumentList {_q(a['tham_so_go'])} -Wait -PassThru -WindowStyle Hidden\n$c = $p.ExitCode\n"
-              f"Get-Service -Name {_q(a['dich_vu'])} -ErrorAction SilentlyContinue | Where-Object {{ $_.Status -eq 'Running' }} | Stop-Service -Force -ErrorAction SilentlyContinue\n"
-              "Start-Sleep 3\n")
+              # bo go RustDesk 1.5.0 tra ma 1 du da go sach (thu that 22/12/2026): xet ket qua tren may, khong tin ma thoat
+              "$con = $true\nfor ($i = 0; $i -lt 20 -and $con; $i++) { Start-Sleep 2\n"
+              f"  $con = [bool]((Get-Service -Name {_q(a['dich_vu'])} -ErrorAction SilentlyContinue) -or (Test-Path -LiteralPath {_q(a['tep_ban'])})) }}\n"
+              "if ($con) { 'KQ|LOI|Đã chạy lệnh gỡ (mã ' + $c + ') nhưng agent vẫn còn trên máy.'; return }\n$c = 0\n")
     don = "".join(
         f"if (Test-Path -LiteralPath {_q(p)}) {{ if ({'$true' if p == a['don_sau_go'][0] and a['loai'] == 'msi' else '$false'}) {{ if (-not (Get-ChildItem -LiteralPath {_q(p)} -Force -Recurse -File -ErrorAction SilentlyContinue)) {{ Remove-Item -LiteralPath {_q(p)} -Recurse -Force -ErrorAction SilentlyContinue }} }} "
         f"else {{ Remove-Item -LiteralPath {_q(p)} -Recurse -Force -ErrorAction SilentlyContinue }} }}\n" for p in a["don_sau_go"])
     return ("$ErrorActionPreference = 'Stop'\n" + _chan_co_san(a, ma, quan, "go") + _khoa_goc() + _dau_ma(ma) +
-            f"$sl = Join-Path {_q(DM.THU_MUC_MAY)} {_q(SAO_LUU + ma)}\nNew-Item -ItemType Directory -Force -Path $sl | Out-Null\n" + sl + go +
+            f"$sl = Join-Path {_q(DM.THU_MUC_MAY)} {_q(SAO_LUU + ma)}\nNew-Item -ItemType Directory -Force -Path $sl | Out-Null\n" + sl + "$c = 0\nif ($co) {\n" + go + "}\n" +
             f"if ({_ps_ok(a)} -contains $c -or $c -eq 1605) {{\n" + don + "  Remove-Item -LiteralPath $dau -Force -ErrorAction SilentlyContinue\n"
             "  if (@(3010, 1641) -contains $c) { 'KQ|OK_KHOI_DONG|' + $c } else { 'KQ|OK|' + $c }\n} else { 'KQ|MSI|' + $c }")
 
