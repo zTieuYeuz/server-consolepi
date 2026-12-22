@@ -1,0 +1,221 @@
+"""2.1.3 Camera (Frigate): moi nguoi chi thay camera duoc tick. Frigate gia o day CU XU NHU BAN GOC: vai la -> vai mac dinh, vai trong -> tu choi. Dung Flask that + kho nguoi dung that."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(GOC, "src"))
+sys.path.insert(0, os.path.dirname(__file__))
+
+from consolesystem.core import frigate as F  # noqa: E402
+from consolesystem.core import nguoidung as ND  # noqa: E402
+from test_v2011_rdp_phien import ENV, app, kho  # noqa: E402,F401
+from test_v2100_wazuh_chuyen_phien import _dn, _dn_mfa  # noqa: E402
+
+HOST = "192.168.1.5"
+
+
+class FrigateGia:
+    """cong: live.streams dat ten luong KHAC ten camera (thuat si them camera cua Frigate lam vay)."""
+
+    def __init__(self):
+        self.cam = {"cong": {"cong_phu"}, "kho": {"kho"}, "sep": {"sep"}}
+        self.vai = {F.VAI_KHONG: ["khong-co-camera"]}
+        self.mac_dinh = F.VAI_KHONG
+        self.dat = []
+        self.chet = self.lo_vai = False
+
+    def goi(self, duong, vai="admin", method="GET", du_lieu=None, han=5):
+        if self.chet:
+            raise OSError("chet")
+        if duong == "/api/config":
+            return {"cameras": {k: {"friendly_name": "Camera " + k, "live": {"streams": {x: x for x in v}}, "ffmpeg": {"inputs": [{"path": "rtsp://10.0.0.9/" + k}]}, "ffmpeg_cmds": ["x"]} for k, v in self.cam.items()},
+                    "go2rtc": {"streams": {x: ["rtsp://10.0.0.9/" + x] for v in self.cam.values() for x in v}}, "auth": {"roles": self.vai}, "proxy": {"auth_secret": "bi-mat"},
+                    "camera_groups": {"chung": {"cameras": ["cong", "sep"]}, "rieng": {"cameras": ["sep"]}}, "mqtt": {"host": "10.0.0.8"}, "ui": {"x": 1}}
+        if duong == "/api/config/set":
+            moi = du_lieu["config_data"]["auth"]["roles"]
+            assert method == "PUT" and all(moi.values())          # vai RONG: Frigate that tu choi ca tep cau hinh
+            self.dat.append(moi)
+            self.vai.update(moi)
+            return {"success": True}
+        assert duong == "/api/profile"
+        r = vai if vai in self.vai or vai == "admin" else self.mac_dinh
+        ds = list(self.cam) if r in ("admin", "viewer") or self.lo_vai else [c for c in self.vai[r] if c in self.cam]
+        return {"role": r, "allowed_cameras": ds}
+
+
+@pytest.fixture
+def fg(tmp_path, monkeypatch):
+    g = FrigateGia()
+    monkeypatch.setattr(F.DD, "THU_MUC_DU_LIEU", str(tmp_path / "fg"))
+    monkeypatch.setattr(F, "dang_bat", lambda: True)
+    monkeypatch.setattr(F, "san_sang", lambda: True)
+    monkeypatch.setattr(F, "_goi", g.goi)
+    g.cat = []
+    monkeypatch.setattr(F, "thu_quyen", lambda: g.cat.append(1))
+    os.makedirs(tmp_path / "fg")
+    F._DA_XAC_NHAN.clear()
+    F._CAU_HINH.update(moc=None, luc=0.0, cam=None)
+    yield g
+    F._DA_XAC_NHAN.clear()
+    F._CAU_HINH.update(moc=None, luc=0.0, cam=None)
+
+
+_STT = iter(range(10**6))
+
+
+def _nhom(cams, muc="toan"):
+    return ND.tao_nhom_vai_tro("Cam %d" % next(_STT), quyen={"camera": muc}, camera=cams)
+
+
+def _hoi(c, uri="/", method="GET"):
+    r = c.get("/_auth-frigate", headers={"Host": HOST, "X-CS-Uri": uri, "X-CS-Method": method}, environ_overrides=ENV)
+    return r.status_code, r.headers.get("X-CS-Fg-Role", "")
+
+
+# ------------------------------------------------------------------------------------------------- ai duoc vao
+def test_chua_dang_nhap_chua_2_lop_khong_quyen_chua_tick(app, kho, fg):
+    assert _hoi(app.test_client()) == (401, "")
+    c, _ = _dn(app, "nv.a", [_nhom(["cong"])], HOST)
+    assert _hoi(c) == (403, "")                                             # chua bat 2 lop
+    c, _ = _dn_mfa(app, "nv.b", [ND.tao_nhom_vai_tro("Khac", quyen={"wazuh": "xem"})], HOST)
+    assert _hoi(c) == (403, "")
+    c, _ = _dn_mfa(app, "nv.c", [_nhom([])], HOST)
+    assert _hoi(c) == (403, "") and not fg.dat                              # khong bao gio day vai rong sang Frigate
+    c, _ = _dn_mfa(app, "nv.d", [_nhom(["da-xoa"])], HOST)
+    assert _hoi(c) == (403, "")                                             # chi tick camera da bi xoa
+
+
+def test_nguoi_xem_dung_vai_rieng_super_admin_dung_admin(app, kho, fg):
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["cong", "da-xoa"])], HOST)
+    ma, vai = _hoi(c)
+    assert ma == 200 and vai == F.ten_vai({"cong"}) and fg.vai[vai] == ["cong"]
+    s, _ = _dn(app, "sep.a", [], HOST, super_admin=True)
+    assert _hoi(s, "/api/config/set", "PUT") == (200, "admin")
+    for u in ("/api/config/save", "/api/config/save?save_option=restart", "//api/config/save", "/api//config/save", "/api/config/%73ave"):
+        assert _hoi(s, u, "POST") == (403, ""), u
+
+
+def test_hop_nhieu_nhom_va_khong_tinh_nhom_da_tat_chuc_nang(app, kho, fg):
+    c, uid = _dn_mfa(app, "nv.a", [_nhom(["cong"]), _nhom(["kho"]), _nhom(["sep"], "khong")], HOST)
+    assert ND.camera_hieu_luc(uid) == {"cong", "kho"}
+    assert _hoi(c)[1] == F.ten_vai({"cong", "kho"}) and _hoi(c, "/api/sep/latest.webp")[0] == 403
+
+
+# ------------------------------------------------------------------------------------------------- Frigate khong nhu mong doi -> dong
+def test_vai_bi_xoa_trong_frigate_thi_dat_lai_con_frigate_khong_nghe_thi_503(app, kho, fg, monkeypatch):
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["cong"])], HOST)
+    vai = _hoi(c)[1]
+    moc = [1]
+    monkeypatch.setattr(F, "_moc", lambda: moc[0])
+    assert _hoi(c)[0] == 200
+    del fg.vai[vai]
+    moc[0] = 2                                                              # Super Admin sua vai trong giao dien Frigate -> tep cau hinh doi
+    assert _hoi(c) == (200, vai) and fg.vai[vai] == ["cong"]
+    fg.lo_vai = True                                                        # Frigate tra NHIEU camera hon tap duoc cap
+    moc[0] = 3
+    assert _hoi(c) == (503, "")
+    fg.lo_vai, fg.chet, moc[0] = False, True, 4
+    assert _hoi(c) == (503, "")
+
+
+def test_mac_dinh_phai_la_vai_khong_co_camera(fg):
+    assert F._an_toan()
+    fg.vai["viewer"] = []
+    fg.mac_dinh = "viewer"
+    assert not F._an_toan()
+    d = F.khoa_cau_hinh()["dat"]
+    assert d["proxy"]["default_role"] == F.VAI_KHONG and d["auth"]["roles"][F.VAI_KHONG]
+    assert "5000" not in str(d) and d["networking"]["listen"]["internal"] == "127.0.0.1:5070"
+
+
+# ------------------------------------------------------------------------------------------------- duong duoc phep
+@pytest.mark.parametrize("uri", ["/", "/?group=x", "/ws", "/assets/index-ab.js", "/locales/vi/common.json", "/api/config", "/api/profile", "/api/stats", "/api/cong/latest.webp?h=1",
+                                 "/live/jsmpeg/cong", "/live/mse/api/ws?src=cong_phu", "/live/mse/api/ws?src=cong", "/api/go2rtc/streams/cong_phu"])
+def test_duong_mo_cho_nguoi_xem(fg, uri):
+    assert F.duong_duoc_phep(uri, "GET", {"cong"})
+
+
+@pytest.mark.parametrize("uri", ["/api/kho/latest.webp", "/live/jsmpeg/kho", "/live/mse/api/ws?src=kho", "/api/go2rtc/streams/kho", "/live/mse/api/ws?src=cong&src=kho", "/live/mse/api/ws?src=kho&x=cong",
+                                 "/live/webrtc/api/ws?src=cong", "/live/mse/api/ws", "/api/go2rtc/streams", "/api/metrics", "/api/events", "/api/review", "/api/logs/frigate", "/api/config/raw", "/api/config/raw_paths",
+                                 "/api/config/set", "/api/restart", "/api/cong/recordings", "/vod/cong/x", "/clips/kho.jpg", "/exports/a.mp4", "/recordings/", "/api/users", "/api/ffprobe?paths=x", "/login",
+                                 "/api/%6bho/latest.webp", "/api/cong/../kho/latest.webp", "/assets/../api/events", "//api/events", "/assets//x", "/api/cong/latest.webp/../../events", "/assets/..\\x", "/api/cong\n/latest.webp", "%", ""])
+def test_duong_chan_voi_nguoi_xem(fg, uri):
+    assert not F.duong_duoc_phep(uri, "GET", {"cong"})
+
+
+def test_nguoi_xem_chi_get(fg):
+    for m in ("POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", ""):
+        assert not F.duong_duoc_phep("/api/config", m, {"cong"})
+
+
+# ------------------------------------------------------------------------------------------------- cau hinh da loc
+def test_cau_hinh_khong_lo_camera_khac(app, kho, fg):
+    assert app.test_client().get("/_frigate-cau-hinh", environ_overrides=ENV).status_code == 401
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["cong"])], HOST)
+    r = c.get("/_frigate-cau-hinh", headers={"Host": HOST}, environ_overrides=ENV)
+    t = r.get_data(as_text=True)
+    assert r.status_code == 200 and list(r.json["cameras"]) == ["cong"] and list(r.json["go2rtc"]["streams"]) == ["cong_phu"] and r.json["camera_groups"] == {"chung": {"cameras": ["cong"]}}
+    assert "sep" not in t and "kho" not in t and "10.0.0." not in t and "bi-mat" not in t and r.json["ui"] == {"x": 1}
+
+
+# ------------------------------------------------------------------------------------------------- thu quyen
+def test_chi_cat_khi_co_nguoi_mat_camera(app, kho, fg):
+    rid = _nhom(["cong", "kho"])
+    _, uid = _dn(app, "nv.a", [rid], HOST)
+    fg.cat.clear()
+    ND.sua_nhom_vai_tro(rid, camera=["cong", "kho", "sep"])
+    ND.sua_nhom_vai_tro(rid, mo_ta="doi mo ta")
+    assert not fg.cat and ND.doc()["nhom_vai_tro"][rid]["camera"] == ["cong", "kho", "sep"]          # them camera / khong gui camera: khong ai bi gian doan, khong mat tick
+    ND.sua_nhom_vai_tro(rid, camera=["cong"])
+    assert len(fg.cat) == 1
+    ND.sua_nhom_vai_tro(rid, quyen={"camera": "khong"})
+    assert len(fg.cat) == 2
+
+
+def test_ma_camera_khong_hop_le(kho, fg):
+    for x in (["a b"], ["../x"], [1], "cong", ["x" * 65], ["a"] * 201):
+        with pytest.raises(ND.LoiNguoiDung):
+            _nhom(x)
+
+
+# ------------------------------------------------------------------------------------------------- trang, menu
+def test_trang_camera(app, kho, fg, monkeypatch):
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["cong"])], HOST)
+    r = c.get("/camera", headers={"Host": HOST}, environ_overrides=ENV)
+    t = r.get_data(as_text=True)
+    assert 'src="https://192.168.1.5:8447/"' in t and r.headers["Content-Security-Policy"].startswith("frame-src https://192.168.1.5:8447;")
+    assert "iframe" not in c.get("/camera", headers={"Host": HOST, "Cf-Ray": "1"}, environ_overrides=ENV).get_data(as_text=True)
+    assert c.post("/he-thong-dich-vu/camera/tat", headers={"Host": HOST}, environ_overrides=ENV).status_code in (302, 400, 403)
+    c2, _ = _dn_mfa(app, "nv.b", [_nhom([])], HOST)
+    assert "Chưa được cấp camera nào" in c2.get("/camera", headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)
+
+
+# ------------------------------------------------------------------------------------------------- nginx, nft, compose
+def test_nginx_conf_nap_duoc_va_khoa_header(tmp_path):
+    ssl = ["ssl_certificate %s/c.pem;" % tmp_path, "ssl_certificate_key %s/k.pem;" % tmp_path]
+    t = F.nginx_conf(ssl, "ab" * 32)
+    for x in ('proxy_set_header Cookie "";', 'proxy_set_header Authorization "";', "proxy_set_header X-CS-Role $cs_fg_vai;", "auth_request /_cs_fg_auth;"):
+        assert t.count(x) == (3 if "auth_request" in x else 2), x
+    with pytest.raises(ValueError):
+        F.nginx_conf(["ssl_x a; } server {"], "ab" * 32)
+    if not shutil.which("nginx"):
+        pytest.skip("khong co nginx")
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(tmp_path / "k.pem"), "-out", str(tmp_path / "c.pem"), "-days", "1", "-subj", "/CN=x"], check=True, capture_output=True)
+    (tmp_path / "n.conf").write_text("pid %s/p; error_log %s/e;\nevents {}\nhttp {\nmap $http_upgrade $connection_upgrade { default upgrade; '' close; }\nmap $http_origin $cs_origin_host { default ''; }\n%s\n}" % (tmp_path, tmp_path, t))
+    r = subprocess.run(["nginx", "-t", "-c", str(tmp_path / "n.conf")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+def test_nft_va_compose():
+    t = F.nft_luat(33, resolvers=["127.0.0.53"])
+    assert 'iifname != "lo"' in t and "tcp dport 8447 accept" in t and "5070" in t and "skuid != { 0, 33 }" in t
+    with pytest.raises(ValueError):
+        F.nft_luat("x")
+    c = F.compose()
+    assert "docker.sock" not in c and "privileged: true" not in c and 'restart: "no"' in c and "cap_drop: [ALL]" in c and "@sha256:" in F.ANH
+    assert re.search(r"5070/api/version", c)

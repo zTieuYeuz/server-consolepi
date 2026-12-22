@@ -22,6 +22,7 @@ TIEN_TO = {
     "/settings/rotate": SUPER, "/settings/regen-term-pass": SUPER, "/nguoi-dung": SUPER, "/quan-ly-nguoi-dung": SUPER, "/terminal": SUPER, "/api/send-keys": SUPER,
     "/power": SUPER, "/term-local": SUPER, "/term-ssh": SUPER, "/settings/giam-sat": SUPER, "/he-thong-dich-vu": SUPER,    # bat/tat Giam sat: chi Super Admin
     "/wazuh": "wazuh", "/wazuh-vao": "wazuh",    # /wazuh-vao = trang khung (menu); duong /wazuh/ do nginx xu ly (auth_request /_auth-wazuh)
+    "/camera": "camera",                          # trang khung; hinh di qua nguon rieng cong 8447 (nginx auth_request /_auth-frigate)
     "/giam-sat": "giam-sat",                                                                   # chuyen sang cong Giam sat (nguoi duoc tick)
     # Hai duong DAN VAO SHELL ROOT / LO BI MAT cua Pi kieu "Toan quyen gom xoa" khong duoc phep mo qua chuc nang thuong (leo thang): 2.0.9 cung chan (PHA_HUY)
     "/commands/send": SUPER,                    # gui thu vien lenh vao terminal MAY NAY (tmux consolepi-local = shell root cua Pi)

@@ -8,6 +8,7 @@ from flask import jsonify, redirect, request
 
 from consolesystem.core import chongdoan as CD
 from consolesystem.core import duongdan as DD
+from consolesystem.core import frigate as FG
 from consolesystem.core import nguoidung as ND
 from consolesystem.core import phien_co_chu as PV
 from consolesystem.features.rbac import khung as KHUNG
@@ -37,6 +38,7 @@ HIEN_THI = {
     "nhat-ky": ("Nhật ký", "Khác", None, ""),
     "cai-dat-chung": ("Cài đặt chung", "Khác", None, ""),
     "wazuh": ("Wazuh (an ninh/SIEM)", "Khác", None, "Xem cảnh báo, FIM, lỗ hổng của máy trạm. “Toàn quyền” = quản trị Wazuh (xóa agent, chạy lệnh trên agent): ngang quyền quản trị. Không có trong nhóm tạo sẵn; phải tick riêng; người không phải Super Admin phải bật 2 lớp."),
+    "camera": ("Camera (Frigate)", "Khác", None, "Chỉ xem trực tiếp các camera được tick bên dưới. Thêm hoặc sửa camera: chỉ Super Admin. Cần xác thực hai lớp."),
     "giam-sat": ("Giám sát (Uptime Kuma)", "Khác", None, "Vào là toàn quyền trong Uptime Kuma: thêm/xóa giám sát và xem khóa gửi cảnh báo (Telegram, email...). Không có trong nhóm tạo sẵn, kể cả Quản trị; phải tick riêng."),
 }
 HIEN_THI_TUY_CHON = {"thiet-bi-mang.serial": ("Gồm cổng console (serial)", "thiet-bi-mang",
@@ -114,7 +116,8 @@ def _danh_muc():
             e["ghi_chu"] = gc
         cn.append(e)
     tc = [{"id": i, "ten": HIEN_THI_TUY_CHON[i][0], "thuoc": HIEN_THI_TUY_CHON[i][1], "mac_dinh": False, "canh_bao": HIEN_THI_TUY_CHON[i][2]} for i in ND.TUY_CHON]
-    return {"chuc_nang": cn, "tuy_chon": tc, "co_dinh_super_admin": CO_DINH_SUPER_ADMIN}
+    cam, _ = FG.camera_da_biet()
+    return {"chuc_nang": cn, "tuy_chon": tc, "co_dinh_super_admin": CO_DINH_SUPER_ADMIN, "camera": cam}
 
 
 def _dong_phien(uid, ten):
@@ -189,7 +192,7 @@ def register_quanly(app):
             return _loi("Không có người dùng này.", 404)
         q, nguon = ND.quyen_hieu_luc(uid, d)
         return jsonify({"ok": True, "super_admin": u["super_admin"], "quyen": {cn: {"muc": m, "nguon": nguon.get(cn, "")} for cn, m in q.items()},
-                        "tuy_chon": {k: bool(ND.tuy_chon_hieu_luc(uid, d).get(k)) for k in ND.TUY_CHON}})
+                        "tuy_chon": {k: bool(ND.tuy_chon_hieu_luc(uid, d).get(k)) for k in ND.TUY_CHON}, "camera": sorted(ND.camera_hieu_luc(uid, d))})
 
     @app.route(R + "/api/users/<uid>/<hanh_dong>", methods=["POST"])
     def ql_api_user_hanh_dong(uid, hanh_dong):
@@ -299,11 +302,11 @@ def register_quanly(app):
         if request.method == "GET":
             d = ND.doc()
             return jsonify({"ok": True, "nhom": [{"rid": r, "ten": x["ten"], "mo_ta": x["mo_ta"], "tao_san": x.get("tao_san") or "", "quyen": dict(x["quyen"]),
-                                                  "tuy_chon": {k: bool(x.get("tuy_chon", {}).get(k)) for k in ND.TUY_CHON}}
+                                                  "tuy_chon": {k: bool(x.get("tuy_chon", {}).get(k)) for k in ND.TUY_CHON}, "camera": list(x.get("camera") or [])}
                                                  for r, x in sorted(d["nhom_vai_tro"].items(), key=lambda kv: (not kv[1].get("tao_san"), kv[1]["ten"].casefold()))]})
         b = _body()
         try:
-            rid = ND.tao_nhom_vai_tro(str(b.get("ten") or ""), b.get("mo_ta", ""), b.get("quyen"), b.get("tuy_chon"))
+            rid = ND.tao_nhom_vai_tro(str(b.get("ten") or ""), b.get("mo_ta", ""), b.get("quyen"), b.get("tuy_chon"), b.get("camera"))
         except ND.LoiNguoiDung as ex:
             return _loi(str(ex), _ma_loi(ex))
         _ghi("Quản lý người dùng: tạo nhóm vai trò", str(b.get("ten"))[:64])
@@ -321,7 +324,7 @@ def register_quanly(app):
         b = _body()
         try:
             if hanh_dong == "luu":
-                ND.sua_nhom_vai_tro(rid, ten=b.get("ten"), mo_ta=b.get("mo_ta"), quyen=b.get("quyen"), tuy_chon=b.get("tuy_chon"))
+                ND.sua_nhom_vai_tro(rid, ten=b.get("ten"), mo_ta=b.get("mo_ta"), quyen=b.get("quyen"), tuy_chon=b.get("tuy_chon"), camera=b.get("camera"))
             elif hanh_dong == "xoa":
                 ND.xoa_nhom_vai_tro(rid)
             else:

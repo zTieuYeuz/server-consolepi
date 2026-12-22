@@ -32,10 +32,10 @@ THU_TU = {m: i for i, m in enumerate(MUC)}
 CHUC_NANG = {
     "thiet-bi-mang": 2, "may-tram": 3, "ag-winget": 3, "ag-kho": 3, "ag-kichban": 3, "ag-dot": 3, "ag-lichsu": 3, "ho-tro-tu-xa": 2, "cau-hinh-profile": 2,
     "uem-quan-tri": 2, "ag-capnhatwin": 2, "cong-cu-mang": 2, "cai-windows": 2, "cai-phan-mem-lan": 2, "kho-luu-tru": 2, "ket-noi-console": 2, "nhat-ky": 3, "cai-dat-chung": 3,
-    "giam-sat": 2, "wazuh": 3,
+    "giam-sat": 2, "wazuh": 3, "camera": 2,
 }
 # Chuc nang KHONG vao nhom tao san ("Van hanh") ke ca Quan tri: phai duoc Super Admin tick tung nhom (Giam sat = Uptime Kuma, vao la toan quyen, giu ca khoa gui canh bao)
-KHONG_MAC_DINH = ("ag-capnhatwin", "giam-sat", "wazuh")
+KHONG_MAC_DINH = ("ag-capnhatwin", "giam-sat", "wazuh", "camera")
 TUY_CHON = ("thiet-bi-mang.serial", "thiet-bi-mang.remote-file", "thiet-bi-mang.serial-may-khach")       # o tick trong nhom vai tro (mac dinh TAT): "Gom cong console (serial)"
 LOAI = ("local", "linux", "azure")
 MAU_TEN = re.compile(r"[a-z0-9._@-]{3,64}")                      # tai khoan local (do Console tao)
@@ -110,6 +110,7 @@ def _sua(fn):
     """Doc-sua-ghi nguyen tu duoi khoa. fn(d) sua d tai cho, co the tra gia tri. Kho hong -> LoiNguoiDung (khong de de len)."""
     from consolesystem.core import giamsat as GS         # tre: giamsat khong duoc keo vong import
     from consolesystem.core import wazuh as WZ
+    from consolesystem.core import frigate as FG
     with _KHOA:
         d, hong = _doc_tho()
         if hong:
@@ -124,6 +125,11 @@ def _sua(fn):
         except Exception:
             truoc_wz = None
             WZ.thu_quyen()
+        try:
+            truoc_fg = FG.nguoi_vao_duoc(d) if FG.dang_bat() else None
+        except Exception:
+            truoc_fg = None
+            FG.thu_quyen()
         kq = fn(d)
         if not _hop_le(d):
             raise LoiNguoiDung("Dữ liệu người dùng không hợp lệ.")
@@ -134,6 +140,11 @@ def _sua(fn):
                 WZ.sau_khi_doi_nguoi_dung(truoc_wz, WZ.nguoi_vao_duoc(d))
             except Exception:
                 WZ.thu_quyen()
+        if truoc_fg is not None:
+            try:
+                FG.sau_khi_doi_nguoi_dung(truoc_fg, FG.nguoi_vao_duoc(d))
+            except Exception:
+                FG.thu_quyen()
         if truoc is not None:
             try:
                 GS.sau_khi_doi_nguoi_dung(truoc, GS.nguoi_vao_duoc(d))     # thu quyen/khoa/xoa/doi mat khau -> khoi dong lai Kuma (cat socket dang mo)
@@ -195,6 +206,16 @@ def _chuan_tuy_chon(tc):
     return kq
 
 
+def _chuan_camera(ds):
+    """Danh sach ma camera Frigate duoc xem (nhom vai tro). Chi kiem dang ten; camera khong con trong Frigate thi khong mo duoc gi."""
+    from consolesystem.core import frigate as FG
+    if ds is None:
+        return []
+    if not isinstance(ds, list) or len(ds) > FG.CAM_TOI_DA or not all(isinstance(c, str) and FG.MAU_CAM.fullmatch(c) for c in ds):
+        raise LoiNguoiDung("Danh sách camera không hợp lệ.")
+    return sorted(set(ds))
+
+
 def quyen_mau(loai):
     """Noi dung hai nhom tao san (thiet ke muc 3.2). 'vanhanh' = moi chuc nang toan; 'chixem' = chuc nang 3 muc 'xem', 2 muc 'khong'."""
     if loai == "vanhanh":
@@ -219,20 +240,21 @@ def khoi_tao_mac_dinh():
     return _sua(f)
 
 
-def tao_nhom_vai_tro(ten, mo_ta="", quyen=None, tuy_chon=None):
+def tao_nhom_vai_tro(ten, mo_ta="", quyen=None, tuy_chon=None, camera=None):
     ten = _ten_nhom(ten)
     q = _chuan_quyen(quyen)
     tc = _chuan_tuy_chon(tuy_chon)
+    cam = _chuan_camera(camera)
 
     def f(d):
         _khong_trung_ten(d["nhom_vai_tro"], ten, "nhóm vai trò")
         rid = _id()
-        d["nhom_vai_tro"][rid] = {"ten": ten, "mo_ta": str(mo_ta or "")[:200], "tao_san": False, "quyen": q, "tuy_chon": tc}
+        d["nhom_vai_tro"][rid] = {"ten": ten, "mo_ta": str(mo_ta or "")[:200], "tao_san": False, "quyen": q, "tuy_chon": tc, "camera": cam}
         return rid
     return _sua(f)
 
 
-def sua_nhom_vai_tro(rid, ten=None, mo_ta=None, quyen=None, tuy_chon=None):
+def sua_nhom_vai_tro(rid, ten=None, mo_ta=None, quyen=None, tuy_chon=None, camera=None):
     def f(d):
         g = d["nhom_vai_tro"].get(rid)
         if not g:
@@ -247,6 +269,8 @@ def sua_nhom_vai_tro(rid, ten=None, mo_ta=None, quyen=None, tuy_chon=None):
             g["quyen"] = _chuan_quyen(quyen)
         if tuy_chon is not None:
             g["tuy_chon"] = _chuan_tuy_chon(tuy_chon)
+        if camera is not None:
+            g["camera"] = _chuan_camera(camera)
     _sua(f)
 
 
@@ -560,6 +584,16 @@ def tuy_chon_hieu_luc(uid, d=None):
     if u["super_admin"]:
         return {k: True for k in TUY_CHON}
     return tuy_chon_tu_nhom(_rids_cua_user(d, uid, u), d)
+
+
+def camera_hieu_luc(uid, d=None):
+    """Tap ma camera da tick, HOP cua moi nhom vai tro CO bat chuc nang camera. Khong dung cho Super Admin (thay moi camera). User chan/khong co: rong."""
+    d = d or doc()
+    u = d["nguoi_dung"].get(uid)
+    if not u or u["trang_thai"] != "hoat_dong":
+        return set()
+    nhom = [d["nhom_vai_tro"].get(r) or {} for r in _rids_cua_user(d, uid, u)]
+    return {c for g in nhom if (g.get("quyen") or {}).get("camera") == "toan" for c in g.get("camera") or ()}
 
 
 def muc_quyen(uid, chuc_nang):

@@ -1055,7 +1055,7 @@ TEN_COOKIE_CHUYEN = "__Host-cs-wz"      # = core/wazuh_phien.TEN_COOKIE
 COOKIE_WAZUH = ("security_authentication", "wz-token", "wz-user", "wz-api")      # DA XAC NHAN bang Chromium that (5.0.0): thieu wz-token/wz-user -> moi goi API Wazuh 401
 
 
-def url_khung(host_console, la_cloudflare=False):
+def url_khung(host_console, la_cloudflare=False, cong=None):
     """Dia chi nguon Wazuh de nhung trong khung (Console goi). Co ten phu va khach den qua Cloudflare -> (https://<ten phu>, True: dung chuyen phien); khong thi (https://<cung host>:CONG_WAZUH_WEB, False)."""
     from urllib.parse import urlsplit
     tp, _ = doc_ten_phu()
@@ -1067,7 +1067,7 @@ def url_khung(host_console, la_cloudflare=False):
         h = ""
     if not re.fullmatch(r"[A-Za-z0-9.:-]{1,253}", h):
         h = "localhost"
-    return "https://%s:%d" % (("[%s]" % h) if ":" in h else h, CONG_WAZUH_WEB), False
+    return "https://%s:%d" % (("[%s]" % h) if ":" in h else h, cong or CONG_WAZUH_WEB), False
 
 
 # ------------------------------------------------------------------------------------------------- lenh cai agent
@@ -1216,8 +1216,8 @@ def docker_chay():
 HOOK_RDP_GUACD = None
 
 
-def _buoc_bat():
-    """Danh sach (nhan, ham -> (ok, loi)). THU TU quan trong: daemon.json TRUOC khi cai Docker; nft + slice TRUOC khi chay container; nginx SAU CUNG (sau khi dashboard khoe)."""
+def buoc_docker(ten="Wazuh"):
+    """4 buoc dau dung chung cho moi dich vu chay Docker (Wazuh, Frigate): cau hinh Docker khong dung tuong lua, cai Docker + compose, kiem lai, chuyen RDP sang mang host."""
     def daemon():
         os.makedirs(os.path.dirname(FILE_DOCKER_JSON), exist_ok=True)
         try:
@@ -1240,7 +1240,7 @@ def _buoc_bat():
         if not docker_chay():
             return True, ""
         ok, ly = docker_khong_dung_tuong_lua()
-        return (True, "") if ok else (False, ly + " Đã ghi cấu hình tắt iptables vào %s; hãy KHỞI ĐỘNG LẠI MÁY (khởi động lại Docker không đủ: luật tường lửa DOCKER cũ vẫn còn), rồi bật lại Wazuh; RDP (cs-guacd) tự lên lại." % FILE_DOCKER_JSON)
+        return (True, "") if ok else (False, ly + " Đã ghi cấu hình tắt iptables vào %s; hãy KHỞI ĐỘNG LẠI MÁY (khởi động lại Docker không đủ: luật tường lửa DOCKER cũ vẫn còn), rồi bật lại %s; RDP (cs-guacd) tự lên lại." % (FILE_DOCKER_JSON, ten))
 
     def rdp_guacd():          # RDP (cs-guacd kieu cau mang + -p) hong khi Docker khong con cau mang: tao lai kieu host (mot ham dung chung o rdp.py)
         if not docker_chay():
@@ -1264,6 +1264,11 @@ def _buoc_bat():
         r = _chay(["apt-get", "install", "-y", "--no-install-recommends"] + goi, timeout=1800, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
         return r.returncode == 0, (r.stderr or r.stdout)[-300:]
 
+    return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Kiểm Docker không dùng tường lửa", docker_an_toan), ("Chuyển RDP (guacd) sang mạng host", rdp_guacd)]
+
+
+def _buoc_bat():
+    """Danh sach (nhan, ham -> (ok, loi)). THU TU quan trong: daemon.json TRUOC khi cai Docker; nft + slice TRUOC khi chay container; nginx SAU CUNG (sau khi dashboard khoe)."""
     def cau_hinh_may():
         ghi_nguyen_tu(FILE_SYSCTL, b"vm.max_map_count=262144\n", 0o644)
         ghi_nguyen_tu(DICH_VU_SLICE_FILE, slice_unit(_meminfo()).encode(), 0o644)
@@ -1333,7 +1338,7 @@ def _buoc_bat():
         from consolesystem.core import wazuh_syslog as SL
         return SL.bat_bo_nhan()
 
-    return [("Ghi cấu hình Docker (không đụng tường lửa)", daemon), ("Cài Docker", cai_docker), ("Kiểm Docker không dùng tường lửa", docker_an_toan), ("Chuyển RDP (guacd) sang mạng host", rdp_guacd), ("Cấu hình máy (sysctl, slice)", cau_hinh_may),
+    return buoc_docker() + [("Cấu hình máy (sysctl, slice)", cau_hinh_may),
             ("Nạp luật tường lửa riêng của Wazuh", tuong_lua), ("Tạo thư mục, mật khẩu, compose", thu_muc_va_bi_mat), ("Tải ảnh Wazuh (vài GB)", keo_anh),
             ("Sinh chứng chỉ", chung_chi), ("Khởi động Wazuh", chay), ("Đăng nhập một lần (Console ↔ Wazuh)", dang_nhap), ("Chờ Wazuh khỏe", cho_khoe),
             ("Bộ nhận syslog (nếu đã bật)", syslog_cu)]
@@ -1461,7 +1466,7 @@ def bat():
     if ly:
         return False, " ".join(ly)
     if _KHOA_JOB.locked():
-        return False, "Đang bật Wazuh, xem tiến độ bên dưới."
+        return False, "Đang có việc khác chạy (bật hoặc cập nhật dịch vụ): đợi xong rồi thử lại."
     ok, tb = doi_so_nhom_netdev()
     if not ok:
         return False, tb

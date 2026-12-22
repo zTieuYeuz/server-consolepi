@@ -164,7 +164,8 @@ try:
     from consolesystem.core import web_tls as _web_tls
     from consolesystem.core import giamsat as _giamsat    # 2.0.16: Giam sat dang bat -> dung lai nginx (conf nhung trong trang chinh) sau web_tls
     from consolesystem.core import wazuh as _wazuh        # 2.1.0
-    _th.Thread(target=lambda: (_web_tls.khoi_dong(), _giamsat.khoi_dong(), _wazuh.khoi_dong()), daemon=True).start()
+    from consolesystem.core import frigate as _frigate    # 2.1.3
+    _th.Thread(target=lambda: (_web_tls.khoi_dong(), _giamsat.khoi_dong(), _wazuh.khoi_dong(), _frigate.khoi_dong()), daemon=True).start()
 except Exception as _loi:
     _bo_qua(_loi)
 

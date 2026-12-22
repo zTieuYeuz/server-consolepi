@@ -37,6 +37,8 @@ done
 # the may co dung cho viec khac). Khong lam viec nay thi nginx van chay va
 # proxy toi mot backend Flask GIO DA BI XOA, hien loi 502 kho hieu thay vi
 # don gian la khong con Console Pi nua.
+# Camera (2.1.3): dung container, go luat tuong lua + nginx (KHONG xoa du lieu)
+[[ -f "$(dirname "$(readlink -f "$0")")/tools/go-frigate.sh" ]] && bash "$(dirname "$(readlink -f "$0")")/tools/go-frigate.sh" || true
 if [[ -f /etc/nginx/sites-enabled/console-pi.conf || -f /etc/nginx/sites-available/console-pi.conf ]]; then
     rm -f /etc/nginx/sites-enabled/console-pi.conf /etc/nginx/sites-available/console-pi.conf
     rm -f /etc/nginx/conf.d/console-pi-giamsat.conf /etc/nginx/console-pi-giamsat/giamsat.conf; rmdir /etc/nginx/console-pi-giamsat 2>/dev/null || true   # Giam sat (2.0.16)

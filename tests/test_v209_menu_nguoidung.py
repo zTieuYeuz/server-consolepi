@@ -84,7 +84,7 @@ def test_icon_va_nav_goc_khong_bi_doi(app):
 
     def muc(nav):
         return {c[0] for m in nav if m[0] == "nhom" for c in m[3]}
-    tat_ca = muc(L.NAV_ITEMS) - {"/giam-sat", "/wazuh-vao"}      # muc Giam sat / Wazuh chi hien khi dich vu dang bat
+    tat_ca = muc(L.NAV_ITEMS) - {"/giam-sat", "/wazuh-vao", "/camera"}      # muc Giam sat / Wazuh / Camera chi hien khi dich vu dang bat
     assert "/quan-ly-nguoi-dung/users" not in muc(L._nav_cho(None)) and "/quan-ly-nguoi-dung/users" not in muc(L._nav_cho(PQ.NguCanh()))        # khong quyen: khong thay
     assert muc(L._nav_cho(PQ.NguCanh(True))) == tat_ca                                                              # Super Admin thay het
     vh = muc(L._nav_cho(PQ.NguCanh(False, ND.quyen_mau("vanhanh"))))

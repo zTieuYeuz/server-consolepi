@@ -25,7 +25,7 @@ from ui.gioithieu import DUONG_CONG_KHAI as _LOGO
 from ui import duongdan as _DD
 from consolesystem.core import token_tai as _TT
 # Logo/favicon cong khai: trang dang nhap phai hien duoc logo truoc khi dang nhap
-PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat", "/_auth-wazuh", "/_auth-wazuh-doi"} | _LOGO
+PUBLIC_PATHS = {"/login", "/login/mfa", "/vkeyboard.js", "/dashboard.js", "/healthz", "/_auth", "/_auth-giamsat", "/_auth-wazuh", "/_auth-wazuh-doi", "/_auth-frigate", "/_frigate-cau-hinh"} | _LOGO
 
 SECRET_FILE = _DD.FILE_FLASK_SECRET
 
@@ -214,7 +214,8 @@ def _tinh_nguoi_hien_tai():
     return _nguoi_tu_phien(ten, session.get("uid"), session.get("ver"), session.get("mfa_ok"))
 
 
-THONG_BAO_LOGIN = {"wazuh-xong": "Wazuh đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Wazuh trong menu."}
+THONG_BAO_LOGIN = {"wazuh-xong": "Wazuh đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Wazuh trong menu.",
+                   "camera-xong": "Camera đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Camera trong menu."}
 
 
 def ket_thuc_phien(ly_do):
@@ -884,6 +885,40 @@ def register_auth(app):
             print("[wazuh] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
             return "", 403
         return "", ma, ({"X-CS-Wazuh-User": ten, "X-CS-Wazuh-Roles": vt} if ma == 200 else {})
+
+    @app.route("/_auth-frigate")
+    def nginx_auth_frigate():
+        """nginx (nguon Camera, cong 8447) hoi truoc MOI request, kem duong dan goc: 200 + X-CS-Fg-User/Role, 401, 403, 503. Loi bat ky -> 403 (fail-closed)."""
+        from consolesystem.core import frigate as _fg
+        if session.get("user") and _qua_han_nhan_roi():
+            return "", 401
+        try:
+            ma, ten, vai = _fg.quyet_dinh_cong(nguoi_hien_tai(), request.headers.get("X-CS-Uri", "%"), request.headers.get("X-CS-Method", ""))
+        except (OSError, ValueError):          # Frigate dang khoi dong lai / khong tra loi
+            return "", 503
+        except Exception as e:        # noqa: BLE001 - kho nguoi dung hong: khong bao gio mo cong
+            print("[camera] loi xac dinh quyen: %s" % type(e).__name__, flush=True)
+            return "", 403
+        return "", ma, ({"X-CS-Fg-User": ten, "X-CS-Fg-Role": vai} if ma == 200 else {})
+
+    @app.route("/_frigate-cau-hinh")
+    def frigate_cau_hinh():
+        """nginx chuyen /api/config cua Frigate vao day: tra cau hinh da bo moi camera nguoi nay khong duoc cap. Tu kiem lai phien + quyen (goi thang vao Console cung khong lo gi hon)."""
+        from flask import jsonify
+
+        from consolesystem.core import frigate as _fg
+        if session.get("user") and _qua_han_nhan_roi():
+            return "", 401
+        try:
+            ma, _, cams = _fg.camera_cho(nguoi_hien_tai())
+            if ma != 200:
+                return "", ma
+            return jsonify(_fg.cau_hinh_da_loc(cams))
+        except (OSError, ValueError):
+            return "", 503
+        except Exception as e:        # noqa: BLE001
+            print("[camera] loi loc cau hinh: %s" % type(e).__name__, flush=True)
+            return "", 403
 
     @app.route("/_auth-wazuh-doi")
     def nginx_auth_wazuh_doi():

@@ -98,7 +98,7 @@ rm -f "$SMB_MOI"
 
 # 1.9.5: cong cu .sh cua ui nam o /opt/console-pi/tools (ui nhac "sudo bash /opt/console-pi/tools/cai-winrm.sh")
 mkdir -p "$DST/tools"
-for f in "$SRC"/tools/cai-*.sh "$SRC"/tools/go-wazuh.sh; do [ -f "$f" ] && install -m 755 "$f" "$DST/tools/$(basename "$f")"; done
+for f in "$SRC"/tools/cai-*.sh "$SRC"/tools/go-*.sh; do [ -f "$f" ] && install -m 755 "$f" "$DST/tools/$(basename "$f")"; done
 # Ban va Uptime Kuma (Giam sat): cai-uptime-kuma.sh doc tu tools/kuma-ban-va/ canh no
 [ -d "$SRC/tools/kuma-ban-va" ] && { rm -rf "$DST/tools/kuma-ban-va"; cp -r "$SRC/tools/kuma-ban-va" "$DST/tools/kuma-ban-va"; }
 # Dieu khien tu xa (VNC) cua Quan ly may tram can duong /uem-vnc-ws/ trong nginx (tu them neu thieu, loi thi tra ban cu)

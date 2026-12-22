@@ -1,8 +1,10 @@
 /	GET	home
 /_auth	GET	nginx_auth_check
+/_auth-frigate	GET	nginx_auth_frigate
 /_auth-giamsat	GET	nginx_auth_giamsat
 /_auth-wazuh	GET	nginx_auth_wazuh
 /_auth-wazuh-doi	GET	nginx_auth_wazuh_doi
+/_frigate-cau-hinh	GET	frigate_cau_hinh
 /api/send-keys	POST	api_send_keys
 /api/status	GET	api_status
 /api/suckhoe	GET	api_suc_khoe
@@ -20,6 +22,7 @@
 /bt-unpair	POST	bt_unpair_route
 /cai-ca	GET	cai_ca_trang
 /cai-ca/ca.crt	GET	cai_ca_tai
+/camera	GET	camera_vao
 /cap-nhat	GET	trang_cap_nhat
 /cap-nhat/bat-dau	POST	cap_nhat_bat_dau
 /cap-nhat/cai-dat	POST	cap_nhat_cai_dat
@@ -179,6 +182,8 @@
 /gopy	GET	gopy_trang
 /gopy	POST	gopy_gui
 /he-thong-dich-vu	GET	giam_sat_trang
+/he-thong-dich-vu/camera/bat	POST	camera_bat
+/he-thong-dich-vu/camera/tat	POST	camera_tat
 /he-thong-dich-vu/giam-sat/bat	POST	giam_sat_bat
 /he-thong-dich-vu/giam-sat/tat	POST	giam_sat_tat
 /he-thong-dich-vu/wazuh/bat	POST	wazuh_bat

@@ -104,19 +104,22 @@ def bat():
 
 
 def dang_xuat_sau_bat():
-    """Phien vua bam 'Bat Wazuh': viec nen xong va tot -> dang xuat kem thong bao; con chay -> None; loi -> bo dau (trang hien loi nhu cu)."""
-    if not session.get("wz_cho_bat"):
-        return None
-    td = WZ.doc_tien_do()
-    if not td.get("xong", True):
-        return None
-    if not (td.get("ok", True) and WZ.dang_bat()):
-        session.pop("wz_cho_bat", None)
-        return None
-    if request.headers.get("X-CS-Nav"):          # chuyen trang bang fetch: tra loi de trinh duyet tai ca trang, neu khong thong bao bi mat
-        return make_response("", 409)
-    from consolesystem.web import auth as _auth
-    return _auth.ket_thuc_phien("wazuh-xong")
+    """Phien vua bam bat Wazuh/Camera: viec nen xong va tot -> dang xuat kem thong bao; con chay -> None; loi -> bo dau (trang hien loi nhu cu)."""
+    from consolesystem.core import frigate as FG
+    for khoa, dv, ly_do in (("wz_cho_bat", WZ, "wazuh-xong"), ("fg_cho_bat", FG, "camera-xong")):
+        if not session.get(khoa):
+            continue
+        td = dv.doc_tien_do()
+        if not td.get("xong", True):
+            continue
+        if not (td.get("ok", True) and dv.dang_bat()):
+            session.pop(khoa, None)
+            continue
+        if request.headers.get("X-CS-Nav"):          # chuyen trang bang fetch: tra loi de trinh duyet tai ca trang, neu khong thong bao bi mat
+            return make_response("", 409)
+        from consolesystem.web import auth as _auth
+        return _auth.ket_thuc_phien(ly_do)
+    return None
 
 
 def tat():
@@ -187,7 +190,12 @@ def _khung(origin, chuyen):
         if ma is None:
             return None
         src = origin + "/_cs/chuyen?ma=" + ma
-    r = make_response(render_page('<div class="gs-khung"><iframe src="%s" title="Wazuh" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe></div>' % _E(src), active="/wazuh-vao", title="Wazuh", extra_css=_CSS, an_tieu_de=True))
+    return khung_nguon_rieng(origin, src, "/wazuh-vao", "Wazuh")
+
+
+def khung_nguon_rieng(origin, src, muc, ten):
+    """Trang Console co khung tro nguon rieng (cong khac); CSP frame-src CHI cho dung nguon do."""
+    r = make_response(render_page('<div class="gs-khung"><iframe src="%s" title="%s" allowfullscreen referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe></div>' % (_E(src), _E(ten)), active=muc, title=ten, extra_css=_CSS, an_tieu_de=True))
     r.headers["Content-Security-Policy"] = "frame-src %s; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" % origin
     r.headers["Cache-Control"] = "no-store"          # ma chuyen phien nam trong HTML: Back khong duoc dung lai ma cu
     return r

@@ -45,7 +45,7 @@ def test_tai_khoan_cuu_ho_va_man_hinh_cuc_bo(tmp_path, monkeypatch):
 def test_cong_khai_khong_leo_thang():
     from consolesystem.core import rbac as RB
     assert set(RB.CONG_KHAI) == {"/login", "/healthz", "/_auth", "/vkeyboard.js", "/dashboard.js", "/favicon.ico", "/static", "/thuong-hieu",
-                                 "/deployos/pxeboot", "/api/tiendo/batdau", "/api/tiendo/buoc", "/api/tiendo/domain", "/api/tiendo/ketthuc", "/logout", "/tk/tai", "/uem/agent", "/uem/novnc", "/_auth-giamsat", "/_auth-wazuh", "/_auth-wazuh-doi"}, "them loi vao cong khai phai la quyet dinh co chu y"
+                                 "/deployos/pxeboot", "/api/tiendo/batdau", "/api/tiendo/buoc", "/api/tiendo/domain", "/api/tiendo/ketthuc", "/logout", "/tk/tai", "/uem/agent", "/uem/novnc", "/_auth-giamsat", "/_auth-wazuh", "/_auth-wazuh-doi", "/_auth-frigate", "/_frigate-cau-hinh"}, "them loi vao cong khai phai la quyet dinh co chu y"
     for p in ("/uem/agent/nhip", "/uem/agent/cai/abc.ps1", "/api/tiendo/domain", "/deployos/pxeboot/x"):
         assert RB.la_cong_khai(p)
     # lan can KHONG duoc ke thua: cac trang quan tri cung tien to gan giong phai van la dich vu co kiem quyen
