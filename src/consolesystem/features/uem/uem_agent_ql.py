@@ -440,7 +440,8 @@ def _lam_mot(c, m, ma, viec, nguoi):
         if x["tt"] == "chua":
             return "loi", "Máy chưa cài %s, không cập nhật được." % a["ten"]
         if not DM.cu_hon(x["ban"], a["ban"]):
-            return "da_dat", "%s đã là bản mới nhất (%s)." % (a["ten"], x["ban"] or a["ban"])
+            tb = "%s đã là bản mới nhất (%s)." % (a["ten"], x["ban"] or a["ban"])
+            return _sau_khi_cai_zabbix(mid, "da_dat", tb) if ma == "zabbix" else ("da_dat", tb)          # nang hong roi thu lai: van phai thay so lieu, khong che loi
     if viec == "go":
         out, err = _chay(mid, PS.ps_go(ma, quan))
         kq, ct = _ket_qua_ps(out, err)

@@ -394,3 +394,17 @@ def test_phan_biet_zabbix_loi_voi_may_khong_gui(mt):
     mt.zb.chet = True
     tt, tb = QL._sau_khi_cai_zabbix("m1", "da_lam", "x")
     assert tt == "loi" and tb.startswith(QL.KHONG_SO_LIEU) and "không hỏi được Zabbix" in tb
+
+
+def test_nang_thu_lai_khi_may_da_o_ban_moi_van_kiem_so_lieu_khong_bao_da_dung_san(mt):
+    """RA bao mat: nang hong (khong co so lieu) roi thu lai -> may bao da 8.0.0 -> khong duoc doi 'loi' thanh 'da dung san' (che mat loi)."""
+    mt.them("m1")
+    QL.HAN_SO_LIEU = 1
+    assert mt.lam("m1", "cai")[0] == "da_lam"
+    may = mt.may["m1"]
+    may.ban, may.gui = "7.0.5", False
+    assert mt.lam("m1", "nang")[0] == "loi"
+    tt, tb = mt.lam("m1", "nang")
+    assert tt == "loi" and tb.startswith(QL.KHONG_SO_LIEU)
+    may.gui = True
+    assert mt.lam("m1", "nang")[0] == "da_dat"          # khoe lai: van 'da dung san'
