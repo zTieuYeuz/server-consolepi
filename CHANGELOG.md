@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.2.0 - 23/12/2026
+
+**Bản lớn:** thêm hai dịch vụ chạy trong Console, **Camera (Frigate)** và **Zabbix 8.0**, cùng trang **Agent** để cài, cập nhật, gỡ hàng loạt Wazuh, RustDesk và Zabbix trên máy trạm Windows. Dịch vụ mới chỉ chạy trên máy x86, **không chạy trên Raspberry Pi**, và mặc định tắt.
+
+**Đọc trước khi nâng cấp:**
+- **Camera** cần máy từ 4 GB RAM, trống 12 GB ổ đĩa, CPU có AVX2. **Zabbix** cần máy từ 4 GB RAM, đang trống ít nhất 1,5 GB RAM và 10 GB ổ đĩa. Thiếu thì Console không cho bật và nói rõ lý do.
+- Bật lần đầu cần Internet để tải ảnh Docker. Bật xong, phiên đăng nhập kết thúc và phải đăng nhập lại.
+- Quyền **Camera**, **Zabbix**, **Quản lý agent** mặc định không cấp cho nhóm nào: mở Role Management để cấp.
+
+- **Camera (Frigate), mới:** xem trực tiếp camera ngay trong Console; không ghi hình. Mỗi nhóm vai trò chỉ thấy đúng camera được tick ở Role Management; bỏ tick là mất hình ngay. Thêm camera trong giao diện Frigate (Super Admin).
+- **Zabbix 8.0, mới:** mở trong Console, không đăng nhập lần hai. Người thường chỉ xem nhóm máy được tick; cấu hình chỉ Super Admin. Có trong sao lưu/khôi phục của Console (**gói sao lưu chứa khóa của Zabbix, giữ như bí mật**). Giữ số liệu chi tiết từ 90 ngày.
+- **Trang Agent (Quản lý máy trạm), mới:** máy trạm chỉ cần agent Console; từ đó cài, cập nhật, gỡ Wazuh, RustDesk, Zabbix agent 2 cho nhiều máy.
+  - Cập nhật hai bước: chạy thử một máy, đạt mới mở nút cho các máy còn lại.
+  - Agent đã có sẵn, không do Console cài: Console không đụng tới.
+  - Khi gỡ agent Console có hỏi gỡ kèm agent khác hay giữ lại (mặc định giữ).
+  - Mỗi máy có khóa Zabbix riêng, chỉ SYSTEM và Administrators đọc được. Cổng 10051 mở cho mạng nội bộ và chỉ nhận máy có khóa. Chỉ báo xong khi số liệu đã về thật.
+  - Cập nhật Zabbix agent làm mất một số dòng cấu hình tự thêm (ví dụ `UserParameter`): Console báo số dòng mất và giữ bản sao lưu trên máy trạm.
+- **Nhận syslog:** nhập được nhiều IP và dải mạng cùng lúc.
+- **Role Management:** mục con chỉ hiện khi chức năng được cấp; thu/mở từng nhóm, vẫn thấy số chức năng đang cấp.
+- **Terminal và Remote Desktop tách hẳn phiên:** mỗi tab chỉ còn máy và nhóm của mình; dọn nhóm trống bị chép thừa từ bản cũ, không xóa phiên nào.
+- **Nguồn điện:** máy thường (không phải Raspberry Pi) cũng có nút Khởi động lại (chỉ Super Admin).
+- **Góp ý:** gửi được về kho; mất mạng thì giữ lại và tự gửi sau.
+- Menu "Thiết bị mạng" đổi tên thành "Kết nối thiết bị" (quyền giữ nguyên).
+- **Wazuh, Camera, Zabbix:** gói cập nhật mang theo cả script gỡ (`go-*.sh`); các bản trước thiếu.
+
+**Kiểm chứng:** Windows 10 thật: cài, cập nhật, gỡ cả ba agent. **Chưa kiểm:** camera thật (mới thử nguồn hình giả), Windows 11 và Windows Server, nút cập nhật các máy còn lại trên nhiều máy Windows thật, xem Camera/Zabbix qua Cloudflare.
+
 ## 2.1.2 - 21/12/2026
 
 **Sửa lỗi bản 2.1.1:** truy cập từ xa (RDP) hỏng khi bật Wazuh trên máy đã dùng RDP.
