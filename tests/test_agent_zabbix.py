@@ -431,3 +431,23 @@ def test_loi_zabbix_khong_lo_khoa_psk_neu_zabbix_tra_lai_cau_sql(mt, monkeypatch
     m = mt.them("m1")
     khoa, loi = QL._xin_khoa_zabbix(m, "")
     assert khoa is None and thay["khoa"] and thay["khoa"] not in loi and "***" in loi
+
+
+def test_ba_may_lien_khong_co_so_lieu_thi_may_sau_cho_ngan_va_ve_lai_khi_co_may_dat(monkeypatch):
+    from consolesystem.core import zabbix_quyen as ZQ
+    gio, moc = [0.0], [lambda: 7]
+    monkeypatch.setattr(QL.time, "monotonic", lambda: gio[0])
+    monkeypatch.setattr(QL, "_NGU", lambda s: gio.__setitem__(0, gio[0] + s))
+    monkeypatch.setattr(QL, "_LIEN_HONG", 0)
+    monkeypatch.setattr(QL, "HAN_SO_LIEU", 180)
+    monkeypatch.setattr(ZQ, "moc_so_lieu", lambda m: moc[0]())
+
+    def cho():
+        t = gio[0]
+        return QL._sau_khi_cai_zabbix("m1", "da_lam", "x")[0], gio[0] - t
+    assert [cho() for _ in range(4)] == [("loi", 180), ("loi", 180), ("loi", 180), ("loi", 60)]
+    t0 = gio[0]
+    moc[0] = lambda: 7 + (gio[0] - t0 >= 45)          # may tot nhung cham 45 giay: van dat trong han ngan
+    assert cho() == ("da_lam", 45)
+    moc[0] = lambda: 7
+    assert cho() == ("loi", 180)          # mot may dat la cho du lai nhu cu

@@ -28,7 +28,9 @@ _KHOA_TAI = threading.Lock()
 _EX = ThreadPoolExecutor(max_workers=2, thread_name_prefix="uem-agent-tham-do")
 _DANG_DO = set()
 TOI_DA_BO_CAI = 400 * 1024 * 1024
-HAN_SO_LIEU = 180          # giay cho so lieu chay ve sau khi cai/nang Zabbix (tam, do tren Docker roi chot)
+HAN_SO_LIEU = 180          # giay cho so lieu chay ve sau khi cai/nang Zabbix
+HAN_NGAN = 60               # da co 3 may LIEN khong co so lieu (thuong la mang chan 10051): cho ngan lai de khong giu 4 luong trien khai dung chung; may tot do that 23-44 giay
+_LIEN_HONG = 0              # so may lien tiep khong co so lieu, ve 0 ngay khi co 1 may dat
 KHONG_SO_LIEU = "Đã cài nhưng máy chưa gửi được số liệu về Console (cổng 10051)."
 _NGU = time.sleep          # test thay the
 _RE_KHOA_LO = re.compile(r"(--password\s+')[^']*'|(WAZUH_ENROLLMENT_TOKEN=\\?\"?)[A-Za-z0-9_.=\-]{16,}")
@@ -307,17 +309,20 @@ def _sau_khi_cai_zabbix(may_id, tt, tb):
     """Cai/nang xong chua phai DAT: `lastclock` o Zabbix phai TANG sau do (ket qua may thu mo nut cho cac may con lai). Moc lay SAU khi cai xong:
     lay truoc thi so lieu agent CU gui trong luc chep bo cai lam ban moi hong van 'dat'. Zabbix loi tam thoi: hoi tiep toi het han."""
     from consolesystem.core import zabbix_quyen as ZQ
-    het, moc, loi = time.monotonic() + HAN_SO_LIEU, None, ""
+    global _LIEN_HONG
+    het, moc, loi = time.monotonic() + (min(HAN_SO_LIEU, HAN_NGAN) if _LIEN_HONG >= 3 else HAN_SO_LIEU), None, ""
     while True:
         try:
             x, loi = ZQ.moc_so_lieu(may_id), ""
             if moc is None:
                 moc = x
             elif x > moc:
+                _LIEN_HONG = 0
                 return tt, tb
         except ZQ.LoiZabbix as e:
             loi = str(e)[:120]
         if time.monotonic() >= het:
+            _LIEN_HONG += 1
             return "loi", KHONG_SO_LIEU + ((" (Console cũng không hỏi được Zabbix: %s)" % loi) if loi else "") + (" " + tb if "MẤT" in tb else "")
         _NGU(5)
 
