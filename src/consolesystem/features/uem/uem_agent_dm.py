@@ -48,9 +48,9 @@ DANH_MUC = {
         "dich_vu": "Zabbix Agent 2",
         "dich_vu_nhan": ("Zabbix Agent 2", "Zabbix Agent"),      # nhan ra ca agent BAN 1 co san: khong cai chong len (Console khong quan agent do)
         "tep_ban": r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.exe",
-        "tham_so_cai": '/i "{TEP}" /qn /norestart', "khoa_msi": None,
+        "tham_so_cai": '/i "{TEP}" /qn /norestart SKIP=fw', "khoa_msi": None,
         # khoa PSK KHONG nam tren dong lenh: Console gui bang tep, script chuyen vao khoa_tep (thu muc khoa quyen TRUOC khi ghi); MSI chi nhan duong dan. Chi khi CAI MOI.
-        "tham_so_moi": ' SERVER=127.0.0.1 SERVERACTIVE={IP}:10051 HOSTNAME={MA} LISTENIP=127.0.0.1 SKIP=fw TLSCONNECT=psk TLSACCEPT=psk TLSPSKIDENTITY={MA} TLSPSKFILE="{KHOA}"',
+        "tham_so_moi": ' SERVER=127.0.0.1 SERVERACTIVE={IP}:10051 HOSTNAME={MA} LISTENIP=127.0.0.1 TLSCONNECT=psk TLSACCEPT=psk TLSPSKIDENTITY={MA} TLSPSKFILE="{KHOA}"',
         # PHAI la cho mac dinh cua bo cai: khi nang ban MSI luon chep khoa ve day va bo qua TLSPSKFILE; de noi khac thi ban chep nay ai cung doc duoc (thu that 23/12/2026)
         "khoa_tep": r"C:\Program Files\Zabbix Agent 2\psk.key",
         "tep_cau_hinh": r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.conf",

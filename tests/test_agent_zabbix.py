@@ -29,7 +29,7 @@ def test_script_cai_khoa_qua_tep_khoa_quyen_truoc_khi_ghi_msi_nhan_duong_dan():
     s = PS.ps_cai_msi("zabbix", RID, "cai", False, PS.tham_so_moi(Z, "10.0.0.5", "ab12cd34ef"))
     assert "/l*" not in s and "/lv" not in s and "TLSPSKVALUE" not in s and "ConsoleSystem\\zabbix" not in s
     assert 'TLSPSKFILE="C:\\Program Files\\Zabbix Agent 2\\psk.key"' in s          # duong dan co dau cach: boc nhay
-    assert "SERVER=127.0.0.1 SERVERACTIVE=10.0.0.5:10051 HOSTNAME=cs-ab12cd34ef LISTENIP=127.0.0.1 SKIP=fw TLSCONNECT=psk TLSACCEPT=psk TLSPSKIDENTITY=cs-ab12cd34ef" in s
+    assert "SERVER=127.0.0.1 SERVERACTIVE=10.0.0.5:10051 HOSTNAME=cs-ab12cd34ef LISTENIP=127.0.0.1 TLSCONNECT=psk TLSACCEPT=psk TLSPSKIDENTITY=cs-ab12cd34ef" in s
     assert "ProgramData\\ConsoleSystem\\psk" not in s          # khoa KHONG nam trong thu muc bi xoa khi go agent Console
     i = s.index
     assert i("Get-FileHash") < i("New-Item -ItemType Directory -Path $kd") < i("icacls.exe $kd /inheritance:r") < i("Copy-Item") < i("Remove-Item -LiteralPath 'C:\\ProgramData\\ConsoleSystem\\agent-ql\\%s\\tk.dat'" % RID) < i("Start-Process")
@@ -40,6 +40,7 @@ def test_script_cai_khoa_qua_tep_khoa_quyen_truoc_khi_ghi_msi_nhan_duong_dan():
 
 def test_script_nang_khong_dung_toi_khoa_sao_luu_conf_va_so_dong():
     s = PS.ps_cai_msi("zabbix", RID, "nang", True)
+    assert "/norestart SKIP=fw'" in s          # nang ma thieu SKIP=fw thi bo cai mo luat tuong lua 10050
     assert "tk.dat" not in s and "icacls.exe $kd" not in s and "Copy-Item -LiteralPath $cf" in s and "TLSPSKVALUE" not in s and "SERVER=" not in s
     assert s.index("Copy-Item -LiteralPath $cf") < s.index("Start-Process") < s.index("DongCH $cf")
     assert "KQ|OK_MAT_DONG|' + $mat.Count + '|' + $bk" in s and "-cnotcontains" in s and "KQ|CAU_HINH" in s
