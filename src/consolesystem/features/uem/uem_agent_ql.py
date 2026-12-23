@@ -582,7 +582,8 @@ def _go_het(c, m, nguoi):
     if not ag:
         return "loi", "Không hỏi được tình trạng thật của máy, chưa gỡ gì."
     for ma in DM.DANH_MUC:
-        if ag.get(ma, {}).get("tt", "chua") != "chua" and da_quan(m["id"], ma, ag[ma]):
+        con_khoa = ma == "zabbix" and _da_quan_may_chu(m["id"], ma)          # may bao agent da mat nhung so Console con ghi: van phai thu khoa o Zabbix
+        if con_khoa or (ag.get(ma, {}).get("tt", "chua") != "chua" and da_quan(m["id"], ma, ag[ma])):
             tt, tb = _lam_mot(c, m, ma, "go", nguoi)
             if tt == "loi":
                 return "loi", "Chưa gỡ agent Console vì gỡ %s lỗi: %s" % (DM.DANH_MUC[ma]["ten"], tb)
