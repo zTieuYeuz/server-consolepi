@@ -138,7 +138,6 @@ def mt(zb, tmp_path, monkeypatch):
     monkeypatch.setenv("CONSOLE_PI_DATA", str(tmp_path / "cs"))
     monkeypatch.setattr(QL, "tren_pi", lambda: False)
     monkeypatch.setattr(QL, "_ip_console", lambda m: "10.9.9.1")
-    monkeypatch.setattr(QL, "_NGU", lambda s: None)
     monkeypatch.setattr(QL, "HAN_SO_LIEU", 0)
     tep = tmp_path / "bo-cai.msi"
     tep.write_bytes(b"msi")
@@ -152,6 +151,7 @@ def mt(zb, tmp_path, monkeypatch):
         DL.MAY.sua(lambda ds: ds.append(m))
         may[mid] = MayGia(zb, mid, ten)
         return m
+    monkeypatch.setattr(QL, "_NGU", lambda s: [x._gui() for x in may.values() if x.tt == "chay"])          # thoi gian troi: agent dang chay gui tiep
     monkeypatch.setattr(UA, "chay_ps", lambda mid, s, timeout=0: may[mid].chay(mid, s, timeout))
 
     def lam(mid, viec, nguoi="t"):
@@ -249,7 +249,7 @@ def test_nang_dat_khi_so_lieu_tang_va_bao_dong_mat(mt, monkeypatch):
     assert tt == "da_lam" and "MẤT 3 dòng" in tb and "C:\\sl" in tb
     may.ban, may.gui = "7.0.5", False
     tt, tb = mt.lam("m1", "nang")
-    assert tt == "loi" and tb == QL.KHONG_SO_LIEU          # nang xong ma khong thay so lieu = KHONG dat
+    assert tt == "loi" and tb.startswith(QL.KHONG_SO_LIEU)          # nang xong ma khong thay so lieu = KHONG dat
 
 
 def test_nang_khong_chay_khi_khong_hoi_duoc_zabbix(mt, monkeypatch):
@@ -372,11 +372,25 @@ def test_script_nang_dung_neu_khong_sao_luu_duoc_conf_va_cai_kiem_tep_khoa():
     assert "-not (Test-Path -LiteralPath $kt)" in PS.ps_cai_msi("zabbix", RID, "cai", False, PS.tham_so_moi(Z, "10.0.0.5", "ab12"))
 
 
-def test_khong_co_moc_so_lieu_thi_khong_bao_dat_va_phan_biet_zabbix_loi(mt):
+def test_nang_hong_khong_dat_nho_so_lieu_agent_cu_gui_luc_chep_bo_cai(mt):
     mt.them("m1")
-    QL.HAN_SO_LIEU = 0
-    assert QL._sau_khi_cai_zabbix("m1", "da_lam", "x")[0] == "loi"          # thieu moc: khong lay 0 lam moc
-    QL._MOC["m1"] = 0
+    QL.HAN_SO_LIEU = 1
+    assert mt.lam("m1", "cai")[0] == "da_lam"
+    may = mt.may["m1"]
+    may.ban, chep = "7.0.5", may.copy
+
+    def copy(a, b):
+        may._gui()          # agent CU con chay
+        may.gui = False          # ban moi khong gui duoc
+        chep(a, b)
+    may.copy = copy
+    may.dong_mat = 2
+    tt, tb = mt.lam("m1", "nang")
+    assert tt == "loi" and tb.startswith(QL.KHONG_SO_LIEU) and "MẤT 2 dòng" in tb
+
+
+def test_phan_biet_zabbix_loi_voi_may_khong_gui(mt):
+    mt.them("m1")
     mt.zb.chet = True
     tt, tb = QL._sau_khi_cai_zabbix("m1", "da_lam", "x")
     assert tt == "loi" and tb.startswith(QL.KHONG_SO_LIEU) and "không hỏi được Zabbix" in tb

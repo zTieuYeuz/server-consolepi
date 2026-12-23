@@ -30,7 +30,6 @@ _DANG_DO = set()
 TOI_DA_BO_CAI = 400 * 1024 * 1024
 HAN_SO_LIEU = 180          # giay cho so lieu chay ve sau khi cai/nang Zabbix (tam, do tren Docker roi chot)
 KHONG_SO_LIEU = "Đã cài nhưng máy chưa gửi được số liệu về Console (cổng 10051)."
-_MOC = {}                  # may_id -> lastclock lon nhat TRUOC khi cai/nang Zabbix (khong luu dia: chi dung trong 1 lan lam)
 _NGU = time.sleep          # test thay the
 _RE_KHOA_LO = re.compile(r"(--password\s+')[^']*'|(WAZUH_ENROLLMENT_TOKEN=\\?\"?)[A-Za-z0-9_.=\-]{16,}")
 
@@ -283,10 +282,9 @@ def _ip_console(m):
 
 
 def _xin_khoa_zabbix(m, _ten):
-    """(PSK, loi). Do moc so lieu TRUOC roi moi tao/xoay khoa (host co san: giu lich su). Console khong luu PSK o dau ngoai Zabbix."""
+    """(PSK, loi). Tao/xoay khoa (host co san: giu lich su). Console khong luu PSK o dau ngoai Zabbix."""
     from consolesystem.core import zabbix_quyen as ZQ
     try:
-        _MOC[m["id"]] = ZQ.moc_so_lieu(m["id"])
         return ZQ.xoay_khoa_may(m["id"], m.get("bi_danh") or m.get("ten") or m["id"]), ""
     except ZQ.LoiZabbix as e:
         return None, "Không tạo được khóa máy ở Zabbix: %s" % str(e)[:160]
@@ -305,32 +303,23 @@ def _thu_khoa_zabbix(may_id):
     return True, ""
 
 
-def _cho_so_lieu(may_id, truoc):
-    """(da_tang, loi_zabbix). True khi lastclock lon nhat cua may o Zabbix TANG so voi `truoc` trong HAN_SO_LIEU giay (Zabbix loi tam thoi: thu tiep toi het han)."""
+def _sau_khi_cai_zabbix(may_id, tt, tb):
+    """Cai/nang xong chua phai DAT: `lastclock` o Zabbix phai TANG sau do (ket qua may thu mo nut cho cac may con lai). Moc lay SAU khi cai xong:
+    lay truoc thi so lieu agent CU gui trong luc chep bo cai lam ban moi hong van 'dat'. Zabbix loi tam thoi: hoi tiep toi het han."""
     from consolesystem.core import zabbix_quyen as ZQ
-    het = time.monotonic() + HAN_SO_LIEU
-    loi = ""
+    het, moc, loi = time.monotonic() + HAN_SO_LIEU, None, ""
     while True:
         try:
-            if ZQ.moc_so_lieu(may_id) > truoc:
-                return True, ""
-            loi = ""
+            x, loi = ZQ.moc_so_lieu(may_id), ""
+            if moc is None:
+                moc = x
+            elif x > moc:
+                return tt, tb
         except ZQ.LoiZabbix as e:
             loi = str(e)[:120]
         if time.monotonic() >= het:
-            return False, loi
+            return "loi", KHONG_SO_LIEU + ((" (Console cũng không hỏi được Zabbix: %s)" % loi) if loi else "") + (" " + tb if "MẤT" in tb else "")
         _NGU(5)
-
-
-def _sau_khi_cai_zabbix(may_id, tt, tb):
-    """Cai/nang xong chua phai DAT: phai thay so lieu chay ve (ket qua may thu mo nut cho cac may con lai)."""
-    truoc = _MOC.pop(may_id, None)
-    if truoc is None:
-        return "loi", "Không có mốc số liệu trước khi làm để đối chiếu, nên chưa chứng minh được máy gửi số liệu."
-    ok, loi = _cho_so_lieu(may_id, truoc)
-    if ok:
-        return tt, tb
-    return "loi", KHONG_SO_LIEU + ((" (Console cũng không hỏi được Zabbix: %s)" % loi) if loi else "")
 
 
 XIN_KHOA = {"wazuh": _xin_khoa_wazuh, "zabbix": _xin_khoa_zabbix}               # agent can khoa rieng tung may: them 1 ham o day
@@ -440,11 +429,6 @@ def _lam_mot(c, m, ma, viec, nguoi):
             return "loi", "%s đã cài nhưng dịch vụ đang dừng. Hãy khởi động dịch vụ trên máy, hoặc gỡ rồi cài lại." % a["ten"]
         tb = "%s đã cài sẵn (bản %s)." % (a["ten"], x["ban"] or "?")
         if ma == "zabbix":          # thu lai sau khi mat mang giua chung: kiem lai so lieu, KHONG bao 'dat' khi chua thay (va khong xoay khoa)
-            from consolesystem.core import zabbix_quyen as ZQ
-            try:
-                _MOC[mid] = ZQ.moc_so_lieu(mid)
-            except ZQ.LoiZabbix as e:
-                return "loi", "Không hỏi được Zabbix để kiểm số liệu của máy: %s" % str(e)[:160]
             return _sau_khi_cai_zabbix(mid, "da_dat", tb)
         return "da_dat", tb
     if viec == "go" and x["tt"] == "chua" and not x["da_quan"]:      # con dau 'da quan' tren may: van chay ps_go de don dau + thu muc sot
@@ -488,10 +472,10 @@ def _cai(c, m, ma, viec, quan, ten_ps=""):
             them = PS.tham_so_moi(a, ip, mid)
         except ValueError as e:
             return "loi", "Không cài được: %s." % e
-    elif ma == "zabbix":                            # nang: moc so lieu truoc khi nang; khong hoi duoc Zabbix thi khong nang (khong the chung minh dat)
+    elif ma == "zabbix":                            # nang: khong hoi duoc Zabbix thi khong nang (khong the chung minh dat)
         from consolesystem.core import zabbix_quyen as ZQ
         try:
-            _MOC[mid] = ZQ.moc_so_lieu(mid)
+            ZQ.moc_so_lieu(mid)
         except ZQ.LoiZabbix as e:
             return "loi", "Không hỏi được Zabbix để kiểm số liệu của máy: %s" % str(e)[:160]
     try:
