@@ -306,23 +306,31 @@ def _thu_khoa_zabbix(may_id):
 
 
 def _cho_so_lieu(may_id, truoc):
-    """True khi lastclock lon nhat cua may o Zabbix TANG so voi `truoc` trong HAN_SO_LIEU giay (Zabbix loi tam thoi: thu tiep toi het han)."""
+    """(da_tang, loi_zabbix). True khi lastclock lon nhat cua may o Zabbix TANG so voi `truoc` trong HAN_SO_LIEU giay (Zabbix loi tam thoi: thu tiep toi het han)."""
     from consolesystem.core import zabbix_quyen as ZQ
     het = time.monotonic() + HAN_SO_LIEU
+    loi = ""
     while True:
         try:
             if ZQ.moc_so_lieu(may_id) > truoc:
-                return True
+                return True, ""
+            loi = ""
         except ZQ.LoiZabbix as e:
-            _bo_qua(e)
+            loi = str(e)[:120]
         if time.monotonic() >= het:
-            return False
+            return False, loi
         _NGU(5)
 
 
 def _sau_khi_cai_zabbix(may_id, tt, tb):
     """Cai/nang xong chua phai DAT: phai thay so lieu chay ve (ket qua may thu mo nut cho cac may con lai)."""
-    return (tt, tb) if _cho_so_lieu(may_id, _MOC.pop(may_id, 0)) else ("loi", KHONG_SO_LIEU)
+    truoc = _MOC.pop(may_id, None)
+    if truoc is None:
+        return "loi", "Không có mốc số liệu trước khi làm để đối chiếu, nên chưa chứng minh được máy gửi số liệu."
+    ok, loi = _cho_so_lieu(may_id, truoc)
+    if ok:
+        return tt, tb
+    return "loi", KHONG_SO_LIEU + ((" (Console cũng không hỏi được Zabbix: %s)" % loi) if loi else "")
 
 
 XIN_KHOA = {"wazuh": _xin_khoa_wazuh, "zabbix": _xin_khoa_zabbix}               # agent can khoa rieng tung may: them 1 ham o day

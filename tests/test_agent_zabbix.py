@@ -364,3 +364,19 @@ def test_msi_loi_chac_chan_chua_cai_thi_thu_lai_khoa_vua_tao(mt, monkeypatch):
     mt.may["m1"].chay = cu
     mt.lam("m1", "cai")
     assert mt.zb.hosts["cs-m1"]["status"] == "0"
+
+
+def test_script_nang_dung_neu_khong_sao_luu_duoc_conf_va_cai_kiem_tep_khoa():
+    n = PS.ps_cai_msi("zabbix", RID, "nang", True)
+    assert n.index("Không sao lưu được cấu hình") < n.index("Start-Process")
+    assert "-not (Test-Path -LiteralPath $kt)" in PS.ps_cai_msi("zabbix", RID, "cai", False, PS.tham_so_moi(Z, "10.0.0.5", "ab12"))
+
+
+def test_khong_co_moc_so_lieu_thi_khong_bao_dat_va_phan_biet_zabbix_loi(mt):
+    mt.them("m1")
+    QL.HAN_SO_LIEU = 0
+    assert QL._sau_khi_cai_zabbix("m1", "da_lam", "x")[0] == "loi"          # thieu moc: khong lay 0 lam moc
+    QL._MOC["m1"] = 0
+    mt.zb.chet = True
+    tt, tb = QL._sau_khi_cai_zabbix("m1", "da_lam", "x")
+    assert tt == "loi" and tb.startswith(QL.KHONG_SO_LIEU) and "không hỏi được Zabbix" in tb

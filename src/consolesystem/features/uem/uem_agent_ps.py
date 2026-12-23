@@ -167,7 +167,8 @@ def _nang_truoc(a):
     """Nang cap: sao luu conf TRUOC (ban 7.0 -> 8.0 giu Server/Hostname/TLS nhung lam roi dong nguoi dung tu them: UserParameter, Timeout)."""
     return (_khoa_goc() + f"$cf = {_q(a['tep_cau_hinh'])}\n$sl = Join-Path {_q(DM.THU_MUC_MAY)} 'sao-luu\\zabbix'\n"
             "New-Item -ItemType Directory -Force -Path $sl | Out-Null\n$bk = Join-Path $sl 'zabbix_agent2.conf.truoc-nang'\n"
-            "if (Test-Path -LiteralPath $cf) { Copy-Item -LiteralPath $cf -Destination $bk -Force }\n" + _DONG_CH)
+            "if (Test-Path -LiteralPath $cf) { Copy-Item -LiteralPath $cf -Destination $bk -Force }\n"
+            "if (-not (Test-Path -LiteralPath $bk)) { 'KQ|LOI|Không sao lưu được cấu hình agent Zabbix cũ, dừng và không nâng cấp.'; return }\n" + _DONG_CH)
 
 
 def _kiem_conf(a, nang):
@@ -175,7 +176,7 @@ def _kiem_conf(a, nang):
     tro = (f"$cf = {_q(a['tep_cau_hinh'])}\n$kt = {_q(a['khoa_tep'])}\n" if not nang else f"$kt = {_q(a['khoa_tep'])}\n")
     ban_sl = " Bản sao lưu cấu hình cũ: ' + $bk + '." if nang else ""
     return (tro + "$dong = @(Get-Content -LiteralPath $cf -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\\s*TLSPSKFile\\s*=' })\n"
-            "if ($dong.Count -ne 1 -or (($dong[0] -replace '^\\s*TLSPSKFile\\s*=\\s*', '').Trim().Trim('\"') -ne $kt)) "
+            "if ($dong.Count -ne 1 -or -not (Test-Path -LiteralPath $kt) -or (($dong[0] -replace '^\\s*TLSPSKFile\\s*=\\s*', '').Trim().Trim('\"') -ne $kt)) "
             f"{{ 'KQ|CAU_HINH|Cấu hình agent Zabbix không có đúng dòng TLSPSKFile trỏ về tệp khóa.{ban_sl}'; return }}\n")
 
 
