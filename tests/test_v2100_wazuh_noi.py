@@ -228,7 +228,7 @@ def _get(ng, path, headers=None, host=None, method="GET", cong=None):
 
 def test_nginx_chua_dang_nhap_thi_trang_dang_nhap_trong_khung_khong_toi_wazuh(ng):
     st, h, b = _get(ng, "/app/home")
-    assert st == 401 and 'target="_top"' in b and "https://pi.lan/login" in b and h["cache-control"] == "no-store"      # khung khong mo duoc trang dang nhap Console (khac nguon): mo o cua so chinh
+    assert st == 401 and 'target="_top"' not in b and "F5" in b and h["cache-control"] == "no-store"      # khung (sandbox) khong bam duoc lien ket sang Console: chi huong dan tai lai trang
     assert h["content-security-policy"] == "frame-ancestors https://pi.lan http://pi.lan"                      # trang loi cung chi duoc nhung boi Console
 
 
@@ -302,7 +302,7 @@ def test_nginx_chuyen_phien_ten_phu_doi_ma_lay_cookie_rieng(ng):
     assert "frame-ancestors https://console.example.com;" in h["content-security-policy"] + ";" and "pi.lan" not in h["content-security-policy"]
     assert _get(ng, "/app/x", {"Cookie": "__Host-cs-wz=" + "00" * 32}, host=ten)[0] == 401
     st, _, b = _get(ng, "/", host=ten)
-    assert st == 401 and "https://console.example.com/login" in b          # het phien -> nut ve dang nhap Console cua ten phu
+    assert st == 401 and "<a " not in b and "F5" in b          # het phien -> huong dan tai lai trang Console (lien ket trong khung khong bam duoc)
 
 
 def test_nginx_khong_co_ten_phu_thi_khong_co_duong_chuyen_phien():
@@ -382,7 +382,7 @@ def test_trang_dang_xu_ly_tu_tai_lai_ve_trang_tong_quan(may):
     """Trang nay tra loi POST /he-thong-dich-vu/wazuh/<viec>: refresh khong co url= se GET dung duong POST do -> chuyen huong vong."""
     from consolesystem.features.settings import wazuh_trang as WT
     W._ghi_tien_do("Syslog: x", 40)
-    assert 'content="5;url=/he-thong-dich-vu"' in WT.the()
+    assert 'content="5;url=/he-thong-dich-vu?tab=wazuh"' in WT.the()
 
 
 def test_bat_nen_loi_o_buoc_nao_dung_ngay_va_bao_ro(may):

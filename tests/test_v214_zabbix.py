@@ -699,7 +699,7 @@ def test_ban_phat_hanh_mang_theo_script_go_zabbix(tmp_path):
     assert "go-zabbix.sh" in set(os.listdir(tmp_path / "r" / "tools"))
 
 
-def _trang(c, duong="/he-thong-dich-vu"):
+def _trang(c, duong="/he-thong-dich-vu?tab=zabbix"):
     return c.get(duong, headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)
 
 

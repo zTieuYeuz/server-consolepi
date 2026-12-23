@@ -38,7 +38,7 @@ def the(lenh=""):
     td = t["tien_do"]
     dang_chay_nen = not td.get("xong", True)
     if dang_chay_nen:
-        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu"><div class="card"><h3>Wazuh · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%s"></progress></div>'
+        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu?tab=wazuh"><div class="card"><h3>Wazuh · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%s"></progress></div>'
                 % (_E(str(td.get("buoc", ""))), td.get("pct", 0), int(td.get("pct", 0))))
     loi_job = '<div class="msg err">Lần gần nhất lỗi ở bước “%s”: %s</div>' % (_E(str(td.get("buoc", ""))), _E(str(td.get("tb", "")))) if not td.get("ok", True) else ""
     if t["bat"]:
@@ -86,12 +86,12 @@ def ten_phu():
     return _hanh_dong(lambda: WZ.dat_ten_phu((request.form.get("ten_phu") or "").strip().lower(), (request.form.get("ten_console") or "").strip().lower()))
 
 
-def _hanh_dong(fn):
+def _hanh_dong(fn, tab="wazuh"):
     from consolesystem.features.settings import giam_sat as GSP
     if not CSRF.hop_le():
         return CSRF.tu_choi()
     ok, tb = fn()
-    return GSP.trang(tb, ok)
+    return GSP.trang(tb, ok, tab=tab)
 
 
 def bat():
@@ -164,11 +164,11 @@ def lenh_agent():
     bm = WZ.bao_dam_bi_mat()
     tok, loi = WZ.tao_token_agent(ip, bm["WAZUH_MANAGER_API_PASSWORD"]) if _ip_ok(ip) else (None, "Địa chỉ máy Console không hợp lệ.")
     if not tok:
-        return GSP.trang(loi, False)
+        return GSP.trang(loi, False, tab="wazuh")
     w, l = WZ.lenh_cai_agent(ip, WZ.ban_dang_chay() or WZ.PHIEN_BAN, tok)
     khoi = ('<div class="card"><h4>Lệnh cài agent (token dùng 1 lần, hết hạn sau 24 giờ, chứa địa chỉ %s)</h4><p>Windows (PowerShell quản trị):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">%s</pre>'
             '<p>Linux (deb):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">%s</pre></div>' % (_E(ip), _E(w), _E(l)))
-    return GSP.trang("", True, khoi)
+    return GSP.trang("", True, khoi, tab="wazuh")
 
 
 def _ip_ok(ip):
