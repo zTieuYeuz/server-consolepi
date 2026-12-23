@@ -25,7 +25,7 @@
 - Menu "Thiết bị mạng" đổi tên thành "Kết nối thiết bị" (quyền giữ nguyên).
 - **Wazuh, Camera, Zabbix:** gói cập nhật mang theo cả script gỡ (`go-*.sh`); các bản trước thiếu.
 
-**Kiểm chứng:** Windows 10 thật: cài, cập nhật, gỡ cả ba agent. **Chưa kiểm:** camera thật (mới thử nguồn hình giả), Windows 11 và Windows Server, nút cập nhật các máy còn lại trên nhiều máy Windows thật, xem Camera/Zabbix qua Cloudflare.
+**Kiểm chứng:** nâng cấp 2.1.2 lên 2.2.0 qua trang Cập nhật trên máy ảo đang chạy RDP, Wazuh, Giám sát; sau đó bật Zabbix chạy cùng Wazuh (máy 9 GB RAM) và khởi động lại, tất cả tự lên. Windows 10 thật: cài, cập nhật, gỡ cả ba agent. **Chưa kiểm:** camera thật (mới thử nguồn hình giả), Windows 11 và Windows Server, nút cập nhật các máy còn lại trên nhiều máy Windows thật, xem Camera/Zabbix qua Cloudflare.
 
 ## 2.1.2 - 21/12/2026
 
