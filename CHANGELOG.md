@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.1 - 23/12/2026
+
+Bản sửa sau 2.2.0.
+
+- **Camera:** máy chưa thêm camera nào không còn kẹt ở "Chế độ an toàn" của Frigate. Máy đang kẹt tự hết sau khi nâng cấp.
+- **Wazuh, Camera, Zabbix khi mở Console bằng `http://`:** không còn báo "phiên đã hết hạn" lặp lại; Console tự chuyển sang `https://` và có thể yêu cầu đăng nhập lại một lần. Nếu Console nằm sau máy chủ trung gian (proxy) `https` không phải Cloudflare mà chuyển tiếp bằng `http`, trang có thể chuyển lặp: mở thẳng địa chỉ máy Console.
+- **Tổng quan dịch vụ:** mỗi dịch vụ một tab (Uptime Kuma, Wazuh, Camera, Zabbix).
+- **Đổi tên** mục "Giám sát" thành "Uptime Kuma" (đường dẫn và quyền giữ nguyên).
+- **Trang chủ:** thanh bên trái thu gọn mỗi lần vào; bấm mũi tên để mở (chế độ máy tính).
+
 ## 2.2.0 - 23/12/2026
 
 **Bản lớn:** thêm hai dịch vụ chạy trong Console, **Camera (Frigate)** và **Zabbix 8.0**, cùng trang **Agent** để cài, cập nhật, gỡ hàng loạt Wazuh, RustDesk và Zabbix trên máy trạm Windows. Dịch vụ mới chỉ chạy trên máy x86, **không chạy trên Raspberry Pi**, và mặc định tắt.
