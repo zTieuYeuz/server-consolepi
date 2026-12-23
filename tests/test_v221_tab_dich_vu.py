@@ -38,7 +38,7 @@ def test_chi_hien_tab_duoc_chon_gia_tri_la_ve_tab_dau(sa, q, tab):
 
 def test_moi_tab_co_chu_bat_tat_khong_chi_dua_vao_mau(sa):
     t = _xem(sa)
-    assert len(re.findall(r'<a href="/he-thong-dich-vu\?tab=[a-z-]+" class="dep-tab[^>]*>[^<]+ <small>· (Bật|Tắt|Lỗi|Đang cài)</small></a>', t)) == 4
+    assert len(re.findall(r'<a href="/he-thong-dich-vu\?tab=[a-z-]+" class="dep-tab[^>]*>[^<]+ <small[^>]*>· (Bật|Tắt|Lỗi|Đang cài)</small></a>', t)) == 4
 
 
 def test_syslog_va_khoi_phu_nam_trong_tab_wazuh(sa, monkeypatch):
@@ -59,7 +59,7 @@ def test_bam_nut_xong_van_o_tab_do_va_co_thong_bao(sa, monkeypatch):
 def test_dich_vu_loi_hien_dau_loi_tren_tab_cua_no(sa, monkeypatch):
     monkeypatch.setattr(WZ, "doc_tien_do", lambda: {"buoc": "Tải ảnh", "pct": 10, "xong": True, "ok": False, "tb": "mạng lỗi"})
     t = _xem(sa)                                                         # dang o tab Kuma, van thay Wazuh loi
-    assert re.search(r'tab=wazuh" class="dep-tab">Wazuh <small>· Lỗi</small>', t)
+    assert re.search(r'tab=wazuh" class="dep-tab">Wazuh <small[^>]*>· Lỗi</small>', t)
     assert "mạng lỗi" in _xem(sa, "?tab=wazuh") and "mạng lỗi" not in t
 
 

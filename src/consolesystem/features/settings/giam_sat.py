@@ -35,7 +35,7 @@ def _thanh_tab(dang):
     from consolesystem.features.settings import zabbix_trang as ZT
     dv = {"uptime-kuma": GS, "wazuh": WT.WZ, "camera": CT.FG, "zabbix": ZT.ZB}
     return '<nav class="dep-tabs" aria-label="Dịch vụ">' + "".join(
-        '<a href="/he-thong-dich-vu?tab=%s" class="dep-tab%s"%s>%s <small>· %s</small></a>' % (ma, " on" if ma == dang else "", ' aria-current="page"' if ma == dang else "", nhan, _dau(dv[ma]))
+        '<a href="/he-thong-dich-vu?tab=%s" class="dep-tab%s"%s>%s <small style="margin-left:5px">· %s</small></a>' % (ma, " on" if ma == dang else "", ' aria-current="page"' if ma == dang else "", nhan, _dau(dv[ma]))
         for ma, nhan in TAB) + "</nav>"
 
 
