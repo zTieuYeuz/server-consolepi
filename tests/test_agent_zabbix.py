@@ -400,3 +400,33 @@ def test_phan_biet_zabbix_loi_voi_may_khong_gui(mt):
     mt.zb.chet = True
     tt, tb = QL._sau_khi_cai_zabbix("m1", "da_lam", "x")
     assert tt == "loi" and tb.startswith(QL.KHONG_SO_LIEU) and "không hỏi được Zabbix" in tb
+
+
+def test_nang_thu_lai_khi_may_da_o_ban_moi_van_kiem_so_lieu_khong_bao_da_dung_san(mt):
+    """RA bao mat: nang hong (khong co so lieu) roi thu lai -> may bao da 8.0.0 -> khong duoc doi 'loi' thanh 'da dung san' (che mat loi)."""
+    mt.them("m1")
+    QL.HAN_SO_LIEU = 1
+    assert mt.lam("m1", "cai")[0] == "da_lam"
+    may = mt.may["m1"]
+    may.ban, may.gui = "7.0.5", False
+    assert mt.lam("m1", "nang")[0] == "loi"
+    tt, tb = mt.lam("m1", "nang")
+    assert tt == "loi" and tb.startswith(QL.KHONG_SO_LIEU)
+    may.gui = True
+    assert mt.lam("m1", "nang")[0] == "da_dat"          # khoe lai: van 'da dung san'
+
+
+def test_loi_zabbix_khong_lo_khoa_psk_neu_zabbix_tra_lai_cau_sql(mt, monkeypatch):
+    """RA bao mat: Zabbix co the tra loi CSDL kem cau SQL co gia tri (khoa deadlock/lock da gap that): khoa PSK vua tao khong duoc lot vao LoiZabbix -> thong bao/nhat ky."""
+    thay = {}
+
+    def post(body, token=None, han=15):
+        p = body["params"]
+        if body["method"] in ("host.create", "host.update") and isinstance(p, dict) and p.get("tls_psk"):
+            thay["khoa"] = p["tls_psk"]
+            return {"error": {"message": "Application error.", "data": "SQL statement execution has failed \"UPDATE hosts SET tls_psk='%s'\"" % p["tls_psk"]}}
+        return mt.zb(body, token, han)
+    monkeypatch.setattr(ZQ, "_post", post)
+    m = mt.them("m1")
+    khoa, loi = QL._xin_khoa_zabbix(m, "")
+    assert khoa is None and thay["khoa"] and thay["khoa"] not in loi and "***" in loi
