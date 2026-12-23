@@ -352,3 +352,15 @@ def test_bang_agent_cot_zabbix_hoat_dong_nhu_hai_cot_kia(mt, monkeypatch):
     assert QL.tinh_o(m, "zabbix")["nhan"] == "Đang chạy"
     QL._sua(lambda d: d["tt"]["m1"]["ag"]["zabbix"].__setitem__("ban", "7.0.5"))
     assert QL.tinh_o(m, "zabbix")["tt"] == "ban_moi"
+
+
+def test_msi_loi_chac_chan_chua_cai_thi_thu_lai_khoa_vua_tao(mt, monkeypatch):
+    mt.them("m1")
+    cu = mt.may["m1"].chay
+    mt.may["m1"].chay = lambda mid, s, timeout=0: ("KQ|MSI|1603", "") if "TLSPSKFILE" in s else cu(mid, s, timeout)
+    tt, tb = mt.lam("m1", "cai")
+    assert tt == "loi" and "1603" in tb and mt.zb.hosts["cs-m1"]["status"] == "1" and not QL.da_quan("m1", "zabbix")
+    mt.may["m1"].ngat_giua_chung = True          # mat lien lac giua chung: may co the da cai xong, KHONG thu khoa
+    mt.may["m1"].chay = cu
+    mt.lam("m1", "cai")
+    assert mt.zb.hosts["cs-m1"]["status"] == "0"

@@ -512,6 +512,8 @@ def _cai(c, m, ma, viec, quan, ten_ps=""):
             _cap_nhat_sau(mid, ma, viec, ten_ps, a["ban"])
         if ma == "zabbix" and tt == "da_lam":
             tt, tb = _sau_khi_cai_zabbix(mid, tt, tb)
+        elif ma == "zabbix" and viec == "cai" and kq in ("MSI", "SAI_SHA", "SAI_CHU_KY"):          # chac chan CHUA cai: khoa vua tao khong co may nao giu, thu lai (best effort)
+            _thu_khoa_zabbix(mid)
         return tt, tb
     except RuntimeError as e:
         return "loi", sach(str(e), *mat)
