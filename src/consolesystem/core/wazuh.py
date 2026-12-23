@@ -917,7 +917,7 @@ def nginx_conf(ssl_dong, ten_phu=None, ten_console=None):
     loi = "Wazuh chưa sẵn sàng. Tải lại sau ít phút; nếu vẫn lỗi hãy báo quản trị viên."
     ma_sai = "Mã chuyển phiên hết hạn hoặc đã dùng. Quay lại Console và mở lại tab Wazuh."
     dn = ('<!doctype html><meta charset=utf-8><title>Wazuh</title><body style="font-family:sans-serif;margin:2em">'
-          'Phiên Console đã hết hạn hoặc chưa đăng nhập. <a target="_top" href="$cs_wz_console/login">Đăng nhập Console</a> (bấm không được thì tải lại trang bằng F5) rồi mở lại tab Wazuh.</body>')
+          'Phiên Console đã hết hạn hoặc chưa đăng nhập. Hãy tải lại trang Console (F5) để đăng nhập, rồi mở lại mục Wazuh.</body>')
     ten = phu = ""
     if ten_phu:
         h = ten_phu.replace(".", "\\.")
@@ -1057,17 +1057,22 @@ COOKIE_WAZUH = ("security_authentication", "wz-token", "wz-user", "wz-api")     
 
 def url_khung(host_console, la_cloudflare=False, cong=None):
     """Dia chi nguon Wazuh de nhung trong khung (Console goi). Co ten phu va khach den qua Cloudflare -> (https://<ten phu>, True: dung chuyen phien); khong thi (https://<cung host>:CONG_WAZUH_WEB, False)."""
-    from urllib.parse import urlsplit
     tp, _ = doc_ten_phu()
     if tp and la_cloudflare:
         return "https://" + tp, True
+    return "https://%s:%d" % (host_khung(host_console), cong or CONG_WAZUH_WEB), False
+
+
+def host_khung(host_console):
+    """Ten host (bo cong) de dung lam dia chi khung/chuyen https; Host la -> localhost."""
+    from urllib.parse import urlsplit
     try:
         h = urlsplit("//" + (host_console or "")).hostname or ""
     except ValueError:
         h = ""
     if not re.fullmatch(r"[A-Za-z0-9.:-]{1,253}", h):
         h = "localhost"
-    return "https://%s:%d" % (("[%s]" % h) if ":" in h else h, cong or CONG_WAZUH_WEB), False
+    return ("[%s]" % h) if ":" in h else h
 
 
 # ------------------------------------------------------------------------------------------------- lenh cai agent

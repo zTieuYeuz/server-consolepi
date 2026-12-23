@@ -100,7 +100,7 @@ NAV_ITEMS = [
 
     ("nhom", "Hệ thống dịch vụ", "🧩", [            # kuma-8: Tổng quan (bật/tắt dịch vụ, chỉ Super Admin) + Giám sát (hiện khi đang bật, theo quyền "giam-sat")
         ("/he-thong-dich-vu", "Tổng quan dịch vụ", "🧩"),
-        ("/giam-sat", "Giám sát", "📈"),
+        ("/giam-sat", "Uptime Kuma", "📈"),
         ("/wazuh-vao", "Wazuh", "🛡️"),
         ("/camera", "Camera", "📷"),
         ("/zabbix", "Zabbix", "📊"),
@@ -761,6 +761,7 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
 <script>{_NAV_DAU_JS}</script>
 </head>
 <body class="cd-{che_do} nen-{nen}">
+<script>if(location.pathname==='/'&&!document.body.classList.contains('cd-cu'))document.body.classList.add('thu-gon')</script>
 <div class="wrap">
   <div class="side">
     <div class="brand">
@@ -827,20 +828,24 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
 (function() {{
   var K = 'consolepi-menu-thu-gon', mq = matchMedia('(max-width:1100px)');
   /* Chua tung chon thi tu thu gon thanh menu khi man hinh hep (<1100px), mo lai khi rong */
+  /* Moi lan VAO trang chu (che do PC) thanh ben thu gon; script nho ngay sau <body> da them lop truoc khi ve nen khong nhay. Bam mui ten thi mo, va lua chon do van giu o trang khac. */
+  function trangChuGon() {{ return location.pathname === '/' && !document.body.classList.contains('cd-cu'); }}
   function tuDong() {{
+    if (trangChuGon()) {{ document.body.classList.add('thu-gon'); return; }}
     var v = null; try {{ v = localStorage.getItem(K); }} catch (e) {{}}
     if (v === '1') document.body.classList.add('thu-gon');
     else if (v === '0') document.body.classList.remove('thu-gon');
     else document.body.classList.toggle('thu-gon', mq.matches);
   }}
   tuDong();
+  window.csDatThanhBen = function() {{ tuDong(); veLai(); if (window.csNavInd) setTimeout(window.csNavInd, 340); }};      /* chuyen trang kieu fetch: trang chu -> gon, trang khac -> theo lua chon da luu */
   if (mq.addEventListener) mq.addEventListener('change', function() {{ tuDong(); if (window.csNavInd) setTimeout(window.csNavInd, 340); }});
   var n = document.getElementById('nut-thu');
-  if (!n) return;
   function veLai() {{
     var gon = document.body.classList.contains('thu-gon');
-    n.innerHTML = gon ? '&laquo;' : '&raquo;';
+    if (n) n.innerHTML = gon ? '&laquo;' : '&raquo;';
   }}
+  if (!n) return;
   veLai();
   n.addEventListener('click', function() {{
     var gon = document.body.classList.toggle('thu-gon');
@@ -1096,6 +1101,7 @@ _NAV_JS = r"""(function(){
       var lm = document.querySelector('.top .act a.btn.gray'), lmMoi = doc.querySelector('.top .act a.btn.gray');
       if (lm && lmMoi) lm.setAttribute('href', lmMoi.getAttribute('href'));
       if (day) history.pushState({cs: 1}, '', kq[1]);
+      if (window.csDatThanhBen) window.csDatThanhBen();
       dangHien = location.pathname + location.search;
       nd.classList.remove('dang-tai');
       (document.querySelector('.main') || document.documentElement).scrollTop = 0; window.scrollTo(0, 0);

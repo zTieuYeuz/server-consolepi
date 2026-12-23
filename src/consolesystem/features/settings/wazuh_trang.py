@@ -4,7 +4,7 @@ import html
 import ipaddress
 import socket
 
-from flask import make_response, request, session
+from flask import make_response, redirect, request, session
 
 from consolesystem.core import wazuh as WZ
 from consolesystem.web import csrf as CSRF
@@ -38,7 +38,7 @@ def the(lenh=""):
     td = t["tien_do"]
     dang_chay_nen = not td.get("xong", True)
     if dang_chay_nen:
-        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu"><div class="card"><h3>Wazuh · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%s"></progress></div>'
+        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu?tab=wazuh"><div class="card"><h3>Wazuh · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%s"></progress></div>'
                 % (_E(str(td.get("buoc", ""))), td.get("pct", 0), int(td.get("pct", 0))))
     loi_job = '<div class="msg err">Lần gần nhất lỗi ở bước “%s”: %s</div>' % (_E(str(td.get("buoc", ""))), _E(str(td.get("tb", "")))) if not td.get("ok", True) else ""
     if t["bat"]:
@@ -86,12 +86,12 @@ def ten_phu():
     return _hanh_dong(lambda: WZ.dat_ten_phu((request.form.get("ten_phu") or "").strip().lower(), (request.form.get("ten_console") or "").strip().lower()))
 
 
-def _hanh_dong(fn):
+def _hanh_dong(fn, tab="wazuh"):
     from consolesystem.features.settings import giam_sat as GSP
     if not CSRF.hop_le():
         return CSRF.tu_choi()
     ok, tb = fn()
-    return GSP.trang(tb, ok)
+    return GSP.trang(tb, ok, tab=tab)
 
 
 def bat():
@@ -121,6 +121,16 @@ def dang_xuat_sau_bat():
         from consolesystem.web import auth as _auth
         return _auth.ket_thuc_phien(ly_do)
     return None
+
+
+def chuyen_https():
+    """Khung Wazuh/Camera/Zabbix luon o https (cong rieng): trang http nhung khung https la khac site nen cookie phien khong toi duoc nginx -> 401. Chuyen ca trang sang https cung host.
+    Khong chuyen khi qua Cloudflare (tunnel vao nginx cong 80: Flask thay http du trinh duyet dang https -> lap vo han). Menu fetch (X-CS-Nav) khong theo duoc sang https -> 409 de trinh duyet tai ca trang."""
+    if request.is_secure or request.headers.get("Cf-Ray") or request.headers.get("Cf-Connecting-Ip"):
+        return None
+    if request.headers.get("X-CS-Nav"):
+        return make_response("", 409)
+    return redirect("https://" + WZ.host_khung(request.host) + request.path)
 
 
 def tat():
@@ -154,11 +164,11 @@ def lenh_agent():
     bm = WZ.bao_dam_bi_mat()
     tok, loi = WZ.tao_token_agent(ip, bm["WAZUH_MANAGER_API_PASSWORD"]) if _ip_ok(ip) else (None, "Địa chỉ máy Console không hợp lệ.")
     if not tok:
-        return GSP.trang(loi, False)
+        return GSP.trang(loi, False, tab="wazuh")
     w, l = WZ.lenh_cai_agent(ip, WZ.ban_dang_chay() or WZ.PHIEN_BAN, tok)
     khoi = ('<div class="card"><h4>Lệnh cài agent (token dùng 1 lần, hết hạn sau 24 giờ, chứa địa chỉ %s)</h4><p>Windows (PowerShell quản trị):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">%s</pre>'
             '<p>Linux (deb):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">%s</pre></div>' % (_E(ip), _E(w), _E(l)))
-    return GSP.trang("", True, khoi)
+    return GSP.trang("", True, khoi, tab="wazuh")
 
 
 def _ip_ok(ip):
@@ -215,6 +225,8 @@ def vao():
         return tb("Wazuh đang tắt", "Wazuh chưa được bật trên máy này." + (' Super Admin bật tại <a href="/he-thong-dich-vu">Hệ thống dịch vụ</a>.' if _auth.la_quan_tri() else " Liên hệ Super Admin."))
     if not WZ.san_sang():
         return tb("Wazuh chưa sẵn sàng", "Wazuh đang khởi động hoặc đã dừng. Chờ ít phút rồi tải lại.")
+    if (r := chuyen_https()) is not None:
+        return r
     origin, chuyen = WZ.url_khung(request.host, bool(request.headers.get("Cf-Ray") or request.headers.get("Cf-Connecting-Ip")))
     r = _khung(origin, chuyen)
     return r if r is not None else tb("Wazuh", "Hệ thống đang bận, tải lại sau ít giây.")

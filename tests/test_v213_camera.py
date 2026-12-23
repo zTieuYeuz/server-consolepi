@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from consolesystem.core import frigate as F  # noqa: E402
 from consolesystem.core import nguoidung as ND  # noqa: E402
 from test_v2011_rdp_phien import ENV, app, kho  # noqa: E402,F401
-from test_v2100_wazuh_chuyen_phien import _dn, _dn_mfa  # noqa: E402
+from test_v2100_wazuh_chuyen_phien import ENV_S, _dn, _dn_mfa  # noqa: E402
 
 HOST = "192.168.1.5"
 
@@ -257,14 +257,17 @@ def test_ma_camera_khong_hop_le(kho, fg):
 
 # ------------------------------------------------------------------------------------------------- trang, menu
 def test_trang_camera(app, kho, fg, monkeypatch):
-    c, _ = _dn_mfa(app, "nv.a", [_nhom(["cong"])], HOST)
-    r = c.get("/camera", headers={"Host": HOST}, environ_overrides=ENV)
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["cong"])], HOST, https=True)
+    r = c.get("/camera", headers={"Host": HOST}, environ_overrides=ENV_S)
     t = r.get_data(as_text=True)
     assert 'src="https://192.168.1.5:8447/"' in t and r.headers["Content-Security-Policy"].startswith("frame-src https://192.168.1.5:8447;")
-    assert "iframe" not in c.get("/camera", headers={"Host": HOST, "Cf-Ray": "1"}, environ_overrides=ENV).get_data(as_text=True)
-    assert c.post("/he-thong-dich-vu/camera/tat", headers={"Host": HOST}, environ_overrides=ENV).status_code in (302, 400, 403)
-    c2, _ = _dn_mfa(app, "nv.b", [_nhom([])], HOST)
-    assert "Chưa được cấp camera nào" in c2.get("/camera", headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)
+    assert "iframe" not in c.get("/camera", headers={"Host": HOST, "Cf-Ray": "1"}, environ_overrides=ENV_S).get_data(as_text=True)
+    assert c.post("/he-thong-dich-vu/camera/tat", headers={"Host": HOST}, environ_overrides=ENV_S).status_code in (302, 400, 403)
+    ch, _ = _dn_mfa(app, "nv.h", [_nhom(["cong"])], HOST)          # vao bang http: chuyen sang https cung host (khung https tu trang http la khac site, cookie khong toi)
+    r = ch.get("/camera", headers={"Host": HOST + ":80"}, environ_overrides=ENV)
+    assert r.status_code == 302 and r.headers["Location"] == "https://192.168.1.5/camera"
+    c2, _ = _dn_mfa(app, "nv.b", [_nhom([])], HOST, https=True)
+    assert "Chưa được cấp camera nào" in c2.get("/camera", headers={"Host": HOST}, environ_overrides=ENV_S).get_data(as_text=True)
 
 
 # ------------------------------------------------------------------------------------------------- nginx, nft, compose

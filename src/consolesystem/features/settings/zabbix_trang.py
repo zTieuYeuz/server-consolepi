@@ -27,10 +27,10 @@ def the():
     t = ZB.trang_thai()
     td = t["tien_do"]
     if not td.get("xong", True):
-        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu"><div class="card"><h3>Zabbix · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%d"></progress></div>'
+        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu?tab=zabbix"><div class="card"><h3>Zabbix · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%d"></progress></div>'
                 % (_E(str(td.get("buoc", ""))), td.get("pct", 0), int(td.get("pct", 0))))
     loi = '<div class="msg err">Zabbix: lần gần nhất lỗi ở bước “%s”: %s</div>' % (_E(str(td.get("buoc", ""))), _E(str(td.get("tb", "")))) if not td.get("ok", True) else ""
-    go = _form("go", "Gỡ hẳn Zabbix", "btn gray", "Gỡ hẳn Zabbix? Toàn bộ dữ liệu giám sát (số liệu, máy, nhóm máy, tài khoản Zabbix) sẽ bị XÓA và không khôi phục được. Wazuh, Giám sát, Camera và Docker của bạn không bị đụng tới.")
+    go = _form("go", "Gỡ hẳn Zabbix", "btn gray", "Gỡ hẳn Zabbix? Toàn bộ dữ liệu giám sát (số liệu, máy, nhóm máy, tài khoản Zabbix) sẽ bị XÓA và không khôi phục được. Wazuh, Uptime Kuma, Camera và Docker của bạn không bị đụng tới.")
     if t["bat"]:
         tt = "Đang bật, <b>%s</b>. Zabbix %s." % ("chạy bình thường" if t["san_sang"] and t["nginx_ok"] else "đang khởi động hoặc lỗi (xem: docker logs %s)" % ZB.container("server"), _E(t["phien_ban"]))
         than = ('<p>Mở mục <b>Zabbix</b> trong menu để tạo nhóm máy và thêm máy. Cấp cho người xem: <b>Role Management</b>, chức năng Zabbix, tick từng nhóm máy (mặc định không ai có).</p>'
@@ -56,15 +56,15 @@ def bat():
         if ok:
             session["zb_cho_bat"] = 1
         return ok, tb + (" Khi cài xong, Console sẽ tự đăng xuất và nhắc đăng nhập lại." if ok else "")
-    return WT._hanh_dong(f)
+    return WT._hanh_dong(f, "zabbix")
 
 
 def tat():
-    return WT._hanh_dong(ZB.tat)
+    return WT._hanh_dong(ZB.tat, "zabbix")
 
 
 def go():
-    return WT._hanh_dong(ZB.go_han)
+    return WT._hanh_dong(ZB.go_han, "zabbix")
 
 
 def vao():
@@ -90,6 +90,8 @@ def vao():
         if n and n.get("nc") and not n["nc"].super_admin and not n.get("mfa_da_cai"):
             return tb("Zabbix", 'Cần bật xác thực hai lớp trước khi xem Zabbix: <a href="/tai-khoan">Tài khoản</a>.')
         return tb("Chưa được cấp nhóm máy nào", "Nhờ quản trị tick nhóm máy cho nhóm của bạn trong Role Management.")
+    if (r := WT.chuyen_https()) is not None:
+        return r
     origin = WZ.url_khung(request.host, cong=ZB.CONG_WEB)[0]
     return WT.khung_nguon_rieng(origin, origin + "/", "/zabbix", "Zabbix")
 

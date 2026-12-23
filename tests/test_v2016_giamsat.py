@@ -214,10 +214,10 @@ def test_5_trang_bat_tat_chi_super_admin(app, kho, gs, monkeypatch):
     sa, _ = dn(app, "sa.trang", [], super_admin=True)
     r0 = sa.get("/settings/giam-sat", environ_overrides=ENV)                      # kuma-8: duong cu chuyen huong sang trang moi
     assert r0.status_code == 302 and r0.headers["Location"].endswith("/he-thong-dich-vu")
-    assert "Giám sát (Uptime Kuma)" not in sa.get("/settings", environ_overrides=ENV).get_data(as_text=True)   # khong con the o Cai dat
+    assert "<h3>Uptime Kuma · chỉ Super Admin</h3>" not in sa.get("/settings", environ_overrides=ENV).get_data(as_text=True)   # khong con the o Cai dat
     r = sa.get("/he-thong-dich-vu", environ_overrides=ENV)
     h = r.get_data(as_text=True)
-    assert r.status_code == 200 and "Giám sát (Uptime Kuma)" in h and "Cần biết trước khi bật" not in h and "8444" not in h      # anh chot 21/12: bo khoi ghi chu
+    assert r.status_code == 200 and "Uptime Kuma" in h and "Cần biết trước khi bật" not in h and "8444" not in h      # anh chot 21/12: bo khoi ghi chu
 
 
 def test_5_bat_tat_can_csrf(app, kho, gs, monkeypatch):
@@ -251,7 +251,7 @@ def test_6_trang_giam_sat_co_khung_cung_nguon_trong_layout_console(app, kho, gs)
     assert r.status_code == 200 and 'class="side"' in h and 'id="mo-tim"' in h                            # co menu Console
     assert '<iframe src="/giam-sat/app/"' in h and 'requestFullscreen' in h and "sandbox" not in h.split("<iframe")[1].split(">")[0]
     assert "http" not in h.split("<iframe")[1].split(">")[0]                                              # khung CUNG nguon: khong cong/ten mien khac
-    assert 'Giám sát đang tắt' not in h
+    assert 'Uptime Kuma đang tắt' not in h
 
 
 def test_6_trang_giam_sat_tat_hoac_kuma_chua_san_sang_thi_thong_bao_ro_khong_co_khung(app, kho, gs, monkeypatch):
@@ -263,7 +263,7 @@ def test_6_trang_giam_sat_tat_hoac_kuma_chua_san_sang_thi_thong_bao_ro_khong_co_
     assert r.status_code == 200 and "chưa sẵn sàng" in h and '<iframe src=' not in h and 'class="side"' in h and 'http-equiv="refresh"' not in h.lower()
     os.remove(os.path.join(GS.DD.THU_MUC_DU_LIEU, "giamsat.bat"))
     h = c.get("/giam-sat", environ_overrides=ENV).get_data(as_text=True)
-    assert "Giám sát đang tắt" in h and '<iframe src=' not in h and 'href="/he-thong-dich-vu"' not in h                # khong phai Super Admin: khong ve link bat
+    assert "Uptime Kuma đang tắt" in h and '<iframe src=' not in h and 'href="/he-thong-dich-vu"' not in h                # khong phai Super Admin: khong ve link bat
     ND.tao_user("sa.tat", "local", MK, mfa_bat_buoc=False, super_admin=True)
     sa = app.test_client()
     assert sa.post("/login", data={"username": "sa.tat", "password": MK}, environ_overrides=ENV).status_code == 302
@@ -701,7 +701,7 @@ def test_4_kuma_chet_502_khong_roi_vao_trang_tu_tai_lai(ng):
     ng.kuma.tat()
     try:
         st, h, body = _gui(ng, "GET /dashboard", {"Cookie": "cs=ok"})
-        assert st == 503 and "Giám sát chưa sẵn sàng" in body
+        assert st == 503 and "Uptime Kuma chưa sẵn sàng" in body
         assert "refresh" not in body.lower() and "retry-after" not in h and "setTimeout" not in body and "location.reload" not in body     # khong lap vo han
         assert "khởi động" not in body                                                                 # khong phai trang 'Console dang khoi dong' (tu tai lai) cua cong 80
     finally:
@@ -1119,7 +1119,7 @@ def test_dieu_kien_nginx_chinh_phai_co_include_kuma_phai_la_ban_va_duong_dan_con
     monkeypatch.setattr(GS, "_kuma_co_san", lambda: True)
     assert any("nginx" in x for x in GS.dieu_kien())                                          # khong doc duoc / khong co dong include
     chinh.write_text("server { }\n")
-    assert any("chưa có phần Giám sát" in x for x in GS.dieu_kien())                           # nginx chinh ban cu (chua co include)
+    assert any("chưa có phần Uptime Kuma" in x for x in GS.dieu_kien())                           # nginx chinh ban cu (chua co include)
     chinh.write_text("server { include %s/*.conf; }\n" % GS.DIR_NGINX)
     assert GS.dieu_kien() == []                                                                # DOI CHUNG: du thi bat duoc
     monkeypatch.setattr(GS, "_kuma_co_san", lambda: False)

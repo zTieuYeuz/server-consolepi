@@ -531,7 +531,7 @@ def nginx_conf(ssl_dong, ma_bi_mat):
     csp = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; "
            "connect-src 'self'; worker-src 'self' blob:; form-action 'self'; base-uri 'self'; object-src 'none'; " + cha)
     dn = ('<!doctype html><meta charset=utf-8><title>Camera</title><body style="font-family:sans-serif;margin:2em">Phiên Console đã hết hạn hoặc chưa đăng nhập. '
-          '<a target="_top" href="https://$host/login">Đăng nhập Console</a> rồi mở lại mục Camera.</body>')
+          'Hãy tải lại trang Console (F5) để đăng nhập, rồi mở lại mục Camera.</body>')
     trang = lambda ten, ma, kieu, nd: (f"    location @{ten} {{ default_type \"{kieu}; charset=utf-8\"; add_header Cache-Control \"no-store\" always; "      # noqa: E731
                                        f"add_header Content-Security-Policy \"{cha}\" always; return {ma} '{nd}'; }}\n")
     chung = """        auth_request /_cs_fg_auth;

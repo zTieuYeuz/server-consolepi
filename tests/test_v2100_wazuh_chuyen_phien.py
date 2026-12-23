@@ -112,19 +112,22 @@ def _quyen(muc="xem"):
     return ND.tao_nhom_vai_tro("Wazuh %s %s" % (muc, time.time_ns()), quyen={"wazuh": muc})
 
 
-def _dn(app, ten, nhom, host="console.example.com", super_admin=False):
-    """Dang nhap voi Host that (cookie test client theo Host): tra (client, uid)."""
+ENV_S = {**ENV, "wsgi.url_scheme": "https"}      # 2.2.1: khung Wazuh/Camera/Zabbix chi dung tren https (http bi chuyen sang https)
+
+
+def _dn(app, ten, nhom, host="console.example.com", super_admin=False, https=False):
+    """Dang nhap voi Host that (cookie test client theo Host): tra (client, uid). https=True: dang nhap bang https (cookie phien https rieng)."""
     from test_v2011_rdp_phien import MK
     uid = ND.tao_user(ten, "local", MK, mfa_bat_buoc=False, nhom_vai_tro=nhom, super_admin=super_admin)
     c = app.test_client()
-    assert c.post("/login", data={"username": ten, "password": MK}, headers={"Host": host}, environ_overrides=ENV).status_code == 302
+    assert c.post("/login", data={"username": ten, "password": MK}, headers={"Host": host}, environ_overrides=ENV_S if https else ENV).status_code == 302
     return c, uid
 
 
-def _dn_mfa(app, ten, nhom, host="console.example.com"):
-    c, uid = _dn(app, ten, nhom, host)
+def _dn_mfa(app, ten, nhom, host="console.example.com", https=False):
+    c, uid = _dn(app, ten, nhom, host, https=https)
     ND._sua(lambda d: d["nguoi_dung"][uid]["mfa"].update(da_cai=True, bi_mat="x"))
-    with c.session_transaction() as s:
+    with c.session_transaction(**({"base_url": "https://" + host} if https else {})) as s:
         s["mfa_ok"] = True
     return c, uid
 
@@ -149,8 +152,8 @@ def _ma_tu_khung(html):
 
 
 def test_khung_lan_cung_may_tro_cong_8446_va_csp_chi_cho_nguon_do(app, kho, phien):
-    c, _ = _dn_mfa(app, "nv.wz1", [_quyen()], "192.168.1.5")
-    r = c.get("/wazuh-vao", headers={"Host": "192.168.1.5"}, environ_overrides=ENV)
+    c, _ = _dn_mfa(app, "nv.wz1", [_quyen()], "192.168.1.5", https=True)
+    r = c.get("/wazuh-vao", headers={"Host": "192.168.1.5"}, environ_overrides=ENV_S)
     t = r.get_data(as_text=True)
     assert r.status_code == 200 and 'src="https://192.168.1.5:8446/app/wz-home"' in t and 'referrerpolicy="no-referrer"' in t
     assert r.headers["Content-Security-Policy"].startswith("frame-src https://192.168.1.5:8446;") and "frame-ancestors 'self'" in r.headers["Content-Security-Policy"]
@@ -315,14 +318,15 @@ def test_bat_xong_thi_dang_xuat_kem_thong_bao_chi_phien_da_bam_bat(app, kho, phi
     khac, _ = _dn(app, "sa.khac", [], "192.168.1.5", super_admin=True)
     r = c.post("/he-thong-dich-vu/wazuh/bat", data={"csrf": _csrf(c)}, headers={"Host": "192.168.1.5"}, environ_overrides=ENV)
     assert "tự đăng xuất" in r.get_data(as_text=True)
-    assert goi(c).status_code == 200                                    # con dang cai: chua dang xuat
+    dung = 302 if trang == "/wazuh-vao" else 200                        # /wazuh-vao qua http toi buoc dung khung thi chuyen sang https (khong dang xuat)
+    assert goi(c).status_code == dung                                   # con dang cai: chua dang xuat
     td.update(xong=True)
-    assert goi(khac).status_code == 200                                 # doi chung: nguoi khac khong bi dang xuat
+    assert goi(khac).status_code == dung                                # doi chung: nguoi khac khong bi dang xuat
     assert goi(c, **{"X-CS-Nav": "1"}).status_code == 409               # chuyen trang bang fetch: chua dang xuat, buoc tai ca trang
     r = goi(c)
     assert r.status_code == 302 and r.headers["Location"].endswith("/login?tb=wazuh-xong")
     t = c.get(r.headers["Location"], headers={"Host": "192.168.1.5"}, environ_overrides=ENV).get_data(as_text=True)
-    assert "Wazuh đã cài đặt xong" in t and goi(c).headers["Location"].endswith("/login")
+    assert "Wazuh đã cài đặt xong" in t and goi(c).headers["Location"].split("?")[0].endswith("/login")          # /wazuh-vao nho dich de ve dung trang sau khi dang nhap lai
     assert "class=\"ok\"" not in c.get("/login?tb=<b>la", headers={"Host": "192.168.1.5"}, environ_overrides=ENV).get_data(as_text=True)
 
 

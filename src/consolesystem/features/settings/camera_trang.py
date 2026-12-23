@@ -22,7 +22,7 @@ def the():
     t = FG.trang_thai()
     td = t["tien_do"]
     if not td.get("xong", True):
-        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu"><div class="card"><h3>Camera · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%d"></progress></div>'
+        return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu?tab=camera"><div class="card"><h3>Camera · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%d"></progress></div>'
                 % (_E(str(td.get("buoc", ""))), td.get("pct", 0), int(td.get("pct", 0))))
     loi = '<div class="msg err">Camera: lần gần nhất lỗi ở bước “%s”: %s</div>' % (_E(str(td.get("buoc", ""))), _E(str(td.get("tb", "")))) if not td.get("ok", True) else ""
     if t["bat"]:
@@ -48,11 +48,11 @@ def bat():
         if ok:
             session["fg_cho_bat"] = 1
         return ok, tb + (" Khi cài xong, Console sẽ tự đăng xuất và nhắc đăng nhập lại." if ok else "")
-    return WT._hanh_dong(f)
+    return WT._hanh_dong(f, "camera")
 
 
 def tat():
-    return WT._hanh_dong(FG.tat)
+    return WT._hanh_dong(FG.tat, "camera")
 
 
 def vao():
@@ -78,6 +78,8 @@ def vao():
         if n and n.get("nc") and not n["nc"].super_admin and not n.get("mfa_da_cai"):
             return tb("Camera", 'Cần bật xác thực hai lớp trước khi xem camera: <a href="/tai-khoan">Tài khoản</a>.')
         return tb("Chưa được cấp camera nào", "Nhờ quản trị tick camera cho nhóm của bạn trong Role Management.")
+    if (r := WT.chuyen_https()) is not None:
+        return r
     origin = WZ.url_khung(request.host, cong=FG.CONG_WEB)[0]
     return WT.khung_nguon_rieng(origin, origin + "/", "/camera", "Camera")
 

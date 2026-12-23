@@ -1561,7 +1561,7 @@
 "Bật Zabbix": "Turn on Zabbix",
 "Tắt Zabbix (giữ dữ liệu)": "Turn off Zabbix (keep data)",
 "Gỡ hẳn Zabbix": "Remove Zabbix completely",
-"Gỡ hẳn Zabbix? Toàn bộ dữ liệu giám sát (số liệu, máy, nhóm máy, tài khoản Zabbix) sẽ bị XÓA và không khôi phục được. Wazuh, Giám sát, Camera và Docker của bạn không bị đụng tới.": "Remove Zabbix completely? All monitoring data (metrics, hosts, host groups, Zabbix accounts) will be DELETED and cannot be recovered. Wazuh, Monitoring, Camera and your own Docker are not touched.",
+"Gỡ hẳn Zabbix? Toàn bộ dữ liệu giám sát (số liệu, máy, nhóm máy, tài khoản Zabbix) sẽ bị XÓA và không khôi phục được. Wazuh, Uptime Kuma, Camera và Docker của bạn không bị đụng tới.": "Remove Zabbix completely? All monitoring data (metrics, hosts, host groups, Zabbix accounts) will be DELETED and cannot be recovered. Wazuh, Uptime Kuma, Camera and your own Docker are not touched.",
 "Zabbix không chạy trên Raspberry Pi (máy arm64), nên nút Bật bị ẩn.": "Zabbix does not run on a Raspberry Pi (arm64), so the Turn on button is hidden.",
 "Zabbix không cài được trên Raspberry Pi (máy arm64): chỉ chạy trên máy x86-64.": "Zabbix cannot be installed on a Raspberry Pi (arm64): it only runs on x86-64.",
 "Zabbix đang tắt": "Zabbix is off",
