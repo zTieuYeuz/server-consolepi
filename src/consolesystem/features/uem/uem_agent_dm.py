@@ -1,5 +1,5 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
-"""DANH MUC agent may tram (Quan ly agent, giai doan 1: Wazuh + RustDesk, Windows). Di kem ma nguon: KHONG co duong sua tren web
+"""DANH MUC agent may tram (Quan ly agent, giai doan 1-2: Wazuh + RustDesk + Zabbix agent 2, Windows). Di kem ma nguon: KHONG co duong sua tren web
 (neu sua duoc thi ai vao trang Agent cung cai duoc phan mem la len moi may). Them agent = them 1 muc o day; agent can khoa rieng tung may
 thi them 1 ham xin khoa vao XIN_KHOA o uem_agent_ql.py. Phien ban / SHA-256 RustDesk lay lai tu integrations/rustdesk_may_chu.py (da ghim), khong tu nang."""
 import re
@@ -40,9 +40,27 @@ DANH_MUC = {
         "chi_x86_64": True,
         "khong_tren_pi": "",
     },
+    "zabbix": {
+        "ten": "Zabbix", "ban": "8.0.0", "loai": "msi",          # khong moi hon may chu (core.zabbix.PHIEN_BAN): co test
+        "url": "https://cdn.zabbix.com/zabbix/binaries/stable/8.0/8.0.0/zabbix_agent2-8.0.0-windows-amd64-openssl.msi",
+        "sha256": "fce3ee0c5921b124ab6d8481bae5d3b822f0cb84ee761428c9db29ec0be7a237",
+        "hang_ky": "Zabbix SIA",
+        "dich_vu": "Zabbix Agent 2",
+        "dich_vu_nhan": ("Zabbix Agent 2", "Zabbix Agent"),      # nhan ra ca agent BAN 1 co san: khong cai chong len (Console khong quan agent do)
+        "tep_ban": r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.exe",
+        "tham_so_cai": '/i "{TEP}" /qn /norestart', "khoa_msi": None,
+        # khoa PSK KHONG nam tren dong lenh: Console gui bang tep, script chuyen vao khoa_tep (thu muc khoa quyen TRUOC khi ghi); MSI chi nhan duong dan. Chi khi CAI MOI.
+        "tham_so_moi": ' SERVER=127.0.0.1 SERVERACTIVE={IP}:10051 HOSTNAME={MA} LISTENIP=127.0.0.1 SKIP=fw TLSCONNECT=psk TLSACCEPT=psk TLSPSKIDENTITY={MA} TLSPSKFILE="{KHOA}"',
+        "khoa_tep": r"C:\Program Files\ConsoleZabbix\psk.key",
+        "tep_cau_hinh": r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.conf",
+        "tham_so_go": "/x {MA} /qn /norestart", "ten_go": "Zabbix Agent 2 (*",        # khong khop agent ban 1 ("Zabbix Agent (64-bit)") hay goi plugin ("Zabbix Agent 2 Plugins")
+        "ma_thoat_ok": MA_OK,
+        "sao_luu": [r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.conf"],
+        "don_sau_go": [r"C:\Program Files\Zabbix Agent 2", r"C:\Program Files\ConsoleZabbix"],      # thu muc dau: chi xoa neu rong (giu tep nguoi dung); thu muc khoa: xoa han
+        "chi_x86_64": True,
+        "khong_tren_pi": "Máy chủ Zabbix không chạy được trên Raspberry Pi, nên Console này không cài được agent Zabbix.",
+    },
 }
-# Hien o bang nhung chua quan ly (giai doan 2): chi nhan ra "Co san" neu thay dich vu.
-CHI_NHAN_RA = {"zabbix": {"ten": "Zabbix", "dich_vu": ("Zabbix Agent 2", "Zabbix Agent"), "tep_ban": r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.exe"}}
 
 _RE_SHA = re.compile(r"[0-9a-f]{64}")
 _RE_VER = re.compile(r"\d+(?:\.\d+){1,3}")

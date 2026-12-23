@@ -533,9 +533,9 @@ kq["go_het_khong_dung_agent_co_san"] = MAQ["m13"]["wazuh"] is not None and s["ma
 MAQ["m3"]["online"] = False
 UA._NHIP.pop("m3", None)
 html = qt.get(G).get_data(as_text=True)
-kq["trang_co_bang_may_agent"] = all(x in html for x in ("Wazuh", "RustDesk", "Zabbix", "Chưa hỗ trợ", "Đang chạy", "Console")) and "Chưa cài" in html
+kq["trang_co_bang_may_agent"] = all(x in html for x in ("Wazuh", "RustDesk", "Zabbix", "Đang chạy", "Console")) and "Chưa cài" in html
 kq["trang_may_mat_lien_lac_ghi_lan_cuoi"] = "Lần cuối" in html or "Mất liên lạc" in html
-kq["zabbix_khong_co_nut_cai"] = 'value="zabbix"' not in html
+kq["zabbix_co_trong_danh_sach_cai"] = 'value="zabbix"' in html and "Chưa hỗ trợ" not in html
 tat_ca_log = ""
 for d, _s, fs in os.walk(os.environ["CONSOLE_PI_LOG"]):
     for f in fs:

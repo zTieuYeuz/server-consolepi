@@ -97,8 +97,8 @@ def trang_chinh():
     for m in ds:
         o_w, xw = _o(m, "wazuh")
         o_r, xr = _o(m, "rustdesk")
-        o_z, _ = _o(m, "zabbix")
-        chon = any(x["chon_duoc"] for x in (xw, xr))
+        o_z, xz = _o(m, "zabbix")
+        chon = any(x["chon_duoc"] for x in (xw, xr, xz))
         hang += (f'<tr><td><input type="checkbox" class="qa-chon" name="may" value="{_esc(m["id"])}" aria-label="{_esc(ten_may(m))}"{"" if chon else " disabled"}></td>'
                  f'<td>{_esc(ten_may(m))}</td><td>{_o_console(m)}</td><td>{o_w}</td><td>{o_r}</td><td>{o_z}</td></tr>')
     bang = (f'<div style="overflow-x:auto"><table class="tk-bang qa-ct"><tr><th><input type="checkbox" id="qa-tat" aria-label="Chọn tất cả"></th><th>Máy</th><th>Console</th><th>Wazuh</th><th>RustDesk</th><th>Zabbix</th></tr>{hang}</table></div>'

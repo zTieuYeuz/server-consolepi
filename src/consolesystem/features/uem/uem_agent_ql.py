@@ -28,6 +28,10 @@ _KHOA_TAI = threading.Lock()
 _EX = ThreadPoolExecutor(max_workers=2, thread_name_prefix="uem-agent-tham-do")
 _DANG_DO = set()
 TOI_DA_BO_CAI = 400 * 1024 * 1024
+HAN_SO_LIEU = 180          # giay cho so lieu chay ve sau khi cai/nang Zabbix (tam, do tren Docker roi chot)
+KHONG_SO_LIEU = "Đã cài nhưng máy chưa gửi được số liệu về Console (cổng 10051)."
+_MOC = {}                  # may_id -> lastclock lon nhat TRUOC khi cai/nang Zabbix (khong luu dia: chi dung trong 1 lan lam)
+_NGU = time.sleep          # test thay the
 _RE_KHOA_LO = re.compile(r"(--password\s+')[^']*'|(WAZUH_ENROLLMENT_TOKEN=\\?\"?)[A-Za-z0-9_.=\-]{16,}")
 
 
@@ -81,6 +85,10 @@ def loi_khong_cai_duoc(ma, viec):
         from consolesystem.core import wazuh as WZ
         if not WZ.dang_bat():
             return "Wazuh trên Console chưa bật. Hãy bật ở Hệ thống dịch vụ trước."
+    if ma == "zabbix" and viec in ("cai", "nang"):
+        from consolesystem.core import zabbix as ZB
+        if not ZB.dang_bat():
+            return "Zabbix trên Console chưa bật. Hãy bật ở Hệ thống dịch vụ trước."
     if ma == "rustdesk" and viec in ("cai", "nang"):
         from consolesystem.integrations import rustdesk_may_chu as RD
         try:
@@ -217,10 +225,6 @@ def dang_lam(may_id, ma):
 
 def tinh_o(m, ma):
     """Mot o cua bang Agent -> {nhan, mau, tt, ban, chon_duoc, ghi}. mau: xanh|vang|do|''; tt: ma noi bo de test/giao dien."""
-    if ma in DM.CHI_NHAN_RA:
-        c = (_doc()["tt"].get(m["id"]) or {}).get("ag", {}).get(ma)
-        return ({"nhan": "Có sẵn", "mau": "", "tt": "co_san_ngoai", "ban": c["ban"], "chon_duoc": False, "ghi": "Giai đoạn sau Console mới quản lý Zabbix."} if c and c["tt"] != "chua"
-                else {"nhan": "Chưa hỗ trợ", "mau": "", "tt": "chua_ho_tro", "ban": "", "chon_duoc": False, "ghi": ""})
     d = _doc()
     a = DM.lay(ma)
     if not UA.co_agent(m):
@@ -273,7 +277,55 @@ def _xin_khoa_wazuh(m, ten):
     return WZ.tao_token_agent(ip_pi, mk, han="1h")
 
 
-XIN_KHOA = {"wazuh": _xin_khoa_wazuh}               # agent can khoa rieng tung may: them 1 ham o day
+def _ip_console(m):
+    from ui import tk_dongco as DC
+    return DC.ip_pi_toi(m["ip"])
+
+
+def _xin_khoa_zabbix(m, _ten):
+    """(PSK, loi). Do moc so lieu TRUOC roi moi tao/xoay khoa (host co san: giu lich su). Console khong luu PSK o dau ngoai Zabbix."""
+    from consolesystem.core import zabbix_quyen as ZQ
+    try:
+        _MOC[m["id"]] = ZQ.moc_so_lieu(m["id"])
+        return ZQ.xoay_khoa_may(m["id"], m.get("bi_danh") or m.get("ten") or m["id"]), ""
+    except ZQ.LoiZabbix as e:
+        return None, "Không tạo được khóa máy ở Zabbix: %s" % str(e)[:160]
+
+
+def _thu_khoa_zabbix(may_id):
+    """(ok, canh bao). Zabbix tat / go han: coi la xong + nhac. Zabbix bat ma thu khoa loi: (False, ...) de bam Go lan nua lam tiep. Khong thay host = da thu xong."""
+    from consolesystem.core import zabbix as ZB
+    from consolesystem.core import zabbix_quyen as ZQ
+    if not ZB.dang_bat():
+        return True, "Zabbix trên Console đang tắt nên chưa thu hồi khóa của máy này: nếu bật lại Zabbix, hãy tắt máy chủ cs-%s ở Zabbix." % may_id
+    try:
+        ZQ.thu_khoa_may(may_id)
+    except ZQ.LoiZabbix as e:
+        return False, "không thu hồi được khóa của máy ở Zabbix (%s)." % str(e)[:160]
+    return True, ""
+
+
+def _cho_so_lieu(may_id, truoc):
+    """True khi lastclock lon nhat cua may o Zabbix TANG so voi `truoc` trong HAN_SO_LIEU giay (Zabbix loi tam thoi: thu tiep toi het han)."""
+    from consolesystem.core import zabbix_quyen as ZQ
+    het = time.monotonic() + HAN_SO_LIEU
+    while True:
+        try:
+            if ZQ.moc_so_lieu(may_id) > truoc:
+                return True
+        except ZQ.LoiZabbix as e:
+            _bo_qua(e)
+        if time.monotonic() >= het:
+            return False
+        _NGU(5)
+
+
+def _sau_khi_cai_zabbix(may_id, tt, tb):
+    """Cai/nang xong chua phai DAT: phai thay so lieu chay ve (ket qua may thu mo nut cho cac may con lai)."""
+    return (tt, tb) if _cho_so_lieu(may_id, _MOC.pop(may_id, 0)) else ("loi", KHONG_SO_LIEU)
+
+
+XIN_KHOA = {"wazuh": _xin_khoa_wazuh, "zabbix": _xin_khoa_zabbix}               # agent can khoa rieng tung may: them 1 ham o day
 
 
 def _chay(may_id, script, timeout=1800):
@@ -309,6 +361,12 @@ def _doi_chieu(ma, kq, ct, viec, ten_may, ban_moi=""):
         return "loi", "Bộ cài không khớp SHA-256 trên máy, đã xóa tệp và không chạy."
     if kq == "SAI_CHU_KY":
         return "loi", "Chữ ký bộ cài không hợp lệ hoặc không đúng hãng, đã xóa tệp và không chạy."
+    if kq == "OK_MAT_DONG":
+        n, _, tep = ct.partition("|")
+        return "da_lam", ("%s %s xong (bản %s) nhưng sau khi nâng MẤT %s dòng cấu hình người dùng tự thêm. Bản sao lưu cấu hình cũ ở %s trên máy. Console không tự ghép lại."
+                          % (TEN_VIEC[viec], a["ten"], ban_moi, n, tep))
+    if kq == "CAU_HINH":
+        return "loi", ct
     if kq == "MSI":
         return "loi", PS.noi_dung_msi(ma, ct)
     return "loi", ct or "Lỗi không rõ."
@@ -322,6 +380,10 @@ def _cap_nhat_sau(may_id, ma, viec, ten_may_ps, ban_moi):
     if viec == "go":
         if ma == "wazuh" and not cu.get("ten_agent"):       # thu lai cung khong biet them: coi la xong, nhac nguoi quan ly
             canh = "Console không biết tên agent đã ghi danh ở manager, hãy xóa tay bản ghi trong Wazuh nếu còn."
+        elif ma == "zabbix":
+            ok, canh = _thu_khoa_zabbix(may_id)
+            if not ok:
+                return False, canh
         elif ma == "wazuh":  # xoa ban ghi o manager TRUOC; loi thi giu `ten_agent` de thu lai, khong coi la xong
             ip = (DL.tim(DL.MAY.doc(), may_id) or {}).get("ip", "")
             if not ip:
@@ -368,7 +430,15 @@ def _lam_mot(c, m, ma, viec, nguoi):
         _cap_nhat_sau(mid, ma, "cai", ten_cho, x["ban"])                      # chi 'nhan' agent da co: ten may do MAY khai khong thanh ten_agent (dung de xoa ban ghi manager)
         if x["tt"] == "dung":
             return "loi", "%s đã cài nhưng dịch vụ đang dừng. Hãy khởi động dịch vụ trên máy, hoặc gỡ rồi cài lại." % a["ten"]
-        return "da_dat", "%s đã cài sẵn (bản %s)." % (a["ten"], x["ban"] or "?")
+        tb = "%s đã cài sẵn (bản %s)." % (a["ten"], x["ban"] or "?")
+        if ma == "zabbix":          # thu lai sau khi mat mang giua chung: kiem lai so lieu, KHONG bao 'dat' khi chua thay (va khong xoay khoa)
+            from consolesystem.core import zabbix_quyen as ZQ
+            try:
+                _MOC[mid] = ZQ.moc_so_lieu(mid)
+            except ZQ.LoiZabbix as e:
+                return "loi", "Không hỏi được Zabbix để kiểm số liệu của máy: %s" % str(e)[:160]
+            return _sau_khi_cai_zabbix(mid, "da_dat", tb)
+        return "da_dat", tb
     if viec == "go" and x["tt"] == "chua" and not x["da_quan"]:      # con dau 'da quan' tren may: van chay ps_go de don dau + thu muc sot
         ok, canh = _cap_nhat_sau(mid, ma, "go", ten_ps, "")
         if not ok:
@@ -401,13 +471,27 @@ def _cai(c, m, ma, viec, quan, ten_ps=""):
     rid = secrets.token_hex(8)
     d_may = PS.thu_muc_tam(rid)
     tep_may = d_may + "\\bo-cai." + a["loai"]
-    tk_local, mat = None, ()
+    tk_local, mat, them = None, (), ""
+    if ma == "zabbix" and viec == "cai":            # moi gia tri chen vao lenh MSI kiem dinh dang TRUOC khi xoay khoa
+        ip = _ip_console(m)
+        if not ip:
+            return "loi", "Không xác định được địa chỉ Console mà máy sẽ gửi số liệu về."
+        try:
+            them = PS.tham_so_moi(a, ip, mid)
+        except ValueError as e:
+            return "loi", "Không cài được: %s." % e
+    elif ma == "zabbix":                            # nang: moc so lieu truoc khi nang; khong hoi duoc Zabbix thi khong nang (khong the chung minh dat)
+        from consolesystem.core import zabbix_quyen as ZQ
+        try:
+            _MOC[mid] = ZQ.moc_so_lieu(mid)
+        except ZQ.LoiZabbix as e:
+            return "loi", "Không hỏi được Zabbix để kiểm số liệu của máy: %s" % str(e)[:160]
     try:
         kq, ct = _ket_qua_ps(*_chay(mid, PS.ps_chuan_bi(rid), 300))
         if kq != "OK":
             return "loi", "Không chuẩn bị được thư mục tạm trên máy: " + ct
         c.copy(bo_cai, tep_may)
-        if a["khoa_msi"] and viec == "cai":
+        if (a["khoa_msi"] or a.get("khoa_tep")) and viec == "cai":
             kq, ct = _ket_qua_ps(*_chay(mid, PS.ps_kiem_tep(tep_may, a["sha256"], a["hang_ky"]), 600))     # kiem TRUOC khi xin token (bo cai hong thi khong dot token)
             if kq != "OK":
                 return _doi_chieu(ma, kq, ct, viec, "")
@@ -422,10 +506,12 @@ def _cai(c, m, ma, viec, quan, ten_ps=""):
             c.copy(tk_local, d_may + "\\tk.dat")
         if ma == "rustdesk":
             return _cai_rustdesk(m, a, rid, tep_may, viec, quan, ten_ps)
-        kq, ct = _ket_qua_ps(*_chay(mid, PS.ps_cai_msi(ma, rid, viec, quan)), bi_mat=mat)
+        kq, ct = _ket_qua_ps(*_chay(mid, PS.ps_cai_msi(ma, rid, viec, quan, them)), bi_mat=mat)
         tt, tb = _doi_chieu(ma, kq, ct, viec, "", a["ban"])
-        if tt == "da_lam" or kq == "DV_HONG":                  # dich vu hong thi agent van da cai + ghi danh: ghi so de con go duoc (ca ban ghi o manager)
+        if tt == "da_lam" or kq in ("DV_HONG", "CAU_HINH"):    # dich vu hong thi agent van da cai + ghi danh: ghi so de con go duoc (ca ban ghi o manager)
             _cap_nhat_sau(mid, ma, viec, ten_ps, a["ban"])
+        if ma == "zabbix" and tt == "da_lam":
+            tt, tb = _sau_khi_cai_zabbix(mid, tt, tb)
         return tt, tb
     except RuntimeError as e:
         return "loi", sach(str(e), *mat)
