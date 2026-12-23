@@ -29,6 +29,7 @@ def test_script_cai_khoa_qua_tep_khoa_quyen_truoc_khi_ghi_msi_nhan_duong_dan():
     s = PS.ps_cai_msi("zabbix", RID, "cai", False, PS.tham_so_moi(Z, "10.0.0.5", "ab12cd34ef"))
     assert "/l*" not in s and "/lv" not in s and "TLSPSKVALUE" not in s and "ConsoleSystem\\zabbix" not in s
     assert 'TLSPSKFILE="C:\\Program Files\\Zabbix Agent 2\\psk.key"' in s          # duong dan co dau cach: boc nhay
+    assert "/norestart SKIP=fw" in s and s.count("SKIP=fw") == 1
     assert "SERVER=127.0.0.1 SERVERACTIVE=10.0.0.5:10051 HOSTNAME=cs-ab12cd34ef LISTENIP=127.0.0.1 TLSCONNECT=psk TLSACCEPT=psk TLSPSKIDENTITY=cs-ab12cd34ef" in s
     assert "ProgramData\\ConsoleSystem\\psk" not in s          # khoa KHONG nam trong thu muc bi xoa khi go agent Console
     i = s.index
