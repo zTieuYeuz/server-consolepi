@@ -659,10 +659,12 @@ def test_tat_giu_du_lieu_go_han_chi_xoa_dung_phan_zabbix(dk, monkeypatch):
         k.write_text("giu")
     (dk.tmp / "secrets").mkdir(exist_ok=True)
     (dk.tmp / "secrets" / "zabbix-pg").write_text("x")
+    (dk.tmp / "secrets" / "zabbix-agent-psk").write_text("x")          # PSK agent Console: go han phai xoa
     ok, _ = Z.tat()
     assert ok and (dk.pg / "DU-LIEU").exists()                                           # tat: du lieu con
     ok, tb = Z.go_han()
     assert ok and not (dk.tmp / "zabbix-du-lieu").exists() and not (dk.tmp / "data" / "zabbix").exists() and not (dk.tmp / "secrets" / "zabbix-pg").exists()
+    assert not (dk.tmp / "secrets" / "zabbix-agent-psk").exists()
     assert all(k.read_text() == "giu" for k in khac)                                     # khong dung toi dich vu khac
 
 

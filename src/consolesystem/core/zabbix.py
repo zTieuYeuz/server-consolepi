@@ -914,7 +914,7 @@ def go_han():
         for p in (dir_du_lieu(), dir_du_lieu_lon()):
             if os.path.basename(p) in ("zabbix", "zabbix-du-lieu") and os.path.isdir(p):          # chi xoa dung thu muc cua Zabbix
                 shutil.rmtree(p, ignore_errors=True)
-        for ten in ("cong", "pg", "admin"):
+        for ten in ("cong", "pg", "admin", "agent-psk"):
             for f in (os.path.join(DD.GOC, "secrets", "zabbix-" + ten), os.path.join(DD.GOC, "zabbix-" + ten)):
                 with contextlib.suppress(OSError):
                     os.remove(f)
