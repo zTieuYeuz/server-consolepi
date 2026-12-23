@@ -370,9 +370,9 @@ def go_tuong_lua():
 
 
 # ------------------------------------------------------------------------------------------------- container
-def compose():
+def compose():          # doi _SCRIPT_CAU_HINH/khoa_cau_hinh thi tang so "Cau hinh nen": tep compose khac thi may dang chay moi ghi lai cau hinh (_compose_doi)
     d, lon = dir_du_lieu(), dir_du_lieu_lon()
-    return f"""# Console System - Frigate {PHIEN_BAN}. Tao tu dong boi core/frigate.py, KHONG sua tay.
+    return f"""# Console System - Frigate {PHIEN_BAN}. Tao tu dong boi core/frigate.py, KHONG sua tay. Cau hinh nen: 2
 services:
   frigate:
     image: {ANH}
@@ -425,9 +425,8 @@ def khoi(x):          # kieu {a: b} tren 1 dong lam go2rtc va /api/config/set do
     for z in (x.values() if isinstance(x, dict) else x if isinstance(x, list) else ()):
         khoi(z)
 khoi(c)
-for k in ("cameras",):
-    if k in c and not c[k]:
-        del c[k]
+if not c.get("cameras"):          # Frigate bat buoc co muc nay: thieu (hoac null) la vao che do an toan, khong bam duoc gi
+    c["cameras"] = {}
 if not c["go2rtc"].get("streams"):
     c["go2rtc"].pop("streams", None)
 r = c["auth"]["roles"]

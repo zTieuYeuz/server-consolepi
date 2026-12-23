@@ -1,4 +1,5 @@
 """2.1.3 Camera (Frigate): moi nguoi chi thay camera duoc tick. Frigate gia o day CU XU NHU BAN GOC: vai la -> vai mac dinh, vai trong -> tu choi. Dung Flask that + kho nguoi dung that."""
+import json
 import os
 import re
 import shutil
@@ -297,3 +298,26 @@ def test_ban_phat_hanh_mang_theo_script_go(tmp_path):
     from consolesystem.core import phathanh as PH
     PH.dung_cay(GOC, str(tmp_path / "r"))
     assert {"go-wazuh.sh", "go-frigate.sh", "cai-winrm.sh"} <= set(os.listdir(tmp_path / "r" / "tools"))
+
+
+@pytest.mark.parametrize("cu", [None, {}, {"cameras": {}}, {"cameras": None}, {"cameras": {"cong": {"enabled": True}}}])
+def test_cau_hinh_luon_co_muc_cameras(tmp_path, monkeypatch, cu):
+    """Frigate bat buoc co muc 'cameras' (rong cung duoc); thieu thi vao che do an toan va giao dien khoa lai."""
+    import io
+    import sys
+    import types
+
+    class YAML:          # thay ruamel.yaml (chi co trong anh Frigate); JSON du de kiem noi dung
+        load = staticmethod(json.load)
+        dump = staticmethod(json.dump)
+    ry = types.ModuleType("ruamel.yaml")
+    ry.YAML = YAML
+    monkeypatch.setitem(sys.modules, "ruamel", types.ModuleType("ruamel"))
+    monkeypatch.setitem(sys.modules, "ruamel.yaml", ry)
+    p = tmp_path / "config.yml"
+    if cu is not None:
+        p.write_text(json.dumps(cu))
+    monkeypatch.setattr(F, "bi_mat", lambda: "a" * 64)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(F.khoa_cau_hinh())))
+    exec(F._SCRIPT_CAU_HINH.replace('"/config/config.yml"', repr(str(p))), {})
+    assert json.loads(p.read_text())["cameras"] == ((cu or {}).get("cameras") or {})
