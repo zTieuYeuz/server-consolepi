@@ -42,7 +42,7 @@ def test_danh_muc_day_du_va_dung_ban_ghim():
     assert z["sha256"] == "fce3ee0c5921b124ab6d8481bae5d3b822f0cb84ee761428c9db29ec0be7a237"
     assert z["url"] == "https://cdn.zabbix.com/zabbix/binaries/stable/8.0/8.0.0/zabbix_agent2-8.0.0-windows-amd64-openssl.msi"
     assert z["tep_ban"] == r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.exe" and z["dich_vu_nhan"] == ("Zabbix Agent 2", "Zabbix Agent")
-    assert z["don_sau_go"] == [r"C:\Program Files\Zabbix Agent 2", r"C:\Program Files\ConsoleZabbix"] and not hasattr(DM, "CHI_NHAN_RA")
+    assert z["don_sau_go"] == [r"C:\Program Files\Zabbix Agent 2", r"C:\Program Files\Zabbix Agent 2\psk.key"] and not hasattr(DM, "CHI_NHAN_RA")
     assert not DM.cu_hon(ZB.PHIEN_BAN, z["ban"]) and not DM.cu_hon(z["ban"], ZB.PHIEN_BAN) and "Zabbix Agent (" not in z["ten_go"] and "Plugins" not in z["ten_go"]      # agent khong moi hon may chu
 
 

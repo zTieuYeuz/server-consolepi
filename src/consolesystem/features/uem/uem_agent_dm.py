@@ -51,12 +51,13 @@ DANH_MUC = {
         "tham_so_cai": '/i "{TEP}" /qn /norestart', "khoa_msi": None,
         # khoa PSK KHONG nam tren dong lenh: Console gui bang tep, script chuyen vao khoa_tep (thu muc khoa quyen TRUOC khi ghi); MSI chi nhan duong dan. Chi khi CAI MOI.
         "tham_so_moi": ' SERVER=127.0.0.1 SERVERACTIVE={IP}:10051 HOSTNAME={MA} LISTENIP=127.0.0.1 SKIP=fw TLSCONNECT=psk TLSACCEPT=psk TLSPSKIDENTITY={MA} TLSPSKFILE="{KHOA}"',
-        "khoa_tep": r"C:\Program Files\ConsoleZabbix\psk.key",
+        # PHAI la cho mac dinh cua bo cai: khi nang ban MSI luon chep khoa ve day va bo qua TLSPSKFILE; de noi khac thi ban chep nay ai cung doc duoc (thu that 23/12/2026)
+        "khoa_tep": r"C:\Program Files\Zabbix Agent 2\psk.key",
         "tep_cau_hinh": r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.conf",
         "tham_so_go": "/x {MA} /qn /norestart", "ten_go": "Zabbix Agent 2 (*",        # khong khop agent ban 1 ("Zabbix Agent (64-bit)") hay goi plugin ("Zabbix Agent 2 Plugins")
         "ma_thoat_ok": MA_OK,
         "sao_luu": [r"C:\Program Files\Zabbix Agent 2\zabbix_agent2.conf"],
-        "don_sau_go": [r"C:\Program Files\Zabbix Agent 2", r"C:\Program Files\ConsoleZabbix"],      # thu muc dau: chi xoa neu rong (giu tep nguoi dung); thu muc khoa: xoa han
+        "don_sau_go": [r"C:\Program Files\Zabbix Agent 2", r"C:\Program Files\Zabbix Agent 2\psk.key"],      # thu muc: chi xoa neu rong (giu tep nguoi dung); tep khoa: xoa han
         "chi_x86_64": True,
         "khong_tren_pi": "Máy chủ Zabbix không chạy được trên Raspberry Pi, nên Console này không cài được agent Zabbix.",
     },

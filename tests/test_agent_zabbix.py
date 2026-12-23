@@ -28,14 +28,14 @@ Z = DM.DANH_MUC["zabbix"]
 def test_script_cai_khoa_qua_tep_khoa_quyen_truoc_khi_ghi_msi_nhan_duong_dan():
     s = PS.ps_cai_msi("zabbix", RID, "cai", False, PS.tham_so_moi(Z, "10.0.0.5", "ab12cd34ef"))
     assert "/l*" not in s and "/lv" not in s and "TLSPSKVALUE" not in s and "ConsoleSystem\\zabbix" not in s
-    assert 'TLSPSKFILE="C:\\Program Files\\ConsoleZabbix\\psk.key"' in s          # duong dan co dau cach: boc nhay
+    assert 'TLSPSKFILE="C:\\Program Files\\Zabbix Agent 2\\psk.key"' in s          # duong dan co dau cach: boc nhay
     assert "SERVER=127.0.0.1 SERVERACTIVE=10.0.0.5:10051 HOSTNAME=cs-ab12cd34ef LISTENIP=127.0.0.1 SKIP=fw TLSCONNECT=psk TLSACCEPT=psk TLSPSKIDENTITY=cs-ab12cd34ef" in s
-    assert "ProgramData\\ConsoleSystem\\psk" not in s and "ProgramData\\ConsoleSystem\\ConsoleZabbix" not in s          # khoa KHONG nam trong thu muc bi xoa khi go agent Console
+    assert "ProgramData\\ConsoleSystem\\psk" not in s          # khoa KHONG nam trong thu muc bi xoa khi go agent Console
     i = s.index
     assert i("Get-FileHash") < i("New-Item -ItemType Directory -Path $kd") < i("icacls.exe $kd /inheritance:r") < i("Copy-Item") < i("Remove-Item -LiteralPath 'C:\\ProgramData\\ConsoleSystem\\agent-ql\\%s\\tk.dat'" % RID) < i("Start-Process")
     assert "S-1-5-18" in s and "S-1-5-32-544" in s
     assert i("Start-Process") < i("TLSPSKFile") < i("Start-Service") and "KQ|CAU_HINH" in s          # conf phai co dong TLSPSKFile dung
-    assert "if ($xoaKhoa) { Remove-Item -LiteralPath $kd -Recurse" in s and i("$xoaKhoa = $true") < i("Start-Process") < s.rindex("$xoaKhoa = $false")          # MSI loi -> xoa thu muc khoa
+    assert "if ($xoaKhoa) { Remove-Item -LiteralPath $kt -Force" in s and i("$xoaKhoa = $true") < i("Start-Process") < s.rindex("$xoaKhoa = $false")          # MSI loi -> xoa tep khoa
 
 
 def test_script_nang_khong_dung_toi_khoa_sao_luu_conf_va_so_dong():
@@ -64,9 +64,14 @@ def test_ten_go_khong_khop_agent_ban_1_hay_goi_plugin():
     assert khop("Zabbix Agent 2 (64-bit)") and not khop("Zabbix Agent (64-bit)") and not khop("Zabbix Agent 2 Plugins (64-bit)") and not khop("Zabbix Agent")
 
 
+def test_khoa_nam_dung_cho_mac_dinh_cua_bo_cai():
+    """Nang ban: MSI luon chep khoa ve <thu muc agent>\\psk.key. De khoa noi khac = ban chep do thua ke quyen Program Files, nguoi dung thuong doc duoc."""
+    assert Z["khoa_tep"] == Z["tep_ban"].rsplit("\\", 1)[0] + "\\psk.key"
+
+
 def test_go_don_thu_muc_khoa_han_con_thu_muc_agent_chi_khi_rong():
     s = PS.ps_go("zabbix", True)
-    a, k = "C:\\Program Files\\Zabbix Agent 2", "C:\\Program Files\\ConsoleZabbix"
+    a, k = "C:\\Program Files\\Zabbix Agent 2", "C:\\Program Files\\Zabbix Agent 2\\psk.key"
     assert "if ($true) { if (-not (Get-ChildItem -LiteralPath '%s'" % a in s          # thu muc agent: chi xoa neu khong con tep
     assert "if ($false) {" in s and "Remove-Item -LiteralPath '%s' -Recurse -Force" % k in s and s.index("msiexec") < s.index(k)
     assert "Zabbix Agent 2 (*" in s

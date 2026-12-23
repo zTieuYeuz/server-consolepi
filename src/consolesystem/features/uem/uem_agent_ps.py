@@ -146,7 +146,7 @@ def tham_so_moi(a, ip, ma_may):
 
 
 def _khoa_tep_cai(a, tk):
-    """Chuyen khoa tu tk.dat vao khoa_tep: thu muc khoa quyen (chi SYSTEM + Administrators) TRUOC khi ghi khoa, roi khoa quyen tep. Loi: throw (finally xoa thu muc khoa)."""
+    """Chuyen khoa tu tk.dat vao khoa_tep: thu muc khoa quyen (chi SYSTEM + Administrators) TRUOC khi ghi khoa, roi khoa quyen tep. Loi: throw (finally xoa tep khoa)."""
     kt = a["khoa_tep"]
     kd = kt.rsplit("\\", 1)[0]
     return (f"$kd = {_q(kd)}; $kt = {_q(kt)}\n"
@@ -172,7 +172,7 @@ def _nang_truoc(a):
 
 
 def _kiem_conf(a, nang):
-    """Sau cai / nang: conf phai co DUNG MOT dong TLSPSKFile tro ve tep khoa (TLSPSKFILE khong kem TLSPSKVALUE la GIA DINH, chua thu tren Windows that)."""
+    """Sau cai / nang: conf phai co DUNG MOT dong TLSPSKFile tro ve tep khoa (thu that Windows 10, 23/12/2026: cai 8.0.0 va nang 7.0.33 -> 8.0.0)."""
     tro = (f"$cf = {_q(a['tep_cau_hinh'])}\n$kt = {_q(a['khoa_tep'])}\n" if not nang else f"$kt = {_q(a['khoa_tep'])}\n")
     ban_sl = " Bản sao lưu cấu hình cũ: ' + $bk + '." if nang else ""
     return (tro + "$dong = @(Get-Content -LiteralPath $cf -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\\s*TLSPSKFile\\s*=' })\n"
@@ -202,7 +202,7 @@ def ps_cai_msi(ma, rid, che_do, quan, them=""):
                "  if (@(3010, 1641) -contains $c) { 'KQ|OK_KHOI_DONG|' + $c } else { 'KQ|OK|' + $c }\n")
     else:
         ket = "  if (@(3010, 1641) -contains $c) { 'KQ|OK_KHOI_DONG|' + $c } else { 'KQ|OK|' + $c }\n"
-    xoa_khoa = "if ($xoaKhoa) { Remove-Item -LiteralPath $kd -Recurse -Force -ErrorAction SilentlyContinue }\n" if tep_khoa and che_do == "cai" else ""
+    xoa_khoa = "if ($xoaKhoa) { Remove-Item -LiteralPath $kt -Force -ErrorAction SilentlyContinue }\n" if tep_khoa and che_do == "cai" else ""
     xong_khoa = "  $xoaKhoa = $false\n" if tep_khoa and che_do == "cai" else ""
     return ("$ErrorActionPreference = 'Stop'\n" + _chan_co_san(a, ma, quan, che_do) + ("$xoaKhoa = $false\n" if xoa_khoa else "") +
             f"try {{\n{_kiem(tep, a['sha256'], a['hang_ky'])}" + truoc + f"$arg = {_q(arg)}\n" + khoa +
