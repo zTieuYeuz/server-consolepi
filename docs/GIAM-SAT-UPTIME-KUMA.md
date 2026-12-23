@@ -1,6 +1,6 @@
-# Giám sát (Uptime Kuma) — nằm TRONG Console
+# Uptime Kuma — nằm TRONG Console
 
-Uptime Kuma 2.5.13 chạy kèm, mặc định TẮT. Chỉ Super Admin bật/tắt ở trang **Hệ thống dịch vụ → Tổng quan dịch vụ** (`/he-thong-dich-vu`; đường cũ `/settings/giam-sat` tự chuyển sang đây). Tab **Giám sát** (`/giam-sat`) nằm trong nhóm Hệ thống dịch vụ, chỉ hiện khi Giám sát đang bật. Chỉ có MỘT trang web công khai (cổng 80/443 của Console): bấm "Giám sát" trong menu thì Kuma hiện trong khung ngay bên trong Console, dưới `/giam-sat/app/`. Không có cổng, tên miền hay thẻ riêng.
+Uptime Kuma 2.5.13 chạy kèm, mặc định TẮT. Chỉ Super Admin bật/tắt ở trang **Hệ thống dịch vụ → Tổng quan dịch vụ** (`/he-thong-dich-vu`; đường cũ `/settings/giam-sat` tự chuyển sang đây). Tab **Uptime Kuma** (`/giam-sat`) nằm trong nhóm Hệ thống dịch vụ, chỉ hiện khi Uptime Kuma đang bật. Chỉ có MỘT trang web công khai (cổng 80/443 của Console): bấm "Uptime Kuma" trong menu thì Kuma hiện trong khung ngay bên trong Console, dưới `/giam-sat/app/`. Không có cổng, tên miền hay thẻ riêng.
 
 ## Cài
 - `sudo tools/cai-uptime-kuma.sh` → `/opt/uptime-kuma`. Tải mã nguồn Kuma 2.5.13, kiểm SHA256 đã ghim, áp bản vá `tools/kuma-ban-va/duong-dan-con.patch` (đường dẫn con `/giam-sat/app/`), `npm ci` + `npm run build` giao diện. Bản vá không áp được hoặc SHA sai → script DỪNG, không cài nửa vời (mã thoát 3/4/5). Mã Kuma không nằm trong repo; chỉ có tệp vá.
@@ -11,9 +11,9 @@ Uptime Kuma 2.5.13 chạy kèm, mặc định TẮT. Chỉ Super Admin bật/t�
 ## Luồng
 trình duyệt → nginx (cùng khối với Console) `/giam-sat/app/` → `auth_request` (fail-closed) → Console `/_auth-giamsat` → Kuma. nginx cắt tiền tố; Kuma đã vá để tự sinh URL có tiền tố (router, socket.io, tài nguyên, manifest, service worker, ảnh tải lên, status page, huy hiệu, RSS, URL push hiển thị, liên kết trong thông báo — Primary Base URL luôn được thêm `/giam-sat/app`).
 - Ngoại lệ không cần đăng nhập duy nhất: `/giam-sat/app/api/push/<token>` (chỉ GET/POST).
-- Quyền: Super Admin luôn vào; người khác cần quyền "Giám sát" (không có trong mẫu nhóm mặc định) VÀ đã bật xác thực hai lớp (M2). Hết hạn sau 8 giờ không hoạt động như cổng terminal: trang Kuma đang mở vẫn chạy cho tới khi tải lại; tải lại/ mở mới thì bị đưa về đăng nhập (khung tự chuyển cả trang về `/login`).
+- Quyền: Super Admin luôn vào; người khác cần quyền "Uptime Kuma" (không có trong mẫu nhóm mặc định) VÀ đã bật xác thực hai lớp (M2). Hết hạn sau 8 giờ không hoạt động như cổng terminal: trang Kuma đang mở vẫn chạy cho tới khi tải lại; tải lại/ mở mới thì bị đưa về đăng nhập (khung tự chuyển cả trang về `/login`).
 - Thu quyền/khóa/xóa người dùng → khởi động lại Kuma để cắt kết nối đang mở.
-- Tắt Giám sát hoặc Kuma chưa sẵn sàng/chết: trang `/giam-sat` hiện thông báo, không tải lặp; phần khác của Console không ảnh hưởng.
+- Tắt Uptime Kuma hoặc Kuma chưa sẵn sàng/chết: trang `/giam-sat` hiện thông báo, không tải lặp; phần khác của Console không ảnh hưởng.
 
 ## Bảo mật (Kuma CÙNG NGUỒN với Console)
 - CSP do nginx đặt cho mọi phản hồi của Kuma (bỏ CSP/X-Frame-Options/CORS/Set-Cookie của Kuma): `script-src 'self'` (không inline, không eval), `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`, `frame-ancestors 'self'`, `connect-src 'self'`. Bản vá bỏ chèn analytics và script nội tuyến của status page. Tệp tải lên (`/upload/`) kèm `sandbox`, `nosniff`, `Content-Disposition: attachment`.

@@ -178,7 +178,7 @@ def go_tuong_lua():
         subprocess.run(["nft", "delete", "table", "inet", BANG_NFT], capture_output=True, timeout=30)
 
 
-_TRANG_LOI = ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Giám sát</title></head>'
+_TRANG_LOI = ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Uptime Kuma</title></head>'
               '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#e3e8ef;font-family:sans-serif;text-align:center">'
               '<div style="padding:16px"><h2 style="color:#38bdf8">%s</h2><p>%s</p></div></body></html>')
 
@@ -214,8 +214,8 @@ def _cho_len_kuma(uri_dich, csp, them="", ws=True):
 def nginx_conf():
     """Cac location Giam sat, `include` trong khoi server chinh cua Console (80/443/8880/ten mien dung chung): khong con cong rieng. Moi duong duoi /giam-sat/app/ qua auth_request
     (FAIL-CLOSED), tru dung /giam-sat/app/api/push/<ma>. nginx CAT tien to truoc khi toi Kuma (Kuma 3001 thay duong dan goc); ban va duong-dan-con.patch lam Kuma tu sinh URL co tien to."""
-    loi = _TRANG_LOI % ("Giám sát chưa sẵn sàng", "Dịch vụ giám sát hoặc Console chưa trả lời. Tải lại trang sau ít phút; nếu vẫn lỗi hãy báo quản trị viên.")
-    cam = _TRANG_LOI % ("Không có quyền", "Tài khoản này chưa được cấp quyền “Giám sát”, hoặc chưa bật xác thực hai lớp. Cách bật: đăng nhập Console, mở /tai-khoan/cai-mfa, quét mã bằng ứng dụng xác thực, rồi đăng nhập lại. Nếu vẫn lỗi, liên hệ Super Admin.")
+    loi = _TRANG_LOI % ("Uptime Kuma chưa sẵn sàng", "Dịch vụ Uptime Kuma hoặc Console chưa trả lời. Tải lại trang sau ít phút; nếu vẫn lỗi hãy báo quản trị viên.")
+    cam = _TRANG_LOI % ("Không có quyền", "Tài khoản này chưa được cấp quyền “Uptime Kuma”, hoặc chưa bật xác thực hai lớp. Cách bật: đăng nhập Console, mở /tai-khoan/cai-mfa, quét mã bằng ứng dụng xác thực, rồi đăng nhập lại. Nếu vẫn lỗi, liên hệ Super Admin.")
     loi_chung = f"""        error_page 401 = @go_login;
         error_page 403 = @cs_gs_cam;
         error_page 500 502 503 504 = @cs_gs_loi;
@@ -283,7 +283,7 @@ def dieu_kien():
     try:
         with open(FILE_NGINX_CHINH, encoding="utf-8") as f:
             if DIR_NGINX not in f.read():
-                ly.append("Cấu hình nginx của Console chưa có phần Giám sát (cần bản Console mới: chạy lại install.sh hoặc cập nhật).")
+                ly.append("Cấu hình nginx của Console chưa có phần Uptime Kuma (cần bản Console mới: chạy lại install.sh hoặc cập nhật).")
     except OSError:
         ly.append("Không đọc được cấu hình nginx của Console (%s)." % FILE_NGINX_CHINH)
     if not _kuma_co_san() and not os.path.isfile(SCRIPT_CAI):
@@ -333,7 +333,7 @@ def _ghi_nginx():
     if t.returncode != 0:
         _go_nginx()
         _chay(["nginx", "-s", "reload"])
-        return False, "Cấu hình nginx cho Giám sát bị lỗi, đã gỡ: " + (t.stderr or t.stdout)[-300:]
+        return False, "Cấu hình nginx cho Uptime Kuma bị lỗi, đã gỡ: " + (t.stderr or t.stdout)[-300:]
     if cu == moi and not da_don:
         return True, ""
     r = _chay(["systemctl", "reload", "nginx"])
@@ -341,7 +341,7 @@ def _ghi_nginx():
         r = _chay(["nginx", "-s", "reload"])
     if r.returncode != 0:
         _go_nginx()
-        return False, "nginx không nạp lại được. Đã gỡ cấu hình Giám sát: " + (r.stderr or r.stdout)[-200:]
+        return False, "nginx không nạp lại được. Đã gỡ cấu hình Uptime Kuma: " + (r.stderr or r.stdout)[-200:]
     return True, ""
 
 
@@ -370,7 +370,7 @@ def _lui(tb):
     with contextlib.suppress(OSError):
         os.remove(_file_bat())
     if not _go_nginx():
-        tb += " (CẢNH BÁO: không xóa được %s, đường vào Giám sát còn mở.)" % FILE_NGINX
+        tb += " (CẢNH BÁO: không xóa được %s, đường vào Uptime Kuma còn mở.)" % FILE_NGINX
     _chay(["systemctl", "reload", "nginx"])
     _chay(["systemctl", "disable", "--now", DICH_VU])
     return False, tb
@@ -396,7 +396,7 @@ def doc_tien_do():
     except (OSError, ValueError):
         return {"dang": False, "buoc": "", "ok": True, "tb": ""}
     if d.get("dang") and dau_van_tay(d.get("pid", 0)) != d.get("vt"):      # Console khoi dong lai / may tat giua luc cai: luong nen da chet, dung ket o 'dang cai' (an nut Bat mai mai)
-        return {"dang": False, "buoc": "Bị gián đoạn", "ok": False, "tb": "Việc cài Uptime Kuma bị gián đoạn (Console hoặc máy khởi động lại giữa chừng). Bấm Bật Giám sát để cài lại."}
+        return {"dang": False, "buoc": "Bị gián đoạn", "ok": False, "tb": "Việc cài Uptime Kuma bị gián đoạn (Console hoặc máy khởi động lại giữa chừng). Bấm Bật Uptime Kuma để cài lại."}
     return d
 
 
@@ -443,7 +443,7 @@ def _cai_nen():
     try:
         ok, tb = _cai_kuma()
         if ok:
-            _ghi_tien_do("Đang bật dịch vụ Giám sát…")
+            _ghi_tien_do("Đang bật dịch vụ Uptime Kuma…")
             ok, tb = _bat_that()
         _ghi_tien_do("Xong" if ok else "Lỗi", dang=False, ok=ok, tb=tb)
     except Exception as e:          # noqa: BLE001 - luong nen: loi nao cung phai ra tien do, khong de ket "dang cai"
@@ -492,11 +492,11 @@ def _bat_that():
     r = _chay(["systemctl", "enable", "--now", DICH_VU], timeout=180)
     if r.returncode != 0 or _chay(["systemctl", "is-active", "--quiet", DICH_VU]).returncode != 0:
         nk = _chay(["journalctl", "-u", DICH_VU, "-n", "5", "--no-pager", "-o", "cat"]).stdout[-300:]
-        return _lui("Dịch vụ giám sát không chạy được (đã tắt lại): " + (nk or r.stderr).strip())
+        return _lui("Dịch vụ Uptime Kuma không chạy được (đã tắt lại): " + (nk or r.stderr).strip())
     ok, tb = _ghi_nginx()
     if not ok:
         return _lui(tb)
-    return True, "Đã bật Giám sát: mở bằng mục Giám sát trong menu Console."
+    return True, "Đã bật Uptime Kuma: mở bằng mục Uptime Kuma trong menu Console."
 
 
 def tat():
@@ -509,7 +509,7 @@ def tat():
     _go_nginx_cu()
     _chay(["systemctl", "reload", "nginx"])
     if not go_duoc:
-        return False, "Không xóa được %s: đường vào Giám sát VẪN CÒN. Xóa tệp này rồi chạy: sudo systemctl reload nginx." % FILE_NGINX
+        return False, "Không xóa được %s: đường vào Uptime Kuma VẪN CÒN. Xóa tệp này rồi chạy: sudo systemctl reload nginx." % FILE_NGINX
     ngat = None
     try:
         _chay(["systemctl", "disable", "--now", DICH_VU], timeout=120)
@@ -520,9 +520,9 @@ def tat():
     except (OSError, subprocess.SubprocessError):
         con_chay = True                                  # khong xac nhan duoc la da dung -> coi nhu con chay
     if con_chay:                                         # kuma-2 L8: Kuma con chay thi GIU luat tuong lua (khong thi 3001 mo cho moi user)
-        return False, "Đã gỡ đường vào Giám sát nhưng dịch vụ Uptime Kuma CHƯA dừng được; giữ nguyên luật tường lửa. Chạy: sudo systemctl stop %s rồi tắt lại." % DICH_VU
+        return False, "Đã gỡ đường vào Uptime Kuma nhưng dịch vụ này CHƯA dừng được; giữ nguyên luật tường lửa. Chạy: sudo systemctl stop %s rồi tắt lại." % DICH_VU
     go_tuong_lua()
-    return True, "Đã tắt Giám sát (dữ liệu giữ nguyên trong %s)." % dir_du_lieu()
+    return True, "Đã tắt Uptime Kuma (dữ liệu giữ nguyên trong %s)." % dir_du_lieu()
 
 
 def trang_thai():
@@ -573,12 +573,12 @@ def sau_khoi_phuc(da_dung):
                     os.lchown(x, u.pw_uid, u.pw_gid)
             os.chmod(d, 0o700)
     except (OSError, subprocess.SubprocessError) as e:
-        tb.append("Giám sát: lỗi khi trả quyền tệp dữ liệu: %s" % e)
+        tb.append("Uptime Kuma: lỗi khi trả quyền tệp dữ liệu: %s" % e)
     try:                                                         # luon thu bat lai Kuma, du buoc tren loi
         if da_dung or dang_bat():
             r = _chay(["systemctl", "restart", DICH_VU], timeout=180)
-            tb.append("Giám sát: đã nạp lại dữ liệu Uptime Kuma" if r.returncode == 0
-                      else "Giám sát: KHÔNG khởi động lại được Uptime Kuma (mã %s)" % r.returncode)
+            tb.append("Uptime Kuma: đã nạp lại dữ liệu" if r.returncode == 0
+                      else "Uptime Kuma: KHÔNG khởi động lại được Uptime Kuma (mã %s)" % r.returncode)
     except (OSError, subprocess.SubprocessError) as e:
-        tb.append("Giám sát: lỗi khi khởi động lại: %s" % e)
+        tb.append("Uptime Kuma: lỗi khi khởi động lại: %s" % e)
     return tb

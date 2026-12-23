@@ -24,11 +24,11 @@ def trang(msg="", ok=True, them=""):
     m = '<div class="msg %s">%s</div>' % ("ok" if ok else "err", _E(msg)) if msg else ""
     if t["bat"]:
         if not t["nginx_ok"]:       # nginx hong luc khoi dong -> conf bi go: Kuma van chay nhung menu Giam sat khong vao duoc
-            tt = "Đang bật nhưng <b>LỖI</b>: thiếu tệp cấu hình nginx của Giám sát (nginx báo lỗi lúc khởi động nên đã bị gỡ). Menu Giám sát chưa vào được: bấm <b>Tắt</b> rồi <b>Bật</b> lại, hoặc xem <code>nginx -t</code>."
+            tt = "Đang bật nhưng <b>LỖI</b>: thiếu tệp cấu hình nginx của Uptime Kuma (nginx báo lỗi lúc khởi động nên đã bị gỡ). Menu Uptime Kuma chưa vào được: bấm <b>Tắt</b> rồi <b>Bật</b> lại, hoặc xem <code>nginx -t</code>."
         else:
             tt = ("Đang bật, dịch vụ <b>%s</b>." % ("chạy bình thường" if t["chay"] and t["san_sang"] else "KHÔNG chạy hoặc chưa sẵn sàng (xem nhật ký: <code>journalctl -u %s</code>)" % GS.DICH_VU))
-        nut = _form("tat", "Tắt Giám sát", "btn gray")
-        ghi = '<p>Mở: <b>menu Giám sát</b> (hiện ngay trong Console, không mở cổng hay tên miền khác).</p>'
+        nut = _form("tat", "Tắt Uptime Kuma", "btn gray")
+        ghi = '<p>Mở: <b>menu Uptime Kuma</b> (hiện ngay trong Console, không mở cổng hay tên miền khác).</p>'
     else:
         tt = "Đang tắt (mặc định)."
         ly = t["dieu_kien"]
@@ -38,9 +38,9 @@ def trang(msg="", ok=True, them=""):
             ly = ["Đang cài, vui lòng chờ."]
         elif td.get("buoc") and not td.get("ok", True):
             m = '<div class="msg err">%s</div>' % _E(td.get("tb", "")) + m
-        nut = _form("bat", "Bật Giám sát") if not ly else ""
+        nut = _form("bat", "Bật Uptime Kuma") if not ly else ""
         ghi = ('<div class="msg err">Chưa bật được:<ul>%s</ul></div>' % "".join("<li>%s</li>" % _E(x) for x in ly)) if ly and not td.get("dang") else ""
-    return render_page(m + WT.the(them) + f"""<div class="card"><h3>Giám sát (Uptime Kuma) · chỉ Super Admin</h3>
+    return render_page(m + WT.the(them) + f"""<div class="card"><h3>Uptime Kuma · chỉ Super Admin</h3>
 <p>{tt}</p>{ghi}<p>{nut}</p></div>""" + CT.the() + ZT.the(), active="/he-thong-dich-vu", title="Tổng quan dịch vụ")
 
 
@@ -72,12 +72,12 @@ _CSS = (".content:has(.gs-khung),body.cd-cu .content:has(.gs-khung){max-width:no
 _VAO = ('<div class="gs-khung" id="gs-khung"><div class="gs-bar"><button type="button" class="btn gray" id="gs-fs" title="Toàn màn hình"'
         ' onclick="var k=document.getElementById(\'gs-khung\');if(k.requestFullscreen){k.requestFullscreen()}else{location.href=\'/giam-sat/app/\'}">⛶ Toàn màn hình</button></div>'
         # khung doi sang trang khac nguon app (phien het han -> /login): dua ca trang ve do, khong long Console trong khung
-        '<iframe src="/giam-sat/app/" title="Giám sát (Uptime Kuma)" allowfullscreen '
+        '<iframe src="/giam-sat/app/" title="Uptime Kuma" allowfullscreen '
         'onload="try{var p=this.contentWindow.location.pathname;if(p.indexOf(\'/giam-sat/app/\')!==0){location.href=p.indexOf(\'/login\')===0?\'/login\':\'/giam-sat\'}}catch(e){}"></iframe></div>')
 
 
 def _thong_bao(tieu_de, noi_dung):
-    return render_page('<div class="card"><h3>%s</h3><p>%s</p></div>' % (tieu_de, noi_dung), active="/giam-sat", title="Giám sát")
+    return render_page('<div class="card"><h3>%s</h3><p>%s</p></div>' % (tieu_de, noi_dung), active="/giam-sat", title="Uptime Kuma")
 
 
 def vao():
@@ -86,13 +86,13 @@ def vao():
     from consolesystem.web import auth as _auth
     n = _auth.nguoi_hien_tai()
     if n is not None and n.get("cuc_bo"):
-        return _thong_bao("Giám sát", "Màn hình gắn trên thiết bị không mở được Giám sát (cần đăng nhập). Hãy mở Console bằng trình duyệt trên máy khác.")
+        return _thong_bao("Uptime Kuma", "Màn hình gắn trên thiết bị không mở được Uptime Kuma (cần đăng nhập). Hãy mở Console bằng trình duyệt trên máy khác.")
     if not GS.dang_bat():
         mo = ' Super Admin bật tại <a href="/he-thong-dich-vu">Hệ thống dịch vụ → Tổng quan dịch vụ</a>.' if _auth.la_quan_tri() else " Liên hệ Super Admin để bật."
-        return _thong_bao("Giám sát đang tắt", "Uptime Kuma chưa được bật trên máy này." + mo)
+        return _thong_bao("Uptime Kuma đang tắt", "Uptime Kuma chưa được bật trên máy này." + mo)
     if not GS.san_sang():
-        return _thong_bao("Giám sát chưa sẵn sàng", "Dịch vụ Uptime Kuma đang khởi động hoặc đã dừng. Chờ ít phút rồi tải lại trang; nếu vẫn lỗi, báo quản trị viên (xem nhật ký <code>journalctl -u %s</code>)." % GS.DICH_VU)
-    return render_page(_VAO, active="/giam-sat", title="Giám sát", extra_css=_CSS, an_tieu_de=True)
+        return _thong_bao("Uptime Kuma chưa sẵn sàng", "Dịch vụ Uptime Kuma đang khởi động hoặc đã dừng. Chờ ít phút rồi tải lại trang; nếu vẫn lỗi, báo quản trị viên (xem nhật ký <code>journalctl -u %s</code>)." % GS.DICH_VU)
+    return render_page(_VAO, active="/giam-sat", title="Uptime Kuma", extra_css=_CSS, an_tieu_de=True)
 
 
 def register_giam_sat(app):

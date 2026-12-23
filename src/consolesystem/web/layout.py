@@ -100,7 +100,7 @@ NAV_ITEMS = [
 
     ("nhom", "Hệ thống dịch vụ", "🧩", [            # kuma-8: Tổng quan (bật/tắt dịch vụ, chỉ Super Admin) + Giám sát (hiện khi đang bật, theo quyền "giam-sat")
         ("/he-thong-dich-vu", "Tổng quan dịch vụ", "🧩"),
-        ("/giam-sat", "Giám sát", "📈"),
+        ("/giam-sat", "Uptime Kuma", "📈"),
         ("/wazuh-vao", "Wazuh", "🛡️"),
         ("/camera", "Camera", "📷"),
         ("/zabbix", "Zabbix", "📊"),

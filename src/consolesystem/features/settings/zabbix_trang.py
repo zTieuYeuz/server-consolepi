@@ -30,7 +30,7 @@ def the():
         return ('<meta http-equiv="refresh" content="5;url=/he-thong-dich-vu"><div class="card"><h3>Zabbix · đang xử lý</h3><p>%s (%s%%)</p><progress max="100" value="%d"></progress></div>'
                 % (_E(str(td.get("buoc", ""))), td.get("pct", 0), int(td.get("pct", 0))))
     loi = '<div class="msg err">Zabbix: lần gần nhất lỗi ở bước “%s”: %s</div>' % (_E(str(td.get("buoc", ""))), _E(str(td.get("tb", "")))) if not td.get("ok", True) else ""
-    go = _form("go", "Gỡ hẳn Zabbix", "btn gray", "Gỡ hẳn Zabbix? Toàn bộ dữ liệu giám sát (số liệu, máy, nhóm máy, tài khoản Zabbix) sẽ bị XÓA và không khôi phục được. Wazuh, Giám sát, Camera và Docker của bạn không bị đụng tới.")
+    go = _form("go", "Gỡ hẳn Zabbix", "btn gray", "Gỡ hẳn Zabbix? Toàn bộ dữ liệu giám sát (số liệu, máy, nhóm máy, tài khoản Zabbix) sẽ bị XÓA và không khôi phục được. Wazuh, Uptime Kuma, Camera và Docker của bạn không bị đụng tới.")
     if t["bat"]:
         tt = "Đang bật, <b>%s</b>. Zabbix %s." % ("chạy bình thường" if t["san_sang"] and t["nginx_ok"] else "đang khởi động hoặc lỗi (xem: docker logs %s)" % ZB.container("server"), _E(t["phien_ban"]))
         than = ('<p>Mở mục <b>Zabbix</b> trong menu để tạo nhóm máy và thêm máy. Cấp cho người xem: <b>Role Management</b>, chức năng Zabbix, tick từng nhóm máy (mặc định không ai có).</p>'

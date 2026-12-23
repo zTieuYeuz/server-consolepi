@@ -41,7 +41,7 @@ HIEN_THI = {
     "wazuh": ("Wazuh (an ninh/SIEM)", "Khác", None, "Xem cảnh báo, FIM, lỗ hổng của máy trạm. “Toàn quyền” = quản trị Wazuh (xóa agent, chạy lệnh trên agent): ngang quyền quản trị. Không có trong nhóm tạo sẵn; phải tick riêng; người không phải Super Admin phải bật 2 lớp."),
     "camera": ("Camera (Frigate)", "Khác", None, "Chỉ xem trực tiếp các camera được tick bên dưới. Thêm hoặc sửa camera: chỉ Super Admin. Cần xác thực hai lớp."),
     "zabbix": ("Zabbix (giám sát sâu)", "Khác", None, "Chỉ xem các nhóm máy được tick bên dưới (không sửa, không chạy lệnh, không gọi API). Tạo nhóm máy và thêm máy: chỉ Super Admin. Mặc định TẮT, kể cả nhóm tạo sẵn; nhóm máy mới tạo chỉ Super Admin thấy đến khi được tick. Cần xác thực hai lớp."),
-    "giam-sat": ("Giám sát (Uptime Kuma)", "Khác", None, "Vào là toàn quyền trong Uptime Kuma: thêm/xóa giám sát và xem khóa gửi cảnh báo (Telegram, email...). Không có trong nhóm tạo sẵn, kể cả Quản trị; phải tick riêng."),
+    "giam-sat": ("Uptime Kuma", "Khác", None, "Vào là toàn quyền trong Uptime Kuma: thêm/xóa giám sát và xem khóa gửi cảnh báo (Telegram, email...). Không có trong nhóm tạo sẵn, kể cả Quản trị; phải tick riêng."),
 }
 HIEN_THI_TUY_CHON = {"thiet-bi-mang.serial": ("Gồm cổng console (serial)", "thiet-bi-mang",
                                               "Nhiều thiết bị mạng không có mật khẩu console: cổng serial tương đương quyền quản trị thiết bị đó."),
