@@ -18,7 +18,7 @@ from consolesystem.core import nguoidung as ND  # noqa: E402
 from consolesystem.core import zabbix as Z  # noqa: E402
 from consolesystem.core import zabbix_quyen as ZQ  # noqa: E402
 from test_v2011_rdp_phien import ENV, app, kho  # noqa: E402,F401
-from test_v2100_wazuh_chuyen_phien import _dn, _dn_mfa  # noqa: E402
+from test_v2100_wazuh_chuyen_phien import ENV_S, _dn, _dn_mfa  # noqa: E402
 
 HOST = "192.168.1.5"
 MEM_DU = "MemTotal: 8000000 kB\nMemAvailable: 3000000 kB\n"
@@ -734,16 +734,19 @@ def test_chi_super_admin_bat_tat_go(app, kho, zb):
 def test_trang_zabbix_theo_nguoi(app, kho, zb, monkeypatch):
     from consolesystem.features.settings import zabbix_trang as ZT
     monkeypatch.setattr(ZT.ZB, "dang_bat", lambda: True)
-    c, _ = _dn_mfa(app, "nv.a", [_nhom(["11"])], HOST)
-    r = c.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV)
+    c, _ = _dn_mfa(app, "nv.a", [_nhom(["11"])], HOST, https=True)
+    r = c.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV_S)
     t = r.get_data(as_text=True)
     assert 'src="https://192.168.1.5:8448/"' in t and r.headers["Content-Security-Policy"].startswith("frame-src https://192.168.1.5:8448;")
-    assert "iframe" not in c.get("/zabbix", headers={"Host": HOST, "Cf-Ray": "1"}, environ_overrides=ENV).get_data(as_text=True)
-    c2, _ = _dn_mfa(app, "nv.b", [_nhom([])], HOST)
-    assert "Chưa được cấp nhóm máy nào" in c2.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)
+    assert "iframe" not in c.get("/zabbix", headers={"Host": HOST, "Cf-Ray": "1"}, environ_overrides=ENV_S).get_data(as_text=True)
+    ch, _ = _dn_mfa(app, "nv.h", [_nhom(["11"])], HOST)          # vao bang http: chuyen sang https cung host
+    r = ch.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV)
+    assert r.status_code == 302 and r.headers["Location"] == "https://192.168.1.5/zabbix"
+    c2, _ = _dn_mfa(app, "nv.b", [_nhom([])], HOST, https=True)
+    assert "Chưa được cấp nhóm máy nào" in c2.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV_S).get_data(as_text=True)
     zb.chet = True
     ZQ.xoa_nho()
-    assert "không cho vào" in c.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV).get_data(as_text=True)          # Zabbix hong: bao ro, khong mo
+    assert "không cho vào" in c.get("/zabbix", headers={"Host": HOST}, environ_overrides=ENV_S).get_data(as_text=True)          # Zabbix hong: bao ro, khong mo
 
 
 def test_dump_loi_thi_goi_sao_luu_loi_khong_im_lang(tmp_path, monkeypatch):

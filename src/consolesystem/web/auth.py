@@ -219,6 +219,14 @@ THONG_BAO_LOGIN = {"wazuh-xong": "Wazuh đã cài đặt xong. Console vừa đ�
                    "zabbix-xong": "Zabbix đã cài đặt xong. Console vừa đăng xuất để áp dụng, hãy đăng nhập lại rồi mở mục Zabbix trong menu."}
 
 
+DICH_DICH_VU = ("/wazuh-vao", "/camera", "/zabbix")          # CHI ba duong nay (khong nhan URL tu do: chong open redirect)
+THONG_BAO_HTTPS = "Wazuh, Camera và Zabbix cần kết nối https, đăng nhập lại một lần."
+
+
+def _dich_dv(v):
+    return v if v in DICH_DICH_VU else None
+
+
 def ket_thuc_phien(ly_do):
     """Dang xuat phien nay (thu hoi ca cookie Wazuh), sang trang dang nhap kem thong bao CO SAN (khoa trong THONG_BAO_LOGIN)."""
     from ui.errlog import ghi_thao_tac
@@ -612,7 +620,7 @@ def _het_nhan_roi():
     return False
 
 
-def _hoan_tat_phien(uid, ten=None, rec=None):
+def _hoan_tat_phien(uid, ten=None, rec=None, dich=None):
     """Tao phien Flask moi {user, uid, ver, mfa_ok} (uid=None: tai khoan he thong chua co ban ghi). Tra redirect: /tai-khoan/cai-mfa neu phai cai MFA, nguoc lai '/'."""
     from consolesystem.core import nguoidung as _nd
     from ui.errlog import ghi_thao_tac
@@ -626,13 +634,13 @@ def _hoan_tat_phien(uid, ten=None, rec=None):
         session.update(user=rec["ten"], uid=uid, ver=rec["ver"], mfa_ok=not _nd.can_cai_mfa(rec))
         _nd.ghi_dang_nhap(uid)
         ghi_thao_tac("Đăng nhập thành công", nguoi=rec["ten"])
-        return redirect("/tai-khoan/cai-mfa" if _nd.can_cai_mfa(rec) else "/")
+        return redirect("/tai-khoan/cai-mfa" if _nd.can_cai_mfa(rec) else dich or "/")
     session["user"] = ten
     ghi_thao_tac("Đăng nhập thành công", nguoi=ten)
-    return redirect("/")
+    return redirect(dich or "/")
 
 
-def _bat_dau_phien(username):
+def _bat_dau_phien(username, dich=None):
     """Sau khi MAT KHAU DUNG: quyet buoc tiep. Tra redirect (vao thang / sang buoc MFA) hoac chuoi thong bao tu choi.
     Tai khoan he thong chua co ban ghi: chi root/sudo duoc vao (tu tao ban ghi goc de co uid); nguoi khac chua duoc cap quyen -> tu choi (2.0.9 cho vao roi 403 het)."""
     import time as _t
@@ -658,9 +666,9 @@ def _bat_dau_phien(username):
         return "Sai tài khoản hoặc mật khẩu."
     if rec["mfa"]["da_cai"]:
         session.clear()
-        session["cho_mfa"] = {"uid": uid, "ten": rec["ten"], "het": _t.time() + 300}
+        session["cho_mfa"] = {"uid": uid, "ten": rec["ten"], "het": _t.time() + 300, "dich": dich}
         return redirect("/login/mfa")
-    return _hoan_tat_phien(uid)
+    return _hoan_tat_phien(uid, dich=dich)
 
 
 def register_auth(app):
@@ -703,7 +711,7 @@ def register_auth(app):
         if _uem_agent_cong_khai():
             return None          # agent Windows cua Quan ly may tram - xem muc dich o duoi
 
-        return redirect("/login")
+        return redirect("/login?vao=" + request.path if request.path in DICH_DICH_VU else "/login")      # tu http sang https: dang nhap xong ve dung trang dich vu
 
     @app.before_request
     def _phan_quyen_kiem_quyen():
@@ -741,7 +749,7 @@ def register_auth(app):
             ok, msg = check_login(username, password)
             from ui.errlog import ghi_thao_tac
             if ok:
-                kq = _bat_dau_phien(username)
+                kq = _bat_dau_phien(username, _dich_dv(request.args.get("vao")))
                 if isinstance(kq, str):                 # thong bao tu choi (chua duoc cap quyen...)
                     ghi_thao_tac("Đăng nhập bị từ chối", f"tên: {username[:40]}: {kq}", nguoi="-")
                     error = kq
@@ -752,7 +760,7 @@ def register_auth(app):
                 ghi_thao_tac("Đăng nhập THẤT BẠI", f"tên thử: {username[:40]}", nguoi="-")
                 error = msg
         from ui.gioithieu import dau_an_an
-        return render_template_string(LOGIN_TEMPLATE, error=error, thong_bao=THONG_BAO_LOGIN.get(request.args.get("tb"), ""), username=username, dau_an=dau_an_an())
+        return render_template_string(LOGIN_TEMPLATE, error=error, thong_bao=THONG_BAO_LOGIN.get(request.args.get("tb"), "") or (THONG_BAO_HTTPS if _dich_dv(request.args.get("vao")) else ""), username=username, dau_an=dau_an_an())
 
     @app.route("/login/mfa", methods=["GET", "POST"])
     def login_mfa():
@@ -770,7 +778,7 @@ def register_auth(app):
                 ip = _cd.ip_khach(request.remote_addr, request.headers)
                 if _nd.kiem_ma_mfa(cho["uid"], request.form.get("ma") or "", ip):
                     session.pop("cho_mfa", None)
-                    return _hoan_tat_phien(cho["uid"])
+                    return _hoan_tat_phien(cho["uid"], dich=_dich_dv(cho.get("dich")))
                 error = "Mã không đúng. Kiểm tra giờ trên điện thoại và máy (lệch giờ làm mã sai)."
             except _nd.LoiNguoiDung as e:
                 error = str(e)

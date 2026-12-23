@@ -78,6 +78,8 @@ def vao():
         if n and n.get("nc") and not n["nc"].super_admin and not n.get("mfa_da_cai"):
             return tb("Camera", 'Cần bật xác thực hai lớp trước khi xem camera: <a href="/tai-khoan">Tài khoản</a>.')
         return tb("Chưa được cấp camera nào", "Nhờ quản trị tick camera cho nhóm của bạn trong Role Management.")
+    if (r := WT.chuyen_https()) is not None:
+        return r
     origin = WZ.url_khung(request.host, cong=FG.CONG_WEB)[0]
     return WT.khung_nguon_rieng(origin, origin + "/", "/camera", "Camera")
 

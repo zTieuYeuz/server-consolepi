@@ -4,7 +4,7 @@ import html
 import ipaddress
 import socket
 
-from flask import make_response, request, session
+from flask import make_response, redirect, request, session
 
 from consolesystem.core import wazuh as WZ
 from consolesystem.web import csrf as CSRF
@@ -123,6 +123,16 @@ def dang_xuat_sau_bat():
     return None
 
 
+def chuyen_https():
+    """Khung Wazuh/Camera/Zabbix luon o https (cong rieng): trang http nhung khung https la khac site nen cookie phien khong toi duoc nginx -> 401. Chuyen ca trang sang https cung host.
+    Khong chuyen khi qua Cloudflare (tunnel vao nginx cong 80: Flask thay http du trinh duyet dang https -> lap vo han). Menu fetch (X-CS-Nav) khong theo duoc sang https -> 409 de trinh duyet tai ca trang."""
+    if request.is_secure or request.headers.get("Cf-Ray") or request.headers.get("Cf-Connecting-Ip"):
+        return None
+    if request.headers.get("X-CS-Nav"):
+        return make_response("", 409)
+    return redirect("https://" + WZ.host_khung(request.host) + request.path)
+
+
 def tat():
     return _hanh_dong(WZ.tat)
 
@@ -215,6 +225,8 @@ def vao():
         return tb("Wazuh đang tắt", "Wazuh chưa được bật trên máy này." + (' Super Admin bật tại <a href="/he-thong-dich-vu">Hệ thống dịch vụ</a>.' if _auth.la_quan_tri() else " Liên hệ Super Admin."))
     if not WZ.san_sang():
         return tb("Wazuh chưa sẵn sàng", "Wazuh đang khởi động hoặc đã dừng. Chờ ít phút rồi tải lại.")
+    if (r := chuyen_https()) is not None:
+        return r
     origin, chuyen = WZ.url_khung(request.host, bool(request.headers.get("Cf-Ray") or request.headers.get("Cf-Connecting-Ip")))
     r = _khung(origin, chuyen)
     return r if r is not None else tb("Wazuh", "Hệ thống đang bận, tải lại sau ít giây.")

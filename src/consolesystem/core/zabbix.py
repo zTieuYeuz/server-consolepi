@@ -630,7 +630,7 @@ def nginx_conf(ssl_dong, ma_bi_mat=None):
     ssl = "".join("    %s\n" % d for d in ssl_dong)
     cha = "frame-ancestors https://$host http://$host"
     dn = ('<!doctype html><meta charset=utf-8><title>Zabbix</title><body style="font-family:sans-serif;margin:2em">Phiên Console đã hết hạn hoặc chưa đăng nhập. '
-          '<a target="_top" href="https://$host/login">Đăng nhập Console</a> rồi mở lại mục Zabbix.</body>')
+          'Hãy tải lại trang Console (F5) để đăng nhập, rồi mở lại mục Zabbix.</body>')
     trang = lambda ten, ma_, kieu, nd: (f"    location @{ten} {{ default_type \"{kieu}; charset=utf-8\"; add_header Cache-Control \"no-store\" always; "      # noqa: E731
                                         f"add_header Content-Security-Policy \"{cha}\" always; return {ma_} '{nd}'; }}\n")
     return f"""# Console System - Zabbix o NGUON RIENG (cong {CONG_WEB}). Tao tu dong boi core/zabbix.py - KHONG sua tay.
