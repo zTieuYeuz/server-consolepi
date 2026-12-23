@@ -68,7 +68,11 @@ def _rpc(method, params=None, token=None, han=15):
         raise LoiZabbix("Zabbix không trả lời (%s)" % type(e).__name__) from e
     if "error" in kq:
         e = kq["error"]
-        raise LoiZabbix("%s: %s %s" % (method, e.get("message", ""), e.get("data", "")))
+        tb = "%s: %s %s" % (method, e.get("message", ""), e.get("data", ""))
+        for p in params if isinstance(params, list) else [params]:          # loi CSDL cua Zabbix co the kem cau SQL co gia tri: khong de khoa PSK lot ra thong bao / nhat ky
+            if isinstance(p, dict) and p.get("tls_psk"):
+                tb = tb.replace(str(p["tls_psk"]), "***")
+        raise LoiZabbix(tb)
     return kq.get("result")
 
 
