@@ -168,20 +168,102 @@ def ep_luu_so_lieu():
     return bool(can)
 
 
+def _psk_ngau_nhien():
+    return secrets.token_hex(32)
+
+
+def _tls_psk(dinh_danh, khoa):
+    return {"tls_connect": "2", "tls_accept": "2", "tls_psk_identity": dinh_danh, "tls_psk": khoa}
+
+
+def _khoa_cong_10051():
+    """10051 mo ra LAN: may mau 'Zabbix server' (mac dinh nhan khong ma hoa) va tu dang ky chi con nhan PSK (khoa ngau nhien bo di),
+    nen may la gui vao khong ghi duoc so lieu, khong tu dang ky, khong lam phinh CSDL (kiem tren Docker that)."""
+    mau = _api("host.get", {"output": ["hostid", "tls_accept"], "filter": {"host": ["Zabbix server"]}})
+    if mau and str(mau[0].get("tls_accept")) != "2":
+        _api("host.update", dict(_tls_psk("cs-bo-di-may-mau", _psk_ngau_nhien()), hostid=mau[0]["hostid"], tls_connect="1"), HAN_GAN_MAU)
+    tu_dk = _api("autoregistration.get", {"output": ["tls_accept"]})
+    if str((tu_dk or {}).get("tls_accept")) != "2":
+        _api("autoregistration.update", {"tls_accept": "2", "tls_psk_identity": "cs-bo-di-tu-dang-ky", "tls_psk": _psk_ngau_nhien()})
+
+
 def bao_dam_may_console():
-    """Nhom may 'Console System' + may chinh Console (agent2 chay cung): tao neu thieu."""
+    """Nhom may 'Console System' + may chinh Console (agent2 chay cung, PSK rieng): tao neu thieu, dua ve dung PSK; khoa cong 10051 voi may la."""
     g = _api("hostgroup.get", {"output": ["groupid"], "filter": {"name": [NHOM_CONSOLE]}})
     gid = g[0]["groupid"] if g else _api("hostgroup.create", {"name": NHOM_CONSOLE})["groupids"][0]
     ten = ZB._ten_may()
-    if not _api("host.get", {"output": ["hostid"], "filter": {"host": [ten]}}):
+    psk = _tls_psk(ZB.DINH_DANH_PSK_CONSOLE, ZB.khoa_agent_console())
+    co = _api("host.get", {"output": ["hostid"], "filter": {"host": [ten]}})
+    if co:
+        _api("host.update", dict(psk, hostid=co[0]["hostid"]), HAN_GAN_MAU)          # luon dat lai: du lieu cu chua co PSK, hoac khoi phuc sao luu lam lech khoa
+    else:
         # may mau "Zabbix server" cua Zabbix hoi agent o cong 10050 (khong co): bao dong gia mai. Bo mau do, giu mau tu theo doi may chu Zabbix
         mau = _api("host.get", {"output": ["hostid"], "filter": {"host": ["Zabbix server"]}, "selectParentTemplates": ["templateid", "host"]})
         bo = [t["templateid"] for h in mau for t in h.get("parentTemplates") or [] if t["host"] == "Linux by Zabbix agent"]
         if bo:
             _api("host.update", {"hostid": mau[0]["hostid"], "templates_clear": [{"templateid": t} for t in bo]}, HAN_GAN_MAU)
         tpl = _api("template.get", {"output": ["templateid"], "filter": {"host": ["Linux by Zabbix agent active"]}})
-        _api("host.create", {"host": ten, "groups": [{"groupid": gid}], "templates": [{"templateid": tpl[0]["templateid"]}] if tpl else []}, HAN_GAN_MAU)
+        _api("host.create", dict(psk, host=ten, groups=[{"groupid": gid}], templates=[{"templateid": tpl[0]["templateid"]}] if tpl else []), HAN_GAN_MAU)
+    _khoa_cong_10051()
     return gid
+
+
+# ------------------------------------------------------------------------------------------------- agent may tram (giai doan 2)
+NHOM_MAY_TRAM = "Máy trạm"
+MAU_WINDOWS = "Windows by Zabbix agent active"
+MAU_MA_MAY = re.compile(r"[0-9A-Za-z]{1,16}")
+_KHOA_MAY = threading.Lock()          # nhom + chon ten hien thi + tao host: nhieu may cai song song khong dam nhau
+
+
+def ten_ky_thuat(ma_may):
+    if not MAU_MA_MAY.fullmatch(str(ma_may)):
+        raise LoiZabbix("Mã máy không hợp lệ.")
+    return TIEN_TO + ma_may
+
+
+def _host(ma_may, truong=("hostid",)):
+    h = _api("host.get", {"output": list(truong), "filter": {"host": [ten_ky_thuat(ma_may)]}})
+    return h[0] if h else None
+
+
+def xoay_khoa_may(ma_may, ten_hien_thi):
+    """Tao (hoac xoay khoa + bat lai) host cua mot may tram. Tra PSK moi (hex): Console KHONG luu no o dau, chi gui xuong may.
+    Host da co (cai lai): giu nhom nguoi quan tri da chuyen, giu ten, giu lich su."""
+    ten_kt, khoa = ten_ky_thuat(ma_may), _psk_ngau_nhien()
+    psk = dict(_tls_psk(ten_kt, khoa), status="0")
+    with _KHOA_MAY:
+        h = _host(ma_may)
+        if h:
+            _api("host.update", dict(psk, hostid=h["hostid"]), HAN_GAN_MAU)
+            return khoa
+        g = _api("hostgroup.get", {"output": ["groupid"], "filter": {"name": [NHOM_MAY_TRAM]}})
+        gid = g[0]["groupid"] if g else _api("hostgroup.create", {"name": NHOM_MAY_TRAM})["groupids"][0]
+        tpl = _api("template.get", {"output": ["templateid"], "filter": {"host": [MAU_WINDOWS]}})
+        if not tpl:
+            raise LoiZabbix("Zabbix chưa có mẫu '%s'." % MAU_WINDOWS)
+        ten = (str(ten_hien_thi or "").strip() or ma_may)[:100]
+        if _api("host.get", {"output": ["hostid"], "filter": {"name": [ten]}}):
+            ten = "%s (%s)" % (ten, ma_may)          # Zabbix khong cho trung ten hien thi
+        _api("host.create", dict(psk, host=ten_kt, name=ten, groups=[{"groupid": gid}], templates=[{"templateid": tpl[0]["templateid"]}]), HAN_GAN_MAU)
+    return khoa
+
+
+def thu_khoa_may(ma_may):
+    """Tat host + thay khoa bang gia tri ngau nhien bo di (giu lich su). Khong thay host (Zabbix da go han / khoi phuc ban cu) = da thu xong, khong loi. Tra True neu co host."""
+    with _KHOA_MAY:
+        h = _host(ma_may)
+        if h:
+            _api("host.update", dict(_tls_psk(ten_ky_thuat(ma_may), _psk_ngau_nhien()), hostid=h["hostid"], status="1"), HAN_GAN_MAU)
+        return bool(h)
+
+
+def moc_so_lieu(ma_may):
+    """`lastclock` lon nhat cua cac muc agent (type 7) cua may; 0 neu chua co host / chua co so lieu. Do TRUOC khi cai roi doi no TANG:
+    khong dua vao active_available (co the con gia tri cu) va khong so voi gio Console (dong ho may tram co the lech)."""
+    h = _host(ma_may)
+    if not h:
+        return 0
+    return max([int(i.get("lastclock") or 0) for i in _api("item.get", {"output": ["lastclock"], "hostids": [h["hostid"]], "filter": {"type": "7"}})] or [0])
 
 
 def bao_dam_co_so():

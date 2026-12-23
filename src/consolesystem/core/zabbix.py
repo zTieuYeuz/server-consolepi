@@ -34,7 +34,8 @@ ANH = {
 BANG_NFT = "console_zabbix"
 SLICE = "cszabbix.slice"      # khong dau "-" (xem core/wazuh.SLICE)
 CONG_WEB = 8448               # nginx HTTPS cua Console, mo ra mang noi bo
-CONG_AGENT = 10051            # server nhan so lieu tu agent: giai doan 1 chi loopback (ZBX_LISTENIP)
+CONG_AGENT = 10051            # server nhan so lieu tu agent: nghe moi dia chi (nft chi cho dai noi bo); may nao cung phai co PSK rieng (zabbix_quyen)
+DINH_DANH_PSK_CONSOLE = "cs-may-chu-console"          # identity PSK (khong bi mat) cua agent o chinh may Console
 CONG_GOC = 18080              # web Zabbix goc (chi loopback, kem ma bi mat cong)
 CONG_PG = 15432               # PostgreSQL (chi loopback)
 CONG_LOC = (CONG_GOC, CONG_PG)
@@ -118,6 +119,11 @@ def _tep_bi_mat(ten, mau):
     os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
     ghi_nguyen_tu(f, v.encode(), 0o600)
     return v
+
+
+def khoa_agent_console():
+    """PSK 32 byte (64 hex) cua agent o chinh may Console: khong co khoa thi may khac trong mang gia duoc so lieu cua no (10051 mo ra LAN)."""
+    return _tep_bi_mat("agent-psk", r"[0-9a-f]{64}")
 
 
 def bi_mat_cong():
@@ -226,7 +232,6 @@ services:
       {zbx_db}
       ZBX_ENABLEGLOBALSCRIPTS: "0"          # khong chay duoc lenh (ping, traceroute...) tren may chu Zabbix: lop thu hai ben canh vai tro
       ZBX_CACHESIZE: 32M
-      ZBX_LISTENIP: 127.0.0.1          # shortcut: chi agent cuc bo gui so lieu, mo ra LAN o giai doan 2 cung khoa PSK tung may
       ZBX_ALLOWSOFTWAREUPDATECHECK: "0"     # nang ban la viec cua Console; khong goi ra Internet
     stop_grace_period: 30s
     volumes:
@@ -255,7 +260,12 @@ services:
       ZBX_SERVER_HOST: 127.0.0.1          # mac dinh cua anh la "zabbix-server" (khong co that)
       ZBX_SERVER_PORT: "{CONG_AGENT}"
       ZBX_PASSIVE_ALLOW: "false"
+      ZBX_TLSCONNECT: psk          # 10051 mo ra LAN: moi agent (ke ca agent nay) dung PSK rieng
+      ZBX_TLSACCEPT: psk
+      ZBX_TLSPSKIDENTITY: {DINH_DANH_PSK_CONSOLE}
+      ZBX_TLSPSKFILE: psk.key          # trong /var/lib/zabbix/enc
     volumes:
+      - {d}/agent/psk.key:/var/lib/zabbix/enc/psk.key:ro
       - /:/hostfs:ro
 """
 
@@ -305,6 +315,11 @@ def _ghi_tep_web():
     p = os.path.join(w, "gate-secret.conf")
     ghi_nguyen_tu(p, ('set $gate_secret "%s";\n' % bi_mat_cong()).encode(), 0o600)
     os.chown(p, 1997, 1997)
+    a = os.path.join(dir_du_lieu(), "agent")
+    os.makedirs(a, mode=0o755, exist_ok=True)
+    k = os.path.join(a, "psk.key")
+    ghi_nguyen_tu(k, (khoa_agent_console() + "\n").encode(), 0o600)
+    os.chown(k, 1997, 1997)          # nguoi dung zabbix trong anh agent2 (kiem tren Docker that)
     ghi_nguyen_tu(os.path.join(dir_du_lieu(), "zabbix.env"),
                   ("POSTGRES_PASSWORD=%s\n" % mat_khau_pg()).encode(), 0o600)
     return True, ""

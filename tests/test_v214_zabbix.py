@@ -24,6 +24,10 @@ HOST = "192.168.1.5"
 MEM_DU = "MemTotal: 8000000 kB\nMemAvailable: 3000000 kB\n"
 
 
+class LoiGia(Exception):
+    pass
+
+
 class ZabbixGia:
     """Chi cac phuong thuc Console dung. Luu trang thai de test nhin duoc 'Zabbix that' dang co gi."""
 
@@ -33,7 +37,9 @@ class ZabbixGia:
         self.users = {}
         self.ugs = {}
         self.roles = {}
-        self.hosts = {}
+        self.hosts = {}          # ten ky thuat -> host (co hostid, name, tls_*, status, groups, templates)
+        self.items = {}          # hostid -> [lastclock]
+        self.autoreg = {"tls_accept": "1"}
         self.hk = {"hk_history_mode": "1", "hk_history_global": "0", "hk_history": "31d", "hk_trends_mode": "1", "hk_trends_global": "0", "hk_trends": "365d"}
         self.auth = {}
         self.phien = {}          # sessionid -> username
@@ -59,6 +65,8 @@ class ZabbixGia:
             return {"error": {"message": "Session terminated, re-login, please.", "data": ""}}
         try:
             return {"result": getattr(self, "m_" + m.replace(".", "_"))(p)}
+        except LoiGia as e:
+            return {"error": {"message": str(e), "data": ""}}
         except KeyError as e:
             return {"error": {"message": "Session terminated, re-login, please.", "data": str(e)}}
 
@@ -116,14 +124,33 @@ class ZabbixGia:
         return {"groupids": [i]}
 
     def m_host_get(self, p):
-        return [{"hostid": "1"}] if p["filter"]["host"][0] in self.hosts else []
+        k = "host" if "host" in p["filter"] else "name"
+        return [dict(h) for h in self.hosts.values() if h[k] == p["filter"][k][0]]
 
     def m_template_get(self, p):
-        return [{"templateid": "9"}]
+        return [{"templateid": "9"}] if p["filter"]["host"][0] != "Mau-Khong-Co" else []
 
     def m_host_create(self, p):
-        self.hosts[p["host"]] = p
-        return {"hostids": ["1"]}
+        if any(h["name"] == p.get("name", p["host"]) for h in self.hosts.values()):
+            raise LoiGia("Host with the same name \"%s\" already exists." % p.get("name"))
+        i = self.nid()
+        self.hosts[p["host"]] = dict(p, hostid=i, name=p.get("name", p["host"]), status=p.get("status", "0"))
+        return {"hostids": [i]}
+
+    def m_host_update(self, p):
+        h = next(x for x in self.hosts.values() if x["hostid"] == p["hostid"])
+        h.update({k: v for k, v in p.items() if k != "templates_clear"})
+        return {"hostids": [p["hostid"]]}
+
+    def m_item_get(self, p):
+        return [{"lastclock": str(x)} for i in p["hostids"] for x in self.items.get(i, [])]
+
+    def m_autoregistration_get(self, p):
+        return {"tls_accept": self.autoreg["tls_accept"]}
+
+    def m_autoregistration_update(self, p):
+        self.autoreg.update(p)
+        return True
 
     def m_usergroup_get(self, p):
         n = p["filter"]["name"][0]
@@ -831,4 +858,93 @@ def test_mat_dien_giua_luc_lui_ban_thi_tu_tra_ban_goc(dk):
     (dk.pg / "DU-LIEU").write_text("nap-do")
     dk.dang_chay = False
     assert Z._len()[0] and (dk.pg / "DU-LIEU").read_text() == "ban-goc" and not cu.exists()
-    assert not Z.FILE_KHOI_PHUC.startswith("/run/") and "ZBX_LISTENIP: 127.0.0.1" in Z.compose()          # dau khoi phuc song qua mat dien; 10051 chua mo ra LAN
+    c = Z.compose()
+    assert not Z.FILE_KHOI_PHUC.startswith("/run/") and "ZBX_LISTENIP" not in c          # dau khoi phuc song qua mat dien; GD2: 10051 mo ra LAN, nen agent Console phai co PSK
+    assert "ZBX_TLSCONNECT: psk" in c and "ZBX_TLSACCEPT: psk" in c and "psk.key:/var/lib/zabbix/enc/psk.key:ro" in c and "ZBX_TLSPSKFILE: psk.key" in c
+
+
+# ------------------------------------------------------------------------------------------------- GD2: 10051 ra LAN, PSK tung may
+def test_agent_console_co_psk_rieng_0600_va_khong_nam_trong_compose(tmp_path, monkeypatch):
+    monkeypatch.setattr(Z.DD, "GOC", str(tmp_path))
+    monkeypatch.setattr(Z.DD, "BO_CUC_MOI", True)
+    monkeypatch.setattr(Z.DD, "THU_MUC_DU_LIEU", str(tmp_path / "data"))
+    os.makedirs(tmp_path / "data")
+    monkeypatch.setattr(Z.os, "chown", lambda *a: None)
+    k = Z.khoa_agent_console()
+    assert re.fullmatch(r"[0-9a-f]{64}", k) and Z.khoa_agent_console() == k and k not in (Z.bi_mat_cong(), Z.mat_khau_pg())
+    Z._ghi_tep_web()
+    f = tmp_path / "data" / "zabbix" / "agent" / "psk.key"
+    assert oct(os.stat(f).st_mode & 0o777) == "0o600" and f.read_text().strip() == k
+    assert k not in Z.compose()
+
+
+def test_may_console_dung_psk_va_dua_ve_dung_khi_du_lieu_cu_chua_co(zb):
+    h = zb.hosts["may-console"]
+    assert (h["tls_connect"], h["tls_accept"], h["tls_psk_identity"], h["tls_psk"]) == ("2", "2", Z.DINH_DANH_PSK_CONSOLE, Z.khoa_agent_console())
+    h.update(tls_connect="1", tls_accept="1", tls_psk="", tls_psk_identity="")          # du lieu cu / khoi phuc ban sao luu cu: chua co PSK
+    ZQ.bao_dam_may_console()
+    assert (h["tls_accept"], h["tls_psk"], h["tls_psk_identity"]) == ("2", Z.khoa_agent_console(), Z.DINH_DANH_PSK_CONSOLE) and len(zb.hosts) == 1
+
+
+def test_cong_10051_may_mau_va_tu_dang_ky_chi_nhan_psk(zb):
+    zb.hosts["Zabbix server"] = {"host": "Zabbix server", "name": "Zabbix server", "hostid": "10084", "tls_connect": "1", "tls_accept": "1", "status": "0"}
+    ZQ.bao_dam_may_console()
+    m = zb.hosts["Zabbix server"]
+    assert m["tls_accept"] == "2" and m["tls_connect"] == "1" and len(m["tls_psk"]) == 64 and zb.autoreg["tls_accept"] == "2" and len(zb.autoreg["tls_psk"]) == 64
+    zb.goi.clear()
+    ZQ.bao_dam_may_console()
+    assert zb.goi.count("autoregistration.update") == 0 and zb.hosts["Zabbix server"]["tls_psk"] == m["tls_psk"]          # lan sau khong xoay lai
+
+
+def test_xoay_khoa_may_moi_nhom_may_tram_mau_windows_psk_rieng(zb):
+    k = ZQ.xoay_khoa_may("ab12cd34ef", "May Ke Toan")
+    h = zb.hosts["cs-ab12cd34ef"]
+    assert re.fullmatch(r"[0-9a-f]{64}", k) and h["tls_psk"] == k and h["tls_psk_identity"] == "cs-ab12cd34ef" and (h["tls_connect"], h["tls_accept"], h["status"]) == ("2", "2", "0")
+    assert h["name"] == "May Ke Toan" and zb.nhom[h["groups"][0]["groupid"]] == ZQ.NHOM_MAY_TRAM and h["templates"] == [{"templateid": "9"}]
+    assert ZQ.xoay_khoa_may("zz99", "May Ke Toan") != k and zb.hosts["cs-zz99"]["name"] == "May Ke Toan (zz99)"          # trung ten hien thi
+    with pytest.raises(ZQ.LoiZabbix):
+        ZQ.xoay_khoa_may("a;b", "x")          # ma may sai dinh dang: khong goi Zabbix
+
+
+def test_xoay_khoa_may_da_co_giu_nhom_ten_va_bat_lai(zb):
+    k1 = ZQ.xoay_khoa_may("m1", "May Mot")
+    h = zb.hosts["cs-m1"]
+    h["groups"] = [{"groupid": "13"}]          # nguoi quan tri da chuyen sang nhom khach hang
+    ZQ.thu_khoa_may("m1")
+    assert h["status"] == "1"
+    k2 = ZQ.xoay_khoa_may("m1", "Ten Moi Khong Duoc Doi")
+    assert k2 != k1 and h["tls_psk"] == k2 and h["status"] == "0" and h["groups"] == [{"groupid": "13"}] and h["name"] == "May Mot" and len(zb.hosts) == 2
+
+
+def test_hai_may_trung_ten_cai_song_song_khong_dam_nhau(zb):
+    import threading
+    kq = {}
+    ts = [threading.Thread(target=lambda i=i: kq.__setitem__(i, ZQ.xoay_khoa_may("m%d" % i, "May Chung"))) for i in range(6)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    ten = [h["name"] for k, h in zb.hosts.items() if k.startswith("cs-m")]
+    assert len(kq) == 6 and len(set(ten)) == 6 and len(set(kq.values())) == 6 and list(zb.nhom.values()).count(ZQ.NHOM_MAY_TRAM) == 1
+
+
+def test_thu_khoa_tat_host_doi_khoa_giu_lich_su_va_khong_loi_khi_khong_thay(zb):
+    k = ZQ.xoay_khoa_may("m1", "May Mot")
+    zb.items[zb.hosts["cs-m1"]["hostid"]] = [1000, 1500]
+    assert ZQ.thu_khoa_may("m1") is True
+    h = zb.hosts["cs-m1"]
+    assert h["status"] == "1" and h["tls_psk"] != k and len(h["tls_psk"]) == 64 and zb.items[h["hostid"]] == [1000, 1500]
+    del zb.hosts["cs-m1"]          # Zabbix da go han / khoi phuc ban cu
+    assert ZQ.thu_khoa_may("m1") is False
+
+
+def test_moc_so_lieu_la_lastclock_lon_nhat_va_0_khi_chua_co(zb):
+    assert ZQ.moc_so_lieu("m1") == 0          # chua co host
+    ZQ.xoay_khoa_may("m1", "May Mot")
+    assert ZQ.moc_so_lieu("m1") == 0
+    zb.items[zb.hosts["cs-m1"]["hostid"]] = [0, 1700000100, 1700000050]
+    assert ZQ.moc_so_lieu("m1") == 1700000100
+
+
+def test_thieu_mau_windows_bao_loi_ro(zb, monkeypatch):
+    monkeypatch.setattr(ZQ, "MAU_WINDOWS", "Mau-Khong-Co")
+    with pytest.raises(ZQ.LoiZabbix, match="chưa có mẫu"):
+        ZQ.xoay_khoa_may("m9", "May")
