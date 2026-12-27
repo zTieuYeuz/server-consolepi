@@ -307,7 +307,7 @@ def chep_msi_rustdesk(thu_muc):
     try:
         with open(_duong_pxe(thu_muc, "deploy.cmd"), "rb") as f:
             return any(mau in line.lower() for line in f)
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):  # _pxe cung chua tep nhu drivers.wim
         return False
 
 

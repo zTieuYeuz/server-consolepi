@@ -127,3 +127,10 @@ def test_upgrade_pxe(package, tmp_path, monkeypatch):
     client = app.test_client()
     for name, status in (("legacy", 404), ("other", 200)):
         assert client.get(f"/deployos/pxeboot/_pxe/{name}/deploy.cmd").status_code == status
+    (tmp_path / "_pxe" / "drivers.wim").write_bytes(b"driver")
+    root = "/deployos/pxeboot/_pxe"
+    assert client.get(f"{root}/drivers.wim/deploy.cmd").status_code == 404
+    assert client.get(f"{root}/drivers.wim").status_code == 200
+    monkeypatch.setattr(pxe, "dang_bat", lambda: False)
+    for path in ("other/deploy.cmd", "drivers.wim", "drivers.wim/deploy.cmd"):
+        assert client.get(f"{root}/{path}").status_code == 404
