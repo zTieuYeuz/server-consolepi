@@ -340,7 +340,7 @@ def khoi_tu_xa(m):
     i, mid = _e(ban["id"]), _e(m["id"])
     return (f'<div class="card"><h3>Điều khiển bằng RustDesk</h3>'
             f'<p class="tk-ghi">RustDesk không chạy trong trình duyệt (khác VNC phía trên): bấm nút để mở <b>ứng dụng RustDesk đã cài trên máy của anh</b> và kết nối thẳng xuống máy này. '
-            f'Máy anh đang ngồi cần RustDesk trỏ về máy chủ <b>{_e(st["dia_chi"]["id"])}</b>: tải và chạy <a href="/rustdesk/Cai-RustDesk-ConsoleSystem.msi">file cài RustDesk</a> một lần là xong.</p>'
+            f'Máy anh đang ngồi cần RustDesk trỏ về máy chủ <b>{_e(st["dia_chi"]["id"])}</b>: tải <a href="/rustdesk/Cai-RustDesk-ConsoleSystem.msi">file cài RustDesk</a> và cài bằng msiexec kèm RDMK=mật khẩu chung (xem trang RustDesk, bước 3).</p>'
             f'<div class="uem-2"><div>ID: <span class="rd-k" style="font-family:monospace;user-select:all;">{i}</span></div>'
             f'<div>Mật khẩu: <span style="font-family:monospace;" id="rdmk-{mid}" data-an="1">' + ("••••••••" if ban.get("mk") else "chưa đặt") + '</span> '
             + (f'<button type="button" class="tk-nut" style="padding:2px 9px;min-height:0;" id="rdmk-nut-{mid}">Hiện</button>' if ban.get("mk") else "") + '</div></div>'

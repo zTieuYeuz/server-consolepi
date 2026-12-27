@@ -619,7 +619,7 @@ def _trang_khac():
                     f'<td>{chip(None if av is None else bool(av.get("bat") and av.get("realtime")), "Bật", "Tắt")}</td>'
                     f'<td>{chip(None if not tl else all(x.get("bat") for x in tl), "Bật", "Có profile tắt")}</td>'
                     f'<td>{chip(None if bl is None else all(x.get("bao_ve") in ("On", "1") for x in bl), "Đã mã hóa", "Chưa/không đủ")}</td>'
-                    f'<td>{"không rõ" if cn is None else (str(cn) + " đang chờ")}</td>'
+                    f'<td>{"không rõ" if cn is None else _esc(str(cn) + " đang chờ")}</td>'
                     f'<td class="tk-ghi">{_esc(o_nho)}<br>{_esc(DL.dinh_dang_gio(b.get("luc")))}</td></tr>')
     bang_bm = (f'<table class="tk-bang"><tr><th>Máy</th><th>Diệt virus</th><th>Tường lửa</th><th>BitLocker</th><th>Cập nhật chờ</th><th>Ổ đĩa / lúc kiểm</th></tr>{hang_bm}</table>'
                if may else '<p class="tk-ghi">Chưa có máy nào trong danh sách.</p>')

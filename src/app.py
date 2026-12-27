@@ -156,6 +156,8 @@ app.register_blueprint(nettools_bp)
 register_all(app)
 register_vkeyboard(app)
 register_no_cache_json(app)
+from consolesystem.features.deploy_os.dosui_chung import dang_ky_cong_cuoi   # noqa: E402
+dang_ky_cong_cuoi(app)      # C1: PHAI la before_request cuoi cung (sau moi cong dang nhap/quyen)
 
 # 2.0.15: HTTPS cong 443 - cap CA/chung chi neu thieu hoac IP doi, nap nginx. Chay nen; loi gi cung khong lam hong dashboard va cong 80.
 try:

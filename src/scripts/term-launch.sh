@@ -10,7 +10,9 @@
 #   1. Phien khong mat khi dong trinh duyet giua chung
 #   2. Ban phim ao tren man hinh cam ung go duoc vao day qua `tmux send-keys`
 #
-# Tham so: local   (2.0.8: terminal "ssh" kieu cu da go; SSH dung term-phien rieng tung nguoi)
+# Tham so: local [--unix]   (2.0.8: terminal "ssh" kieu cu da go; SSH dung term-phien rieng tung nguoi)
+#   --unix (2.2.2, don vi moi): nghe UNIX socket /run/console-system-term/local.sock, KHONG con cong TCP (xem ttyd-unix.sh).
+#   Khong co --unix: kieu 2.2.1 (127.0.0.1:8010) - chi con dung khi don vi cu duoc tra lai cung nginx cu (nang cap that bai/ha cap); nginx va don vi PHAI cung kieu.
 set -e
 
 KIND="${1:-local}"
@@ -45,9 +47,12 @@ tmux set-option -g status off 2>/dev/null || true
 #
 # disableLeaveAlert=true: bo hop thoai "Leave site?" cua ttyd moi khi roi
 # trang. Truoc day bam nut gi tren trang SSH cung bi hoi, rat vuong.
-exec /usr/local/bin/ttyd \
-    -p "$PORT" \
-    -i 127.0.0.1 \
+if [ "${2:-}" = "--unix" ]; then
+    NGHE=(/opt/console-pi/scripts/ttyd-unix.sh local)
+else
+    NGHE=(/usr/local/bin/ttyd -p "$PORT" -i 127.0.0.1)
+fi
+exec "${NGHE[@]}" \
     -b "$BASE" \
     -W \
     -t titleFixed="Console Pi - $KIND" \

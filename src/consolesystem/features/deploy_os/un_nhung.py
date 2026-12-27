@@ -11,7 +11,7 @@ from consolesystem.features.deploy_os.un_chonodia import (sinh_diskpart_txt)  # 
 from consolesystem.features.deploy_os.un_deploycmd import (sinh_autounattend_goi_script, sinh_deploy_cmd)  # noqa: F401
 from consolesystem.features.deploy_os.un_goapp_font import (TEN_PS_CAI_FONT, TEN_PS_GO_APP, _bo_font_cai_duoc, _ds_go_app, sinh_ps_cai_font, sinh_ps_go_app)  # noqa: F401
 from consolesystem.features.deploy_os.un_hangso import (DAU_TEN_MAY, DUOI_PS1_CO_BOM, THU_MUC_NHUNG, _sh)  # noqa: F401
-from consolesystem.features.deploy_os.un_offline import (sinh_unattend_offline_xml)  # noqa: F401
+from consolesystem.features.deploy_os.un_offline import (TEN_PS_TAO_USER, sinh_ps_tao_user, sinh_unattend_offline_xml)  # noqa: F401
 from consolesystem.features.deploy_os.un_tientrinh import (sinh_script_tien_trinh)  # noqa: F401
 
 
@@ -21,6 +21,10 @@ def sinh_winpeshl_ini():
 
 def sinh_file_nhung(d, dia_chi_pi):
     """{ten file: noi dung} - moi file wimboot se chen cho 1 kich ban."""
+    from consolesystem.features.deploy_os.dos_phanmem import loi_msi_rustdesk
+    loi = loi_msi_rustdesk(d.get("apps"))
+    if loi:
+        raise ValueError(loi)
     ra = {
         "winpeshl.ini": sinh_winpeshl_ini(),
         # autounattend.xml : chi de GOI deploy.cmd (sinh_autounattend_goi_script)
@@ -47,6 +51,8 @@ def sinh_file_nhung(d, dia_chi_pi):
             ra[tenf[0]], ra[tenf[1]] = truoc, sau
     if _ds_go_app(d):
         ra[TEN_PS_GO_APP] = sinh_ps_go_app(d)
+    if sinh_ps_tao_user(d):
+        ra[TEN_PS_TAO_USER] = sinh_ps_tao_user(d)
     if _bo_font_cai_duoc(d)[0]:
         ra[TEN_PS_CAI_FONT] = sinh_ps_cai_font()
     return ra

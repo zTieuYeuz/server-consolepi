@@ -300,6 +300,17 @@ def co_do_o_dia():
         _duong_pxe(_od.THU_MUC_NHUNG_PXE, "do-o-dia.cmd"))
 
 
+def chep_msi_rustdesk(thu_muc):
+    """deploy.cmd cu lay goi theo ten tren share, ke ca khi goi da bi thay."""
+    from consolesystem.integrations.rustdesk_may_chu import TEN_MSI
+    mau = ('\\apps\\' + TEN_MSI + '"').lower().encode("ascii")
+    try:
+        with open(_duong_pxe(thu_muc, "deploy.cmd"), "rb") as f:
+            return any(mau in line.lower() for line in f)
+    except FileNotFoundError:
+        return False
+
+
 def muc_menu():
     """
     Danh sach (nhan, thu muc file nhung, os_id) theo DUNG thu tu hien trong
@@ -311,6 +322,7 @@ def muc_menu():
         thu_muc = ten_thu_muc(kb["_file"])
         os_id = kb.get("os_id", "")
         if (os.path.isfile(_duong_pxe(thu_muc, "deploy.cmd"))
+                and not chep_msi_rustdesk(thu_muc)
                 and os.path.isfile(_d.duong_boot_wim(os_id))):
             muc.append((kb.get("ten_kichban", kb["_file"]), thu_muc, os_id))
     return muc
@@ -502,6 +514,10 @@ def trang_thai_html(k, esc):
     """Cot "Menu PXE" cua bang kich ban: kich ban nay co hien trong menu khong."""
     if k.get("os_ho") != "windows":
         return '<small style="color:#8b93a1;">chỉ Windows</small>'
+    from consolesystem.features.deploy_os.dos_phanmem import loi_msi_rustdesk
+    loi = loi_msi_rustdesk(_d.cauhinh_tu_kichban(k).get("apps"))
+    if loi:
+        return f'<small style="color:#f59e0b;">{esc(loi)}</small>'
     thieu = thieu_cua(k)
     if thieu:
         return (f'<small style="color:#f59e0b;">thiếu: '

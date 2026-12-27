@@ -6,6 +6,7 @@ from ui import deployos as _d
 from ui import datten as _tm
 from consolesystem.features.deploy_os.un_baocao import (_lenh_khong_thay_o, _lenh_kiem_tra_card_mang)  # noqa: F401
 from consolesystem.features.deploy_os.un_chonodia import (_ham_chon_o, _lenh_chon_o, o_chon)  # noqa: F401
+from consolesystem.features.deploy_os.un_offline import _lenh_chep_tao_user  # noqa: F401
 from consolesystem.features.deploy_os.un_goapp_font import (TEN_PS_CAI_FONT, _bo_font_cai_duoc, _lenh_cai_ungdung, _lenh_chep_go_app, _lenh_net35_offline, _lenh_tiem_driver_offline)  # noqa: F401
 from consolesystem.features.deploy_os.un_hangso import (TEN_NHUNG_DRIVER, TEN_TAI_KHOAN_SAMBA, THU_MUC_NHUNG, _doc_mat_khau_samba)  # noqa: F401
 from consolesystem.features.deploy_os.un_offline import (BUILD_TOI_THIEU_HEADLESS)  # noqa: F401
@@ -501,7 +502,7 @@ def sinh_deploy_cmd(d, dia_chi_pi="192.168.98.1"):
         "echo  Da bung xong anh he dieu hanh. Dang chuan bi buoc tiep theo"
         " (nap driver, phan mem, cau hinh tu dong) - xin doi...",
         "echo.",
-    ] + _lenh_tiem_driver_offline(d) + _lenh_net35_offline(d) + _lenh_chep_go_app(d) + [
+    ] + _lenh_tiem_driver_offline(d) + _lenh_net35_offline(d) + _lenh_chep_go_app(d) + _lenh_chep_tao_user(d) + [
         "echo  [5/6] Chep cau hinh tu dong - ten may, tai khoan, mui gio...",
         "if not exist W:\\Windows\\Panther mkdir W:\\Windows\\Panther",
     ] + _lenh_chon_unattend() + [

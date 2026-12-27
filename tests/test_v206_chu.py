@@ -64,6 +64,7 @@ def test_nhat_ky_thao_tac_khong_ghi_nhip_agent(tmp_path, monkeypatch):
     class Req:
         method = "POST"
         form = {}
+        _da_qua_cong = True          # C1: yeu cau that da qua moi cong dang nhap/quyen (xem dang_ky_cong_cuoi)
 
         def __init__(self, path):
             self.path = path

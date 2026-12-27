@@ -2,7 +2,7 @@
 # Console System - (c) 2026 zTieuYeuz. All rights reserved.
 # Console System - mo 1 PHIEN KET NOI (kieu MobaXterm) trong tmux.
 #
-# ttyd (console-system-term-phien, cong 8012, chi 127.0.0.1) chay script nay voi
+# ttyd (console-system-term-phien, UNIX socket /run/console-system-term/phien.sock) chay script nay voi
 # doi so lay tu URL: /term-phien/?arg=<ma_phien>. 2.0.10: <ma_phien> la VE ngau nhien 'v<16hex>' cua phien thiet bi mang
 # (RIENG TUNG NGUOI DUNG, tmux "p-<chu8>-<ma>"; cong nginx /_auth da doi chieu ve voi nguoi dang vao) hoac `local` / `serial-tty*` (tai nguyen cua Pi,
 # gioi han o /_auth) hoac ma 'ssh-/xem-' cua /ssh. KHONG con nhanh mac dinh theo ma thiet bi (truoc day ai qua cong cung gan duoc phien chung bang URL).

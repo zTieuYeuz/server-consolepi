@@ -241,6 +241,10 @@ def _nhan_du_lieu_buoc(d, buoc, form):
 
     elif buoc == 5:
         # Moi phan mem/ung dung cai o phien dang nhap DAU (xem chuan_hoa_apps).
+        from consolesystem.features.deploy_os.dos_phanmem import loi_msi_rustdesk
+        loi = loi_msi_rustdesk(form.getlist("app"))
+        if loi:
+            return loi
         d["apps"] = chuan_hoa_apps(form.getlist("app"))
         # Ung dung kieu thu muc (mo hinh MDT) - xem danh_sach_ungdung().
         d["ungdung"] = chuan_hoa_ungdung([{"id": uid} for uid in form.getlist("ungdung")])

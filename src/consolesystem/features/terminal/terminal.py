@@ -4,7 +4,7 @@ Console Pi - Terminal local (yeu cau so 5) va SSH tuong tac (mot phan yeu cau 7)
 
 Kien truc:
   ttyd (co xac thuc co ban) chay dinh vao 1 phien tmux co dinh:
-      Terminal local : tmux session "consolepi-local"  -> cong 8010
+      Terminal local : tmux session "consolepi-local"  -> UNIX socket /run/console-system-term/local.sock (2.2.2; truoc la cong 8010)
       SSH            : tmux session "consolepi-ssh"    -> cong 8011
 
 Dung tmux vi 2 ly do:
@@ -36,7 +36,6 @@ CONFIG_FILE = _DD.FILE_CONFIG
 
 LOCAL_SESSION = "consolepi-local"
 SSH_SESSION = "consolepi-ssh"
-LOCAL_PORT = 8010
 SSH_PORT = 8011
 
 

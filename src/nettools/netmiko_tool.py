@@ -19,6 +19,8 @@ Moi phien chay (test/run) deu duoc ghi log vao
 """
 from consolesystem.core import taisan as _taisan
 from consolesystem.core.nhatky import bo_qua as _bo_qua
+import ipaddress
+import socket
 import time
 
 from flask import request, render_template_string
@@ -47,6 +49,46 @@ def _audit(host, device_type, action, commands, result_summary):
         _bo_qua(_loi)
 
 
+def _la_dia_chi_may(ip):
+    """bind() chi thanh cong voi dia chi thuoc may nay (moi cong mang, ke ca docker/bridge)."""
+    with socket.socket(socket.AF_INET6 if ip.version == 6 else socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind((str(ip), 0))
+            return True
+        except OSError:
+            return False
+
+
+def _kiem_dich(host, device_type, port):
+    """Kiem dau vao dung chung cho test_connection/run_config. Tra (ip, port) da kiem; sai thi nem ValueError (thong bao tieng Viet).
+    Phan giai host MOT lan; caller phai noi bang dung `ip` nay (khong de netmiko phan giai lai -> chan DNS rebinding)."""
+    if device_type not in DEVICE_TYPES:
+        raise ValueError("Loại thiết bị không được hỗ trợ.")
+    try:
+        port = int(str(port).strip())
+    except (TypeError, ValueError):
+        raise ValueError("Cổng phải là số từ 1 đến 65535.") from None
+    if not 1 <= port <= 65535:
+        raise ValueError("Cổng phải là số từ 1 đến 65535.")
+    host = (host or "").strip()
+    if not host:
+        raise ValueError("Chưa nhập địa chỉ thiết bị.")
+    try:
+        kq = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except (OSError, UnicodeError):
+        raise ValueError("Không phân giải được địa chỉ thiết bị.") from None
+    ds = []
+    for ai in kq:
+        ip = ipaddress.ip_address(ai[4][0].split("%")[0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if ip.is_loopback or ip.is_unspecified or ip.is_link_local or ip.is_multicast or _la_dia_chi_may(ip):
+            raise ValueError("Không cho kết nối tới chính máy Console (loopback/địa chỉ của máy) hoặc địa chỉ đặc biệt.")
+        ds.append(ip)
+    if not ds:
+        raise ValueError("Không phân giải được địa chỉ thiết bị.")
+    return str(ds[0]), port
+
+
 def test_connection(host, device_type, username, password, test_cmd, port=22, timeout=10):
     """Chi chay 1 lenh DOC (exec mode), khong vao config mode. Dung de
     xac nhan ket noi/quyen han truoc khi lam gi rui ro hon."""
@@ -56,9 +98,14 @@ def test_connection(host, device_type, username, password, test_cmd, port=22, ti
     except ImportError as e:
         return {"ok": False, "error": f"Lỗi import netmiko: {e}", "output": ""}
 
+    try:
+        ip, port = _kiem_dich(host, device_type, port)
+    except ValueError as e:
+        _audit(host, device_type, "test", [test_cmd], f"REJECTED: {e}")
+        return {"ok": False, "error": str(e), "output": ""}
     device = {
-        "device_type": device_type, "host": host, "username": username,
-        "password": password, "port": int(port), "timeout": timeout,
+        "device_type": device_type, "host": ip, "username": username,
+        "password": password, "port": port, "timeout": timeout,
     }
     try:
         conn = ConnectHandler(**device)
@@ -87,9 +134,14 @@ def run_config(host, device_type, username, password, commands, save=False, port
     except ImportError as e:
         return {"ok": False, "error": f"Lỗi import netmiko: {e}", "output": "", "saved": False}
 
+    try:
+        ip, port = _kiem_dich(host, device_type, port)
+    except ValueError as e:
+        _audit(host, device_type, "run", commands, f"REJECTED: {e}")
+        return {"ok": False, "error": str(e), "output": "", "saved": False}
     device = {
-        "device_type": device_type, "host": host, "username": username,
-        "password": password, "port": int(port), "timeout": timeout,
+        "device_type": device_type, "host": ip, "username": username,
+        "password": password, "port": port, "timeout": timeout,
     }
     try:
         conn = ConnectHandler(**device)

@@ -137,6 +137,25 @@ def suc_khoe(ten_ban):
     for dv in DICH_VU_KIEM_SAU_NANG_CAP:
         if chay_lenh(["systemctl", "is-enabled", "--quiet", dv], timeout=15).ok and not chay_lenh(["systemctl", "is-active", "--quiet", dv], timeout=15).ok:
             return False, "dich vu %s da bat nhung khong chay" % dv
+    # C3 (2.2.2): nginx cua ban nay proxy toi UNIX socket cua ttyd: don vi dang chay ma socket khong ket noi duoc = terminal chet (nginx khong bao gi) -> hoan tac
+    try:
+        with open(os.path.join(PH.GOC_OPT, "releases", ten_ban, "system", "config", "nginx-console-pi.conf"), encoding="utf-8") as f:
+            ng = f.read()
+    except OSError:
+        ng = ""
+    for ten, dv in (("local", "console-system-term-local"), ("phien", "console-system-term-phien")):
+        duong = "/run/console-system-term/%s.sock" % ten
+        if "unix:" + duong in ng and chay_lenh(["systemctl", "is-active", "--quiet", dv], timeout=15).ok:
+            import socket
+            try:
+                with socket.socket(socket.AF_UNIX) as k:
+                    k.settimeout(5)
+                    k.connect(duong)
+                q, cha = os.stat(duong), os.stat(os.path.dirname(duong))       # ham nay chay root nen connect luon duoc: phai xem nhom nginx co ghi duoc socket khong
+                if q.st_gid != cha.st_gid or not q.st_mode & 0o020:
+                    raise PermissionError
+            except OSError as e:
+                return False, "terminal %s: dich vu chay nhung socket %s khong ket noi duoc (%s)" % (dv, duong, type(e).__name__)
     return True, "ok"
 
 

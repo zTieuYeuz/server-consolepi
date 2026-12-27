@@ -160,6 +160,8 @@ def ghi_thao_tac_tu_dong(request, response):
     try:
         if request.method != "POST" or response.status_code >= 400:
             return
+        if not getattr(request, "_da_qua_cong", False):
+            return          # C1: chua qua cong dang nhap/quyen (hoac before_request tra loi thay): doc request.form la di phan tich ca than yeu cau
         duong = request.path
         if any(duong.startswith(x) for x in _KHONG_GHI) or _RE_TU_XA_DA_CO_CAU.match(duong):
             return

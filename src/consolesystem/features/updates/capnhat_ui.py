@@ -6,6 +6,7 @@ cai dat kenh. Logic nang cap o core/capnhat/nangcap.py, bo nang cap chay tach ri
 """
 import hashlib
 import json
+import os
 import random
 import threading
 import time
@@ -13,6 +14,7 @@ import time
 from flask import Response, jsonify, redirect, request, session
 
 from consolesystem.core import duongdan as DD
+from consolesystem.core import phathanh as PH
 from consolesystem.core.capnhat import may as M
 from consolesystem.core.capnhat import nangcap as N
 from consolesystem.core.capnhat import khoa_lenh as KL
@@ -68,6 +70,17 @@ def _trang_dieu_khoan():
           '<form method="POST" action="/cap-nhat/dong-y"><label><input type="checkbox" name="dong_y" value="1" required> Tôi đã đọc và đồng ý với điều khoản trên</label><br><br>'
           '<button class="blue">Đồng ý và tiếp tục</button></form>') % esc(DIEU_KHOAN)
     return render_page(_the("Điều khoản sử dụng chức năng Cập nhật", nd), active="/cap-nhat", title="Cập nhật", subtitle="Điều khoản")
+
+
+def _khoi_thieu_goi():
+    # nang bang goi .cspkg khong tu apt: ban moi can them goi thi phai noi ngay tren trang, khong chi ghi nhat ky
+    ten = PH.hien_tai()
+    thieu = PH.thieu_goi_apt(os.path.join(PH.GOC_OPT, "releases", ten)) if ten else []
+    if not thieu:
+        return ""
+    ds = esc(" ".join(thieu))
+    return _the("Máy thiếu gói hệ thống", "<p>Thiếu gói: <b>%s</b>. Chức năng cần gói đó (vd. tạo gói MSI cần msitools) chưa chạy cho tới khi cài. "
+                "Cài trên máy này: <code>sudo apt install %s</code></p>" % (ds, ds), "#FBBF24")
 
 
 def _khoi_tien_do(job):
@@ -243,7 +256,7 @@ def register_capnhat(app):
         job = N.doc_job(moi)
         chay = bool(job and job.get("trang_thai") == "dang-chay")
         thong_bao = ('<div class="msg %s">%s</div>' % ("ok" if ok else "err", esc(msg))) if msg else ""
-        body = thong_bao + _khoi_khoi_dong_lai(moi, job) + _khoi_tien_do(T.mo_ta_job(job) if job and (chay or time.time() - (job.get("ket_thuc") or 0) < 86400) else None) + _khoi_trang_thai(moi, ts, cur, cfg) \
+        body = thong_bao + _khoi_thieu_goi() + _khoi_khoi_dong_lai(moi, job) + _khoi_tien_do(T.mo_ta_job(job) if job and (chay or time.time() - (job.get("ket_thuc") or 0) < 86400) else None) + _khoi_trang_thai(moi, ts, cur, cfg) \
             + _khoi_nguyen_ven(moi) + _khoi_ban_moi(moi, ts, cur, chay) + _khoi_ha_cap(moi, chay) + _khoi_cai_dat(cfg) + _khoi_lich_su(moi)
         return render_page(body, active="/cap-nhat", title="Cập nhật", subtitle="Phiên bản và nâng cấp")
 

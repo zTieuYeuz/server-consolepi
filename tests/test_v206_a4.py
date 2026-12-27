@@ -16,12 +16,16 @@ def _cauhinh(**kw):
 
 def test_user_local_vao_unattend():
     from consolesystem.features.deploy_os.un_offline import sinh_unattend_offline_xml
-    x = sinh_unattend_offline_xml(_cauhinh(ul_ten="nhanvien", ul_mk="Mk'1234", ul_quyen="Users"))
+    from consolesystem.features.deploy_os.un_offline import sinh_ps_tao_user
+    d = _cauhinh(ul_ten="nhanvien", ul_mk="Mk'1234", ul_quyen="Users")
+    x = sinh_unattend_offline_xml(d)
     md.parseString(x.encode("utf-8"))                      # XML hop le
-    assert "New-LocalUser -Name 'nhanvien'" in x and "Mk''1234" in x       # nhay don nhan doi
-    assert "S-1-5-32-545" in x and "S-1-5-32-544" not in x                 # nhom theo SID, khong theo ten
-    x2 = sinh_unattend_offline_xml(_cauhinh(ul_ten="quantri", ul_mk="abc12345", ul_quyen="Administrators"))
-    assert "S-1-5-32-544" in x2
+    assert "tao-user.ps1" in x                             # T4: unattend chi goi script, khong chua mat khau
+    ps = sinh_ps_tao_user(d)
+    assert "New-LocalUser -Name $ten" in ps and "$ten = 'nhanvien'" in ps and "Mk''1234" in ps  # nhay don nhan doi
+    assert "S-1-5-32-545" in ps and "S-1-5-32-544" not in ps               # nhom theo SID, khong theo ten
+    ps2 = sinh_ps_tao_user(_cauhinh(ul_ten="quantri", ul_mk="abc12345", ul_quyen="Administrators"))
+    assert "S-1-5-32-544" in ps2
 
 
 def test_khong_dien_ten_thi_khong_tao():
@@ -40,7 +44,9 @@ def test_kiem_tra_ten_va_mat_khau():
 
 def test_lenh_du_ngan_cho_windows_setup():
     from consolesystem.features.deploy_os.un_offline import _lenh_tao_user_local
-    for c in _lenh_tao_user_local(_cauhinh(ul_ten="u" * 20, ul_mk="p" * 60)):
+    lenh = _lenh_tao_user_local(_cauhinh(ul_ten="u" * 20, ul_mk="p" * 60))
+    assert lenh
+    for c in lenh:
         assert len("cmd /c " + c) <= 259
 
 

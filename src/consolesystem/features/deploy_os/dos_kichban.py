@@ -298,6 +298,10 @@ def loi_bat_buoc(d):
     buoc (01/10/2026) thi buoc Tong ket + luu kich ban phai kiem lai o day.
     """
     ra = []
+    from consolesystem.features.deploy_os.dos_phanmem import loi_msi_rustdesk
+    loi = loi_msi_rustdesk(d.get("apps"))
+    if loi:
+        ra.append((5, loi))
     if not d.get("os_id"):
         ra.append((2, "chưa chọn hệ điều hành"))
     tm = d.get("ten_may") or ""

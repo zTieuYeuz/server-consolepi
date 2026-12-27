@@ -5,13 +5,15 @@ After=network.target console-system-dashboard.service
 
 [Service]
 Type=exec
-# Chi lang nghe 127.0.0.1 - vao qua nginx /term-phien/ (da kiem tra dang nhap).
+# 2.2.2: nghe UNIX socket /run/console-system-term/phien.sock (thu muc khoa root:nhom-nginx 0750, xem scripts/ttyd-unix.sh), KHONG con cong TCP 8012 -
+# vao qua nginx /term-phien/ (da kiem tra dang nhap).
 # -a: lay ma phien tu URL (?arg=...) - phien-mo.sh kiem tra ma truoc khi dung.
-ExecStart=/usr/local/bin/ttyd -p 8012 -i 127.0.0.1 -b /term-phien -W -a \
+ExecStart=/opt/console-pi/scripts/ttyd-unix.sh phien -b /term-phien -W -a \
     -t fontSize=15 -t "fontFamily=ui-monospace, Menlo, Consolas, monospace" \
     -t disableLeaveAlert=true -t disableResizeOverlay=true \
     -t "theme={\"background\":\"#0f1114\",\"foreground\":\"#d5dae2\",\"cursor\":\"#4CAF50\",\"selectionBackground\":\"#2f4a5f\"}" \
     /bin/bash /opt/console-pi/scripts/phien-mo.sh
+ExecStopPost=/bin/rm -f /run/console-system-term/phien.sock
 Restart=always
 RestartSec=3
 

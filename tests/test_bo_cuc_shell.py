@@ -120,6 +120,7 @@ def test_mau_cau_hinh_o_bo_cuc_cu_giong_het_ban_1_9_5(mt):
     ra2 = [x.replace("deployos/(os|drivers|ungdung|font)/[^/]+/len(-file|-iso|-sxs)?", "deployos/(os|drivers|ungdung)/[^/]+/len(-file|-iso)?") for x in ra2]
     i = next(n for n, x in enumerate(ra2) if x.startswith("        proxy_set_header        X-Original-URI"))
     assert ra2.pop(i + 2 if ra2[i + 1].lstrip().startswith("#") else i + 1).split()[1:] == ["X-Forwarded-Proto", "$scheme;"]     # 2.0.15: them vao /_auth
+    ra2 = [x.replace("http://unix:/run/console-system-term/local.sock:", "http://127.0.0.1:8010").replace("http://unix:/run/console-system-term/phien.sock:", "http://127.0.0.1:8012") for x in ra2]      # 2.2.2 (C3): ttyd nghe UNIX socket, khong lien quan bo cuc
     cu_ng = _mau_cu("nginx-console-pi.conf")
     # 2.0.8 R2: location /term-ssh/ (ttyd SSH kieu cu) da go khoi nginx - bo khoi cua ban 1.9.5 truoc khi so sanh
     i = cu_ng.index("    # ---- Terminal cho SSH ----")

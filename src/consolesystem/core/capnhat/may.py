@@ -135,8 +135,25 @@ def hien_tai(moi):
 
 
 # ----------------------------------------------------------------------------------------------- trang thai kiem tra
+def theo_ban_dang_chay(moi, ts):
+    """Ket qua kiem tra da luu tinh theo ban luc hoi kho; may da nang/ha ban thi tinh lai tu danh muc da kiem (khong can mang)."""
+    if not ts.get("danh_muc"):
+        return ts
+    try:
+        cur = hien_tai(moi)
+    except (LoiCapNhat, LoiDuLieu):
+        return ts
+    dm = {"ban": ts["danh_muc"]}
+    ts["co_ban_moi"] = DM.con_ban_moi_hon(dm, cur["phien_ban"], cur["kien_truc"])
+    ts.pop("ban_ke_tiep", None)
+    ke = DM.ban_ke_tiep(dm, cur["phien_ban"], cur["kien_truc"])
+    if ke:
+        ts["ban_ke_tiep"] = ke
+    return ts
+
+
 def trang_thai(moi):
-    return moi.kho_json("trang-thai.json", {}).doc()
+    return theo_ban_dang_chay(moi, moi.kho_json("trang-thai.json", {}).doc())
 
 
 def _luu_trang_thai(moi, **kw):

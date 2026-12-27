@@ -442,6 +442,7 @@ def _h_suc_khoe(moi, job):
 def _h_hoan_tat(moi, job):
     da = moi.kho_json("da-cai.json", {})
     da.sua(lambda x: x.pop(job["ten_ban_truoc"], None))                 # ban vua roi khong con la "ban hien tai co ban truoc"
+    moi.kho_json("trang-thai.json", {}).sua(lambda x: M.theo_ban_dang_chay(moi, x))      # trang cua ban CU doc thang tep nay
     _nhat_ky(moi, job, "Hoàn tất hạ cấp về %s" % job["den"])
 
 

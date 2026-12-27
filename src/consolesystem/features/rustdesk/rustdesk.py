@@ -66,12 +66,12 @@ TRANG = """@CSS@<style>
 <div class="nut-hang" style="margin-top:10px;"><button class="tk-nut chinh" id="rd-luu" type="button">Lưu</button></div><div class="tk-ghi" id="rd-luu-tb" style="margin-top:6px;"></div>
 <div class="rd-hd" id="rd-hd"></div></div>
 <div class="card" data-buoc="3" hidden><h3><span class="rd-buoc">3</span>File cài đặt RustDesk</h3>
-<p class="tk-ghi">Một file <b>.msi</b> duy nhất, chứa sẵn bộ cài RustDesk chính thức và đã điền máy chủ ID, máy chủ chuyển tiếp, key, mật khẩu chung ở bước 2. Máy nào (trong LAN hay ngoài Internet, không cần mạng để tải thêm) bấm đúp hoặc chạy <code>msiexec /i Cai-RustDesk-ConsoleSystem.msi /qn</code> là cài xong và kết nối về máy chủ này. File nằm sẵn trong kho Triển khai phần mềm và tự tạo lại khi đổi thông tin ở bước 2.</p>
+<p class="tk-ghi">Một file <b>.msi</b> duy nhất, chứa sẵn bộ cài RustDesk chính thức và đã điền máy chủ ID, máy chủ chuyển tiếp, key ở bước 2; mật khẩu chung KHÔNG nằm trong file (chỉ đưa vào lúc cài). Máy nào (trong LAN hay ngoài Internet, không cần mạng để tải thêm) chạy <code>msiexec /i Cai-RustDesk-ConsoleSystem.msi /qn RDMK=&lt;mật khẩu chung&gt;</code> (Triển khai phần mềm tự điền RDMK) là cài xong và kết nối về máy chủ này. File nằm sẵn trong kho Triển khai phần mềm và tự tạo lại khi đổi thông tin ở bước 2.</p>
 <div class="rd-o" style="margin-top:12px;"><div><label>Máy chủ ID</label><span class="rd-k" id="rd-h"></span><button class="rd-chep" type="button" data-chep="rd-h">Chép</button></div><div><label>Máy chủ chuyển tiếp</label><span class="rd-k" id="rd-r"></span><button class="rd-chep" type="button" data-chep="rd-r">Chép</button></div></div>
 <div style="margin-top:12px;"><label style="display:block;font-size:13.5px;color:var(--chu-mo);margin-bottom:6px;font-weight:500;">Key</label><span class="rd-k" id="rd-key">(chưa có, cài máy chủ trước)</span><button class="rd-chep" type="button" data-chep="rd-key">Chép</button></div>
 <div class="nut-hang" style="margin-top:16px;"><button class="tk-nut chinh" type="button" id="rd-tai-msi" onclick="location.href='/rustdesk/Cai-RustDesk-ConsoleSystem.msi'">Tải file cài RustDesk (.msi)</button><button class="tk-nut" id="rd-kho" type="button">Tạo lại file</button></div>
 <div class="tk-ghi" id="rd-kho-tb" style="margin-top:6px;"></div>
-<p class="tk-ghi" style="margin-top:8px;">Lưu ý: file chứa mật khẩu chung, chỉ đưa cho người được phép.</p></div>
+<p class="tk-ghi" style="margin-top:8px;">Lưu ý: file không chứa mật khẩu chung; mật khẩu chung chỉ đưa cho người được phép cài.</p></div>
 <div class="card" data-buoc="4" hidden><h3><span class="rd-buoc">4</span>Triển khai xuống máy</h3>
 <p class="tk-ghi"><b>Cách A - qua Triển khai phần mềm</b> (máy có WinRM): vào <a href="/deployos/trienkhai/kichban">Kịch bản</a>, thêm bước <b>Phần mềm</b> chọn <b>Cai-RustDesk-ConsoleSystem.msi</b>, chọn máy rồi Chạy. Xong là ID của máy tự ghi vào Console.<br>
 <b>Cách B - máy có agent</b>: chọn máy bên dưới rồi bấm Cài.<br><b>Cách C - máy ở xa, không quản lý được</b>: gửi file .msi ở bước 3 cho người dùng bấm đúp; sau đó mở RustDesk trên máy đó xem ID, nhập ID vào tab Hỗ trợ từ xa của máy.</p>
@@ -251,6 +251,12 @@ tai(); dev(); taiKn(); tong(); setInterval(function(){if(!document.hidden){tai()
 
 def register_rustdesk(app):
     from ui.layout import render_page
+    from consolesystem.features.deploy_os import pxe
+    try:
+        pxe.lam_moi_msi_rustdesk()
+    except OSError:
+        print("[PXE] Không ghi được menu mới. Hãy lưu lại cài đặt menu PXE.")
+    RD.don_msi_cu()                          # luc khoi dong: goi MSI cu con mat khau chuyen sang cach ly (ngoai share Samba)
 
     @app.route("/rustdesk")
     def rustdesk_trang():

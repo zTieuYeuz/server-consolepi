@@ -42,11 +42,11 @@ def test_moi_cho_dung_ham_chung():
 def test_un_offline_tai_khoan_nhay_cong():
     from consolesystem.features.deploy_os import un_offline as O
     d = {"ul_ten": "ab\u2019;calc;\u2019", "ul_mk": "p\u2018w", "ul_quyen": "Users"}
-    lenh = " ".join(O._lenh_tao_user_local(d))
+    lenh = O.sinh_ps_tao_user(d)  # T4: ten + mat khau nam o tao-user.ps1, khong con o dong lenh
     assert "ab\u2019\u2019;calc;\u2019\u2019" in lenh and "p\u2018\u2018w" in lenh
     # ca hop le
-    ok = " ".join(O._lenh_tao_user_local({"ul_ten": "nguoi dung", "ul_mk": "Mk-1 2", "ul_quyen": "Users"}))
-    assert "-Name 'nguoi dung'" in ok and "'Mk-1 2'" in ok
+    ok = O.sinh_ps_tao_user({"ul_ten": "nguoi dung", "ul_mk": "Mk-1 2", "ul_quyen": "Users"})
+    assert "$ten = 'nguoi dung'" in ok and "'Mk-1 2'" in ok
 
 
 # ---- C2: dau ';' trong query lam lws tach them `arg` ma Python khong thay

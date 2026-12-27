@@ -35,9 +35,13 @@ def _cong():
 
 def _may_chu_gia(cong, ghi_origin):
     """Tra loi 200 (hoac 101 neu WebSocket); ghi lai cac request toi duoc backend."""
-    ls = socket.socket()
-    ls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    ls.bind(("127.0.0.1", cong))
+    if isinstance(cong, str):               # C3 (2.2.2): term-local/term-phien nghe UNIX socket, khong con cong TCP 8010/8012
+        ls = socket.socket(socket.AF_UNIX)
+        ls.bind(cong)
+    else:
+        ls = socket.socket()
+        ls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        ls.bind(("127.0.0.1", cong))
     ls.listen(16)
 
     def xu(k):
@@ -91,8 +95,8 @@ def _dung(d, upstream_flask=None, upstream_ttyd=None, them_conf=""):
     t = open(os.path.join(GOC, "config", "nginx-console-pi.conf"), encoding="utf-8").read()
     t = t.replace("/etc/nginx/console-pi-web-tls/", str(snip) + "/").replace("listen 80 default_server;", "listen %d default_server;" % c["p80"])
     t = t.replace("    listen [::]:80 default_server;\n", "").replace("listen 127.0.0.1:8880;", "listen 127.0.0.1:%d;" % c["p8880"])
-    t = t.replace("127.0.0.1:5000", "127.0.0.1:%d" % c["flask"]).replace("127.0.0.1:8010", "127.0.0.1:%d" % c["ttyd"])
-    t = t.replace("127.0.0.1:8895", "127.0.0.1:%d" % c["vnc"]).replace("127.0.0.1:8012", "127.0.0.1:%d" % c["phien"])
+    t = t.replace("127.0.0.1:5000", "127.0.0.1:%d" % c["flask"])
+    t = t.replace("127.0.0.1:8895", "127.0.0.1:%d" % c["vnc"]).replace("/run/console-system-term/", str(d / "t") + "/")
     t = t.replace("map $server_port $cs_login_khoa { 8880 \"\"; default $cs_ip_that; }", "map $server_port $cs_login_khoa { %d \"\"; default $cs_ip_that; }" % c["p8880"])
     t = t.replace("    8880    \"1\";", "    %d    \"1\";" % c["p8880"])
     t = t.replace("ttyUSB0 8001;", "ttyUSB0 %d;" % c["ttyd"])
@@ -117,7 +121,8 @@ def ng(tmp_path_factory):
     d = tmp_path_factory.mktemp("og")
     ghi = []
     c, p = _dung(d)
-    ls = [_may_chu_gia(c[k], ghi) for k in ("flask", "vnc", "phien", "ttyd")]
+    (d / "t").mkdir()
+    ls = [_may_chu_gia(c[k], ghi) for k in ("flask", "vnc", "ttyd")] + [_may_chu_gia(str(d / "t" / (k + ".sock")), ghi) for k in ("local", "phien")]
     yield type("NG", (), {"c": c, "ghi": ghi, "dir": d})
     p.terminate()
     p.wait(10)
@@ -276,16 +281,17 @@ def _ws_ttyd(cong, host, origin, tls):
 def test_ttyd_that_qua_nginx_80_va_443(tmp_path):
     ghi = []
     c, p = _dung(tmp_path)
-    ls = [_may_chu_gia(c[k], ghi) for k in ("flask", "vnc", "phien")]          # /_auth cua Flask gia -> 200
-    tt = subprocess.Popen(["ttyd", "-i", "127.0.0.1", "-p", str(c["ttyd"]), "-b", "/term-local", "-W", "bash", "--norc", "--noprofile"],
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={"PATH": os.environ["PATH"], "PS1": "", "HOME": str(tmp_path), "TERM": "xterm"})
+    ls = [_may_chu_gia(c[k], ghi) for k in ("flask", "vnc")]          # /_auth cua Flask gia -> 200
+    # C3 (2.2.2): ttyd THAT chay bang chinh scripts/ttyd-unix.sh (UNIX socket), nginx proxy_pass unix: theo conf that
+    tt = subprocess.Popen(["bash", os.path.join(GOC, "src", "scripts", "ttyd-unix.sh"), "local", "-b", "/term-local", "-W", "bash", "--norc", "--noprofile"],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                          env={"PATH": os.environ["PATH"], "PS1": "", "HOME": str(tmp_path), "TERM": "xterm", "CS_TERM_DIR": str(tmp_path / "t"),
+                               "CS_TTYD": shutil.which("ttyd"), "CS_TERM_NHOM": subprocess.run(["id", "-gn"], capture_output=True, text=True).stdout.strip()})
     try:
         for _ in range(50):
-            try:
-                socket.create_connection(("127.0.0.1", c["ttyd"]), timeout=0.2).close()
+            if os.path.exists(tmp_path / "t" / "local.sock"):
                 break
-            except OSError:
-                time.sleep(0.1)
+            time.sleep(0.1)
         for k, tls, host in (("p80", False, "pi.lan"), ("p443", True, "pi.lan"), ("p443", True, "pi.lan:8443")):
             cung = ("https://" if tls else "http://") + host
             st, out = _ws_ttyd(c[k], host, cung, tls)

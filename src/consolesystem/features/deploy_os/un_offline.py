@@ -8,6 +8,10 @@ from consolesystem.features.deploy_os.un_goapp_font import (DUONG_PS_GO_APP, THU
 from consolesystem.features.deploy_os.un_tuychon import (_khoi_gia_nhap_domain)  # noqa: F401
 
 
+TEN_PS_TAO_USER = "tao-user.ps1"
+
+DUONG_PS_TAO_USER = "C:\\Windows\\Setup\\Scripts\\" + TEN_PS_TAO_USER
+
 def _lenh_bat_administrator(d):
     r"""
     Mo khoa tai khoan Administrator co san.
@@ -36,17 +40,47 @@ def _lenh_tao_user_local(d):
     r"""
     Tao them 1 tai khoan local tuy y (A4, 2.0.6) - ngoai Administrator co san. Chay o pha specialize (quyen he thong).
     Nhom theo SID chu khong theo ten (S-1-5-32-544 = Administrators, S-1-5-32-545 = Users): ten nhom doi theo ngon ngu Windows.
-    Mat khau nam trong dong lenh nen dosui_kichban chan truoc ky tu " va % (cmd se hieu sai) va gioi han do dai.
+    Mat khau KHONG nam trong dong lenh: o tao-user.ps1 (tu xoa). dosui_kichban van chan " va % va gioi han do dai.
     """
-    ten = (d.get("ul_ten") or "").strip()
-    if not ten or not d.get("ul_mk"):
+    if not _co_user_local(d):
         return []
-    q = lambda x: ps_chuoi(x)[1:-1]
+    return [f"powershell -NoProfile -ExecutionPolicy Bypass -File {DUONG_PS_TAO_USER}"]
+
+def _co_user_local(d):
+    return bool((d.get("ul_ten") or "").strip() and d.get("ul_mk"))
+
+def sinh_ps_tao_user(d):
+    r"""
+    Script tao tai khoan local (T4, 2.2.2). Mat khau nam o DAY chu khong o dong lenh unattend.xml
+    (Windows giu unattend.xml o C:\Windows\Panther va ghi lenh vao setupact.log). Script tu xoa ngay
+    khi chay xong, ke ca khi loi (finally). Chua chay toi specialize thi tep con tren dia den khi cai lai.
+    """
+    if not _co_user_local(d):
+        return ""
     sid = "S-1-5-32-544" if d.get("ul_quyen") == "Administrators" else "S-1-5-32-545"
-    ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command "
-    return [ps + "\"New-LocalUser -Name '" + q(ten) + "' -Password (ConvertTo-SecureString '" + q(d["ul_mk"])
-            + "' -AsPlainText -Force) -PasswordNeverExpires | Out-Null\"",
-            ps + "\"Add-LocalGroupMember -SID " + sid + " -Member '" + q(ten) + "'\""]
+    ten, mk = ps_chuoi(d["ul_ten"].strip()), ps_chuoi(d["ul_mk"])
+    return f"""# Console Pi - tao tai khoan local (pha specialize, SYSTEM). Tu sinh, tu xoa sau khi chay.
+$ErrorActionPreference = 'Stop'
+$ten = {ten}
+try {{
+    New-LocalUser -Name $ten -Password (ConvertTo-SecureString {mk} -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+    Add-LocalGroupMember -SID {sid} -Member $ten
+}} catch {{
+    Add-Content 'C:\\Windows\\Setup\\Scripts\\tao-user.log' "LOI tao tai khoan: $($_.Exception.Message)"
+    exit 1
+}} finally {{
+    Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+}}
+"""
+
+def _lenh_chep_tao_user(d):
+    """Dong deploy.cmd: chep tao-user.ps1 vao anh Windows vua bung."""
+    if not _co_user_local(d):
+        return []
+    return [
+        "if not exist W:\\Windows\\Setup\\Scripts mkdir W:\\Windows\\Setup\\Scripts",
+        f"copy /y %NHUNG%\\{TEN_PS_TAO_USER} W:\\Windows\\Setup\\Scripts\\{TEN_PS_TAO_USER} >> %LOG% 2>&1",
+    ]
 
 # Ho so mac dinh: moi tai khoan moi duoc tao bang cach chep C:\Users\Default.
 # HKCU\Software\Classes KHONG nam trong NTUSER.DAT ma trong UsrClass.dat (vd

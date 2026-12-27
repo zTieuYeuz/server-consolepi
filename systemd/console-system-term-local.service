@@ -5,7 +5,8 @@ After=network.target console-system-dashboard.service
 
 [Service]
 Type=exec
-ExecStart=/opt/console-pi/scripts/term-launch.sh local
+ExecStart=/opt/console-pi/scripts/term-launch.sh local --unix
+ExecStopPost=/bin/rm -f /run/console-system-term/local.sock
 Restart=always
 RestartSec=3
 

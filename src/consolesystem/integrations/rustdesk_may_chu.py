@@ -18,6 +18,7 @@ import os
 import platform
 import re
 import secrets
+import shutil
 import socket
 import sqlite3
 import threading
@@ -446,13 +447,14 @@ def script_cau_hinh_nguoi_dung(host=None, khoa=None, relay=None):
             "Read-Host 'Nhan Enter de dong'\n") % t
 
 
-def script_client(mat_khau, host=None, khoa=None, relay=None, url=None, sha=None, ben_canh=False, tep=None, kiem=""):
+def script_client(mat_khau, host=None, khoa=None, relay=None, url=None, sha=None, ben_canh=False, tep=None, kiem="", mk_tham_so=False):
     """PowerShell cai RustDesk client roi DIEN SAN May chu ID / chuyen tiep / Key, dat mat khau co dinh, in ra ID.
     Mac dinh tai ban chinh thuc tu GitHub (SHA-256 ghim); url/sha cho phep dung file .exe/.msi trong Tai nguyen cua Console System;
     ben_canh=True: dung bo cai rustdesk-setup.exe nam CANH script (goi MSI), khong can Internet de tai.
+    mk_tham_so=True: script doc mat khau tu bien $MK (tham so cua script), KHONG nhung mat khau vao noi dung (goi MSI khong duoc chua mat khau).
     tep: duong dan bo cai .exe DA nam tren may (Console gui, Quan ly agent): khong tai, chay `kiem` (PowerShell kiem SHA-256 + chu ky, tu dung neu sai) roi dung tep do."""
     t = _may_chu(host, relay, khoa)
-    if not (re.fullmatch(r"[A-Za-z0-9]{8,64}", mat_khau) or MAU_MK.fullmatch(mat_khau)):
+    if not mk_tham_so and not (re.fullmatch(r"[A-Za-z0-9]{8,64}", mat_khau) or MAU_MK.fullmatch(mat_khau)):
         raise RuntimeError("Mật khẩu không hợp lệ.")
     url, sha = url or URL_CLIENT, (sha or SHA_CLIENT).lower()
     if not re.fullmatch(r"https?://[A-Za-z0-9._:/%?=&+\-]{4,500}", url) or not re.fullmatch(r"[0-9a-f]{64}", sha):
@@ -496,10 +498,10 @@ for ($i = 0; $i -lt 90 -and -not $moi; $i++) {
 Start-Sleep 8
 Remove-Item $exe -Force -ErrorAction SilentlyContinue
 if (-not (Test-Path $rd) -or -not (Get-Service RustDesk -ErrorAction SilentlyContinue)) { throw 'Không thấy rustdesk.exe hoặc dịch vụ RustDesk sau khi cài (đã chờ 3 phút).' }
-%(khoi)s& $rd --password '%(mk)s' | Out-Null
+%(khoi)s& $rd --password %(mk)s | Out-Null
 %(tung_nguoi)s
 $id = ((& $rd --get-id | Out-String).Trim())
-'RUSTDESK_ID=' + $id""" % {"mk": mat_khau, "cai": cai, "khoi": KHOI_CAU_HINH % t, "tung_nguoi": _khoi_tung_nguoi(t)})
+'RUSTDESK_ID=' + $id""" % {"mk": "$MK" if mk_tham_so else "'%s'" % mat_khau, "cai": cai, "khoi": KHOI_CAU_HINH % t, "tung_nguoi": _khoi_tung_nguoi(t)})
 
 
 def la_bo_cai_rustdesk(ten):
@@ -554,6 +556,7 @@ def ghi_may(may_id, id_, mk=None, tay=False):
 # 1 file .msi duy nhat: chua san bo cai RustDesk chinh thuc (SHA-256 ghim) + script dien may chu ID / chuyen tiep / key / mat khau.
 # Cai bang bam dup, msiexec /qn, GPO, buoc "Phan mem" cua Trien khai phan mem... Custom action chay script bang SYSTEM (deferred, khong impersonate).
 TEN_MSI = "Cai-RustDesk-ConsoleSystem.msi"
+DAU_MSI = ".v2"                                  # dau canh file MSI: goi KHONG chua mat khau (ban cu khong co dau nay)
 _KHO = {"dang": False, "tb": ""}
 WXS = """<?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
@@ -568,20 +571,21 @@ WXS = """<?xml version="1.0" encoding="UTF-8"?>
             <Component Id="RdSetup" Guid="5C1E7A20-8B3D-4F61-9A2C-1D4E6F8A0B35" Win64="yes">
               <File Id="RdSetupExe" Name="rustdesk-setup.exe" Source="rustdesk-setup.exe" KeyPath="yes" />
             </Component>
-            <Component Id="RdScript" Guid="6D2F8B31-9C4E-4072-8B3D-2E5F709B1C46" Win64="yes">
-              <File Id="RdScriptPs1" Name="cai-rustdesk.ps1" Source="cai-rustdesk.ps1" KeyPath="yes" />
+            <Component Id="RdScript2" Guid="0B7A93D4-5E1C-4D28-A6F0-7C3E81B2D95A" Win64="yes">
+              <File Id="RdScriptPs1v2" Name="rd-cai.ps1" Source="rd-cai.ps1" KeyPath="yes" />
             </Component>
           </Directory>
         </Directory>
       </Directory>
     </Directory>
+    <Property Id="MsiHiddenProperties" Value="RDMK" />
     <Feature Id="Main" Title="RustDesk" Level="1">
       <ComponentRef Id="RdSetup" />
-      <ComponentRef Id="RdScript" />
+      <ComponentRef Id="RdScript2" />
     </Feature>
     <CustomAction Id="RdDatPs" Property="RDPSEXE" Value="[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe" />
     <CustomAction Id="RdCai" Property="RDPSEXE" Execute="deferred" Impersonate="no" Return="check"
-      ExeCommand="-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLDIR]cai-rustdesk.ps1&quot;" />
+      ExeCommand="-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File &quot;[INSTALLDIR]rd-cai.ps1&quot; -MK &quot;[RDMK]&quot;" />
     <InstallExecuteSequence>
       <Custom Action="RdDatPs" Sequence="1001">NOT REMOVE</Custom>
       <Custom Action="RdCai" Sequence="6590">NOT REMOVE</Custom>
@@ -603,14 +607,28 @@ def _exe_client():
 
 
 def script_tep_cai():
-    """Script trong goi MSI: mat khau CHUNG (bat buoc, de Ho tro tu xa ket noi duoc), ghi nhat ky C:\\Windows\\Temp\\cs-rustdesk-cai.log."""
-    mk = mk_chung()
-    if not mk:
+    """Script trong goi MSI. KHONG chua mat khau: goi MSI nam nguyen ban o C:\\Windows\\Installer (nguoi dung thuong doc duoc), nen mat khau chung
+    chi di vao luc cai qua thuoc tinh MSI RDMK (an khoi nhat ky bang MsiHiddenProperties), script nhan lai qua tham so -MK.
+    Van bat buoc da dat mat khau chung o may chu (de Ho tro tu xa ket noi duoc). Nhat ky: C:\\Windows\\Temp\\cs-rustdesk-cai.log."""
+    if not mk_chung():
         raise RuntimeError("Chưa đặt mật khẩu chung (bước 2). File cài cần mật khẩu này để Hỗ trợ từ xa kết nối được.")
     dc = dia_chi()
     return ("# Console System - cai RustDesk kem May chu ID %s, chuyen tiep %s. Tao luc %s.\n" % (dc["id"], dc["relay"], time.strftime("%Y-%m-%d %H:%M"))
+            + "param([string]$MK = '')\n"
             + "Start-Transcript -Path (Join-Path $env:windir 'Temp\\cs-rustdesk-cai.log') -Force | Out-Null\ntry {\n"
-            + _danh_dau(script_client(mk, ben_canh=True)) + "\n} catch {\n" + CHAN_DOAN + "\n  exit 1\n} finally { Stop-Transcript | Out-Null }\n")
+            + DON_BAN_CU + "\n"
+            + "if ($MK -notmatch '^[A-Za-z0-9!@#%^*._\\-]{8,64}$') { throw 'Thiếu mật khẩu chung: cài bằng msiexec /i Cai-RustDesk-ConsoleSystem.msi /qn RDMK=<mật khẩu chung> (Triển khai phần mềm tự điền).' }\n"
+            + _danh_dau(script_client("", ben_canh=True, mk_tham_so=True)) + "\n} catch {\n" + CHAN_DOAN + "\n  exit 1\n} finally { Stop-Transcript | Out-Null\n" + CHE_MK_NHAT_KY + "}\n")
+
+
+# Dau nhat ky Start-Transcript ghi ca dong lenh (-MK <mat khau>): che mat khau, khong che duoc thi xoa nhat ky
+CHE_MK_NHAT_KY = r"""  $lg = Join-Path $env:windir 'Temp\cs-rustdesk-cai.log'
+  try { if ($MK) { [IO.File]::WriteAllText($lg, [IO.File]::ReadAllText($lg).Replace($MK, '********'), (New-Object Text.UTF8Encoding($true))) } } catch { Remove-Item -LiteralPath $lg -Force -ErrorAction SilentlyContinue }
+"""
+
+
+# Goi MSI cu (truoc ban vá) rai cai-rustdesk.ps1 CHUA mat khau vao Program Files: xoa khi cai lai (MajorUpgrade cung go ban cu, day la lop phong them)
+DON_BAN_CU = r"""foreach ($f in @('cai-rustdesk.ps1')) { Remove-Item -LiteralPath (Join-Path $env:ProgramFiles ('ConsoleSystem\RustDeskSetup\' + $f)) -Force -ErrorAction SilentlyContinue }"""
 
 
 # Ghi tung buoc vao nhat ky (Write-Host di vao transcript) de biet goi MSI dung o dau
@@ -630,6 +648,11 @@ def _danh_dau(sc):
     return sc
 
 
+# Type cua custom action RdCai (wxs: Property + ExeCommand, deferred, Impersonate=no, Return=check) cong HideTarget. Tinh san vi msibuild khong chay duoc phep cong trong SQL.
+# shortcut: gia tri suy tu thuoc tinh wxs (50 exe-tu-property + 0x400 deferred + 0x800 no-impersonate + 0x2000 HideTarget), chua doi chieu voi msibuild/wixl that; neu wixl them bit khac thi sua o day.
+_KIEU_RDCAI_AN = 50 + 0x400 + 0x800 + 0x2000   # 11314
+
+
 def tao_msi(dich):
     """Dong goi MSI vao `dich` (can wixl)."""
     import shutil
@@ -642,7 +665,7 @@ def tao_msi(dich):
     tmp = tempfile.mkdtemp(prefix="cs-rd-msi-")
     try:
         shutil.copyfile(_exe_client(), os.path.join(tmp, "rustdesk-setup.exe"))
-        with open(os.path.join(tmp, "cai-rustdesk.ps1"), "w", encoding="utf-8-sig", newline="\r\n") as f:
+        with open(os.path.join(tmp, "rd-cai.ps1"), "w", encoding="utf-8-sig", newline="\r\n") as f:
             f.write(sc)
         tg = time.localtime()
         ver = "1.%d.%d" % (tg.tm_year % 100, tg.tm_yday * 100 + tg.tm_hour * 4 + tg.tm_min // 15)
@@ -652,9 +675,17 @@ def tao_msi(dich):
         r = subprocess.run([wixl, "-a", "x64", "-o", "out.msi", "rd.wxs"], cwd=tmp, capture_output=True, text=True, timeout=300)
         if r.returncode != 0 or not os.path.isfile(os.path.join(tmp, "out.msi")):
             raise RuntimeError("wixl lỗi: " + (r.stderr or r.stdout)[-300:])
+        # HideTarget (0x2000): msiexec /l*v khong ghi dong lenh da dien [RDMK] cua RdCai. wixl khong co thuoc tinh nay nen va bang msibuild; khong va duoc thi KHONG giao goi
+        msibuild = shutil.which("msibuild")
+        if not msibuild:
+            raise RuntimeError("Máy chủ chưa có msibuild để che mật khẩu trong nhật ký cài MSI (sudo apt install msitools).")
+        r = subprocess.run([msibuild, "out.msi", "-q", "UPDATE `CustomAction` SET `Type` = %d WHERE `Action` = 'RdCai'" % _KIEU_RDCAI_AN], cwd=tmp, capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError("msibuild lỗi: " + (r.stderr or r.stdout)[-300:])
         os.makedirs(os.path.dirname(dich), exist_ok=True)
         shutil.move(os.path.join(tmp, "out.msi"), dich + ".moi")
         os.chmod(dich + ".moi", 0o644)
+        open(dich + DAU_MSI, "w").write(_bam(dich + ".moi"))      # dau ghi truoc khi doi ten: khong co luc goi moi bi coi la cu
         os.replace(dich + ".moi", dich)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -664,8 +695,65 @@ def _duong_kho():
     return os.path.join(_DD.APPS_DIR, TEN_MSI)
 
 
-def tep_kho_tt():
+def _bam(f):
+    h = hashlib.sha256()
+    with open(f, "rb") as r:
+        for khuc in iter(lambda: r.read(1 << 20), b""):
+            h.update(khuc)
+    return h.hexdigest()
+
+
+def _msi_dat(f):
+    """Goi dat khi dau .v2 chua dung SHA-256 cua noi dung hien tai (dau rong kieu cu, hoac noi dung bi thay, deu khong dat)."""
     try:
+        with open(f + DAU_MSI) as r:
+            return r.read().strip() == _bam(f)
+    except OSError:
+        return False
+
+
+LOI_MSI_RDMK = ("Gói MSI RustDesk này cần RDMK khi cài. Hãy bỏ gói khỏi bước này "
+                "và dùng Triển khai phần mềm để cài RustDesk.")
+
+
+def can_rdmk(ten):
+    # Chi nhan goi Console da xac minh, khong suy doan tu ten URL hay tep tren may dich.
+    return ten == TEN_MSI and _msi_dat(_duong_kho())
+
+
+def la_msi_cu(ten):
+    """True neu `ten` la goi MSI RustDesk chua dat dau (co the con mat khau chung): moi duong tai chung phai tu choi, khong xoa."""
+    f = _duong_kho()
+    return ten == TEN_MSI and os.path.isfile(f) and not _msi_dat(f)
+
+
+def don_msi_cu():
+    """Goi MSI chua dat dau .v2 (co the con mat khau chung): CHUYEN (khong xoa) sang <GOC>/cach-ly/rustdesk-msi-cu, ngoai deploy/ (share Samba) va ngoai moi duong web. Phai tao lai."""
+    f = _duong_kho()
+    if not (os.path.isfile(f) and not _msi_dat(f)):
+        return
+    cl = os.path.join(_DD.GOC, "cach-ly", "rustdesk-msi-cu")
+    try:
+        os.makedirs(cl, mode=0o700, exist_ok=True)
+        dich = os.path.join(cl, "%s.%d" % (TEN_MSI, time.time_ns()))
+        shutil.move(f, dich)
+        os.chmod(dich, 0o600)
+        if os.path.isfile(f + DAU_MSI):
+            os.replace(f + DAU_MSI, dich + DAU_MSI)
+        print("[rustdesk] goi MSI cu chua dat dau da chuyen sang cach ly: %s" % dich, flush=True)
+    except OSError as e:
+        print("[rustdesk] KHONG chuyen duoc goi MSI cu sang cach ly (%s): %s" % (f, e), flush=True)
+        try:                                         # khong xoa: khoa quyen de smbd (force user nobody) khong doc duoc; cong web/trien khai van chan bang la_msi_cu
+            os.chmod(f, 0o600)
+        except OSError as e2:
+            print("[rustdesk] KHONG chmod 0600 duoc goi MSI cu (%s): %s" % (f, e2), flush=True)
+
+
+def tep_kho_tt():
+    don_msi_cu()
+    try:
+        if not _msi_dat(_duong_kho()):                            # khong chuyen duoc ban cu: coi nhu chua co
+            raise OSError
         return {"ten": TEN_MSI, "co": True, "luc": int(os.path.getmtime(_duong_kho())), "dang": _KHO["dang"], "tb": _KHO["tb"]}
     except OSError:
         return {"ten": TEN_MSI, "co": False, "luc": 0, "dang": _KHO["dang"], "tb": _KHO["tb"]}
@@ -687,6 +775,7 @@ def _kho_nen():
 
 def cap_nhat_kho(cho=False):
     """Tao lai file MSI trong kho (chay nen, lan dau phai tai bo cai RustDesk). cho=True: chay ngay va doi xong. (ok, thong_diep)."""
+    don_msi_cu()
     try:
         script_tep_cai()
         _may_chu()

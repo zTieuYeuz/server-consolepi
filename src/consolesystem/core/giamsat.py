@@ -216,6 +216,7 @@ def nginx_conf():
     (FAIL-CLOSED), tru dung /giam-sat/app/api/push/<ma>. nginx CAT tien to truoc khi toi Kuma (Kuma 3001 thay duong dan goc); ban va duong-dan-con.patch lam Kuma tu sinh URL co tien to."""
     loi = _TRANG_LOI % ("Uptime Kuma chưa sẵn sàng", "Dịch vụ Uptime Kuma hoặc Console chưa trả lời. Tải lại trang sau ít phút; nếu vẫn lỗi hãy báo quản trị viên.")
     cam = _TRANG_LOI % ("Không có quyền", "Tài khoản này chưa được cấp quyền “Uptime Kuma”, hoặc chưa bật xác thực hai lớp. Cách bật: đăng nhập Console, mở /tai-khoan/cai-mfa, quét mã bằng ứng dụng xác thực, rồi đăng nhập lại. Nếu vẫn lỗi, liên hệ Super Admin.")
+    tai_ve = '        add_header Content-Disposition "attachment" always;\n'      # ngoai f-string: Python 3.11 cam "\\" trong {...}
     loi_chung = f"""        error_page 401 = @go_login;
         error_page 403 = @cs_gs_cam;
         error_page 500 502 503 504 = @cs_gs_loi;
@@ -249,7 +250,7 @@ location ~ "^{TIEN_TO}/api/push/(?<cs_gs_ma>[A-Za-z0-9]{{1,64}})$" {{
 location ^~ {TIEN_TO}/upload/ {{
     client_max_body_size 1k;
     auth_request /_cs_gs_auth;
-{loi_chung}{_cho_len_kuma("/upload/", CSP_TAI_LEN, '        add_header Content-Disposition "attachment" always;\n')}        proxy_read_timeout 60s;
+{loi_chung}{_cho_len_kuma("/upload/", CSP_TAI_LEN, tai_ve)}        proxy_read_timeout 60s;
 }}
 
 # Express (Kuma) khop /upload/ KHONG phan biet hoa/thuong: /Upload/ ... den khop location chung duoi day (mat CSP sandbox + tai ve) -> chan, 404. (nginx khop tren URI da giai ma %XX.)

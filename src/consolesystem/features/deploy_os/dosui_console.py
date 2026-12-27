@@ -490,8 +490,9 @@ def register_console(app):
 
     @app.route("/deployos/console/apps/tai/<ten>")
     def deployos_apps_tai(ten):
+        from consolesystem.integrations import rustdesk_may_chu as _rd
         p = _duong_dan_trong(APPS_DIR, ten)
-        if not p or not os.path.isfile(p):
+        if not p or not os.path.isfile(p) or _rd.la_msi_cu(os.path.basename(p)):   # MSI RustDesk cu con mat khau: khong phuc vu
             abort(404)
         return send_from_directory(APPS_DIR, os.path.basename(p), as_attachment=True)
 

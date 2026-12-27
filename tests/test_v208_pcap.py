@@ -33,6 +33,8 @@ def PC(tmp_path, monkeypatch):
     from nettools import pcap as PC
     monkeypatch.setattr(PC, "get_capture_dir", lambda: str(tmp_path))
     monkeypatch.setattr(PC, "free_space_mb", lambda d: 10 ** 6)
+    from consolesystem.core import phancung
+    monkeypatch.setattr(phancung, "danh_sach_cong", lambda: [{"ten": n} for n in ("eth0", "eth0.100", "wlan0")])      # C2: chi cong that moi duoc bat
     PC.CAPTURE_STATE.update(proc=None, pid=None, file=None, started=None)
     goi = []
     monkeypatch.setattr(PC.subprocess, "Popen", lambda cmd, **kw: (goi.append(cmd) or FakeProc()))
@@ -107,3 +109,20 @@ def test_P2_convert_gioi_han_so_goi(PC, tmp_path, monkeypatch):
     monkeypatch.setattr(PC.subprocess, "run", lambda cmd, **kw: goi.append(cmd))
     assert PC.convert_to_text("ok.pcap")["ok"]
     assert goi[-1][goi[-1].index("-c") + 1] == str(PC.MAX_GOI_TEXT)
+
+
+@pytest.mark.parametrize("iface", ["lo", "any", "1", "2", "nflog", "nfqueue", "usbmon1", "nflog:1", "eth1", "docker0", "ETH0", "wlan0mon"])
+def test_C2_cong_khong_co_trong_danh_sach_that_bi_tu_choi(PC, iface):
+    r = PC.start_capture(iface, "", 30)
+    assert not r["ok"] and "cổng mạng thật" in r["error"] and not PC._goi
+
+
+def test_C2_cong_that_van_chay_co_loc_dung_tai(PC):
+    r = PC.start_capture("wlan0", "port 53", 30)
+    assert r["ok"] and PC._goi[-1][:3] == ["tcpdump", "-i", "wlan0"] or PC._goi[-1][2:5] == ["tcpdump", "-i", "wlan0"]
+    assert PC.stop_capture()["ok"]
+
+
+def test_C2_danh_sach_that_cua_may_khong_co_lo(monkeypatch):
+    from consolesystem.core import phancung
+    assert "lo" not in {c["ten"] for c in phancung.danh_sach_cong()}      # may that/CI: lo khong bao gio duoc liet ke

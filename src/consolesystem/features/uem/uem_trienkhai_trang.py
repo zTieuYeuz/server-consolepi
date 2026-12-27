@@ -28,9 +28,9 @@ JS_TIEN_DO = """
   function hien(id){
     po.style.display='flex'; var dung=false; document.getElementById('tk-pd').onclick=function(){po.style.display='none';dung=true;};
     (function lap(){ if(dung) return;
-      fetch('/uem/trien-khai/tt/'+id).then(function(r){return r.json();}).then(function(d){
+      fetch('/uem/trien-khai/tt/'+encodeURIComponent(id)).then(function(r){return r.json();}).then(function(d){
         if(!d||d.loi){return;} document.getElementById('tk-pt').textContent=d.hanh_dong+' '+d.ten_goi;
-        document.getElementById('tk-ps').innerHTML=esc(d.xong+' / '+d.tong+' máy đã xong')+(d.cho?'. <b>'+d.cho+' máy đang chờ</b> (máy tắt hoặc chờ thử lại), sẽ tự chạy khi máy bật, có thể đóng cửa sổ này. Xem ở <a href="/uem/trien-khai/dot/'+id+'">Trạng thái triển khai</a>.':'');
+        document.getElementById('tk-ps').innerHTML=esc(d.xong+' / '+d.tong+' máy đã xong')+(d.cho?'. <b>'+esc(d.cho)+' máy đang chờ</b> (máy tắt hoặc chờ thử lại), sẽ tự chạy khi máy bật, có thể đóng cửa sổ này. Xem ở <a href="/uem/trien-khai/dot/'+encodeURIComponent(id)+'">Trạng thái triển khai</a>.':'');
         var h=''; Object.keys(d.may).forEach(function(k){var m=d.may[k];
           h+='<div style="padding:8px 0;border-bottom:1px solid var(--vien);"><b>'+esc(m.ten)+'</b> <span class="tk-chip '+(MAU[m.tt]||'')+'">'+esc(m.nhan||m.tt)+'</span><div class="tk-ghi">'+esc(m.tb||'')+'</div></div>';});
         document.getElementById('tk-pb').innerHTML=h;
@@ -39,7 +39,7 @@ JS_TIEN_DO = """
     })();
   }
   function esc(s){var e=document.createElement('div');e.textContent=s==null?'':String(s);return e.innerHTML;}
-  window.uemTienDo=hien; var u=new URLSearchParams(location.search).get('dot'); if(u) hien(u);
+  window.uemTienDo=hien; var u=new URLSearchParams(location.search).get('dot'); if(u&&/^[A-Za-z0-9_-]{1,64}$/.test(u)) hien(u);   // ma dot chi gom chu so/chu cai: khong tin tham so URL
 })();
 </script>"""
 

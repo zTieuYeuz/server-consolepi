@@ -431,6 +431,9 @@ def thieu_goi_apt(ban, chay=_chay_that, etc_goc="/"):
     return thieu
 
 
+DON_VI_TERMINAL_CUNG_NGINX = ("console-system-term-local.service", "console-system-term-phien.service")
+
+
 def ap_dung(ban, sao_luu_vao, etc_goc="/", chay=_chay_that, thu=False):
     """Dua file he thong cua `ban` ra /etc (etc_goc="/" ; thu muc tam khi test). Tra ve bao cao dict. Khong nap lai dich vu khi thu=True."""
     bc = {"doi": [], "khong_doi": 0, "bo_qua": [], "loi": [], "unit_doi": [], "da_tra_lai": [], "chuyen_ten": [], "them": [], "go": [], "canh_bao": []}
@@ -464,9 +467,9 @@ def ap_dung(ban, sao_luu_vao, etc_goc="/", chay=_chay_that, thu=False):
     if thu or not da_ghi:
         return bc
 
-    def tra_lai(kieu_can):
+    def tra_lai(kieu_can, ten_don_vi=()):
         for dich, bk, kieu, ten in da_ghi:
-            if kieu in kieu_can:
+            if kieu in kieu_can or os.path.basename(ten) in ten_don_vi:
                 shutil.copy2(bk, dich)
                 bc["da_tra_lai"].append(ten)
 
@@ -475,7 +478,10 @@ def ap_dung(ban, sao_luu_vao, etc_goc="/", chay=_chay_that, thu=False):
         rc, out = chay(["nginx", "-t"])
         if rc != 0:
             bc["loi"].append("nginx -t loi, da tra ban cu: " + out[-200:])
-            tra_lai({"nginx"})
+            # C3 (2.2.2): don vi terminal ban moi nghe UNIX socket con nginx cu proxy toi cong TCP: tra CA HAI de khop nhau (khong thi terminal chet im lang)
+            tra_lai({"nginx"}, DON_VI_TERMINAL_CUNG_NGINX)
+            if any(os.path.basename(t) in DON_VI_TERMINAL_CUNG_NGINX for _d, _b, _k, t in da_ghi):
+                bc["loi"].append("don vi terminal (term-local/term-phien) cung duoc tra ve ban cu de khop nginx cu: terminal van chay kieu 2.2.1 cho den lan nang cap sau")
     if "smb" in kieus:
         rc, out = chay(["testparm", "-s"])
         if rc != 0:

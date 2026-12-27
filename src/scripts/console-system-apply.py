@@ -43,7 +43,7 @@ def main(argv=None):
         print("  CANH BAO:", x)
     thieu = P.thieu_goi_apt(ban_dir)
     if thieu:
-        print("  CANH BAO: may thieu goi apt theo manifest (OTA khong tu cai, chay install.sh hoac apt install): %s" % " ".join(thieu))
+        print("  CANH BAO: may thieu goi apt theo manifest (OTA khong tu cai). Cai: sudo apt install %s" % " ".join(thieu))
     if a.khoi_dong_lai and not a.thu and bc["unit_doi"]:
         for u in P.dich_vu_can_khoi_dong_lai(ban_dir, bc["unit_doi"]):
             subprocess.run(["systemctl", "try-restart", u], capture_output=True, timeout=180)

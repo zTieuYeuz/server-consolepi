@@ -233,6 +233,9 @@ def _dir_tep(ten):
 def _b_phanmem(c, ip, b, may):
     from ui import deployos as D
     ten = os.path.basename(b["ref"])
+    RD.don_msi_cu()
+    if RD.la_msi_cu(ten):
+        return False, f"{ten} là gói RustDesk cũ chưa đạt kiểm (có thể còn mật khẩu), Console System từ chối triển khai. Tạo lại gói ở trang RustDesk."
     duong = os.path.join(_DD.APPS_DIR, ten)
     if not os.path.isfile(duong):
         return False, f"Không còn file phần mềm {ten} trong Tài nguyên máy."
@@ -252,6 +255,11 @@ def _b_phanmem(c, ip, b, may):
                 return False, (f"{ten} là gói agent có passkey nhưng Console System chưa lưu passkey này cho Triển khai phần mềm. "
                                "Vào Quản lý máy trạm, Quản trị, Agent, bấm \"Lưu passkey cho triển khai\" ở gói này rồi chạy lại.")
             doi_msi += f' PASSKEY="{pk}"'
+    if ten == RD.TEN_MSI and "rdmk=" not in doi_msi.lower():
+        # Goi RustDesk cua Console khong chua mat khau (MSI nam o C:\Windows\Installer, ai cung doc duoc): mat khau chung chi di vao luc cai
+        if not RD.mk_chung():
+            return False, f"{ten} cần mật khẩu chung RustDesk: chưa đặt ở trang RustDesk, bước 2."
+        doi_msi += f' RDMK="{RD.mk_chung()}"'
     d = _dir_tep(ten)
     dich = d + "\\" + ten
     _tai_ve_may(c, ip, duong, dich)
@@ -272,6 +280,7 @@ def _b_phanmem(c, ip, b, may):
 def danh_sach_kho():
     """Phan mem (.exe/.msi) trong Tai nguyen may, kem tham so cai im lang."""
     from ui import deployos as D
+    RD.don_msi_cu()
     return [{"ten": a["ten"], "tham_so": (a.get("tham_so") or D.tham_so_mac_dinh_app(a["ten"]) or "")} for a in D.danh_sach_app()]
 
 

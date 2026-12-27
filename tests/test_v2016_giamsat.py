@@ -777,7 +777,7 @@ def test_duong_ngoai_tien_to_va_lach_tien_to_khong_toi_kuma_ke_ca_co_phien(ng):
     ng.kuma.hits.clear()
     for duong in ("/storage/len", "/term-local/x", "/uem-vnc-ws/x", "/login", "/settings"):                 # duong cua Console (khong tien to): Kuma khong thay
         st, _, body = _gui(ng, "GET " + duong, {"Cookie": "cs=ok"}, tho=True)
-        assert body == "CONSOLE" or st in (302, 400, 404), (duong, st)
+        assert body == "CONSOLE" or st in (302, 400, 404, 502, 503), (duong, st)      # 502/503: /term-local nghe UNIX socket (C3), test khong dung ttyd; dieu can chung minh la Kuma khong thay (kiem ngay duoi)
     for duong in (PRE + "/../storage/len", PRE + "/%2e%2e/storage/len", PRE + "/upload/../../login", PRE + "//..//settings", "/giam-sat/appx/api/push/abc", "/giam-sat/app%2fapi/push/abc",
                   "/giam-sat/App/dashboard", "/giam-sat//app/dashboard", "/giam-sat/./app/dashboard", "/giam-sat/app"):
         st, _, body = _gui(ng, "GET " + duong, tho=True)                                                  # CHUA dang nhap: khong duong nao toi Kuma

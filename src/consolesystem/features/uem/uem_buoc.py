@@ -223,6 +223,10 @@ def kiem_tra(loai, f):
     elif loai in ("msi_cai", "msi_go"):
         if not _RE_GUID.match(ts["product_id"]):
             return None, "Mã sản phẩm MSI phải dạng {XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}."
+        if loai == "msi_cai":
+            from consolesystem.integrations import rustdesk_may_chu as rd
+            if rd.can_rdmk(ts["duong_dan"]):
+                return None, rd.LOI_MSI_RDMK
         if loai == "msi_cai" and bool(ts.get("hash_alg")) != bool(ts.get("hash")):
             return None, "Muốn kiểm tra toàn vẹn thì điền cả thuật toán và giá trị băm."
         if ts.get("hash") and not re.fullmatch(r"[0-9A-Fa-f]{16,128}", ts["hash"]):
@@ -489,6 +493,12 @@ def tao_kich_ban(loai, ts, ip=""):
         d = ts.get("duong_dan", "")
         if loai == "msi_cai" and d.lower().endswith(".msi") and not re.match(r"^(https?://|[A-Za-z]:\\|\\\\)", d):
             import os
+            from consolesystem.integrations import rustdesk_may_chu as _rd
+            if _rd.can_rdmk(os.path.basename(d)):
+                return _q("ST=LOI " + _rd.LOI_MSI_RDMK)
+            _rd.don_msi_cu()
+            if _rd.la_msi_cu(os.path.basename(d)):
+                return "'ST=LOI Goi RustDesk cu chua dat kiem (co the con mat khau), Console System tu choi trien khai. Tao lai goi o trang RustDesk.'"
             duong = os.path.join(_DD.APPS_DIR, os.path.basename(d))
             if os.path.isfile(duong):
                 url = DC.url_tai(ip, duong)

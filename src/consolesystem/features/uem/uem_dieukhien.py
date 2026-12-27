@@ -112,7 +112,7 @@ function ve(){var q=($('ds-loc').value||'').toLowerCase(), h='';
    +' <select data-kd="'+e(x.Name)+'"><option value="">Kiểu khởi động...</option><option value="tu_dong">Tự động</option><option value="thu_cong">Thủ công</option><option value="tat">Tắt (Disabled)</option></select></td></tr>';});}
  else{h='<tr>'+th('id','PID')+th('name','Tên')+th('cpu','CPU (giây)')+th('mem','RAM (MB)')+th('win','Cửa sổ')+'<th></th></tr>';
   sx(DS.filter(function(x){return !q||(x.ProcessName+' '+x.tieude).toLowerCase().indexOf(q)>=0;})).forEach(function(x){
-   h+='<tr><td>'+x.Id+'</td><td><b>'+e(x.ProcessName)+'</b></td><td>'+e(x.cpu)+'</td><td>'+e(x.mem)+'</td><td class="tk-ghi">'+e(x.tieude)+'</td><td><button class="tk-nut do" data-kill="'+x.Id+'" data-n="'+e(x.ProcessName)+'">Kết thúc</button></td></tr>';});}
+   h+='<tr><td>'+e(x.Id)+'</td><td><b>'+e(x.ProcessName)+'</b></td><td>'+e(x.cpu)+'</td><td>'+e(x.mem)+'</td><td class="tk-ghi">'+e(x.tieude)+'</td><td><button class="tk-nut do" data-kill="'+e(x.Id)+'" data-n="'+e(x.ProcessName)+'">Kết thúc</button></td></tr>';});}
  $('ds-bang').innerHTML=h;}
 function goi(body){return fetch(U,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});}
 function tai(){$('ds-tt').textContent='Đang tải...'; goi({viec:'ds'}).then(function(d){if(!d.ok){$('ds-tt').textContent='Lỗi: '+d.loi;return;} DS=d.ds; $('ds-tt').textContent=DS.length+' mục, '+new Date().toLocaleTimeString('vi-VN'); ve();}).catch(function(){$('ds-tt').textContent='Không gọi được máy chủ.';});}

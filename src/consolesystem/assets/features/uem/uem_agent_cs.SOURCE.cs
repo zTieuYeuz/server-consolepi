@@ -133,6 +133,63 @@ public class CsAgent : ServiceBase
         catch { return false; }
     }
 
+    // ------------------------------------------------------------ thao tac cua dich vu SYSTEM trong thu muc Users ghi duoc (nd\) / doc duoc (pub\)
+    // MOI lan xoa / ghi tep o hai thu muc nay phai qua XoaAnToan / GhiAnToan (khong goi File.Delete / File.WriteAllText truc tiep): nguoi dung thuong
+    // co the dat tep, lien ket cung, thu muc ReparsePoint (junction) va doi chung giua luc kiem va luc dung.
+    [StructLayout(LayoutKind.Sequential)]
+    struct TT_TEP { public uint Attr, cLo, cHi, aLo, aHi, wLo, wHi, Vol, SizeHi, SizeLo, Links, IdxHi, IdxLo; }
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateFileW(string f, uint acc, uint share, IntPtr sa, uint disp, uint flags, IntPtr tpl);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetFileInformationByHandle(IntPtr h, out TT_TEP i);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern uint GetFinalPathNameByHandleW(IntPtr h, StringBuilder sb, uint len, uint flags);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetFileInformationByHandle(IntPtr h, int cls, ref byte info, uint size);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+
+    // Moi dong canh bao chi ghi MOT lan (nguoi dung thuong khong duoc lam tran / day nhat ky bang tep dang ngo duoc vong lap xet moi giay)
+    static readonly HashSet<string> DaBaoNgo = new HashSet<string>();
+    static void BaoNgo(string s) { lock (DaBaoNgo) { if (DaBaoNgo.Count > 50 || !DaBaoNgo.Add(s)) return; } Log(s); }
+
+    static string BoTienTo(string p) { return p.StartsWith("\\\\?\\") ? p.Substring(4) : p; }
+
+    // Xoa MOT tep thuong ten `ten` truc tiep trong `thuMuc`. Mo bang CreateFile KHONG theo lien ket, kiem tren CHINH tay cam do (khong phai thu muc, khong phai
+    // lien ket, 1 ten duy nhat, duong dan that cua tay cam nam dung trong thuMuc) roi danh dau xoa bang tay cam do: khong co khe giua kiem va xoa.
+    // true = da xoa; false = khong co tep, hoac tep dang ngo (bo qua, khong xoa).
+    static bool XoaAnToan(string thuMuc, string ten)
+    {
+        if (ten.IndexOfAny(new char[] { '\\', '/', ':' }) >= 0 || LaLienKet(thuMuc)) return false;
+        string p = Path.Combine(thuMuc, ten);
+        IntPtr h = CreateFileW(p, 0x10000 | 0x80, 7, IntPtr.Zero, 3, 0x00200000, IntPtr.Zero);      // DELETE | READ_ATTRIBUTES; OPEN_EXISTING; OPEN_REPARSE_POINT
+        if (h == new IntPtr(-1)) return false;
+        try
+        {
+            TT_TEP i;
+            if (!GetFileInformationByHandle(h, out i) || (i.Attr & (0x400 | 0x10)) != 0 || i.Links != 1) { BaoNgo("bo qua tep dang ngo trong " + thuMuc + ": " + ten); return false; }
+            StringBuilder sb = new StringBuilder(1024);
+            uint n = GetFinalPathNameByHandleW(h, sb, 1024, 0);
+            if (n == 0 || n >= 1024) return false;
+            string that = BoTienTo(sb.ToString()), mong = Path.Combine(Path.GetFullPath(thuMuc), ten);
+            if (!string.Equals(that, mong, StringComparison.OrdinalIgnoreCase)) { BaoNgo("bo qua tep nam ngoai thu muc mong doi: " + ten); return false; }
+            byte xoa = 1;
+            return SetFileInformationByHandle(h, 4, ref xoa, 1);                                      // FileDispositionInfo: xoa khi dong tay cam
+        }
+        finally { CloseHandle(h); }
+    }
+
+    // Ghi `noiDung` vao `thuMuc\ten` bang tep tam TAO MOI (CreateNew: khong the trung tep / lien ket nguoi khac dat san) roi doi ten de len:
+    // doi ten thay chinh muc tu (ke ca lien ket), khong bao gio ghi xuyen qua lien ket.
+    static void GhiAnToan(string thuMuc, string ten, byte[] noiDung)
+    {
+        if (LaLienKet(thuMuc)) throw new IOException("thu muc la lien ket: " + thuMuc);
+        string f = Path.Combine(thuMuc, ten), t = f + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (FileStream fs = new FileStream(t, FileMode.CreateNew, FileAccess.Write, FileShare.None)) fs.Write(noiDung, 0, noiDung.Length);
+            if (LaLienKet(thuMuc)) throw new IOException("thu muc doi thanh lien ket: " + thuMuc);
+            if (File.Exists(f)) XoaAnToan(thuMuc, ten);
+            File.Move(t, f);
+        }
+        catch { try { XoaAnToan(thuMuc, Path.GetFileName(t)); } catch { } throw; }
+    }
+
     // Chi chep tep CUA QUAN TRI: tep nguoi dung thuong tao mang chu la ho. Xet chu tren dung tep da mo (khong the trao ten giua chung).
     static void Chep(string tu, string den, string ten)
     {
@@ -249,6 +306,7 @@ public class CsAgent : ServiceBase
         }
         Directory.CreateDirectory(Path.Combine(Data, "tmp")); Directory.CreateDirectory(Path.Combine(Data, "profiles")); Directory.CreateDirectory(Path.Combine(Data, "nd"));
         foreach (string f in Directory.GetFiles(Path.Combine(Data, "tmp"))) { try { File.Delete(f); } catch { } }
+        foreach (string d in Directory.GetDirectories(Path.Combine(Data, "tmp"), "cs-shell-*")) { try { Directory.Delete(d, true); } catch { } }
         Directory.CreateDirectory(PubDir);
         Bg("pub", PubLoop);
         Log("khoi dong v" + VER + " -> " + Url);
@@ -582,7 +640,7 @@ public class CsAgent : ServiceBase
                                 {
                                     try
                                     {
-                                        if (thuMuc == null) { thuMuc = Path.Combine(Path.GetTempPath(), "cs-shell-" + p.Id); Directory.CreateDirectory(thuMuc); }
+                                        if (thuMuc == null) { thuMuc = Path.Combine(Data, "tmp", "cs-shell-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(thuMuc); }
                                         string tep = Path.Combine(thuMuc, (++soTep) + ".cmd");
                                         List<byte> noiDung = new List<byte>(dl); noiDung.InsertRange(0, Encoding.ASCII.GetBytes("@echo off\r\n"));
                                         File.WriteAllBytes(tep, noiDung.ToArray());
@@ -657,7 +715,7 @@ public class CsAgent : ServiceBase
 
     // ------------------------------------------------------------ PROFILE TU TRI
     static Dictionary<string, object> LoadJson(string f) { try { return (Dictionary<string, object>)Js.DeserializeObject(File.ReadAllText(f, Encoding.UTF8)); } catch { return null; } }
-    static void SaveJson(string f, object o) { string t = f + ".tmp"; File.WriteAllText(t, Js.Serialize(o), new UTF8Encoding(false)); if (File.Exists(f)) File.Delete(f); File.Move(t, f); }
+    static void SaveJson(string f, object o) { GhiAnToan(Path.GetDirectoryName(f), Path.GetFileName(f), new UTF8Encoding(false).GetBytes(Js.Serialize(o))); }
     static string PfDir { get { return Path.Combine(Data, "profiles"); } }
     static string StateFile { get { return Path.Combine(PfDir, "state.dat"); } }
     static string PendFile { get { return Path.Combine(PfDir, "pending.dat"); } }
@@ -907,19 +965,16 @@ public class CsAgent : ServiceBase
         {
             try
             {
-                string flag = Path.Combine(NdDir, "sync.flag");
-                if (File.Exists(flag))
+                if (File.Exists(Path.Combine(NdDir, "sync.flag")) && XoaAnToan(NdDir, "sync.flag"))
                 {
-                    try { File.Delete(flag); } catch { }
                     SyncReq = true; HttpWebRequest r = CurReq; if (r != null) { try { r.Abort(); } catch { } }
                 }
-                string dflag = Path.Combine(NdDir, "diag.flag");
-                if (File.Exists(dflag)) { try { File.Delete(dflag); } catch { } if (!DiagRunning) Bg("diag", RunDiag); }
+                if (File.Exists(Path.Combine(NdDir, "diag.flag")) && XoaAnToan(NdDir, "diag.flag") && !DiagRunning) Bg("diag", RunDiag);
                 if (PubDirty || Now() - lastStatus >= 5)
                 {
                     PubDirty = false; lastStatus = Now();
                     string txt; lock (Ring) txt = string.Join("\r\n", Ring.ToArray());
-                    File.WriteAllText(Path.Combine(PubDir, "log.txt"), txt, new UTF8Encoding(true));
+                    byte[] u8 = Encoding.UTF8.GetBytes(txt), lg = new byte[u8.Length + 3]; lg[0] = 0xEF; lg[1] = 0xBB; lg[2] = 0xBF; Buffer.BlockCopy(u8, 0, lg, 3, u8.Length); GhiAnToan(PubDir, "log.txt", lg);
                     Dictionary<string, object> st = new Dictionary<string, object>();
                     st["ver"] = VER; st["ket_noi"] = Connected; st["luc_ok"] = LastOk; st["loi"] = LastErr; st["server"] = Url; st["luc"] = Now(); st["so_dia_chi"] = Urls.Count;
                     st["passkey"] = File.Exists(Path.Combine(Data, "passkey.json"));
@@ -1856,7 +1911,7 @@ try {
 
     static void WuXoaTraLoi()
     {
-        try { foreach (string f in Directory.GetFiles(NdDir, "wu-*.ans")) try { File.Delete(f); } catch { } } catch { }
+        try { foreach (string f in Directory.GetFiles(NdDir, "wu-*.ans")) try { XoaAnToan(NdDir, Path.GetFileName(f)); } catch { } } catch { }
     }
 
     static void WuChay(string dot, bool quet)
@@ -1943,7 +1998,7 @@ try {
         }
         string moi = d == null ? "" : Js.Serialize(d);
         if (moi == WuPubCu) return;
-        if (d == null) File.Delete(f); else SaveJson(f, d);
+        if (d == null) XoaAnToan(PubDir, "wu.json"); else SaveJson(f, d);
         WuPubCu = moi;
     }
 

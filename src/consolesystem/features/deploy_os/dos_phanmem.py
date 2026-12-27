@@ -37,6 +37,8 @@ def ghi_thongtin_app(d):
 HAU_TO_GO = "::go"
 
 def danh_sach_app():
+    from consolesystem.integrations import rustdesk_may_chu as _rd
+    _rd.don_msi_cu()              # goi RustDesk cu (truoc ban va) con mat khau: xoa
     meta = doc_thongtin_app()
     ra = _liet_ke(APPS_DIR, EXT_APP)
     for a in ra:
@@ -80,6 +82,11 @@ def chuan_hoa_apps(apps):
         if ten:
             ra.append({"ten": ten, "dich": "nguoi_dung"})
     return ra
+
+def loi_msi_rustdesk(apps):
+    from consolesystem.integrations import rustdesk_may_chu as rd
+    return rd.LOI_MSI_RDMK if any(a["ten"].casefold() == rd.TEN_MSI.casefold() for a in chuan_hoa_apps(apps)) else ""
+
 
 def danh_sach_ungdung():
     """Danh sach ung dung kieu thu muc - moi ung dung la 1 thu muc rieng

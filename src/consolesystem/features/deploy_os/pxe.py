@@ -369,6 +369,28 @@ def _sinh_menu_ipxe(kieu_boot="truc_tiep"):
     return _m.sinh_script(goc)
 
 
+def lam_moi_msi_rustdesk():
+    """Chi ghi lai menu cu, khong thay doi Samba, dich vu hay cau hinh da luu."""
+    from ui import pxemenu as m
+    import tempfile
+    with _KHOA:
+        menu = _duong("menu.ipxe")
+        if not os.path.isfile(menu):
+            return
+        if not any(m.chep_msi_rustdesk(m.ten_thu_muc(k["_file"])) for k in m.kichban_windows()):
+            return
+        noi_dung = _sinh_menu_ipxe(kieu_dang_bat() or "truc_tiep")
+        with tempfile.NamedTemporaryFile("w", dir=os.path.dirname(menu), delete=False) as f:
+            try:
+                f.write(noi_dung)
+                f.close()
+                os.chmod(f.name, os.stat(menu).st_mode & 0o777)
+                os.replace(f.name, menu)
+            finally:
+                if os.path.exists(f.name):
+                    os.unlink(f.name)
+
+
 def _ghi_menu_ipxe(kieu_boot="truc_tiep"):
     try:
         with open(_duong("menu.ipxe"), "w") as f:
@@ -964,6 +986,8 @@ def register_pxe(app):
         from ui import pxemenu as _m
         if not dang_bat() or not _TEN_SACH.match(ten) or (
                 thu_muc and not _TEN_SACH.match(thu_muc)):
+            abort(404)
+        if thu_muc and _m.chep_msi_rustdesk(thu_muc):
             abort(404)
         goc = os.path.join(_DD.BOOT_DIR, _m.THU_MUC_PXE, thu_muc)
         from ui import unattend as _u

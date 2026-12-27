@@ -99,6 +99,10 @@ def start_capture(iface=None, bpf_filter="", duration=60):
 
     if not MAU_CONG.fullmatch(iface or ""):
         return {"ok": False, "error": "Tên cổng mạng không hợp lệ."}
+    # C2 (2.2.2): CHI cong that cua may (day/WiFi). `lo`/`any`/so thu tu/nflog/usbmon... bat duoc phien va mat khau Super Admin di qua loopback giua nginx va Flask.
+    from consolesystem.core.phancung import danh_sach_cong
+    if iface not in {c["ten"] for c in danh_sach_cong()}:
+        return {"ok": False, "error": "Chỉ được bắt gói trên cổng mạng thật của máy (dây hoặc WiFi), không bắt trên cổng nội bộ như lo/any hay cổng không có trong danh sách."}
     bpf_filter = (bpf_filter or "").strip()
     if not MAU_LOC.fullmatch(bpf_filter) or any(t.startswith("-") for t in bpf_filter.split()):      # them lop phong thu: khong token nao giong tuy chon
         return {"ok": False, "error": "Bộ lọc chứa ký tự không hợp lệ (chỉ nhận cú pháp BPF thông thường, tối đa 200 ký tự)."}

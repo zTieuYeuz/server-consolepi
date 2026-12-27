@@ -77,7 +77,8 @@
       "parted",
       "dosfstools",
       "mtools",
-      "python3-hivex"
+      "python3-hivex",
+      "msitools"
     ]
   },
   "khoi_dong_lai_khi_doi": {

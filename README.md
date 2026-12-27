@@ -154,7 +154,7 @@ nếu thiết bị không gắn màn hình.
 
 ```
 Trình duyệt ──> nginx :80 ──┬──> Flask 127.0.0.1:5000    (giao diện)
-                            ├──> ttyd 127.0.0.1:8010     (Terminal local)
+                            ├──> ttyd unix:/run/console-system-term/local.sock (Terminal local; phien.sock cho /term-phien)
                             └──> ttyd 127.0.0.1:800x     (Console serial)
 ```
 

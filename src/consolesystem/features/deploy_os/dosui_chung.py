@@ -2,6 +2,7 @@
 """Tach tu deployos.py (B4).
 
 (B4: tach nguyen van tu deployos.py::register_deployos; ten ham/route giu nguyen.)"""
+import os
 from consolesystem.core import taisan as _taisan
 from consolesystem.core.nhatky import bo_qua as _bo_qua
 from ui.duongdan import DEPLOY_DIR, BOOT_DIR, APPS_DIR, SCRIPTS_DIR, KICHBAN_DIR, OS_DIR, DRIVERS_DIR, UNGDUNG_DIR, FONTS_DIR, EXT_SCRIPT  # noqa: F401  (B3: khai bao o core/duongdan.py)
@@ -52,6 +53,14 @@ def _msg(msg, ok=True):
     return f'<div class="msg {"ok" if ok else "err"}">{_esc(msg)}</div>' if msg else ""
 
 
+def dang_ky_cong_cuoi(app):
+    """Goi SAU KHI moi before_request khac da dang ky (cuoi app.py): before_request chay theo thu tu dang ky va dung ngay khi co ham tra loi,
+    nen ham nay chi chay khi yeu cau da qua het cong dang nhap/quyen/khoa may... -> dat co cho RequestTaiLenThang va nhat ky thao tac."""
+    @app.before_request
+    def _da_qua_cong():
+        request._da_qua_cong = True
+
+
 def register_chung(app):
     # --- Chan tang Werkzeug: ghi thang file tai len ra dia dich ---
     #
@@ -63,6 +72,10 @@ def register_chung(app):
     class RequestTaiLenThang(lop_request_goc):
         def _get_file_stream(self, total_content_length, content_type,
                              filename=None, content_length=None):
+            if not getattr(self, "_da_qua_cong", False):
+                # C1 (2.2.2): yeu cau chua qua du cong dang nhap/quyen (hoac before_request da tra loi thay) ma lai ghi thang
+                # ra dia thi ai cung lap day o dia tu xa. Nuot phan than vao /dev/null: khong .part, khong tep tam, khong RAM.
+                return open(os.devnull, "wb+")
             f, duong = _mo_file_dich(self.path, filename)
             if f is None:
                 return super()._get_file_stream(

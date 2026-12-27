@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.2.2 - 26/12/2026
+
+Bản sửa lỗi bảo mật sau 2.2.1. Nên nâng cấp.
+
+- Khi nâng cấp, menu PXE loại toàn bộ mục Windows có bước cài Cai-RustDesk-ConsoleSystem.msi, kể cả khi gói đang vắng mặt. Kịch bản vẫn được lưu. Bỏ gói này ở bước 5 và lưu lại để mục xuất hiện trở lại. Sau khi cài Windows, dùng Triển khai phần mềm để cài gói thay cho bước MSI qua Agent. Không nhập mật khẩu vào kịch bản.
+
+**Đọc trước khi nâng cấp:**
+- **Phải đổi mật khẩu RustDesk chung** sau khi nâng cấp: gói MSI RustDesk tạo bằng bản cũ có chứa mật khẩu này. Gói cũ được Console chuyển sang khu cách ly và không còn tải hay triển khai được; hãy tạo gói mới, cài lại cho máy trạm, và xóa các bản MSI cũ đã tải về hoặc chép đi nơi khác.
+- **Cần gói hệ thống `msitools`** để tạo gói MSI. Nâng cấp bằng trang Cập nhật **không tự cài** gói này: trang Cập nhật sẽ nhắc, chạy `sudo apt install msitools` trên máy Console. Cài mới hoặc cài bằng `install.sh` thì có sẵn.
+
+**Bảo mật:**
+- Người chưa đăng nhập hoặc thiếu quyền không còn ghi được tệp lên đĩa qua các đường tải lên.
+- Bắt gói chỉ chạy trên cổng mạng thật của máy.
+- Công cụ cấu hình thiết bị mạng kiểm địa chỉ đích trước khi nối.
+- Terminal cục bộ và terminal SSH trên web không còn mở cổng nội bộ; chỉ đi qua máy chủ web của Console.
+- Thông tin do máy trạm gửi lên được lọc trước khi hiển thị.
+- Agent trên máy trạm Windows (2.4.4): ghi và xóa tệp chặt hơn, tệp tạm nằm trong thư mục đã khóa quyền.
+- Cài Windows tự động: mật khẩu tài khoản cục bộ không còn nằm trong tệp trả lời (`unattend.xml`).
+
+**Sửa khác:**
+- Trang Cập nhật hiện đúng kết quả ngay sau khi nâng hoặc hạ bản, và nhắc khi máy thiếu gói hệ thống.
+
 ## 2.2.1 - 23/12/2026
 
 Bản sửa sau 2.2.0.

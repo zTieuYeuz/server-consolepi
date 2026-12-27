@@ -183,7 +183,7 @@ ok_k, tb_k = RD.cap_nhat_kho(cho=True)
 r_msi = c.get("/rustdesk/Cai-RustDesk-ConsoleSystem.msi", headers=H)
 kq["rd_msi_tao"] = ok_k and RD.tep_kho_tt()["co"] and r_msi.status_code == 200 and r_msi.data[:4] == b"\xd0\xcf\x11\xe0"
 _ps = RD.script_tep_cai()
-kq["rd_msi_script"] = "rd.test.com:1222" in _ps and "--password 'MatKhau#Chung1'" in _ps and "$PSScriptRoot" in _ps and "Invoke-WebRequest" not in _ps
+kq["rd_msi_script"] = "rd.test.com:1222" in _ps and "--password $MK" in _ps and "MatKhau#Chung1" not in _ps and "$PSScriptRoot" in _ps and "Invoke-WebRequest" not in _ps
 _skb = os.path.join(DC._DD.SCRIPTS_DIR, "thu-rd.ps1")
 os.makedirs(DC._DD.SCRIPTS_DIR, exist_ok=True)
 open(_skb, "w").write("'x'")
