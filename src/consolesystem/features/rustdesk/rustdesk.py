@@ -251,11 +251,6 @@ tai(); dev(); taiKn(); tong(); setInterval(function(){if(!document.hidden){tai()
 
 def register_rustdesk(app):
     from ui.layout import render_page
-    from consolesystem.features.deploy_os import pxe
-    try:
-        pxe.lam_moi_msi_rustdesk()
-    except OSError:
-        print("[PXE] Không ghi được menu mới. Hãy lưu lại cài đặt menu PXE.")
     RD.don_msi_cu()                          # luc khoi dong: goi MSI cu con mat khau chuyen sang cach ly (ngoai share Samba)
 
     @app.route("/rustdesk")

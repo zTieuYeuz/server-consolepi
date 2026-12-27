@@ -74,6 +74,12 @@ def register_all(app):
     register_gioithieu(app)
     register_tenmay(app)
     register_rustdesk(app)
+    # RustDesk da cach ly goi cu. Lam moi menu truoc khi phuc vu may PXE.
+    from . import pxe
+    try:
+        pxe.lam_moi_msi_rustdesk()
+    except OSError:
+        print("[PXE] Không ghi được menu mới. Hãy lưu lại cài đặt menu PXE.")
     register_capnhat(app)
     register_cai_ca(app)
     register_truy_cap_ngoai(app)

@@ -97,17 +97,33 @@ def test_upgrade_pxe(package, tmp_path, monkeypatch):
     saved = cmds["other"].read_bytes()
     boot = tmp_path / "menu.ipxe"
     boot.write_text("legacy other")
-    package.unlink()
-    from consolesystem.features.rustdesk.rustdesk import register_rustdesk
-    register_rustdesk(Flask(__name__))
+    import ui
+    # Use the actual startup sequence, isolating unrelated services.
+    for name in vars(ui):
+        if name.startswith("register_") and name not in {"register_all", "register_rustdesk", "register_pxe"}:
+            monkeypatch.setattr(ui, name, lambda app: None)
+    monkeypatch.setattr(rd._DD, "GOC", str(tmp_path))
+    package.write_bytes(b"legacy")
+    refresh = pxe.lam_moi_msi_rustdesk
+    calls = []
+
+    def after_quarantine():
+        assert not package.exists()
+        assert list((tmp_path / "cach-ly" / "rustdesk-msi-cu").glob("*.msi.*"))
+        calls.append(True)
+        refresh()
+
+    monkeypatch.setattr(pxe, "lam_moi_msi_rustdesk", after_quarantine)
+    app = Flask(__name__)
+    ui.register_all(app)
+    assert calls == [True]
     assert "legacy" not in boot.read_text() and "other" in boot.read_text()
     with pytest.raises(ValueError, match="Triển khai phần mềm"):
         un_nhung.sinh_file_nhung({"apps": [package.name.lower()]}, "192.0.2.1")
     package.write_bytes(b"synthetic")
+    (tmp_path / (package.name + rd.DAU_MSI)).write_text(hashlib.sha256(package.read_bytes()).hexdigest())
     assert [row[0] for row in menu.muc_menu()] == ["other"]
     assert cmds["other"].read_bytes() == saved
-    app = Flask(__name__)
-    pxe.register_pxe(app)
     client = app.test_client()
     for name, status in (("legacy", 404), ("other", 200)):
         assert client.get(f"/deployos/pxeboot/_pxe/{name}/deploy.cmd").status_code == status
