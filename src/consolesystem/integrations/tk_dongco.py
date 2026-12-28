@@ -53,7 +53,7 @@ _BO_LAP_DA_CHAY = False
 def them_venv_vao_path():
     for g in glob.glob("/opt/console-pi-venv/winrm/lib/python3.*/site-packages"):
         if g not in sys.path:
-            sys.path.insert(0, g)
+            sys.path.append(g)     # cuoi: thu vien he thong (cryptography, textfsm...) thang ban trong venv
     try:
         import pypsrp  # noqa: F401
         return True
