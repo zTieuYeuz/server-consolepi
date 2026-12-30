@@ -21,5 +21,6 @@ def gui_tep(d, trong_may, ten):
         abort(404)
     st = os.fstat(f.fileno())
     resp = send_file(f, as_attachment=True, download_name=ten, last_modified=st.st_mtime)
+    resp.set_etag(f"{st.st_mtime_ns}-{st.st_size}")
     resp.content_length = st.st_size
     return resp.make_conditional(request, accept_ranges=True, complete_length=st.st_size)

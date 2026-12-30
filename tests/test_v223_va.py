@@ -436,7 +436,7 @@ def test_kho_tai_ve_du_tep_va_tai_tiep_duoc(usb, app):
     c = _client(app)
     r = c.get("/storage/tai/a b.txt")
     assert r.status_code == 200 and r.data == b"0123456789" and r.content_length == 10
-    assert r.headers["Content-Disposition"].startswith("attachment")
+    assert r.headers["Content-Disposition"].startswith("attachment") and r.headers.get("ETag")
     assert c.get("/storage/tai/a b.txt", headers={"Range": "bytes=2-3"}).data == b"23"
 
 
@@ -448,3 +448,11 @@ def test_kho_trong_may_la_lien_ket_cua_quan_tri_van_dung(usb, monkeypatch, tmp_p
     monkeypatch.setattr(st, "_usb_dir", lambda: None)
     assert st.save_upload(_tep("a.txt"))[0]
     assert [f["name"] for f in st.list_files()[2]] == ["a.txt"]
+
+
+def test_kho_tep_sha_khong_lo_chi_doc_phan_dau(usb):
+    st, kho, _ = usb
+    kho.mkdir()
+    (kho / "a.txt").write_text("x")
+    (kho / "a.txt.sha256").write_text(" " * 4096 + "qua-xa")      # tep khong lo tren o: khong duoc nap ca vao RAM
+    assert st.list_files()[2][0]["sha"] == ""

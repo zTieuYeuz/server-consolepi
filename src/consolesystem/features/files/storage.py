@@ -122,7 +122,7 @@ def list_files():
             if tep_sha:
                 try:
                     with tep_sha:
-                        sha = tep_sha.read().decode().split()[0][:16]
+                        sha = tep_sha.read(256).decode().split()[0][:16]      # tep tren o la: chi doc phan dau
                 except Exception as _loi:
                     _bo_qua(_loi)
             out.append({"name": n, "size": st.st_size,
