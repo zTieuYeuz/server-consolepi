@@ -90,7 +90,7 @@ def _mo_doc(dir_fd, ten):
     """Mo tep thuong de doc; None neu khong co, la lien ket hoac khong phai tep thuong."""
     try:
         fd = os.open(ten, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
-    except OSError:
+    except (OSError, ValueError):       # ValueError: ten co ky tu rong
         return None
     if not stat.S_ISREG(os.fstat(fd).st_mode):
         os.close(fd)

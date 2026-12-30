@@ -372,5 +372,6 @@ def test_pcap_tai_ve_du_tep_va_tai_tiep_duoc(usb_pcap, app):
     r = c.get("/nettools/pcap/download/a.pcap")
     assert r.status_code == 200 and r.content_length == 1000 == len(r.data)
     assert r.headers["Content-Disposition"].startswith("attachment") and "a.pcap" in r.headers["Content-Disposition"]
+    assert c.get("/nettools/pcap/download/a%00.pcap").status_code == 404
     r = c.get("/nettools/pcap/download/a.pcap", headers={"Range": "bytes=10-19"})
     assert r.status_code == 206 and r.data == b"0123456789"
