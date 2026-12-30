@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.3 - 30/12/2026
+
+Bản vá bảo mật. Nên nâng cấp và tắt PXE khi không dùng.
+
 ## 2.2.2 - 26/12/2026
 
 Bản sửa lỗi bảo mật sau 2.2.1. Nên nâng cấp.
