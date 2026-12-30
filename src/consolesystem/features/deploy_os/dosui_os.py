@@ -322,6 +322,11 @@ def register_os(app):
           var BIEU = {{ok: '\u2714', loi: '\u2716', dang: '\u22EF'}};
           var MAU = {{ok: '#4ADE80', loi: '#F87171', dang: '#38BDF8'}};
 
+          // Ten tep trong ISO la du lieu ngoai: thoat truoc khi dua vao innerHTML.
+          function esc(s) {{
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          }}
+
           function ve(t) {{
             thanh.style.width = t.phan_tram + '%';
             nPt.textContent = t.phan_tram + '%';
@@ -333,9 +338,9 @@ def register_os(app):
               var d = t.nhat_ky[i];
               h += '<div style="display:flex;gap:9px;padding:7px 0;border-bottom:1px solid #1F2733;">'
                  + '<span style="color:' + (MAU[d[1]] || '#8A94A6') + ';flex:none;">'
-                 + (BIEU[d[1]] || '') + '</span><div><div>' + d[0] + '</div>'
+                 + (BIEU[d[1]] || '') + '</span><div><div>' + esc(d[0]) + '</div>'
                  + (d[2] ? '<div style="color:#8A94A6;font-size:12.5px;margin-top:2px;">'
-                           + d[2] + '</div>' : '') + '</div></div>';
+                           + esc(d[2]) + '</div>' : '') + '</div></div>';
             }}
             nk.innerHTML = h;
             if (!t.chay && t.xong === true) {{
@@ -345,7 +350,7 @@ def register_os(app):
                 + '<a href="/deployos/os/{_esc(os_id)}">Xem lại &rarr;</a></div>';
             }} else if (!t.chay && t.xong === false) {{
               thanh.style.background = '#F87171';
-              kq.innerHTML = '<div class="msg err">' + (t.loi || 'Tách thất bại.') + '</div>';
+              kq.innerHTML = '<div class="msg err">' + esc(t.loi || 'Tách thất bại.') + '</div>';
             }}
           }}
 
