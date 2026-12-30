@@ -6,7 +6,8 @@ Bat goi tin bang tcpdump, uu tien ghi ra USB drive neu co cam, khong thi
 ghi vao thu muc local. Cho phep xem lai bang tshark (convert sang text).
 """
 from consolesystem.core import taisan as _taisan
-from consolesystem.core.lienket import gui_tep, mo_doc, mo_moi, mo_thu_muc, thu_muc_usb
+from consolesystem.core.lienket import mo_doc, mo_moi, mo_thu_muc, thu_muc_usb
+from consolesystem.web.gui_tep import gui_tep
 import os
 import re
 import shutil

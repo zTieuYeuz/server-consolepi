@@ -14,7 +14,8 @@ Ba diem phai lam dung, khong thi Pi chet hoac day dia:
 Uu tien ghi ra USB neu co cam (giong co che cua PCAP), vi the nho cua Pi be.
 """
 from consolesystem.core.nhatky import bo_qua as _bo_qua
-from consolesystem.core.lienket import gui_tep, mo_doc, mo_moi, mo_thu_muc, thu_muc_usb
+from consolesystem.core.lienket import mo_doc, mo_moi, mo_thu_muc, thu_muc_usb
+from consolesystem.web.gui_tep import gui_tep
 import sys as _sys
 _sys.modules["ui.storage"] = _sys.modules[__name__]   # B2: ten cu tro toi chinh module nay ngay tu dau (vong import)
 import hashlib

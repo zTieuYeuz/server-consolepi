@@ -43,22 +43,3 @@ def mo_doc(dir_fd, ten):
         os.close(fd)
         return None
     return os.fdopen(fd, "rb")
-
-
-def gui_tep(d, trong_may, ten):
-    """Tra ve tep <d>/<ten> de tai xuong (co Range), phat tu tep da mo; 404 neu khong mo an toan duoc."""
-    from flask import abort, request, send_file
-    try:
-        dir_fd = mo_thu_muc(d, trong_may)
-    except OSError:
-        abort(404)
-    try:
-        f = mo_doc(dir_fd, ten)
-    finally:
-        os.close(dir_fd)
-    if f is None:
-        abort(404)
-    st = os.fstat(f.fileno())
-    resp = send_file(f, as_attachment=True, download_name=ten, last_modified=st.st_mtime)
-    resp.content_length = st.st_size
-    return resp.make_conditional(request, accept_ranges=True, complete_length=st.st_size)
