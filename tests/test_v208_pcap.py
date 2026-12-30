@@ -1,5 +1,6 @@
 """2.0.8 V5-3: pcap - ten cong + bo loc BPF duoc kiem, khong chen duoc tuy chon tcpdump; gioi han kich thuoc; chuan hoa ten tep."""
 import os
+import subprocess
 import sys
 import time
 
@@ -106,7 +107,7 @@ def test_P1_co_prlimit_thi_boc_va_khong_co_thi_van_chay(PC, monkeypatch):
 def test_P2_convert_gioi_han_so_goi(PC, tmp_path, monkeypatch):
     (tmp_path / "ok.pcap").write_bytes(b"x")
     goi = []
-    monkeypatch.setattr(PC.subprocess, "run", lambda cmd, **kw: goi.append(cmd))
+    monkeypatch.setattr(PC.subprocess, "run", lambda cmd, **kw: goi.append(cmd) or subprocess.CompletedProcess(cmd, 0))
     assert PC.convert_to_text("ok.pcap")["ok"]
     assert goi[-1][goi[-1].index("-c") + 1] == str(PC.MAX_GOI_TEXT)
 

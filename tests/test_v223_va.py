@@ -5,12 +5,21 @@ import os
 import re
 import shutil
 import subprocess
+import time
 
 import pytest
 
 from test_v208_xss import app  # noqa: F401  (fixture Flask that; test_v208_xss them src vao sys.path)
 
 DOC = "<img src=x onerror=alert(1)>"
+
+
+@pytest.fixture(autouse=True)
+def _tai_khoan_rieng(monkeypatch, tmp_path):
+    """Phien gia chi co "user": may da co ban ghi root buoc MFA thi bi dan sang dang nhap. Moi test mot kho tai khoan rong."""
+    from consolesystem.core import nguoidung as ND
+    monkeypatch.setattr(ND, "FILE", str(tmp_path / "nguoi-dung.json"))
+    monkeypatch.setattr(ND, "FILE_KHOA", str(tmp_path / "nguoi-dung.key"))
 
 
 def _client(app):
@@ -186,6 +195,7 @@ def test_pcap_chuyen_van_ban_khong_ghi_theo_lien_ket(usb_pcap, monkeypatch):
         if cmd[0] != "tshark":
             return that(cmd, **k)
         k["stdout"].write("noi dung goi")
+        return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(pc.subprocess, "run", chay)
     assert pc.convert_to_text("a.pcap")["ok"]
@@ -207,27 +217,160 @@ def test_pcap_tep_lien_ket_khong_liet_ke_khong_tai_khong_chuyen(usb_pcap, app):
     assert c.get("/nettools/pcap/download/b.pcap").status_code == 200
 
 
-def test_pcap_bat_goi_khong_ghi_theo_lien_ket_dat_san(usb_pcap, monkeypatch):
+def _ghi_nhu_tcpdump(cmd, k):
+    """tcpdump gia: ghi vao stdout khi "-w -", con lai mo tep theo ten nhu that."""
+    ra = cmd[cmd.index("-w") + 1]
+    if ra == "-":
+        k["stdout"].write(b"goi")
+        k["stdout"].flush()
+    else:
+        with open(ra, "wb") as f:
+            f.write(b"goi")
+
+
+@pytest.fixture
+def bat_goi(usb_pcap, monkeypatch):
+    """start_capture chay duoc voi tcpdump gia; dat['truoc'] chay dung luc tien trinh khoi dong (sau moi buoc kiem)."""
     pc, thu_muc, ngoai = usb_pcap
     thu_muc.mkdir()
     monkeypatch.setattr(pc.time, "strftime", lambda *a: "20260101_000000")
-    dich = thu_muc / "capture_eth0_20260101_000000.pcap"
-    dich.symlink_to(ngoai / "shadow")
     from consolesystem.core import phancung
     monkeypatch.setattr(phancung, "danh_sach_cong", lambda: [{"ten": "eth0"}])
     monkeypatch.setattr(pc, "free_space_mb", lambda p: 10**6)
+    monkeypatch.setitem(pc.CAPTURE_STATE, "proc", None)
+    dat = {"truoc": lambda: None, "ghi": _ghi_nhu_tcpdump}
 
-    class Gia:                                             # tcpdump gia: ghi vao tep sau -w nhu that
+    class Gia:
         pid = 1
 
         def __init__(self, cmd, **k):
-            with open(cmd[cmd.index("-w") + 1], "wb") as f:
-                f.write(b"goi")
+            dat["truoc"]()
+            dat["ghi"](cmd, k)
 
         def poll(self):
             return 0
 
     monkeypatch.setattr(pc.subprocess, "Popen", Gia)
+    return pc, thu_muc, ngoai, thu_muc / "capture_eth0_20260101_000000.pcap", dat
+
+
+def test_pcap_bat_goi_khong_ghi_theo_lien_ket_dat_san(bat_goi):
+    pc, _, ngoai, dich, _ = bat_goi
+    dich.symlink_to(ngoai / "shadow")
     assert pc.start_capture(iface="eth0")["ok"]
     assert (ngoai / "shadow").read_text() == "bi-mat"
     assert dich.read_bytes() == b"goi" and not dich.is_symlink()
+
+
+def test_pcap_bat_goi_doi_tep_thanh_lien_ket_sau_khi_kiem(bat_goi):
+    pc, _, ngoai, dich, dat = bat_goi
+
+    def doi():
+        if os.path.lexists(dich):
+            dich.unlink()
+        dich.symlink_to(ngoai / "shadow")
+
+    dat["truoc"] = doi
+    pc.start_capture(iface="eth0")
+    assert (ngoai / "shadow").read_text() == "bi-mat"
+
+
+def test_pcap_dia_chi_doc_bao_loi_khong_nem_ngoai_le(bat_goi, monkeypatch, app):
+    pc = bat_goi[0]
+    from consolesystem.core import lienket
+
+    def chi_doc(*a, **k):
+        raise OSError(30, "Read-only file system")
+
+    monkeypatch.setattr(lienket, "bo_muc_cu", chi_doc)
+    monkeypatch.setattr(pc, "bo_muc_cu", chi_doc, raising=False)
+    r = pc.start_capture(iface="eth0")
+    assert not r["ok"] and "Read-only" in r["error"]
+    assert not pc.CAPTURE_STATE["proc"]
+
+
+def test_pcap_tcpdump_khong_chay_duoc_khong_de_lai_tep_rong(bat_goi):
+    pc, thu_muc, _, _, dat = bat_goi
+    dat["ghi"] = lambda cmd, k: None                       # tcpdump thoat ngay, chua ghi gi
+    pc.start_capture(iface="eth0")
+    het = time.time() + 3
+    while time.time() < het and list(thu_muc.iterdir()):
+        time.sleep(0.05)
+    assert not list(thu_muc.iterdir())
+
+
+@pytest.mark.parametrize("viec", ["liet_ke", "tai", "chuyen", "bat"])
+def test_pcap_doi_thu_muc_thanh_lien_ket_sau_khi_chon(bat_goi, monkeypatch, app, viec):
+    """Khoang dua: thu muc capture bi thay bang lien ket ngay sau khi chon xong."""
+    pc, thu_muc, ngoai, dich, _ = bat_goi
+    (thu_muc / "a.pcap").write_bytes(b"x")
+    (ngoai / "a.pcap").write_text("bi-mat")
+    chon = pc.get_capture_dir
+
+    def chon_roi_doi():
+        d = chon()
+        thu_muc.rename(thu_muc.with_name("cu"))
+        thu_muc.symlink_to(ngoai)
+        return d
+
+    monkeypatch.setattr(pc, "get_capture_dir", chon_roi_doi)
+    if viec == "liet_ke":
+        assert pc.list_captures()[1] == []
+    elif viec == "tai":
+        assert _client(app).get("/nettools/pcap/download/a.pcap").status_code == 404
+    elif viec == "chuyen":
+        assert not pc.convert_to_text("a.pcap")["ok"]
+        assert not (ngoai / "a.pcap.txt").exists()
+    else:
+        assert not pc.start_capture(iface="eth0")["ok"]
+        assert not (ngoai / dich.name).exists()
+
+
+def test_pcap_chuyen_doc_dung_tep_da_kiem(usb_pcap, monkeypatch):
+    pc, thu_muc, ngoai = usb_pcap
+    thu_muc.mkdir()
+    (thu_muc / "a.pcap").write_bytes(b"goi that")
+
+    def chay(cmd, **k):
+        if cmd[0] != "tshark":
+            return subprocess.CompletedProcess(cmd, 0, stdout='TRAN="usb" MOUNTPOINT="%s"\n' % thu_muc.parent)
+        (thu_muc / "a.pcap").unlink()
+        (thu_muc / "a.pcap").symlink_to(ngoai / "shadow")
+        ten = cmd[cmd.index("-r") + 1]
+        k["stdout"].write((k["stdin"].read() if ten == "-" else open(ten, "rb").read()).decode())
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(pc.subprocess, "run", chay)
+    assert pc.convert_to_text("a.pcap")["ok"]
+    assert (thu_muc / "a.pcap.txt").read_text() == "goi that"
+
+
+@pytest.mark.parametrize("ra,ok", [("", False), ("mot goi\n", True)])
+def test_pcap_tshark_loi(usb_pcap, monkeypatch, ra, ok):
+    """Tep sai dinh dang: bao loi, khong de .txt rong. Tep bi cat (cham gioi han) van giu phan doc duoc."""
+    pc, thu_muc, _ = usb_pcap
+    thu_muc.mkdir()
+    (thu_muc / "a.pcap").write_bytes(b"x")
+
+    def chay(cmd, **k):
+        if cmd[0] != "tshark":
+            return subprocess.CompletedProcess(cmd, 0, stdout='TRAN="usb" MOUNTPOINT="%s"\n' % thu_muc.parent)
+        k["stdout"].write(ra)
+        k["stdout"].flush()
+        return subprocess.CompletedProcess(cmd, 2)
+
+    monkeypatch.setattr(pc.subprocess, "run", chay)
+    assert pc.convert_to_text("a.pcap")["ok"] is ok
+    assert (thu_muc / "a.pcap.txt").exists() is ok
+
+
+def test_pcap_tai_ve_du_tep_va_tai_tiep_duoc(usb_pcap, app):
+    _, thu_muc, _ = usb_pcap
+    thu_muc.mkdir()
+    (thu_muc / "a.pcap").write_bytes(b"0123456789" * 100)
+    c = _client(app)
+    r = c.get("/nettools/pcap/download/a.pcap")
+    assert r.status_code == 200 and r.content_length == 1000 == len(r.data)
+    assert r.headers["Content-Disposition"].startswith("attachment") and "a.pcap" in r.headers["Content-Disposition"]
+    r = c.get("/nettools/pcap/download/a.pcap", headers={"Range": "bytes=10-19"})
+    assert r.status_code == 206 and r.data == b"0123456789"

@@ -6,16 +6,16 @@ Bat goi tin bang tcpdump, uu tien ghi ra USB drive neu co cam, khong thi
 ghi vao thu muc local. Cho phep xem lai bang tshark (convert sang text).
 """
 from consolesystem.core import taisan as _taisan
-from consolesystem.core.lienket import bo_muc_cu, mo_moi, thu_muc_usb
-import glob
+from consolesystem.core.lienket import mo_moi, thu_muc_usb
 import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import time
 
-from flask import request, render_template_string, send_from_directory, abort
+from flask import request, render_template_string, send_file, abort
 
 from . import nettools_bp
 from ui import duongdan as _DD
@@ -79,6 +79,35 @@ def get_capture_dir():
     return find_usb_capture_dir() or (_ensure_local_dir() or LOCAL_CAPTURE_DIR)
 
 
+def _mo_thu_muc(d):
+    """Giu thu muc capture bang descriptor: moi thao tac sau do di theo dung thu muc nay, khong tra lai duong dan."""
+    if d == LOCAL_CAPTURE_DIR:
+        d = os.path.realpath(d)          # thu muc trong may: quan tri co the tro sang dia khac
+    return os.open(d, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+
+
+def _mo_doc(dir_fd, ten):
+    """Mo tep thuong de doc; None neu khong co, la lien ket hoac khong phai tep thuong."""
+    try:
+        fd = os.open(ten, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
+    except OSError:
+        return None
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        return None
+    return os.fdopen(fd, "rb")
+
+
+def _bo_tep_rong(dir_fd, ten, ra):
+    """tcpdump khong ghi duoc gi (bo loc sai, thieu tcpdump...): bo tep minh vua tao."""
+    try:
+        cua_minh = os.fstat(ra.fileno())
+        if not cua_minh.st_size and os.stat(ten, dir_fd=dir_fd, follow_symlinks=False).st_ino == cua_minh.st_ino:
+            os.remove(ten, dir_fd=dir_fd)
+    except OSError:
+        pass
+
+
 def free_space_mb(path):
     try:
         usage = shutil.disk_usage(path)
@@ -119,8 +148,7 @@ def start_capture(iface=None, bpf_filter="", duration=60):
     fname = f"capture_{iface}_{time.strftime('%Y%m%d_%H%M%S')}.pcap"
     fpath = os.path.join(capture_dir, fname)
 
-    bo_muc_cu(fpath)          # tcpdump (root) ghi theo lien ket neu USB dat san dung ten nay
-    cmd = ["tcpdump", "-i", iface, "-w", fpath]
+    cmd = ["tcpdump", "-i", iface, "-w", "-"]      # ghi vao tep ta mo san: tcpdump (root) khong tu mo duong dan tren USB
     if shutil.which("prlimit"):
         # P1: gioi han KICH THUOC TEP o nhan (RLIMIT_FSIZE): tcpdump bi dung dung o MAX_FILE_MB, ke ca link nhanh. (Khong dung -C/-W: -W doi ten tep thanh *.pcap0
         # lam hong danh sach/tai ve.) _auto_stop ben duoi chi la du phong khi may khong co prlimit.
@@ -129,9 +157,21 @@ def start_capture(iface=None, bpf_filter="", duration=60):
         cmd += ["--", bpf_filter]       # mot doi so sau "--": khong the chen tuy chon tcpdump (vd -z chay lenh, -w ghi tep khac)
 
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-    except FileNotFoundError:
-        return {"ok": False, "error": "Chưa cài tcpdump."}
+        dir_fd = _mo_thu_muc(capture_dir)
+        try:
+            ra = mo_moi(fname, "xb", dir_fd)
+        except OSError:
+            os.close(dir_fd)
+            raise
+    except OSError as e:
+        return {"ok": False, "error": f"Không ghi được vào {capture_dir}: {e.strerror}."}
+    try:
+        proc = subprocess.Popen(cmd, stdout=ra, stderr=subprocess.PIPE)
+    except OSError as e:
+        _bo_tep_rong(dir_fd, fname, ra)
+        ra.close()
+        os.close(dir_fd)
+        return {"ok": False, "error": "Chưa cài tcpdump." if isinstance(e, FileNotFoundError) else f"Không chạy được tcpdump: {e.strerror}."}
 
     CAPTURE_STATE.update(proc=proc, pid=proc.pid, file=fpath, started=time.time())
 
@@ -139,13 +179,17 @@ def start_capture(iface=None, bpf_filter="", duration=60):
         het = time.time() + duration
         while time.time() < het and CAPTURE_STATE.get("pid") == proc.pid and proc.poll() is None:
             try:
-                if os.path.getsize(fpath) > MAX_FILE_MB * 1024 * 1024:
+                if os.fstat(ra.fileno()).st_size > MAX_FILE_MB * 1024 * 1024:
                     break                                     # V5-3: gioi han kich thuoc tep
             except OSError:
                 pass
             time.sleep(1)
         if CAPTURE_STATE.get("pid") == proc.pid and proc.poll() is None:
             stop_capture()
+        if proc.poll() is not None:
+            _bo_tep_rong(dir_fd, fname, ra)
+        ra.close()
+        os.close(dir_fd)
 
     import threading
     threading.Thread(target=_auto_stop, daemon=True).start()
@@ -169,39 +213,53 @@ def stop_capture():
 
 def list_captures():
     capture_dir = get_capture_dir()
-    files = []
-    for f in sorted(glob.glob(os.path.join(capture_dir, "*.pcap")), reverse=True):
-        if os.path.islink(f):
-            continue
-        try:
-            size = os.path.getsize(f)
-        except OSError:
-            size = 0
-        txt = f + ".txt"
-        files.append({
-            "name": os.path.basename(f),
-            "size_kb": size // 1024,
-            "has_text": os.path.exists(txt) and not os.path.islink(txt),
-        })
+    files, co = [], {}
+    try:
+        dir_fd = _mo_thu_muc(capture_dir)
+    except OSError:
+        return capture_dir, files
+    try:
+        with os.scandir(dir_fd) as muc:
+            for m in muc:
+                try:
+                    if m.is_file(follow_symlinks=False):
+                        co[m.name] = m.stat(follow_symlinks=False).st_size
+                except OSError:
+                    continue
+    finally:
+        os.close(dir_fd)
+    for ten in sorted(co, reverse=True):
+        if ten.endswith(".pcap") and not ten.startswith("."):
+            files.append({"name": ten, "size_kb": co[ten] // 1024, "has_text": ten + ".txt" in co})
     return capture_dir, files
 
 
 def convert_to_text(filename):
     capture_dir = get_capture_dir()
-    if filename != os.path.basename(filename or ""):
+    if filename != os.path.basename(filename or "") or not (filename or "").endswith(".pcap"):
         return {"ok": False, "error": "File không hợp lệ."}          # chan "../" va duong dan tuyet doi
-    fpath = os.path.join(capture_dir, filename)
-    if os.path.islink(fpath) or not os.path.isfile(fpath) or not filename.endswith(".pcap"):
-        return {"ok": False, "error": "File không hợp lệ."}
-    txt_path = fpath + ".txt"
     try:
-        with mo_moi(txt_path, "x") as f:                     # ghi thang ra tep (khong giu ca ket qua trong bo nho)
-            subprocess.run(["tshark", "-r", fpath, "-c", str(MAX_GOI_TEXT), "-T", "text"], stdout=f, stderr=subprocess.DEVNULL, timeout=60)
-        return {"ok": True, "file": os.path.basename(txt_path)}
+        dir_fd = _mo_thu_muc(capture_dir)
+    except OSError:
+        return {"ok": False, "error": "File không hợp lệ."}
+    txt = filename + ".txt"
+    try:
+        vao = _mo_doc(dir_fd, filename)
+        if vao is None:
+            return {"ok": False, "error": "File không hợp lệ."}
+        with vao, mo_moi(txt, "x", dir_fd) as f:             # ghi thang ra tep (khong giu ca ket qua trong bo nho)
+            r = subprocess.run(["tshark", "-r", "-", "-c", str(MAX_GOI_TEXT), "-T", "text"], stdin=vao, stdout=f, stderr=subprocess.DEVNULL, timeout=60)
+            hong = r.returncode and not os.fstat(f.fileno()).st_size    # tep bi cat o gioi han: tshark bao loi nhung van doc duoc phan dau
+        if hong:
+            os.remove(txt, dir_fd=dir_fd)
+            return {"ok": False, "error": f"Không đọc được tệp bắt gói (tshark mã {r.returncode})."}
+        return {"ok": True, "file": txt}
     except FileNotFoundError:
         return {"ok": False, "error": "Chưa cài tshark."}
     except Exception as e:
         return {"ok": False, "error": str(e)}
+    finally:
+        os.close(dir_fd)
 
 
 PCAP_TEMPLATE = _taisan.doc("nettools/pcap.PCAP_TEMPLATE.html")
@@ -252,11 +310,22 @@ def pcap_convert_route():
 @nettools_bp.route("/nettools/pcap/download/<path:filename>")
 def pcap_download_route(filename):
     capture_dir = get_capture_dir()
-    safe_name = os.path.basename(filename)
-    p = os.path.join(capture_dir, safe_name)
-    if safe_name != filename or os.path.islink(p) or not os.path.isfile(p):
+    if filename != os.path.basename(filename):
         abort(404)
-    return send_from_directory(capture_dir, safe_name, as_attachment=True)
+    try:
+        dir_fd = _mo_thu_muc(capture_dir)
+    except OSError:
+        abort(404)
+    try:
+        f = _mo_doc(dir_fd, filename)
+    finally:
+        os.close(dir_fd)
+    if f is None:
+        abort(404)
+    st = os.fstat(f.fileno())
+    resp = send_file(f, as_attachment=True, download_name=filename, last_modified=st.st_mtime)     # phat tu tep da mo, khong mo lai theo ten
+    resp.content_length = st.st_size
+    return resp.make_conditional(request, accept_ranges=True, complete_length=st.st_size)
 
 
 if __name__ == "__main__":

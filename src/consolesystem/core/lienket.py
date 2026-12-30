@@ -10,15 +10,15 @@ def thu_muc_usb(mnt, ten):
     return d if os.path.realpath(d) == os.path.join(os.path.realpath(mnt), ten) else None
 
 
-def bo_muc_cu(path):
+def bo_muc_cu(path, dir_fd=None):
     """Bo muc dang nam o path (lien ket thi chi bo lien ket) truoc khi ghi moi."""
     try:
-        os.remove(path)
+        os.remove(path, dir_fd=dir_fd)
     except FileNotFoundError:
         pass
 
 
-def mo_moi(path, mode):
+def mo_moi(path, mode, dir_fd=None):
     """mode 'x'/'xb' (O_EXCL): khong bao gio ghi xuyen qua lien ket."""
-    bo_muc_cu(path)
-    return open(path, mode)
+    bo_muc_cu(path, dir_fd)
+    return open(path, mode, opener=lambda p, co: os.open(p, co, 0o666, dir_fd=dir_fd))
