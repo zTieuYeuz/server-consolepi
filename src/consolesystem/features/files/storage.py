@@ -14,14 +14,17 @@ Ba diem phai lam dung, khong thi Pi chet hoac day dia:
 Uu tien ghi ra USB neu co cam (giong co che cua PCAP), vi the nho cua Pi be.
 """
 from consolesystem.core.nhatky import bo_qua as _bo_qua
-from consolesystem.core.lienket import mo_moi, thu_muc_usb
+from consolesystem.core.lienket import gui_tep, mo_doc, mo_moi, mo_thu_muc, thu_muc_usb
 import sys as _sys
 _sys.modules["ui.storage"] = _sys.modules[__name__]   # B2: ten cu tro toi chinh module nay ngay tu dau (vong import)
 import hashlib
 import os
 import re
+import secrets
 import shutil
+import stat
 import subprocess
+import threading
 import time
 
 # Duong dan du lieu tap trung - xem ui/duongdan.py
@@ -34,6 +37,7 @@ MIN_FREE_GB = 3
 ALLOWED_EXT = {".iso", ".img", ".bin", ".tar", ".gz", ".xz", ".zip", ".zst",
                ".pkg", ".ova", ".vmdk", ".qcow2", ".rom", ".fw", ".spa",
                ".conf", ".cfg", ".txt", ".pcap", ".pdf"}
+_KHOA_DAT_TEN = threading.Lock()     # chon ten cuoi + doi ten + ghi .sha256: moi luc mot luot tai len
 
 
 def _usb_dir():
@@ -62,6 +66,17 @@ def storage_dir():
         return d, True
     os.makedirs(LOCAL_DIR, exist_ok=True)
     return LOCAL_DIR, False
+
+
+def _mo_kho(d):
+    return mo_thu_muc(d, LOCAL_DIR)
+
+
+def _co(dir_fd, ten, theo_lien_ket=True):
+    try:
+        return os.stat(ten, dir_fd=dir_fd, follow_symlinks=theo_lien_ket)
+    except OSError:
+        return None
 
 
 def disk_stats(path):
@@ -93,16 +108,20 @@ def list_files():
     d, on_usb = storage_dir()
     out = []
     try:
-        for n in sorted(os.listdir(d)):
-            p = os.path.join(d, n)
-            if os.path.islink(p) or not os.path.isfile(p) or n.endswith(".sha256"):
+        dir_fd = _mo_kho(d)
+    except OSError:
+        return d, on_usb, out
+    try:
+        for n in sorted(os.listdir(dir_fd)):
+            st = _co(dir_fd, n, theo_lien_ket=False)
+            if not st or not stat.S_ISREG(st.st_mode) or n.endswith(".sha256"):
                 continue
-            st = os.stat(p)
             sha = ""
-            sp = p + ".sha256"
-            if os.path.exists(sp) and not os.path.islink(sp):
+            tep_sha = mo_doc(dir_fd, n + ".sha256")
+            if tep_sha:
                 try:
-                    sha = open(sp).read().split()[0][:16]
+                    with tep_sha:
+                        sha = tep_sha.read().decode().split()[0][:16]
                 except Exception as _loi:
                     _bo_qua(_loi)
             out.append({"name": n, "size": st.st_size,
@@ -110,6 +129,8 @@ def list_files():
                         "sha": sha})
     except OSError:
         pass
+    finally:
+        os.close(dir_fd)
     return d, on_usb, out
 
 
@@ -135,22 +156,27 @@ def save_upload(fileobj):
         return False, (f"Không nhận đuôi file này. Cho phép: "
                        f"{', '.join(sorted(ALLOWED_EXT))}")
 
-    _, _, free_gb, _ = disk_stats(d)
+    try:
+        dir_fd = _mo_kho(d)
+    except OSError as e:
+        return False, f"Lỗi khi lưu: {e}"
+    try:
+        return _ghi_tep(dir_fd, fileobj, name)
+    finally:
+        os.close(dir_fd)
+
+
+def _ghi_tep(dir_fd, fileobj, name):
+    _, _, free_gb, _ = disk_stats(dir_fd)
     if free_gb < MIN_FREE_GB:
         return False, (f"Chỉ còn {free_gb} GB trống - cần ít nhất {MIN_FREE_GB} GB. "
                        "Xóa bớt file hoặc cắm USB.")
 
-    dest = os.path.join(d, name)
-    if os.path.exists(dest):
-        stem, ext = os.path.splitext(name)
-        name = f"{stem}_{time.strftime('%H%M%S')}{ext}"
-        dest = os.path.join(d, name)
-
-    tmp = dest + ".part"
+    tmp = f"{name}.{secrets.token_hex(4)}.part"      # rieng tung luot: hai luot cung ten khong ghi chung tep tam
     sha = hashlib.sha256()
     written = 0
     try:
-        with mo_moi(tmp, "xb") as f:
+        with mo_moi(tmp, "xb", dir_fd) as f:
             while True:
                 chunk = fileobj.read(1024 * 1024)
                 if not chunk:
@@ -160,45 +186,57 @@ def save_upload(fileobj):
                 written += len(chunk)
                 # Kiem tra moi 200MB, khong phai moi khoi (goi statvfs ton kem)
                 if written % (200 * 1024 * 1024) < 1024 * 1024:
-                    if disk_stats(d)[2] < 1:
+                    if disk_stats(dir_fd)[2] < 1:
                         raise OSError("Hết dung lượng trong lúc đang ghi")
-        os.replace(tmp, dest)
+        with _KHOA_DAT_TEN:
+            goc, duoi = os.path.splitext(name)
+            lan = 1
+            while _co(dir_fd, name):
+                name = f"{goc}_{time.strftime('%H%M%S')}{'' if lan == 1 else f'_{lan}'}{duoi}"
+                lan += 1
+            os.replace(tmp, name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+            try:
+                with mo_moi(name + ".sha256", "x", dir_fd) as f:
+                    f.write(f"{sha.hexdigest()}  {name}\n")
+            except OSError:
+                pass
     except Exception as e:
         try:
-            os.remove(tmp)
+            os.remove(tmp, dir_fd=dir_fd)
         except OSError:
             pass
         return False, f"Lỗi khi lưu: {e}"
-
-    try:
-        with mo_moi(dest + ".sha256", "x") as f:
-            f.write(f"{sha.hexdigest()}  {name}\n")
-    except OSError:
-        pass
     return True, f"Đã lưu {name} ({human_size(written)}). SHA256: {sha.hexdigest()[:16]}..."
 
 
 def delete_file(name):
     d, _ = storage_dir()
     name = safe_name(name)
-    p = os.path.join(d, name)
-    # Kiem tra lai sau khi giai duong dan that - chan moi kieu vuot thu muc
-    if not name or os.path.realpath(p) != os.path.join(os.path.realpath(d), name):
+    if not name:
         return False, "Tên file không hợp lệ."
-    if not os.path.isfile(p):
-        return False, "Không tìm thấy file."
     try:
-        os.remove(p)
-        if os.path.exists(p + ".sha256"):
-            os.remove(p + ".sha256")
+        dir_fd = _mo_kho(d)
     except OSError as e:
         return False, f"Không xóa được: {e}"
+    try:
+        st = _co(dir_fd, name, theo_lien_ket=False)
+        if st and stat.S_ISLNK(st.st_mode):
+            return False, "Tên file không hợp lệ."
+        if not st or not stat.S_ISREG(st.st_mode):
+            return False, "Không tìm thấy file."
+        os.remove(name, dir_fd=dir_fd)
+        if _co(dir_fd, name + ".sha256"):
+            os.remove(name + ".sha256", dir_fd=dir_fd)
+    except OSError as e:
+        return False, f"Không xóa được: {e}"
+    finally:
+        os.close(dir_fd)
     return True, f"Đã xóa {name}."
 
 
 # =============================================================== giao dien web
 def register_storage(app):
-    from flask import request, send_from_directory, abort, jsonify
+    from flask import request, abort, jsonify
     from ui.layout import render_page
     from ui.home import _esc
 
@@ -358,8 +396,6 @@ def register_storage(app):
     def storage_download(name):
         d, _ = storage_dir()
         n = safe_name(name)
-        if not n or os.path.realpath(os.path.join(d, n)) != os.path.join(os.path.realpath(d), n):
+        if not n:
             abort(404)
-        if not os.path.isfile(os.path.join(d, n)):
-            abort(404)
-        return send_from_directory(d, n, as_attachment=True)
+        return gui_tep(d, LOCAL_DIR, n)

@@ -6,16 +6,15 @@ Bat goi tin bang tcpdump, uu tien ghi ra USB drive neu co cam, khong thi
 ghi vao thu muc local. Cho phep xem lai bang tshark (convert sang text).
 """
 from consolesystem.core import taisan as _taisan
-from consolesystem.core.lienket import mo_moi, thu_muc_usb
+from consolesystem.core.lienket import gui_tep, mo_doc, mo_moi, mo_thu_muc, thu_muc_usb
 import os
 import re
 import shutil
 import signal
-import stat
 import subprocess
 import time
 
-from flask import request, render_template_string, send_file, abort
+from flask import request, render_template_string, abort
 
 from . import nettools_bp
 from ui import duongdan as _DD
@@ -80,22 +79,7 @@ def get_capture_dir():
 
 
 def _mo_thu_muc(d):
-    """Giu thu muc capture bang descriptor: moi thao tac sau do di theo dung thu muc nay, khong tra lai duong dan."""
-    if d == LOCAL_CAPTURE_DIR:
-        d = os.path.realpath(d)          # thu muc trong may: quan tri co the tro sang dia khac
-    return os.open(d, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-
-
-def _mo_doc(dir_fd, ten):
-    """Mo tep thuong de doc; None neu khong co, la lien ket hoac khong phai tep thuong."""
-    try:
-        fd = os.open(ten, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
-    except (OSError, ValueError):       # ValueError: ten co ky tu rong
-        return None
-    if not stat.S_ISREG(os.fstat(fd).st_mode):
-        os.close(fd)
-        return None
-    return os.fdopen(fd, "rb")
+    return mo_thu_muc(d, LOCAL_CAPTURE_DIR)
 
 
 def _bo_tep_rong(dir_fd, ten, ra):
@@ -244,7 +228,7 @@ def convert_to_text(filename):
         return {"ok": False, "error": "File không hợp lệ."}
     txt = filename + ".txt"
     try:
-        vao = _mo_doc(dir_fd, filename)
+        vao = mo_doc(dir_fd, filename)
         if vao is None:
             return {"ok": False, "error": "File không hợp lệ."}
         with vao, mo_moi(txt, "x", dir_fd) as f:             # ghi thang ra tep (khong giu ca ket qua trong bo nho)
@@ -312,20 +296,7 @@ def pcap_download_route(filename):
     capture_dir = get_capture_dir()
     if filename != os.path.basename(filename):
         abort(404)
-    try:
-        dir_fd = _mo_thu_muc(capture_dir)
-    except OSError:
-        abort(404)
-    try:
-        f = _mo_doc(dir_fd, filename)
-    finally:
-        os.close(dir_fd)
-    if f is None:
-        abort(404)
-    st = os.fstat(f.fileno())
-    resp = send_file(f, as_attachment=True, download_name=filename, last_modified=st.st_mtime)     # phat tu tep da mo, khong mo lai theo ten
-    resp.content_length = st.st_size
-    return resp.make_conditional(request, accept_ranges=True, complete_length=st.st_size)
+    return gui_tep(capture_dir, LOCAL_CAPTURE_DIR, filename)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """2.2.3: kho USB khong di theo lien ket, nhat ky tach ISO va phu de trang phai thoat HTML. Chay ma that (Flask / node)."""
+import hashlib
 import io
 import json
 import os
@@ -375,3 +376,75 @@ def test_pcap_tai_ve_du_tep_va_tai_tiep_duoc(usb_pcap, app):
     assert c.get("/nettools/pcap/download/a%00.pcap").status_code == 404
     r = c.get("/nettools/pcap/download/a.pcap", headers={"Range": "bytes=10-19"})
     assert r.status_code == 206 and r.data == b"0123456789"
+
+
+# ---------------------------------------------------------------- 6. kho USB: khoang dua kiem/mo
+@pytest.mark.parametrize("viec", ["liet_ke", "tai_len", "tai_ve", "xoa"])
+def test_kho_doi_thu_muc_thanh_lien_ket_sau_khi_chon(usb, app, monkeypatch, viec):
+    st, kho, ngoai = usb
+    kho.mkdir()
+    (kho / "a.txt").write_text("x")
+    (ngoai / "a.txt").write_text("bi-mat")
+    chon = st.storage_dir
+
+    def chon_roi_doi():
+        ra = chon()
+        kho.rename(kho.with_name("cu"))
+        kho.symlink_to(ngoai)
+        return ra
+
+    monkeypatch.setattr(st, "storage_dir", chon_roi_doi)
+    if viec == "liet_ke":
+        assert st.list_files()[2] == []
+    elif viec == "tai_len":
+        assert not st.save_upload(_tep("moi.txt"))[0]
+        assert not list(ngoai.glob("moi*"))
+    elif viec == "tai_ve":
+        assert _client(app).get("/storage/tai/a.txt").status_code == 404
+    else:
+        assert not st.delete_file("a.txt")[0]
+        assert (ngoai / "a.txt").read_text() == "bi-mat"
+
+
+def test_kho_hai_luot_tai_cung_ten_khong_dam_len_nhau(usb):
+    st, kho, _ = usb
+    ket = []
+
+    class Chen:                                            # dang doc do thi mot luot khac tai cung ten len xong
+        filename = "a.txt"
+        buoc = 0
+
+        def read(self, n):
+            self.buoc += 1
+            if self.buoc == 1:
+                return b"mot"
+            if self.buoc == 2:
+                ket.append(st.save_upload(_tep("a.txt", b"hai")))
+            return b""
+
+    ket.append(st.save_upload(Chen()))
+    assert [k[0] for k in ket] == [True, True], ket
+    ds = st.list_files()[2]
+    assert sorted((kho / f["name"]).read_bytes() for f in ds) == [b"hai", b"mot"]
+    for f in ds:
+        assert f["sha"] == hashlib.sha256((kho / f["name"]).read_bytes()).hexdigest()[:16]
+
+
+def test_kho_tai_ve_du_tep_va_tai_tiep_duoc(usb, app):
+    st, _, _ = usb
+    assert st.save_upload(_tep("a b.txt", b"0123456789"))[0]
+    c = _client(app)
+    r = c.get("/storage/tai/a b.txt")
+    assert r.status_code == 200 and r.data == b"0123456789" and r.content_length == 10
+    assert r.headers["Content-Disposition"].startswith("attachment")
+    assert c.get("/storage/tai/a b.txt", headers={"Range": "bytes=2-3"}).data == b"23"
+
+
+def test_kho_trong_may_la_lien_ket_cua_quan_tri_van_dung(usb, monkeypatch, tmp_path):
+    st = usb[0]
+    (tmp_path / "dia-khac").mkdir()
+    (tmp_path / "kho-may").symlink_to(tmp_path / "dia-khac")
+    monkeypatch.setattr(st, "LOCAL_DIR", str(tmp_path / "kho-may"))
+    monkeypatch.setattr(st, "_usb_dir", lambda: None)
+    assert st.save_upload(_tep("a.txt"))[0]
+    assert [f["name"] for f in st.list_files()[2]] == ["a.txt"]
