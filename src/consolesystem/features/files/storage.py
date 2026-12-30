@@ -49,7 +49,9 @@ def _usb_dir():
             d = os.path.join(mnt.group(1), "console-pi-storage")
             try:
                 os.makedirs(d, exist_ok=True)
-                return d
+                # USB co the dat san lien ket tro ve /etc...; dich vu chay root nen khong di theo.
+                if os.path.realpath(d) == os.path.join(os.path.realpath(mnt.group(1)), "console-pi-storage"):
+                    return d
             except OSError:
                 continue
     return None
@@ -94,12 +96,12 @@ def list_files():
     try:
         for n in sorted(os.listdir(d)):
             p = os.path.join(d, n)
-            if not os.path.isfile(p) or n.endswith(".sha256"):
+            if os.path.islink(p) or not os.path.isfile(p) or n.endswith(".sha256"):
                 continue
             st = os.stat(p)
             sha = ""
             sp = p + ".sha256"
-            if os.path.exists(sp):
+            if os.path.exists(sp) and not os.path.islink(sp):
                 try:
                     sha = open(sp).read().split()[0][:16]
                 except Exception as _loi:
@@ -118,6 +120,15 @@ def human_size(n):
             return f"{n:.1f} {unit}" if unit != "B" else f"{int(n)} B"
         n /= 1024.0
     return f"{n:.1f} GB"
+
+
+def _mo_moi(path, mode):
+    """Bo muc cu (ke ca lien ket) roi tao moi bang O_EXCL: khong bao gio ghi xuyen qua lien ket."""
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    return open(path, mode)
 
 
 def save_upload(fileobj):
@@ -149,7 +160,7 @@ def save_upload(fileobj):
     sha = hashlib.sha256()
     written = 0
     try:
-        with open(tmp, "wb") as f:
+        with _mo_moi(tmp, "xb") as f:
             while True:
                 chunk = fileobj.read(1024 * 1024)
                 if not chunk:
@@ -170,7 +181,7 @@ def save_upload(fileobj):
         return False, f"Lỗi khi lưu: {e}"
 
     try:
-        with open(dest + ".sha256", "w") as f:
+        with _mo_moi(dest + ".sha256", "x") as f:
             f.write(f"{sha.hexdigest()}  {name}\n")
     except OSError:
         pass
