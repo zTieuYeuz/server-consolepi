@@ -456,3 +456,84 @@ def test_kho_tep_sha_khong_lo_chi_doc_phan_dau(usb):
     (kho / "a.txt").write_text("x")
     (kho / "a.txt.sha256").write_text(" " * 4096 + "qua-xa")      # tep khong lo tren o: khong duoc nap ca vao RAM
     assert st.list_files()[2][0]["sha"] == ""
+
+
+# ---------------------------------------------------------------- 7. tai xuong: tep phai dong o moi duong
+@pytest.fixture(params=["kho", "pcap"])
+def tai_xuong(request, usb_pcap, app, monkeypatch):
+    """Ca hai cho goi ham gui tep; 'mo' giu moi tep da mo de soi (con tham chieu nen GC khong dong ho)."""
+    from consolesystem.web import gui_tep
+    _, thu_muc, _ = usb_pcap
+    if request.param == "kho":
+        thu_muc = thu_muc.with_name("console-pi-storage")
+    thu_muc.mkdir()
+    (thu_muc / "a.pcap").write_bytes(b"0123456789")
+    mo, that = [], gui_tep.mo_doc
+
+    def ghi_lai(*a):
+        mo.append(that(*a))
+        return mo[-1]
+
+    monkeypatch.setattr(gui_tep, "mo_doc", ghi_lai)
+    url = ("/storage/tai/" if request.param == "kho" else "/nettools/pcap/download/") + "a.pcap"
+    return _client(app), url, mo
+
+
+@pytest.mark.parametrize("cach,dau,ma", [
+    ("get", {"Range": "bytes=100-"}, 416),
+    ("get", {"Range": "bytes=abc"}, 416),
+    ("get", {"Range": "bytes=2-3"}, 206),
+    ("get", {"If-Modified-Since": "Fri, 01 Jan 2100 00:00:00 GMT"}, 304),
+    ("get", {"If-Match": '"khac"'}, 412),
+    ("head", {}, 200),
+])
+def test_tai_xuong_dong_tep(tai_xuong, cach, dau, ma):
+    c, url, mo = tai_xuong
+    r = getattr(c, cach)(url, headers=dau)
+    assert r.status_code == ma
+    r.close()                                             # may chu WSGI goi close() sau khi gui xong
+    assert len(mo) == 1 and mo[0].closed
+
+
+@pytest.mark.parametrize("hong", ["send_file", "fstat"])
+def test_tai_xuong_loi_giua_chung_van_dong_tep(tai_xuong, monkeypatch, hong):
+    from consolesystem.web import gui_tep
+    c, url, mo = tai_xuong
+
+    def nem(*a, **k):
+        raise OSError(5, "I/O error")                     # vd rut USB giua chung
+
+    if hong == "send_file":
+        monkeypatch.setattr(gui_tep, "send_file", nem)
+    else:
+        that = gui_tep.mo_doc
+
+        def mo_roi_hong(*a):
+            f = that(*a)
+            monkeypatch.setattr(gui_tep.os, "fstat", nem)
+            return f
+
+        monkeypatch.setattr(gui_tep, "mo_doc", mo_roi_hong)
+    try:
+        assert c.get(url).status_code == 500
+    except OSError:
+        pass                                              # Flask o che do chay thu nem thang loi ra
+    monkeypatch.undo()
+    assert len(mo) == 1 and mo[0].closed
+
+
+def test_mo_doc_fstat_loi_khong_ro_descriptor(tmp_path, monkeypatch):
+    from consolesystem.core import lienket
+    (tmp_path / "a").write_text("x")
+    d = os.open(tmp_path, os.O_RDONLY)
+    truoc = len(os.listdir("/proc/self/fd"))
+
+    def nem(fd):
+        raise OSError(5, "I/O error")
+
+    monkeypatch.setattr(lienket.os, "fstat", nem)
+    with pytest.raises(OSError):
+        lienket.mo_doc(d, "a")
+    monkeypatch.undo()
+    assert len(os.listdir("/proc/self/fd")) == truoc
+    os.close(d)

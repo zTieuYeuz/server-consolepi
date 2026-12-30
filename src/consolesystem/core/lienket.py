@@ -39,7 +39,11 @@ def mo_doc(dir_fd, ten):
         fd = os.open(ten, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
     except (OSError, ValueError):       # ValueError: ten co ky tu rong
         return None
-    if not stat.S_ISREG(os.fstat(fd).st_mode):
+    try:
+        if stat.S_ISREG(os.fstat(fd).st_mode):
+            return os.fdopen(fd, "rb")
+    except BaseException:
         os.close(fd)
-        return None
-    return os.fdopen(fd, "rb")
+        raise
+    os.close(fd)
+    return None
