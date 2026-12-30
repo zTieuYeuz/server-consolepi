@@ -2,7 +2,7 @@
 # Dung goi cap nhat (.cspkg) + danh muc da ky TU CAY NGUON HIEN TAI, khong dong vao VERSION/commit cua repo.
 #   tools/phat-hanh-2.0.sh --phien-ban 2.0.0 --so-phat-hanh 1 [--ban-truoc 1.9.5] [--kenh on-dinh] [--kien-truc amd64]
 #                          [--khoa ~/khoa-that] [--ra ~/phat-hanh-2.0] [--han-ngay 7] [--ghi-chu "..."]
-# Goi KHONG kem cau hinh Gop y (gopy-dich.json) hay token; may dang co tep do thi giu nguyen khi cap nhat.
+# Goi KHONG kem cau hinh Gop y (gopy-dich.json) hay token: may cap nhat bang goi ky se TAT Gop y (tru khi co tep trong thu muc du lieu).
 # Hoi MAT KHAU khoa phat-hanh MOT LAN (o nhap an, khong hien, khong luu). Ket qua trong --ra:
 #   console-system-<ban>-<kt>.cspkg + .khoa-goi.json (BI MAT - chi dua cho kho) + danh-muc-<kenh>.json + tin-cay.json (neu co)
 set -euo pipefail
