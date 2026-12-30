@@ -790,7 +790,7 @@ def render_page(body_html, active="/", title=TEN_NGAN, subtitle="", extra_css=""
     </div>
     <div class="content">
       {"" if an_tieu_de else f"<h1>{title}</h1>"}
-      {f'<p class="sub">{subtitle}</p>' if (subtitle and not an_tieu_de) else ''}
+      {f'<p class="sub">{_esc_chip(subtitle)}</p>' if (subtitle and not an_tieu_de) else ''}
       {body_html}
     </div>
   </div>
