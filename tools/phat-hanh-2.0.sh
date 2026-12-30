@@ -2,6 +2,7 @@
 # Dung goi cap nhat (.cspkg) + danh muc da ky TU CAY NGUON HIEN TAI, khong dong vao VERSION/commit cua repo.
 #   tools/phat-hanh-2.0.sh --phien-ban 2.0.0 --so-phat-hanh 1 [--ban-truoc 1.9.5] [--kenh on-dinh] [--kien-truc amd64]
 #                          [--khoa ~/khoa-that] [--ra ~/phat-hanh-2.0] [--han-ngay 7] [--ghi-chu "..."]
+# Goi KHONG kem cau hinh Gop y (gopy-dich.json) hay token; may dang co tep do thi giu nguyen khi cap nhat.
 # Hoi MAT KHAU khoa phat-hanh MOT LAN (o nhap an, khong hien, khong luu). Ket qua trong --ra:
 #   console-system-<ban>-<kt>.cspkg + .khoa-goi.json (BI MAT - chi dua cho kho) + danh-muc-<kenh>.json + tin-cay.json (neu co)
 set -euo pipefail
@@ -12,7 +13,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --kenh) KENH="$2"; shift 2;; --kien-truc) KT="$2"; shift 2;; --khoa) KHOA="$2"; shift 2;;
   --ra) RA="$2"; shift 2;; --han-ngay) HAN="$2"; shift 2;; --ghi-chu) GHICHU="$2"; shift 2;;
   *) echo "tham so la: $1"; exit 2;; esac; done
-[ -n "$PB" ] && [ -n "$SO" ] || { sed -n 2,8p "$0"; exit 2; }
+[ -n "$PB" ] && [ -n "$SO" ] || { sed -n 2,9p "$0"; exit 2; }
 RA="${RA:-/root/phat-hanh-$PB}"
 [ -f "$KHOA/phat-hanh.khoa-rieng.json" ] || { echo "Khong thay $KHOA/phat-hanh.khoa-rieng.json"; exit 1; }
 python3 - <<'PY' || { echo "Chua nhung KHOA GOC that vao ma (khoa_goc.json) - chay tools/gan-khoa-goc.py truoc"; exit 1; }
@@ -21,9 +22,7 @@ sys.exit(0 if json.load(open("src/consolesystem/core/capnhat/khoa_goc.json")).ge
 PY
 TAM="$(mktemp -d /var/tmp/ph20.XXXXXX)"; trap 'rm -rf "$TAM"' EXIT
 mkdir -p "$TAM/nguon" "$RA"; chmod 700 "$RA"
-tar --exclude=.git --exclude=__pycache__ --exclude='*.pyc' --exclude=.ruff_cache --exclude=iso -cf - . | tar -xf - -C "$TAM/nguon"
-# Dia chi + khoa CHI GUI cua tab Gop y: ngoai git, thieu thi van dong goi (Gop y tat tren may cai ban nay)
-if [ -s /root/gopy-dich.json ]; then install -m 600 /root/gopy-dich.json "$TAM/nguon/gopy-dich.json"; else echo "!!! Khong co /root/gopy-dich.json: Gop y se TAT trong ban nay"; fi
+tar --exclude=.git --exclude=__pycache__ --exclude='*.pyc' --exclude=.ruff_cache --exclude=iso --exclude=gopy-dich.json --exclude=cf-access.json -cf - . | tar -xf - -C "$TAM/nguon"
 echo "$PB" > "$TAM/nguon/VERSION"; echo "$SO" > "$TAM/nguon/SO_PHAT_HANH"
 python3 - "$TAM" <<'PY'
 import sys; sys.path.insert(0, "src")
