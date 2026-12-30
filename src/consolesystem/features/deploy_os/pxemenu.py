@@ -183,6 +183,7 @@ def chuan_bi_menu(dia_chi_pi, kieu_boot):
             tam = d_od + ".moi"
             shutil.rmtree(tam, ignore_errors=True)
             os.makedirs(tam)
+            os.chmod(tam, 0o700)      # co mat khau Samba: khong phat qua TFTP
             for ten, nd in _od.sinh_file_nhung(dia_chi_pi).items():
                 with open(os.path.join(tam, ten), "w", encoding="utf-8", newline="") as f:
                     f.write(nd)

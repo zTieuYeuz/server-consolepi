@@ -924,6 +924,18 @@ def register_pxe(app):
 
     _GOC_NGINX = _DD.DEPLOY_DIR
 
+    # Kich ban sinh tu ban cu con mo 0755: dong lai ngay, khong doi nguoi dung bam luu lai menu.
+    from ui.pxemenu import THU_MUC_PXE
+    goc_pxe = os.path.join(_DD.BOOT_DIR, THU_MUC_PXE)
+    try:
+        for muc in os.scandir(goc_pxe):
+            if muc.is_dir(follow_symlinks=False):
+                os.chmod(muc.path, 0o700)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        print("[pxe] khong dong duoc quyen thu muc kich ban: %s" % e, flush=True)
+
     def _gui_tep(thu_muc, ten):
         """
         Gui 1 file PXE. Neu file nam trong kho trien khai VA request di qua nginx thi
@@ -995,6 +1007,8 @@ def register_pxe(app):
             ten = _u.TEN_WIM_DRIVER      # xem pxemenu: ten cuoi URL = ten file
         if not os.path.isfile(os.path.join(goc, ten)):
             abort(404)
+        if thu_muc:      # thu muc 0700: nginx khong doc duoc, Flask (root) tu gui - chi vai tep nho
+            return send_from_directory(goc, ten)
         return _gui_tep(goc, ten)
 
     _HEX = re.compile(r"^x[0-9a-fA-F]{0,400}$")

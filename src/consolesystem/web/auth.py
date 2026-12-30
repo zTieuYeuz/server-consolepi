@@ -18,7 +18,7 @@ import os
 import re as _re
 import secrets
 
-from flask import request, redirect, session, render_template_string, Response
+from flask import request, redirect, session, render_template_string, Response, abort
 
 # Duong dan cac trang khong can dang nhap
 from ui.gioithieu import DUONG_CONG_KHAI as _LOGO
@@ -686,6 +686,9 @@ def register_auth(app):
     def _require_login():
         if request.path in PUBLIC_PATHS:
             return None
+        # Tep boot PXE co mat khau: ke ca da dang nhap cung chi phat cho may trong mang noi bo.
+        if request.path.startswith("/deployos/pxeboot/") and not _khach_trong_mang_noi_bo():
+            abort(404)
         if session.get("user"):
             if _het_nhan_roi():
                 return redirect("/login")

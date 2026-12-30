@@ -68,6 +68,7 @@ def ghi_file_nhung(d, dia_chi_pi, thu_muc):
     shutil.rmtree(tam, ignore_errors=True)
     try:
         os.makedirs(tam)
+        os.chmod(tam, 0o700)      # co mat khau: TFTP cua dnsmasq (chay tai khoan thuong) khong doc duoc
         for ten, noi_dung in sinh_file_nhung(d, dia_chi_pi).items():
             # File .ps1 PHAI co BOM. Windows PowerShell 5.1 doc .ps1 khong BOM
             # theo bang ma ANSI -> moi chu tieng Viet co dau thanh ky tu rac.
