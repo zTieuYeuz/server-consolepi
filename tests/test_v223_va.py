@@ -537,3 +537,15 @@ def test_mo_doc_fstat_loi_khong_ro_descriptor(tmp_path, monkeypatch):
     monkeypatch.undo()
     assert len(os.listdir("/proc/self/fd")) == truoc
     os.close(d)
+
+
+def test_tai_xuong_etag_cu_thi_gui_lai_du_ngay_chua_doi(tai_xuong):
+    """Tep doi noi dung trong cung mot giay: ETag phai duoc xet truoc If-Modified-Since."""
+    c, url, mo = tai_xuong
+    r = c.get(url, headers={"If-None-Match": '"etag-cu"', "If-Modified-Since": "Fri, 01 Jan 2100 00:00:00 GMT"})
+    assert r.status_code == 200 and r.data == b"0123456789"
+    r.close()
+    r = c.get(url, headers={"If-None-Match": r.headers["ETag"]})
+    assert r.status_code == 304
+    r.close()
+    assert all(f.closed for f in mo)
