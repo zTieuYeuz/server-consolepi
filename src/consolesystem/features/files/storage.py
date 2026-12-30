@@ -14,6 +14,7 @@ Ba diem phai lam dung, khong thi Pi chet hoac day dia:
 Uu tien ghi ra USB neu co cam (giong co che cua PCAP), vi the nho cua Pi be.
 """
 from consolesystem.core.nhatky import bo_qua as _bo_qua
+from consolesystem.core.lienket import mo_moi, thu_muc_usb
 import sys as _sys
 _sys.modules["ui.storage"] = _sys.modules[__name__]   # B2: ten cu tro toi chinh module nay ngay tu dau (vong import)
 import hashlib
@@ -46,11 +47,9 @@ def _usb_dir():
         tran = re.search(r'TRAN="([^"]*)"', line)
         mnt = re.search(r'MOUNTPOINT="([^"]*)"', line)
         if tran and mnt and tran.group(1) == "usb" and mnt.group(1):
-            d = os.path.join(mnt.group(1), "console-pi-storage")
             try:
-                os.makedirs(d, exist_ok=True)
-                # USB co the dat san lien ket tro ve /etc...; dich vu chay root nen khong di theo.
-                if os.path.realpath(d) == os.path.join(os.path.realpath(mnt.group(1)), "console-pi-storage"):
+                d = thu_muc_usb(mnt.group(1), "console-pi-storage")
+                if d:
                     return d
             except OSError:
                 continue
@@ -122,15 +121,6 @@ def human_size(n):
     return f"{n:.1f} GB"
 
 
-def _mo_moi(path, mode):
-    """Bo muc cu (ke ca lien ket) roi tao moi bang O_EXCL: khong bao gio ghi xuyen qua lien ket."""
-    try:
-        os.remove(path)
-    except FileNotFoundError:
-        pass
-    return open(path, mode)
-
-
 def save_upload(fileobj):
     """
     Ghi theo tung khoi 1MB ra dia. Vua khong ton RAM, vua kiem tra dung luong
@@ -160,7 +150,7 @@ def save_upload(fileobj):
     sha = hashlib.sha256()
     written = 0
     try:
-        with _mo_moi(tmp, "xb") as f:
+        with mo_moi(tmp, "xb") as f:
             while True:
                 chunk = fileobj.read(1024 * 1024)
                 if not chunk:
@@ -181,7 +171,7 @@ def save_upload(fileobj):
         return False, f"Lỗi khi lưu: {e}"
 
     try:
-        with _mo_moi(dest + ".sha256", "x") as f:
+        with mo_moi(dest + ".sha256", "x") as f:
             f.write(f"{sha.hexdigest()}  {name}\n")
     except OSError:
         pass

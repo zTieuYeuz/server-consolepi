@@ -6,6 +6,7 @@ Bat goi tin bang tcpdump, uu tien ghi ra USB drive neu co cam, khong thi
 ghi vao thu muc local. Cho phep xem lai bang tshark (convert sang text).
 """
 from consolesystem.core import taisan as _taisan
+from consolesystem.core.lienket import bo_muc_cu, mo_moi, thu_muc_usb
 import glob
 import os
 import re
@@ -65,10 +66,10 @@ def find_usb_capture_dir():
         tran = fields.get("TRAN", "").strip('"')
         mnt = fields.get("MOUNTPOINT", "").strip('"')
         if tran == "usb" and mnt:
-            d = os.path.join(mnt, "console-pi-captures")
             try:
-                os.makedirs(d, exist_ok=True)
-                return d
+                d = thu_muc_usb(mnt, "console-pi-captures")
+                if d:
+                    return d
             except Exception:
                 continue
     return None
@@ -118,6 +119,7 @@ def start_capture(iface=None, bpf_filter="", duration=60):
     fname = f"capture_{iface}_{time.strftime('%Y%m%d_%H%M%S')}.pcap"
     fpath = os.path.join(capture_dir, fname)
 
+    bo_muc_cu(fpath)          # tcpdump (root) ghi theo lien ket neu USB dat san dung ten nay
     cmd = ["tcpdump", "-i", iface, "-w", fpath]
     if shutil.which("prlimit"):
         # P1: gioi han KICH THUOC TEP o nhan (RLIMIT_FSIZE): tcpdump bi dung dung o MAX_FILE_MB, ke ca link nhanh. (Khong dung -C/-W: -W doi ten tep thanh *.pcap0
@@ -169,6 +171,8 @@ def list_captures():
     capture_dir = get_capture_dir()
     files = []
     for f in sorted(glob.glob(os.path.join(capture_dir, "*.pcap")), reverse=True):
+        if os.path.islink(f):
+            continue
         try:
             size = os.path.getsize(f)
         except OSError:
@@ -177,7 +181,7 @@ def list_captures():
         files.append({
             "name": os.path.basename(f),
             "size_kb": size // 1024,
-            "has_text": os.path.exists(txt),
+            "has_text": os.path.exists(txt) and not os.path.islink(txt),
         })
     return capture_dir, files
 
@@ -187,11 +191,11 @@ def convert_to_text(filename):
     if filename != os.path.basename(filename or ""):
         return {"ok": False, "error": "File không hợp lệ."}          # chan "../" va duong dan tuyet doi
     fpath = os.path.join(capture_dir, filename)
-    if not os.path.isfile(fpath) or not filename.endswith(".pcap"):
+    if os.path.islink(fpath) or not os.path.isfile(fpath) or not filename.endswith(".pcap"):
         return {"ok": False, "error": "File không hợp lệ."}
     txt_path = fpath + ".txt"
     try:
-        with open(txt_path, "w") as f:                      # ghi thang ra tep (khong giu ca ket qua trong bo nho)
+        with mo_moi(txt_path, "x") as f:                     # ghi thang ra tep (khong giu ca ket qua trong bo nho)
             subprocess.run(["tshark", "-r", fpath, "-c", str(MAX_GOI_TEXT), "-T", "text"], stdout=f, stderr=subprocess.DEVNULL, timeout=60)
         return {"ok": True, "file": os.path.basename(txt_path)}
     except FileNotFoundError:
@@ -249,7 +253,8 @@ def pcap_convert_route():
 def pcap_download_route(filename):
     capture_dir = get_capture_dir()
     safe_name = os.path.basename(filename)
-    if safe_name != filename or not os.path.isfile(os.path.join(capture_dir, safe_name)):
+    p = os.path.join(capture_dir, safe_name)
+    if safe_name != filename or os.path.islink(p) or not os.path.isfile(p):
         abort(404)
     return send_from_directory(capture_dir, safe_name, as_attachment=True)
 

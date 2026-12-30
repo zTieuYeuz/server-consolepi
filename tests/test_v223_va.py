@@ -156,3 +156,78 @@ def test_thu_muc_kich_ban_cu_duoc_dong_khi_khoi_dong(monkeypatch, tmp_path):
     monkeypatch.setattr(duongdan, "BOOT_DIR", str(tmp_path))
     pxe.register_pxe(Flask("t"))
     assert cu.stat().st_mode & 0o777 == 0o700
+
+
+# ---------------------------------------------------------------- 5. PCAP tren USB (cung kieu loi 1)
+@pytest.fixture
+def usb_pcap(usb, monkeypatch, tmp_path):
+    from nettools import pcap
+    _, kho, ngoai = usb                                   # cung lsblk gia voi kho USB
+    monkeypatch.setattr(pcap, "LOCAL_CAPTURE_DIR", str(tmp_path / "bat-goi"))
+    return pcap, kho.parent / "console-pi-captures", ngoai
+
+
+def test_pcap_thu_muc_la_lien_ket_thi_khong_dung_usb(usb_pcap):
+    pc, thu_muc, ngoai = usb_pcap
+    assert pc.get_capture_dir() == str(thu_muc)           # USB binh thuong van dung
+    thu_muc.rmdir()
+    thu_muc.symlink_to(ngoai)
+    assert pc.get_capture_dir() == pc.LOCAL_CAPTURE_DIR
+
+
+def test_pcap_chuyen_van_ban_khong_ghi_theo_lien_ket(usb_pcap, monkeypatch):
+    pc, thu_muc, ngoai = usb_pcap
+    thu_muc.mkdir()
+    (thu_muc / "a.pcap").write_bytes(b"x")
+    (thu_muc / "a.pcap.txt").symlink_to(ngoai / "shadow")
+    that = pc.subprocess.run
+
+    def chay(cmd, **k):
+        if cmd[0] != "tshark":
+            return that(cmd, **k)
+        k["stdout"].write("noi dung goi")
+
+    monkeypatch.setattr(pc.subprocess, "run", chay)
+    assert pc.convert_to_text("a.pcap")["ok"]
+    assert (ngoai / "shadow").read_text() == "bi-mat"
+    assert (thu_muc / "a.pcap.txt").read_text() == "noi dung goi"
+
+
+def test_pcap_tep_lien_ket_khong_liet_ke_khong_tai_khong_chuyen(usb_pcap, app):
+    pc, thu_muc, ngoai = usb_pcap
+    thu_muc.mkdir()
+    (thu_muc / "lk.pcap").symlink_to(ngoai / "shadow")
+    (thu_muc / "b.pcap").write_bytes(b"x")
+    (thu_muc / "b.pcap.txt").symlink_to(ngoai / "shadow")
+    assert [(f["name"], f["has_text"]) for f in pc.list_captures()[1]] == [("b.pcap", False)]
+    assert not pc.convert_to_text("lk.pcap")["ok"]
+    c = _client(app)
+    for ten in ("lk.pcap", "b.pcap.txt"):
+        assert c.get("/nettools/pcap/download/" + ten).status_code == 404
+    assert c.get("/nettools/pcap/download/b.pcap").status_code == 200
+
+
+def test_pcap_bat_goi_khong_ghi_theo_lien_ket_dat_san(usb_pcap, monkeypatch):
+    pc, thu_muc, ngoai = usb_pcap
+    thu_muc.mkdir()
+    monkeypatch.setattr(pc.time, "strftime", lambda *a: "20260101_000000")
+    dich = thu_muc / "capture_eth0_20260101_000000.pcap"
+    dich.symlink_to(ngoai / "shadow")
+    from consolesystem.core import phancung
+    monkeypatch.setattr(phancung, "danh_sach_cong", lambda: [{"ten": "eth0"}])
+    monkeypatch.setattr(pc, "free_space_mb", lambda p: 10**6)
+
+    class Gia:                                             # tcpdump gia: ghi vao tep sau -w nhu that
+        pid = 1
+
+        def __init__(self, cmd, **k):
+            with open(cmd[cmd.index("-w") + 1], "wb") as f:
+                f.write(b"goi")
+
+        def poll(self):
+            return 0
+
+    monkeypatch.setattr(pc.subprocess, "Popen", Gia)
+    assert pc.start_capture(iface="eth0")["ok"]
+    assert (ngoai / "shadow").read_text() == "bi-mat"
+    assert dich.read_bytes() == b"goi" and not dich.is_symlink()
